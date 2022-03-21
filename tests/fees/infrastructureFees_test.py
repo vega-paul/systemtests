@@ -103,7 +103,7 @@ def test_multiple_assets_infrastructure_fees(
         # Do some trading on the market so that infrastructure fees are owed.
         logging.info('submit_orders_to_add_price_liquidity')
         ordersMod.submit_orders_to_add_price_liquidity(context, market, bestBid=50000, bestAsk=100100, openBook=True)
-        ord_ref, ord_id = ordersMod.Limit_Order_Submit(
+        ord_ref, ord_id = ordersMod.limit_order_submit(
             context,
             market=market,
             size=1,

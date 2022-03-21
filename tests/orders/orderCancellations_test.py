@@ -64,9 +64,9 @@ def test_BulkCancelActivePeggedForTrader(
     Bulk Cancel large number of Active Pegged orders for a
     specific trader. Assert margin is released back to general acc.
     """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
-    mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
+    mprice = marketsTrading.GetMarketData(context["MarketID"], 'markPrice')
     pubKey = context["pubkeys"][ruser]
 
     pre_generalBal = int(
@@ -75,9 +75,9 @@ def test_BulkCancelActivePeggedForTrader(
     )
 
     for i in range(0, 2):
-        oref1, oref1_id = ordersMod.Pegged_Order_Submit(
+        oref1, oref1_id = ordersMod.pegged_order_submit(
             context,
-            market=context["MarketID_Enacted"],
+            market=context["MarketID"],
             size=order_param[0],
             side=order_param[1],
             trader=ruser,
@@ -86,9 +86,9 @@ def test_BulkCancelActivePeggedForTrader(
             pegOffset=str(order_param[4]),
             confirm_order=True
         )
-        oref2, oref2_id = ordersMod.Pegged_Order_Submit(
+        oref2, oref2_id = ordersMod.pegged_order_submit(
             context,
-            market=context["MarketID_Enacted"],
+            market=context["MarketID"],
             size=order_param[6],
             side=order_param[7],
             trader=ruser,
@@ -117,6 +117,9 @@ def test_BulkCancelActivePeggedForTrader(
     assert marginBal == 0, f"Margin account for party {pubKey} should be zero after cancellations  {marginBal}"
 
 
+
+
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -134,15 +137,15 @@ def test_CancelOrderWashedTrade(
     User Submits a order that doesn't get matched due to Wash Trade.
     Order is Stopped and party is unable to Cancel Stopped order.
     """
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=1,
         side=order_param[0],
         trader=order_param[1],
         tforce=order_param[2],
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[1],
         side=order_param[0],
         ordRef=ord_ref,
@@ -153,7 +156,7 @@ def test_CancelOrderWashedTrade(
         ordtype="Market",
     )
     time.sleep(2)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[1], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[1], orderId=ordId)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Stopped"]["Name"]
 
@@ -178,19 +181,19 @@ context,
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
-    ref = marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6])
+    ref = marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6])
     print(ref)
     if ref < 1000:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                market=context["MarketID"],
                 size=10,
                 price=1100,
                 side=order_param[1],
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        # ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+        # ordersMod.limit_order_submit(context,market=context["MarketID"],
         #                    size=1,
         #                    price=6000 - order_param[5],
         #                    side='Sell',
@@ -198,9 +201,9 @@ context,
         #                    tforce='GTC',
         #                    )
         time.sleep(2)
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    oref, oid = ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         trader=order_param[2],
@@ -209,8 +212,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         status="Active",
@@ -220,16 +223,16 @@ context,
         pegOrdRef=order_param[4],
         pegOrdOff=order_param[5],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=10,
         price=900,
         side="Buy",
         trader=context["traders"][2],
         tforce="GTC",
     )
-    oref, oid = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=48,
         price=800,
         side="Sell",
@@ -239,8 +242,8 @@ context,
 
     time.sleep(2)
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][3],
             size=48,
             side="Sell",
@@ -252,7 +255,7 @@ context,
         )
         is not None
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
@@ -267,8 +270,8 @@ context
     Order is Partially Filled by another order.
     User successfully cancels the order.
     """
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=10,
         price=10000,
         side="Buy",
@@ -276,8 +279,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         size=10,
         price=10000,
@@ -287,8 +290,8 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=10000,
         side="Sell",
@@ -296,8 +299,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         size=10,
         price=10000,
@@ -307,9 +310,9 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][3], orderId=ordId)
-    ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
+    ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         size=10,
         price=10000,
@@ -329,9 +332,9 @@ context
     User Submits IOC order that is PartiallyFilled.
     User attempts to Cancel IOC order and it fails.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=41,
         side="Sell",
@@ -339,15 +342,15 @@ context
         tforce="GTC",
     )
 
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=7,
         side="Buy",
         trader=context["traders"][3],
         tforce="IOC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         ordRef=ord_ref,
         size=7,
@@ -356,7 +359,7 @@ context
         ordtype="Market",
     )
     time.sleep(2)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][3], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(1)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["PartiallyFilled"]["Name"]
@@ -371,10 +374,10 @@ context
     Order is PartiallyFilled with another order and then
     Cancelled.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
     logging.info("Step1. Submit Limit Order of type GFN")
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=11500,
         side="Buy",
@@ -383,8 +386,8 @@ context
     )
     logging.info("Step2. Check order received on stream")
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][1],
             size=5,
             price=11500,
@@ -396,8 +399,8 @@ context
         is not None
     )
 
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=25,
         price=11000,
         side="Sell",
@@ -405,8 +408,8 @@ context
         tforce="GFN",
     )
     logging.info("Step3. Check order received on stream")
-    ord_id = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][2],
         size=25,
         price=11000,
@@ -417,10 +420,10 @@ context
         ordtype="Limit",
     )
     logging.info("Step4. Cancel the order")
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][2], orderId=ord_id)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][2], orderId=ord_id)
     logging.info("Step5. Check order is cancelled")
-    ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][2],
         size=25,
         status="Cancelled",
@@ -430,17 +433,17 @@ context
         ordtype="Limit",
     )
     logging.info("Step4. Check markPrice has changed")
-    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "11500")
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.AssertMarkPrice(context["MarketID"], "11500")
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=11000,
         side="Buy",
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=5,
         # price=11001,
         side="Sell",
@@ -463,15 +466,15 @@ def test_ParkActivePeggedRefCancelled(
     Check Active Pegged orders gets Parked when reference
     order is Cancelled.
     """
-    # ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+    # ordersMod.limit_order_submit(context,market=context["MarketID"],
     #                    size=25,
     #                    price=11000 + order_param[5],
     #                    side='Buy',
     #                    trader=context["traders"][1],
     #                    tforce='GTC',
     #                    )
-    oref, oid = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=3,
         price=199000,
         side="Sell",
@@ -479,8 +482,8 @@ def test_ParkActivePeggedRefCancelled(
         tforce="GTT",
         expireInSecs=60,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][2],
         size=3,
         side="Sell",
@@ -491,8 +494,8 @@ def test_ParkActivePeggedRefCancelled(
     )
     expectedPrice = 199000 + order_param[5]
     #
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         trader=order_param[2],
@@ -500,8 +503,8 @@ def test_ParkActivePeggedRefCancelled(
         pegRef=order_param[4],
         pegOffset=order_param[5],
     )
-    ordId_1 = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId_1 = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         side=order_param[1],
@@ -513,12 +516,12 @@ def test_ParkActivePeggedRefCancelled(
     )
 
     time.sleep(3)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][2], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][2], orderId=ordId)
     time.sleep(3)
     order = ordersMod.Get_Order_ById(ordId_1)
     ordersMod.Verify_Order(context,
         order,
-        marketId=context["MarketID_Enacted"],
+        marketId=context["MarketID"],
         partyId=order_param[2],
         size=order_param[0],
         side=order_param[1],
@@ -527,9 +530,9 @@ def test_ParkActivePeggedRefCancelled(
         tif=order_param[3],
         kind="Limit",
     )
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=25,
         price=14000,
         side="Sell",
@@ -537,7 +540,7 @@ def test_ParkActivePeggedRefCancelled(
         tforce="GTT",
         expireInSecs=60,
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId_1)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId_1)
     time.sleep(3)
 
 
@@ -550,19 +553,19 @@ def test_CancelGTCOrder(context
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit Buy GTC order")
-    ord_ref_1, o_id_1 = ordersMod.Limit_Order_Submit(
+    ord_ref_1, o_id_1 = ordersMod.limit_order_submit(
         context,
-        market=context["MarketID_Enacted"],
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][0],
                                          size=19,
                                          price=25,
@@ -574,10 +577,10 @@ def test_CancelGTCOrder(context
     assert isinstance(ordId, str)
     logging.info(f"Step2. Cancel GTC {ordId} order")
     scan_from = time.time()
-    ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ordId)
     logging.info(f"Step3. Check status = Cancelled for the GTC order {ord_ref_1}")
-    ordersMod.CheckOrderOnStream(context,
-                                 market=context["MarketID_Enacted"],
+    ordersMod.find_and_verify_order_event(context,
+                                 market=context["MarketID"],
                                  trader=context["traders"][0],
                                  size=19,
                                  price=25,
@@ -597,9 +600,9 @@ context
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=10,
         price=400000,
         side="Sell",
@@ -607,8 +610,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][5],
         size=10,
         price=400000,
@@ -619,10 +622,10 @@ context
     )
     assert isinstance(ordId, str)
     time.sleep(2)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][5], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][5],
             size=10,
             price=400000,
@@ -645,8 +648,8 @@ context
     Order status is set to Cancelled.
     User Cancels the order for the second time.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=10,
         price=400000,
         side="Sell",
@@ -654,8 +657,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][5],
         size=10,
         price=400000,
@@ -666,10 +669,10 @@ context
     )
     assert isinstance(ordId, str)
     time.sleep(2)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][5], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][5],
             size=10,
             price=400000,
@@ -680,7 +683,7 @@ context
         )
         == ordId
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][5], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Cancelled"]["Name"]
@@ -695,23 +698,23 @@ context
     Order is PartiallyFilled by another order.
     User successfully cancels GTC order.
     """
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=30,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=20,
         side="Sell",
         trader=context["traders"][1],
         tforce="IOC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=30,
         price=25,
@@ -721,10 +724,10 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][0], orderId=ordId)
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][0],
             size=30,
             price=25,
@@ -749,9 +752,9 @@ context
     Order is Filled by another order.
     User is unable to Cancel Filled order.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=10,
         price=40,
         side="Buy",
@@ -759,8 +762,8 @@ context
         tforce="GTC",
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][3],
             size=10,
             price=40,
@@ -771,16 +774,16 @@ context
         )
         is not None
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=21,
         price=40,
         side="Sell",
         trader=context["traders"][4],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         size=10,
         price=40,
@@ -790,7 +793,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][3], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
@@ -805,8 +808,8 @@ context
     Order is Filled by another order.
     User is unable to Cancel Filled order.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=41,
         price=25,
         side="Buy",
@@ -815,8 +818,8 @@ context
         expireInSecs=120,
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][3],
             size=41,
             price=25,
@@ -827,8 +830,8 @@ context
         )
         is not None
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=41,
         price=25,
         side="Sell",
@@ -836,8 +839,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         size=41,
         price=25,
@@ -847,7 +850,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][3], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
@@ -862,8 +865,8 @@ context
     Order is Filled by another order.
     User is unable to Cancel Filled order.
     """
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=41,
         side="Sell",
@@ -871,15 +874,15 @@ context
         tforce="GTC",
     )
 
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=5,
         side="Buy",
         trader=context["traders"][3],
         tforce="IOC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][3],
         ordRef=ord_ref,
         size=5,
@@ -888,7 +891,7 @@ context
         ordtype="Market",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][3], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
@@ -903,24 +906,24 @@ context
     Order is Filled by another order.
     User is unable to Cancel Filled order.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=50,
         price=42,
         side="Buy",
         trader=context["traders"][3],
         tforce="GTC",
     )
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=15,
         side="Sell",
         trader=context["traders"][4],
         tforce="FOK",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][4],
         ordRef=ord_ref,
         size=15,
@@ -929,7 +932,7 @@ context
         ordtype="Market",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][4], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][4], orderId=ordId)
     time.sleep(2)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
@@ -943,8 +946,8 @@ context
     User Submits a GTT order that expires.
     User is unable to Cancel Expired order.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=300,
         price=40,
         side="Sell",
@@ -953,8 +956,8 @@ context
         expireInSecs=5,
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][0],
             size=300,
             price=40,
@@ -965,8 +968,8 @@ context
         )
         is not None
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=300,
         price=40,
@@ -975,7 +978,7 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][0], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Expired"]["Name"]
@@ -986,8 +989,8 @@ def test_CancelInvalidOrderId(context):
     """
     User is unable to Cancel order with Invalid Id.
     """
-    ordersMod.Cancel_Order(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,
+        market=context["MarketID"],
         trader=context["traders"][4],
         orderId="V1234001877-0000000118",
     )
@@ -1002,7 +1005,7 @@ def test_CancelAllParamsInvalid(context):
     User is unable to Cancel order with Invalid Id and Party Id.
     """
     print(traders[6])
-    ordersMod.Cancel_Order(context,
+    ordersMod.cancel_order(context,
         market=utils.stringRand(10),
         trader=context["traders"][6],
         orderId="V1234001877-0000000118",
@@ -1019,16 +1022,16 @@ context
     """
     User is unable to Cancel order using wrong Market ID.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=19,
         price=25,
@@ -1038,7 +1041,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MrktID_1_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MrktID_1_Enacted"], trader=context["traders"][0], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Active"]["Name"]
@@ -1051,16 +1054,16 @@ context
     """
     User is unable to Cancel order using different Party ID.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=19,
         price=25,
@@ -1070,7 +1073,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][1], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Active"]["Name"]
@@ -1119,16 +1122,16 @@ context
     """
     Unable to Cancel order if Market ID not specified.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=19,
         price=25,
@@ -1153,16 +1156,16 @@ context
     for OrderID that has extra characters.
     Order is not Cancelled.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=19,
         price=25,
@@ -1172,8 +1175,8 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ordId + utils.stringRand(10),
     )
@@ -1182,7 +1185,7 @@ context
     ordersMod.Verify_Order(context,
         order,
         id=ordId,
-        marketId=context["MarketID_Enacted"],
+        marketId=context["MarketID"],
         partyId=traders[0],
         size="19",
         price="25",
@@ -1203,16 +1206,16 @@ context
     User generates new key and attempts to Cancel
     the order. Order is still Active.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][0],
         size=19,
         price=25,
@@ -1238,7 +1241,7 @@ context
     ordersMod.Verify_Order(context,
         order,
         id=ordId,
-        marketId=context["MarketID_Enacted"],
+        marketId=context["MarketID"],
         partyId=pubKey,
         size="19",
         price="25",
@@ -1260,16 +1263,16 @@ context
     User Cancels the order.
     Order status is set to Cancelled.
     """
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=19,
         price=25,
         side="Buy",
         trader=context["traders"][5],
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][5],
         size=19,
         price=25,
@@ -1279,11 +1282,11 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Amend_Order(context,
-        market=context["MarketID_Enacted"], trader=context["traders"][5], orderId=ordId, sizeDelta=2
+    ordersMod.amend_order(context,
+        market=context["MarketID"], trader=context["traders"][5], orderId=ordId, sizeDelta=2
     )
-    assert ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=context["traders"][5],
         size=21,
         price=25,
@@ -1292,10 +1295,10 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][5], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][5],
             size=21,
             price=25,
@@ -1356,49 +1359,49 @@ context, order_param
     Party submits number of Active orders.
     Party cancels all of the orders for the Market.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         price=order_param[1],
         side=order_param[2],
         trader=order_param[3],
         tforce=order_param[4],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[5],
         price=order_param[6],
         side=order_param[7],
         trader=order_param[8],
         tforce=order_param[9],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[10],
         price=order_param[11],
         side=order_param[12],
         trader=order_param[13],
         tforce=order_param[14],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[15],
         price=order_param[16],
         side=order_param[17],
         trader=order_param[18],
         tforce=order_param[19],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[20],
         price=order_param[21],
         side=order_param[22],
         trader=order_param[23],
         tforce=order_param[24],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[25],
         price=order_param[26],
         side=order_param[27],
@@ -1406,7 +1409,7 @@ context, order_param
         tforce=order_param[29],
         expireInSecs=120,
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=traders[-1])
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=traders[-1])
     time.sleep(6)
     jsons = ordersMod.GetOrdersByParty(context, traders[-1])
     if not jsons["orders"]:
@@ -1463,9 +1466,9 @@ context,
     Parties submits number of Active orders.
     Party cancels all of the orders for the Market.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
     marketsTrading.EndLiqMonAuct(context,context["MrktID_1_Enacted"] ,traders)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_1_Enacted"],
         size=order_param[0],
         price=order_param[1],
@@ -1473,17 +1476,17 @@ context,
         trader=order_param[3],
         tforce=order_param[4],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[5],
         price=order_param[6],
         side=order_param[7],
         trader=order_param[8],
         tforce=order_param[9],
     )
-    # marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
+    # marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
     # marketsTrading.EndLiqMonAuct(context,context["MrktID_1_Enacted"] traders)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_1_Enacted"],
         size=order_param[10],
         price=order_param[11],
@@ -1491,16 +1494,16 @@ context,
         trader=order_param[13],
         tforce=order_param[14],
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=order_param[15],
         price=order_param[16],
         side=order_param[17],
         trader=order_param[18],
         tforce=order_param[19],
     )
-    ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[20],
         side=order_param[21],
         trader=order_param[22],
@@ -1508,7 +1511,7 @@ context,
         pegRef=order_param[24],
         pegOffset=order_param[25],
     )
-    ordersMod.Cancel_Order(context,trader=traders[-3])
+    ordersMod.cancel_order(context,trader=traders[-3])
     time.sleep(6)
     jsons = ordersMod.GetOrdersByParty(context, traders[-3])
     if not jsons["orders"]:
@@ -1543,19 +1546,19 @@ context,
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
                 side=order_param[1],
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=20,
             price=1000 - order_param[5],
             side="Sell",
@@ -1563,8 +1566,8 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         trader=order_param[2],
@@ -1573,8 +1576,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         status="Active",
@@ -1584,9 +1587,9 @@ context,
         pegOrdRef=order_param[4],
         pegOrdOff=order_param[5],
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
-    ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId)
+    ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         status="Cancelled",
@@ -1620,8 +1623,8 @@ context,
     if order_param[3] == "GTT":
         expireAt = 60
 
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         trader=order_param[2],
@@ -1630,8 +1633,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         price=0,
@@ -1643,9 +1646,9 @@ context,
         pegOrdRef=order_param[4],
         pegOrdOff=order_param[5],
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
-    ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId)
+    ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         side=order_param[1],
@@ -1671,25 +1674,25 @@ context,
     Order status is set to Rejected.
     User tries to cancel the Rejected order and fails.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=10,
         side="Buy",
         trader=context["traders"][1],
         tforce="GFN",
     )
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=200,
         price=10,
         side="Sell",
         trader=context["traders"][2],
         tforce="GFN",
     )
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=300,
         price=100,
         side="Buy",
@@ -1698,8 +1701,8 @@ context,
         expireInSecs=120,
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][0],
             size=300,
             price=100,
@@ -1716,15 +1719,15 @@ context,
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
     )
-    ord_ref_1 = ordersMod.Market_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1 = ordersMod.market_order_submit(context,
+        market=context["MarketID"],
         size=19,
         side="Sell",
         trader=ruser,
         tforce=order_param[0],
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=ruser,
         size=19,
         price=0,
@@ -1736,9 +1739,9 @@ context,
         reason="InsufficientFeeFunds",
     )
     time.sleep(3)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=ruser, orderId=ordId)
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=ruser, orderId=ordId)
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=20,
         price=100,
         side="Sell",
@@ -1750,7 +1753,7 @@ context,
     ordersMod.Verify_Order(context,
         order,
         id=ordId,
-        marketId=context["MarketID_Enacted"],
+        marketId=context["MarketID"],
         partyId=pubKey,
         size="19",
         price="0",
@@ -1794,10 +1797,10 @@ context,
     Cancel large number of Pegged Parked orders
     for a specific trader on a single market.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
     for i in range(0, 10):
-        oref, oid = ordersMod.Pegged_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.pegged_order_submit(context,
+            market=context["MarketID"],
             size=order_param[7],
             side=order_param[8],
             trader=order_param[9],
@@ -1806,8 +1809,8 @@ context,
             pegOffset=order_param[12],
         )
         assert (
-            ordersMod.CheckOrderOnStream(context,
-                market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                market=context["MarketID"],
                 trader=order_param[9],
                 size=order_param[7],
                 side=order_param[8],
@@ -1817,7 +1820,7 @@ context,
             )
             is not None
         )
-    ordersMod.Cancel_Order(context,trader=traders[-3])
+    ordersMod.cancel_order(context,trader=traders[-3])
     time.sleep(6)
     jsons = ordersMod.GetOrdersByParty(context,traders[-3])
     if not jsons["orders"]:
@@ -1861,21 +1864,21 @@ context,
     Cancel large number of Active Pegged orders for a
     specific trader.
     """
-    marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 200:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
                 side=order_param[1],
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=20,
             price=1000 - order_param[5],
             side="Sell",
@@ -1884,8 +1887,8 @@ context,
         )
         time.sleep(2)
     for i in range(0, 2):
-        oref, oid = ordersMod.Pegged_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.pegged_order_submit(context,
+            market=context["MarketID"],
             size=order_param[0],
             side=order_param[1],
             trader=order_param[2],
@@ -1893,8 +1896,8 @@ context,
             pegRef=order_param[4],
             pegOffset=order_param[5],
         )
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=order_param[2],
             size=order_param[0],
             side=order_param[1],
@@ -1903,8 +1906,8 @@ context,
             tforce=order_param[3],
             ordtype="Limit",
         )
-        oref, oid = ordersMod.Pegged_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.pegged_order_submit(context,
+            market=context["MarketID"],
             size=order_param[7],
             side=order_param[8],
             trader=order_param[9],
@@ -1912,8 +1915,8 @@ context,
             pegRef=order_param[11],
             pegOffset=order_param[12],
         )
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=order_param[9],
             size=order_param[7],
             side=order_param[8],
@@ -1922,7 +1925,7 @@ context,
             tforce=order_param[10],
             ordtype="Limit",
         )
-    ordersMod.Cancel_Order(context,trader=traders[-3])
+    ordersMod.cancel_order(context,trader=traders[-3])
     time.sleep(6)
     jsons = ordersMod.GetOrdersByParty(context,traders[-3])
     if not jsons["orders"]:
@@ -1969,19 +1972,19 @@ context,
     """
     Cancelled Active/Parked Pegged order is cancelled for the second time.
     """
-    ref = marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6])
+    ref = marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6])
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
                 side=order_param[1],
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=20,
             price=6000 - order_param[5],
             side="Sell",
@@ -1989,11 +1992,11 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        # ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"],
+        # ref = int(marketsTrading.GetMarketData(context["MarketID"],
         #                         marketData=order_param[6]))
     # expectedPrice = int(ref) + order_param[5]
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         trader=order_param[2],
@@ -2001,8 +2004,8 @@ context,
         pegRef=order_param[4],
         pegOffset=order_param[5],
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         side=order_param[1],
@@ -2013,9 +2016,9 @@ context,
         ordtype="Limit",
     )
     time.sleep(2)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
-    assert ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId)
+    assert ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=order_param[2],
         size=order_param[0],
         status="Cancelled",
@@ -2024,7 +2027,7 @@ context,
         tforce=order_param[3],
         ordtype="Limit",
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=order_param[2], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Cancelled"]["Name"]
@@ -2039,7 +2042,7 @@ context
     on which it doesn't have any orders.
     """
 
-    ordersMod.Cancel_Order(context,market=context["MrktID_1_Enacted"], trader=traders[-1])
+    ordersMod.cancel_order(context,market=context["MrktID_1_Enacted"], trader=traders[-1])
     time.sleep(4)
     morders = marketsTrading.GetOrdersByMarket(context["pytest.MrktID_1_Enacted"])
     pk = context["pubkeys"][traders[-1]]

@@ -215,14 +215,14 @@ def create_Test_Proposals(
     context["ProposalID_Open"] = context["MarketID_Open"]
     logging.info("Open Market %s" % context["MarketID_Open"])
     # ENACTED
-    context["MarketID_Enacted"] = governMod.NewMarket(context,
+    context["MarketID"] = governMod.NewMarket(context,
                                                       proposer=context["valid_proposer"][0],
                                                       voter=context["valid_proposer"][1],
                                                       assetId=context["AssetID"],
                                                       liqProv=liqProvDict,
                                                       )
-    context["ProposalID_Enacted"] = context["MarketID_Enacted"]
-    logging.info("Enacted Market %s" % context["MarketID_Enacted"])
+    context["ProposalID_Enacted"] = context["MarketID"]
+    logging.info("Enacted Market %s" % context["MarketID"])
     # DECLINED
     context["MarketID_Declined"] = governMod.NewMarket(context,
                                                        proposer=context["valid_proposer"][0],
@@ -898,7 +898,7 @@ def test_NewMarketCustomTickSizeOrder(
                                                   )
     assert governMod.SubmitVoteForProposal(context, trader="pt_2", propID=prop_id, voteYN="Y")
     assert governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Enacted", tmout=tm + 5) is not None
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
                                  market=prop_id, size=21, price=22, side="Buy", trader=context["valid_proposer"][0],
                                  tforce="GTC",
                                  confirm_order=True
@@ -1864,8 +1864,8 @@ def test_SubmitEnactedGTCOrder(context):
                          assetId=context["AssetID"],
                          amount=1000,
                          )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_1 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=21,
                                              price=22,
                                              side="Buy",
@@ -1873,8 +1873,8 @@ def test_SubmitEnactedGTCOrder(context):
                                              tforce="GTC",
                                              )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["valid_proposer"][0],
                                          size=21,
                                          price=22,
@@ -2228,7 +2228,7 @@ def test_ExpiredMarketSubmitOrders(
     assert (
             governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Enacted") is not None
     )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref = ordersMod.pegged_order_submit(context,
                                          market=prop_id,
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2237,7 +2237,7 @@ def test_ExpiredMarketSubmitOrders(
                                          pegRef=order_param[4],
                                          pegOffset=order_param[5],
                                          )
-    opeg = ordersMod.CheckOrderOnStream(context,
+    opeg = ordersMod.find_and_verify_order_event(context,
                                         market=prop_id,
                                         trader=order_param[2],
                                         size=order_param[0],
@@ -2247,12 +2247,12 @@ def test_ExpiredMarketSubmitOrders(
                                         tforce=order_param[3],
                                         ordtype="Limit",
                                         )
-    ordref = ordersMod.Limit_Order_Submit(context,
+    ordref = ordersMod.limit_order_submit(context,
                                           market=prop_id, size=10, price=9000, side="Sell",
                                           trader=context["valid_proposer"][0], tforce="GTC"
                                           )
     assert (
-            ordersMod.CheckOrderOnStream(context,
+            ordersMod.find_and_verify_order_event(context,
                                          market=prop_id,
                                          trader=context["valid_proposer"][0],
                                          size=10,
@@ -2265,12 +2265,12 @@ def test_ExpiredMarketSubmitOrders(
             is not None
     )
     time.sleep(50)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1 = ordersMod.limit_order_submit(context,
                                              market=prop_id, size=10, price=9000, side="Buy",
                                              trader=context["valid_proposer"][0], tforce="GTC"
                                              )
     assert (
-            ordersMod.CheckOrderOnStream(context,
+            ordersMod.find_and_verify_order_event(context,
                                          market=prop_id,
                                          trader=context["valid_proposer"][0],
                                          size=10,
@@ -2283,7 +2283,7 @@ def test_ExpiredMarketSubmitOrders(
                                          )
             is not None
     )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref = ordersMod.pegged_order_submit(context,
                                          market=prop_id,
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2292,7 +2292,7 @@ def test_ExpiredMarketSubmitOrders(
                                          pegRef=order_param[4],
                                          pegOffset=order_param[5],
                                          )
-    ordId = ordersMod.CheckOrderOnStream(context,
+    ordId = ordersMod.find_and_verify_order_event(context,
                                          market=prop_id,
                                          trader=context["valid_proposer"][2],
                                          size=order_param[0],
@@ -2303,11 +2303,11 @@ def test_ExpiredMarketSubmitOrders(
                                          ordtype="Limit",
                                          reason="InvalidMarketId",
                                          )
-    ordersMod.Cancel_Order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=opeg)
+    ordersMod.cancel_order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=opeg)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(opeg)
     assert response.get("status") == conftest.statusDict["Parked"]["Name"]
-    ordersMod.Cancel_Order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=ordId)
+    ordersMod.cancel_order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=ordId)
     time.sleep(3)
     response = ordersMod.Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Rejected"]["Name"]
@@ -2375,7 +2375,7 @@ def test_CloseOutMarketExpire(
                                    )
 
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
                                  market=marketId,
                                  size=5,
                                  price=20,
@@ -2384,7 +2384,7 @@ def test_CloseOutMarketExpire(
                                  tforce="GTT",
                                  expireInSecs=120,
                                  )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
                                  market=marketId,
                                  size=5,
                                  price=20,
@@ -2394,7 +2394,7 @@ def test_CloseOutMarketExpire(
                                  expireInSecs=120,
                                  )
     for i in range(0, 2):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
                                      market=marketId,
                                      size=2,
                                      price=50,
@@ -2403,10 +2403,10 @@ def test_CloseOutMarketExpire(
                                      tforce="GTC",
                                      )
     for i in range(0, 2):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
                                      market=marketId, size=2, price=20, side="Sell", trader=ruser_5, tforce="GTC"
                                      )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
                                      market=marketId, size=2, price=20, side="Buy", trader=ruser_4, tforce="GTC"
                                      )
 
@@ -2434,7 +2434,7 @@ def test_CloseOutMarketExpire(
         asset=context["AssetID"],
         balance="38",
     )
-    # AssertMarkPrice( context["MarketID_Enacted"], '20')
+    # AssertMarkPrice( context["MarketID"], '20')
     AssertLastTrade(
         marketId=marketId, price="50", buyer=ruser_5, seller="network", size="4"
     )

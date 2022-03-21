@@ -41,11 +41,11 @@ def test_SubmitInvalidGTCOrder(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the order
     ordersMod.Limit_Order_Submit_Exception(context,
-                                           market=context["MarketID_Enacted"],
+                                           market=context["MarketID"],
                                            size=21,
                                            price=22,
                                            trader=context["traders"][0],
@@ -70,11 +70,11 @@ def test_SubmitZeroPriceGTCOrder(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the Order with Price = 0
     ordersMod.Limit_Order_Submit_Exception(context,
-                                           market=context["MarketID_Enacted"],
+                                           market=context["MarketID"],
                                            size=21,
                                            price=0,
                                            side=order_param[0],
@@ -99,11 +99,11 @@ def test_SubmitZeroSizeGTCOrder(context, order_param):
     """
 
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the Order with Size = 0
     ordersMod.Limit_Order_Submit_Exception(context,
-                                           market=context["MarketID_Enacted"],
+                                           market=context["MarketID"],
                                            size=0,
                                            price=100,
                                            side=order_param[0],
@@ -123,12 +123,12 @@ def test_SubmitZeroExpireGTTOrder(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the Order with Expires At = 0
     ordersMod.Limit_Order_Submit_Exception(
         context,
-        market=context["MarketID_Enacted"],
+        market=context["MarketID"],
         size=10,
         price=38,
         side=order_param,
@@ -152,10 +152,10 @@ def test_SubmitInvalidMarketIdOrder(
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     mId = utils.stringRand(15)
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
                                                    market=mId,
                                                    size=5000,
                                                    price=70,
@@ -167,7 +167,7 @@ def test_SubmitInvalidMarketIdOrder(
                                                    )
 
     assert (
-            ordersMod.CheckOrderOnStream(context,
+            ordersMod.find_and_verify_order_event(context,
                                          market=mId,
                                          trader=context["traders"][0],
                                          size=5000,
@@ -193,11 +193,11 @@ def test_WashGTTOrder(context
     Second Sell order is Stopped.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     logging.info("Step1. Trader A submits Buy Order 5@2")
-    ord_ref_1, o_id_1 = ordersMod.Limit_Order_Submit(context,
-                                                     market=context["MarketID_Enacted"],
+    ord_ref_1, o_id_1 = ordersMod.limit_order_submit(context,
+                                                     market=context["MarketID"],
                                                      size=5,
                                                      price=950,
                                                      side="Buy",
@@ -206,8 +206,8 @@ def test_WashGTTOrder(context
                                                      expireInSecs=120,
                                                      )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][0],
                                          size=5,
                                          price=950,
@@ -219,8 +219,8 @@ def test_WashGTTOrder(context
             is not None
     )
     logging.info("Step2. Trader A submits Sell Order 5@2 - wash trade")
-    ord_ref_2, o_id_2 = ordersMod.Limit_Order_Submit(context,
-                                                     market=context["MarketID_Enacted"],
+    ord_ref_2, o_id_2 = ordersMod.limit_order_submit(context,
+                                                     market=context["MarketID"],
                                                      size=5,
                                                      price=950,
                                                      side="Sell",
@@ -230,8 +230,8 @@ def test_WashGTTOrder(context
                                                      )
     logging.info("Step3. Checks Sell order is Rejected for SelfTrading")
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][0],
                                          size=5,
                                          price=950,
@@ -248,7 +248,7 @@ def test_WashGTTOrder(context
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=context["MarketID_Enacted"],
+        marketId=context["MarketID"],
         partyId=context["traders"][0],
         size="5",
         price="950",
@@ -276,15 +276,15 @@ def test_SubmitDistantFutureGTTOrder(
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     if order_param[0] == "Buy":
         trader = context["traders"][0]
     else:
         trader = context["traders"][1]
 
-    ord_ref_1, ord_ref_2 = ordersMod.Limit_Order_Submit(context,
-                                                        market=context["MarketID_Enacted"],
+    ord_ref_1, ord_ref_2 = ordersMod.limit_order_submit(context,
+                                                        market=context["MarketID"],
                                                         size=1,
                                                         price=1,
                                                         side=order_param[0],
@@ -293,8 +293,8 @@ def test_SubmitDistantFutureGTTOrder(
                                                         expireInSecs=1000000000,
                                                         )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=trader,
                                          size=1,
                                          price=1,
@@ -318,11 +318,11 @@ def test_NoFundsSubmitGTTOrder(
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the Order for a trader with zero balance
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=5,
                                              price=200,
                                              side="Buy",
@@ -330,8 +330,8 @@ def test_NoFundsSubmitGTTOrder(
                                              tforce="GTT",
                                              expireInSecs=120,
                                              )
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["zero_balance_trader"][0],
                                         size=5,
                                         price=200,
@@ -347,7 +347,7 @@ def test_NoFundsSubmitGTTOrder(
 
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["zero_balance_trader"][0],
                            size="5",
                            price="200",
@@ -369,11 +369,11 @@ def test_SubmitNegativePriceLimitOrder(context, order_param):
     the negative price.
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place the Order with Price < 0
     ordersMod.Limit_Order_Submit_Exception(context,
-                                           market=context["MarketID_Enacted"],
+                                           market=context["MarketID"],
                                            size=21,
                                            price=-1,
                                            side=order_param,
@@ -400,15 +400,15 @@ def test_AmendZeroPriceGTCOrder(
     Acceptance Criteria - 0004-AMND-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     if order_param[0] == "Buy":
         trader = context["traders"][0]
     else:
         trader = context["traders"][1]
 
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-                                                   market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+                                                   market=context["MarketID"],
                                                    size=1,
                                                    price=1,
                                                    side=order_param[0],
@@ -417,7 +417,7 @@ def test_AmendZeroPriceGTCOrder(
                                                    confirm_order=True
                                                    )
     ordersMod.Exception_Amend_Order(context,
-                                    market=context["MarketID_Enacted"],
+                                    market=context["MarketID"],
                                     trader=trader,
                                     errMsg="no amended fields have been provided",
                                     orderId=ord_id,
@@ -427,7 +427,7 @@ def test_AmendZeroPriceGTCOrder(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=trader,
                            size="1",
                            price="1",
@@ -451,18 +451,18 @@ def test_AmendNegPriceGTCOrder(
     Acceptance Criteria - 0004-AMND-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=1,
                                              price=1,
                                              side=order_param,
                                              trader=context["traders"][0],
                                              tforce="GTC",
                                              )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=context["traders"][0],
                                           size=1,
                                           price=1,
@@ -472,7 +472,7 @@ def test_AmendNegPriceGTCOrder(
                                           ordtype="Limit",
                                           )
     ordersMod.Exception_Amend_Order(context,
-                                    market=context["MarketID_Enacted"],
+                                    market=context["MarketID"],
                                     trader=context["traders"][0],
                                     errMsg="Value out of range: -1",
                                     orderId=ord_id,
@@ -483,7 +483,7 @@ def test_AmendNegPriceGTCOrder(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][0],
                            size="1",
                            price="1",
@@ -508,10 +508,10 @@ def test_AmendExpiredGTTOrder(
     Acceptance Criteria - 0004-AMND-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-                                                   market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+                                                   market=context["MarketID"],
                                                    size=300,
                                                    price=950,
                                                    side="Sell",
@@ -520,8 +520,8 @@ def test_AmendExpiredGTTOrder(
                                                    expireInSecs=6,
                                                    confirm_order=True
                                                    )
-    ord_id_1 = ordersMod.CheckOrderOnStream(context,
-                                            market=context["MarketID_Enacted"],
+    ord_id_1 = ordersMod.find_and_verify_order_event(context,
+                                            market=context["MarketID"],
                                             trader=context["traders"][1],
                                             size=300,
                                             price=950,
@@ -531,8 +531,8 @@ def test_AmendExpiredGTTOrder(
                                             ordtype="Limit",
                                             )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][1],
                                          size=300,
                                          price=950,
@@ -543,8 +543,8 @@ def test_AmendExpiredGTTOrder(
                                          )
             is not None
     )
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=context["traders"][1],
                           orderId=ord_id,
                           price=900,
@@ -553,8 +553,8 @@ def test_AmendExpiredGTTOrder(
 
     # Check if the Order has been amended
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][1],
                                          size=300,
                                          price=950,
@@ -569,7 +569,7 @@ def test_AmendExpiredGTTOrder(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][1],
                            size="300",
                            price="950",
@@ -596,10 +596,10 @@ def test_AmendSizePartiallyFilledIOCOrder(
     Acceptance Criteria - 0004-AMND-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
-    ordersMod.Limit_Order_Submit(context,
-                                 market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
                                  size=5,
                                  price=21,
                                  side="Buy",
@@ -607,15 +607,15 @@ def test_AmendSizePartiallyFilledIOCOrder(
                                  tforce="GTC",
                                  )
 
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-                                                    market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+                                                    market=context["MarketID"],
                                                     size=16000,
                                                     side="Sell",
                                                     trader=context["traders"][1],
                                                     tforce="IOC",
                                                     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=context["traders"][1],
                                           status="PartiallyFilled",
                                           tforce="IOC",
@@ -623,8 +623,8 @@ def test_AmendSizePartiallyFilledIOCOrder(
                                           ordRef=ord_ref,
                                           size=16000,
                                           )
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, price=20,
+    ordersMod.amend_order(context,
+                          market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, price=20,
                           error_msg="OrderError: Invalid Order ID",
                           )
 
@@ -632,7 +632,7 @@ def test_AmendSizePartiallyFilledIOCOrder(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][1],
                            size="16000",
                            price="0",
@@ -647,12 +647,12 @@ def test_AmendSizePartiallyFilledIOCOrder(
 @pytest.mark.orders
 def test_PrepSubMrktOrder_NoMarketId(context):
     """
-    Submitting an order with no context["MarketID_Enacted"]
+    Submitting an order with no context["MarketID"]
     specified
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
                              marketId=None,
@@ -674,10 +674,10 @@ def test_PrepSubMrktOrder_NoSize(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=None,
                              side="Buy",
                              trader=context["traders"][0],
@@ -696,9 +696,9 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=-5,
                              side="Buy",
                              ordType="Market",
@@ -717,9 +717,9 @@ def test_PrepSubOrder_NoTiF(context):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=10,
                              side="Buy",
                              ordType="Market",
@@ -729,7 +729,7 @@ def test_PrepSubOrder_NoTiF(context):
                              )
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=10,
                              side="Buy",
                              ordType="Limit",
@@ -749,10 +749,10 @@ def test_PrepSubMrktOrder_InvalidTiF(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=10,
                              side="Buy",
                              ordType="Market",
@@ -772,10 +772,10 @@ def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=10,
                              side="Buy",
                              ordType=order_param,
@@ -802,10 +802,10 @@ def test_SubmitInvalidOrderType(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=20,
                              side="Buy",
                              tif=order_param,
@@ -832,9 +832,9 @@ def test_SubmitInvalidSideType(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=20,
                              side="Unspecified",
                              tif=order_param,
@@ -853,10 +853,10 @@ def test_SubmitNetworkOrderType(context):
     Acceptance Criteria - 0014-ORDT-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=20,
                              side="Buy",
                              tif="GTC",
@@ -875,10 +875,10 @@ def test_SubmitManyInvalidArgs(context):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=20,
                              side="Unspecified",
                              tif="Unspecified",
@@ -898,9 +898,9 @@ def test_SubmitOrderNoSide(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID_Enacted"],
+                             marketId=context["MarketID"],
                              size=20,
                              tif="GTC",
                              trader=context["traders"][0],
@@ -920,7 +920,7 @@ def test_InvalidTimestampGTT(
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     for tst in ["tsformat", "negts", "hrfmt"]:
         if tst == "tsformat":
@@ -937,8 +937,8 @@ def test_InvalidTimestampGTT(
                     "%H%M%S"
                 )
             )
-        oref, oid = ordersMod.Limit_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.limit_order_submit(context,
+                                            market=context["MarketID"],
                                             size=5,
                                             price=200,
                                             side="Buy",
@@ -946,8 +946,8 @@ def test_InvalidTimestampGTT(
                                             tforce="GTT",
                                             expireInSecs=expireAt,
                                             )
-        ord_id = ordersMod.CheckOrderOnStream(context,
-                                              market=context["MarketID_Enacted"],
+        ord_id = ordersMod.find_and_verify_order_event(context,
+                                              market=context["MarketID"],
                                               trader=context["traders"][0],
                                               size=5,
                                               price=200,
@@ -960,7 +960,7 @@ def test_InvalidTimestampGTT(
         ordersMod.Verify_Order(context,
                                order,
                                id=ord_id,
-                               marketId=context["MarketID_Enacted"],
+                               marketId=context["MarketID"],
                                partyId=context["traders"][0],
                                size="5",
                                price="200",
@@ -984,10 +984,10 @@ def test_NoWash_DifferentMarkets(
     """
     # TODO: Revisit this test case
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=5,
                                              price=965,
                                              side="Buy",
@@ -995,8 +995,8 @@ def test_NoWash_DifferentMarkets(
                                              tforce="GTC",
                                              )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][0],
                                          size=5,
                                          price=965,
@@ -1008,12 +1008,12 @@ def test_NoWash_DifferentMarkets(
             is not None
     )
     # Save the Market ID
-    market_id = context["MarketID_Enacted"]
+    market_id = context["MarketID"]
     # Create another Market
     prep_data.market(context, create_new=True)
 
-    ord_ref_2 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_2 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=5,
                                              price=965,
                                              side="Sell",
@@ -1021,8 +1021,8 @@ def test_NoWash_DifferentMarkets(
                                              tforce="GTC",
                                              )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["traders"][0],
                                          size=5,
                                          price=965,
@@ -1050,7 +1050,7 @@ def test_NoWash_DifferentMarkets(
     order = ordersMod.Get_Order_ByRef(ord_ref_2)
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][0],
                            size="5",
                            price="965",
@@ -1077,18 +1077,18 @@ def test_AmendGTC_IOC_FOK_Order(
     Acceptance Criteria - 0004-AMND-additional-tests
     """
     # Reset the Market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+                                             market=context["MarketID"],
                                              size=1,
                                              price=1,
                                              side="Buy",
                                              trader=context["traders"][0],
                                              tforce="GTC",
                                              )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=context["traders"][0],
                                           size=1,
                                           price=1,
@@ -1097,8 +1097,8 @@ def test_AmendGTC_IOC_FOK_Order(
                                           tforce="GTC",
                                           ordtype="Limit",
                                           )
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=context["traders"][0],
                           orderId=ord_id,
                           timeInForce=order_param,
@@ -1109,7 +1109,7 @@ def test_AmendGTC_IOC_FOK_Order(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][0],
                            size="1",
                            price="1",
@@ -1134,8 +1134,8 @@ def test_AmendGTT_IOC_FOK_Order(
     Order is not amended.
     Acceptance Criteria - 0004-AMND-additional-tests
     """
-    ord_ref_1, ord_id = ordersMod.Limit_Order_Submit(context,
-                                                     market=context["MarketID_Enacted"],
+    ord_ref_1, ord_id = ordersMod.limit_order_submit(context,
+                                                     market=context["MarketID"],
                                                      size=1,
                                                      price=1,
                                                      side="Buy",
@@ -1144,8 +1144,8 @@ def test_AmendGTT_IOC_FOK_Order(
                                                      expireInSecs=120,
                                                      confirm_order=True
                                                      )
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=context["traders"][0],
                           orderId=ord_id,
                           timeInForce=order_param,
@@ -1156,7 +1156,7 @@ def test_AmendGTT_IOC_FOK_Order(
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][0],
                            size="1",
                            price="1",
@@ -1377,7 +1377,7 @@ def test_SubmitInvalidPreparePeggedOrders(
     ordersMod.Exception_Pegged_Order_Submit(
         context,
         trader=ruser,
-        market=context["MarketID_Enacted"],
+        market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
         tforce=order_param[3],
@@ -1410,8 +1410,8 @@ def test_SubmitPeggedInsuffAssets(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=order_param[2],
@@ -1421,8 +1421,8 @@ def test_SubmitPeggedInsuffAssets(
                                          expireInSecs=expireAt,
                                          )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=order_param[2],
                                          size=order_param[0],
                                          price=0,
@@ -1463,8 +1463,8 @@ def test_SubmitLimitInsuffAssets(
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.Limit_Order_Submit(context,
-                                        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.limit_order_submit(context,
+                                        market=context["MarketID"],
                                         size=order_param[0],
                                         price=order_param[1],
                                         side=order_param[2],
@@ -1473,8 +1473,8 @@ def test_SubmitLimitInsuffAssets(
                                         expireInSecs=expireAt,
                                         )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["zero_balance_trader"][0],
                                          size=order_param[0],
                                          price=order_param[1],
@@ -1503,16 +1503,16 @@ def test_SubmitMarketInsuffAssets(
     Submit Market orders where the trader has no sufficient funds.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    oref, oid = ordersMod.Market_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.market_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=context["zero_balance_trader"][0],
                                          tforce=order_param[3],
                                          )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=context["zero_balance_trader"][0],
                                          size=order_param[0],
                                          status="Rejected",
@@ -1533,8 +1533,8 @@ def test_PartiallyFilledGFNOrder(
     Order is PartiallyFilled with another order.
     """
     logging.info("Step1. Submit Limit Order of type GFN")
-    ordersMod.Limit_Order_Submit(context,
-                                 market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
                                  size=5,
                                  price=11500,
                                  side="Buy",
@@ -1542,7 +1542,7 @@ def test_PartiallyFilledGFNOrder(
                                  tforce="GFN",
                                  )
     logging.info("Step2. Check order received on stream")
-    # assert ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
+    # assert ordersMod.find_and_verify_order_event(context,market=context["MarketID"],
     #                           trader=context["traders"][1],
     #                           size=5,
     #                           price=11500,
@@ -1551,8 +1551,8 @@ def test_PartiallyFilledGFNOrder(
     #                           tforce='GFN',
     #                           ordtype='Limit') is not None
 
-    ordersMod.Limit_Order_Submit(context,
-                                 market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
                                  size=25,
                                  price=12000,
                                  side="Sell",
@@ -1561,7 +1561,7 @@ def test_PartiallyFilledGFNOrder(
                                  )
     time.sleep(5)
     logging.info("Step3. Check order received on stream")
-    # assert ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
+    # assert ordersMod.find_and_verify_order_event(context,market=context["MarketID"],
     #                           trader=context["traders"][1],
     #                           size=25,
     #                           price=11500,
@@ -1591,8 +1591,8 @@ def test_Submit_Pegged_InsuffBal_Active(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=order_param[2],
@@ -1602,8 +1602,8 @@ def test_Submit_Pegged_InsuffBal_Active(
                                          expireInSecs=expireAt,
                                          )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=order_param[2],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -1657,20 +1657,20 @@ def test_Amend_Pegged_InvalidTForce_Active(
     """
     if order_param["tif"] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param["m_ref"]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param["m_ref"]))
     print(ref)
     if ref < 20:
         if order_param["ref"] == "midPrice" or order_param["ref"] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 + order_param["price_delta"],
                                          side=order_param["side"],
                                          trader=context["traders"][order_param["trader"]],
                                          tforce="GTC",
                                          )
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 - order_param["price_delta"],
                                          side="Sell",
@@ -1678,11 +1678,11 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param["m_ref"]))
+        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param["m_ref"]))
     expectedPrice = ref + order_param["price_delta"] if order_param["side"] == "Sell" \
         else ref - order_param["price_delta"]
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param["size"],
                                          side=order_param["side"],
                                          trader=context["traders"][order_param["trader"]],
@@ -1691,8 +1691,8 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                          pegOffset=order_param["price_delta"],
                                          expireInSecs=expireAt,
                                          )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=context["traders"][order_param["trader"]],
                                           size=order_param["size"],
                                           side=order_param["side"],
@@ -1702,8 +1702,8 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                           tforce=order_param["tif"],
                                           ordtype="Limit",
                                           )
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=context["traders"][order_param["trader"]],
                           orderId=ord_id,
                           timeInForce=order_param["amnd_tif"],
@@ -1712,7 +1712,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=context["traders"][order_param["trader"]],
                            size=order_param["size"],
                            side=order_param["side"],
@@ -1744,13 +1744,13 @@ def test_SubmitPeggedZeroPrices(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
     if order_param[5] == "staticMidPrice":
         pegPrice = -ref
     elif order_param[5] == "bestStaticBidPrice":
         pegPrice = ref * -1
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=order_param[2],
@@ -1760,8 +1760,8 @@ def test_SubmitPeggedZeroPrices(
                                          expireInSecs=expireAt,
                                          )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=order_param[2],
                                          size=order_param[0],
                                          price=0,
@@ -1818,8 +1818,8 @@ def test_Amend_To_Pegged(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+                                           market=context["MarketID"],
                                            size=order_param[0],
                                            price=8500 + order_param[5],
                                            side=order_param[1],
@@ -1827,8 +1827,8 @@ def test_Amend_To_Pegged(
                                            tforce=order_param[3],
                                            expireInSecs=expireAt,
                                            )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=order_param[2],
                                           size=order_param[0],
                                           price=8500 + order_param[5],
@@ -1838,8 +1838,8 @@ def test_Amend_To_Pegged(
                                           ordtype="Limit",
                                           )
     time.sleep(3)
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=order_param[2],
                           orderId=ord_id,
                           pegRef=order_param[4],
@@ -1849,7 +1849,7 @@ def test_Amend_To_Pegged(
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=order_param[2],
                            size=order_param[0],
                            side=order_param[1],
@@ -1880,20 +1880,20 @@ def test_Amend_Pegged_InvalidExpiry_Active(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 + order_param[5],
                                          side=order_param[1],
                                          trader=context["traders"][1],
                                          tforce="GTC",
                                          )
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 - order_param[5],
                                          side="Sell",
@@ -1901,10 +1901,10 @@ def test_Amend_Pegged_InvalidExpiry_Active(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=order_param[2],
@@ -1913,8 +1913,8 @@ def test_Amend_Pegged_InvalidExpiry_Active(
                                          pegOffset=order_param[5],
                                          expireInSecs=expireAt,
                                          )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=order_param[2],
                                           size=order_param[0],
                                           side=order_param[1],
@@ -1926,15 +1926,15 @@ def test_Amend_Pegged_InvalidExpiry_Active(
                                           )
     time.sleep(8)
     newExpireTime = utils.AddSubVegaTime(-5)
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=order_param[2],
                           orderId=ord_id,
                           expireInSecs=newExpireTime,
                           )
     assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.find_and_verify_order_event(context,
+                                         market=context["MarketID"],
                                          trader=order_param[2],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -1958,16 +1958,16 @@ def test_GetNonExistOrderVersion(
     Trader submits Limit order.
     Trader requests order by version id which does not exist.
     """
-    oref, oid = ordersMod.Limit_Order_Submit(context,
-                                        market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.limit_order_submit(context,
+                                        market=context["MarketID"],
                                         size=5,
                                         price=15,
                                         side="Buy",
                                         trader=context["traders"][0],
                                         tforce="GTC",
                                         )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=context["traders"][0],
                                           size=5,
                                           side="Buy",
@@ -1978,8 +1978,8 @@ def test_GetNonExistOrderVersion(
                                           ordtype="Limit",
                                           )
     time.sleep(2)
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, price=10
+    ordersMod.amend_order(context,
+                          market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=10
                           )
     time.sleep(2)
     order = ordersMod.Get_Order_ById(orderId=ord_id, ver=5)
@@ -2003,20 +2003,20 @@ def test_Amend_Pegged_FailPrice_Active(
     Order cannot be amended.
     """
 
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 + order_param[5],
                                          side=order_param[1],
                                          trader=context["traders"][1],
                                          tforce="GTC",
                                          )
-            ordersMod.Limit_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+            ordersMod.limit_order_submit(context,
+                                         market=context["MarketID"],
                                          size=20,
                                          price=1000 - order_param[5],
                                          side="Sell",
@@ -2024,9 +2024,9 @@ def test_Amend_Pegged_FailPrice_Active(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    # oref, oid = ordersMod.Pegged_Order_Submit(context,market=context["MarketID_Enacted"],
+    # oref, oid = ordersMod.pegged_order_submit(context,market=context["MarketID"],
     #                            size=100,
     #                            side=order_param[1],
     #                            trader=context["traders"][2],
@@ -2035,7 +2035,7 @@ def test_Amend_Pegged_FailPrice_Active(
     #                            expireInSecs=60,
     #                            pegOffset=-15,
     #                            )
-    # ord_id = ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
+    # ord_id = ordersMod.find_and_verify_order_event(context,market=context["MarketID"],
     #                             trader=context["traders"][2],
     #                             size=100,
     #                             side=order_param[1],
@@ -2045,12 +2045,12 @@ def test_Amend_Pegged_FailPrice_Active(
     #                             ordtype='Limit')
     # time.sleep(8)
     # newExpireTime = utils.AddSubVegaTime(-5)
-    # Amend_Order(market=context["MarketID_Enacted"],
+    # amend_order(market=context["MarketID"],
     #             trader=context["traders"][2],
     #             orderId=ord_id,
     #             expireInSecs=newExpireTime
     #             )
-    # oref, oid = ordersMod.Pegged_Order_Submit(context,market=context["MarketID_Enacted"],
+    # oref, oid = ordersMod.pegged_order_submit(context,market=context["MarketID"],
     #                            size=100,
     #                            side='Sell',
     #                            trader=context["traders"][1],
@@ -2059,7 +2059,7 @@ def test_Amend_Pegged_FailPrice_Active(
     #                            expireInSecs=60,
     #                            pegOffset=10,
     #                            )
-    # ord_id = ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
+    # ord_id = ordersMod.find_and_verify_order_event(context,market=context["MarketID"],
     #                             trader=context["traders"][1],
     #                             size=100,
     #                             side='Sell',
@@ -2069,15 +2069,15 @@ def test_Amend_Pegged_FailPrice_Active(
     #                             ordtype='Limit')
     # time.sleep(8)
     # newExpireTime = utils.AddSubVegaTime(-5)
-    # Amend_Order(market=context["MarketID_Enacted"],
+    # amend_order(market=context["MarketID"],
     #             trader=context["traders"][1],
     #             orderId=ord_id,
     #             expireInSecs=newExpireTime
     #             )
     # time.sleep(3)
     ######
-    oref, oid = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
+    oref, oid = ordersMod.pegged_order_submit(context,
+                                         market=context["MarketID"],
                                          size=order_param[0],
                                          side=order_param[1],
                                          trader=order_param[2],
@@ -2085,8 +2085,8 @@ def test_Amend_Pegged_FailPrice_Active(
                                          pegRef=order_param[4],
                                          pegOffset=order_param[5],
                                          )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
                                           trader=order_param[2],
                                           size=order_param[0],
                                           side=order_param[1],
@@ -2097,8 +2097,8 @@ def test_Amend_Pegged_FailPrice_Active(
                                           ordtype="Limit",
                                           )
     time.sleep(3)
-    ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"],
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
                           trader=order_param[2],
                           orderId=ord_id,
                           sizeDelta=20,
@@ -2110,7 +2110,7 @@ def test_Amend_Pegged_FailPrice_Active(
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID_Enacted"],
+                           marketId=context["MarketID"],
                            partyId=order_param[2],
                            size=order_param[0],
                            side=order_param[1],
@@ -2135,7 +2135,7 @@ def test_amend_market_order(
     Trader attempts to amend a market order.
     Order is not amended.
     """
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
                                             market,
                                             "Buy",
                                             trader,
@@ -2143,7 +2143,7 @@ def test_amend_market_order(
                                             size=1,
                                             )
 
-    ordersMod.Amend_Order(context,
+    ordersMod.amend_order(context,
                           market,
                           trader,
                           ord_id,

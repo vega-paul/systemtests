@@ -29,15 +29,15 @@ def proposals_setup(context):
     0028-GOVE-018
     """
 
-    prep_data.traders(context, 3, trader_type='np_traders', deposit=True, asset_to_deposit='asset_np_proposals_enacted')
-    prep_data.market(context, prefix='market_np_proposals', asset_to_use='asset_np_proposals_enacted')
+    prep_data.traders(context, 2, trader_type='np_traders', deposit=True)
+    prep_data.market(context, prefix='market_np_proposals')
     vote_token = governMod.token_threshold(type='market')
     stake_holder_profiles = [
         ('threshold_proposer', 1, vote_token)]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
 
-@pytest.mark.full
+@pytest.mark.full_fail
 @pytest.mark.networkparam_changes
 def test_UpdateNetParam_InfraFee(
 context
@@ -54,12 +54,12 @@ context
     utils.pause_until_new_epoch()
 
     (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
-        context['market_np_proposals_Enacted']
+        context['market_np_proposals']
     )
     liqFeeAccBal  = accountsMod.GetMarketAcctBal(
-        marketId=context['market_np_proposals_Enacted'],
+        marketId=context['market_np_proposals'],
         acctype="Liquidity",
-        asset=context["asset_np_proposals_enacted"],
+        asset=context["AssetID"],
     )
 
     fee_factors = {'maker_fee': network_params.market_fee_factors_makerFee,
@@ -69,10 +69,10 @@ context
     smkrFee = math.ceil(float(_Mfee * 950 * 5))
     sinfraFee = math.ceil(float(_Ifee * 950 * 5))
     sliqFee = math.ceil(float(_Lfee * 950 * 5))
-    infrBalBeg = accountsMod.GetInfraAccountBal(context["asset_np_proposals_enacted"])
+    infrBalBeg = accountsMod.GetInfraAccountBal(context["AssetID"])
 
-    ref, passive_id = ordersMod.Limit_Order_Submit(context,
-        market=context['market_np_proposals_Enacted'],
+    ref, passive_id = ordersMod.limit_order_submit(context,
+        market=context['market_np_proposals'],
         size=5,
         price=950,
         side="Buy",
@@ -80,8 +80,8 @@ context
         tforce="GTC",
     )
 
-    ref, aggressive_id = ordersMod.Limit_Order_Submit(context,
-        market=context['market_np_proposals_Enacted'],
+    ref, aggressive_id = ordersMod.limit_order_submit(context,
+        market=context['market_np_proposals'],
         size=5,
         price=950,
         side="Sell",
@@ -107,14 +107,14 @@ context
             )
             is True
     )
-    infrBal = accountsMod.GetInfraAccountBal(context["asset_np_proposals_enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert (
             infrBal == sinfraFee + infrBalBeg
     ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
     # currliqbal  = accountsMod.GetMarketAcctBal(
-    #     marketId=context['market_np_proposals_Enacted'],
+    #     marketId=context['market_np_proposals'],
     #     acctype="Liquidity",
-    #     asset=context["asset_np_proposals_enacted"],
+    #     asset=context["AssetID"],
     # )
     # assert currliqbal == (
     #         liqFeeAccBal + sliqFee
@@ -258,7 +258,7 @@ context
         proposer=ref,
         voter=traders[1],
         enactTimeOffset=22,
-        assetId=context["asset_np_proposals_enacted"],
+        assetId=context["AssetID"],
         state="Open",
         liqProv=liqProvDict,
     )
@@ -266,7 +266,7 @@ context
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,
@@ -274,7 +274,7 @@ context
             trader=context["np_traders"][0],
             tforce="GFA",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,
@@ -306,7 +306,7 @@ context
         ins_base="GBP",
         ins_quote="BTC",
         f_maturity="2021-12-30T22:59:59Z",
-        f_asset=context["asset_np_proposals_enacted"],
+        f_asset=context["AssetID"],
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,

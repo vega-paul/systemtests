@@ -46,7 +46,7 @@ def pytest_namespace():
         "AssetID_Open": None,
         "AssetID_Passed": None,
         "AssetID_Rejected": None,
-        "MarketID_Enacted": None,
+        "MarketID": None,
         "ProposalID_Enacted": None,
     }
 
@@ -125,7 +125,7 @@ context
     #     voteVal="Y",
     #     state="Open",
     # )
-    context["MarketID_Enacted"] = governMod.NewMarket(context,
+    context["MarketID"] = governMod.NewMarket(context,
         context["valid_proposer"][0],
         context["valid_proposer"][1],
         assetId=context["AssetID"],
@@ -134,7 +134,7 @@ context
         mu=0.1,
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
 
 
 
@@ -680,8 +680,8 @@ context
         assetId=context["AssetID"],
         amount=1000,
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=75,
         side="Buy",
@@ -689,8 +689,8 @@ context
         tforce="GTC",
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=context["traders"][1],
             size=5,
             price=75,
@@ -725,19 +725,19 @@ context
         amount=100000000,
     )
     tstrm = conftest.trades_subscribe_req(
-        context["MarketID_Enacted"],
+        context["MarketID"],
         context["walletsPubKeys"][ruser],
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=2000,
         side="Buy",
         trader=ruser,
         tforce="GTC",
     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ord_id = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=ruser,
         size=5,
         price=2000,
@@ -747,8 +747,8 @@ context
         ordtype="Limit",
     )
     assert ord_id is not None
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=2000,
         side="Sell",
@@ -774,16 +774,16 @@ context
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
+    ord_ref_1 = ordersMod.limit_order_submit(context,
+        market=context["MarketID"],
         size=5,
         price=750,
         side="Buy",
         trader=ruser,
         tforce="GTC",
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordId = ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=ruser,
         size=5,
         price=750,
@@ -793,9 +793,9 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=ruser, orderId=ordId)
-    assert ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
+    ordersMod.cancel_order(context,market=context["MarketID"], trader=ruser, orderId=ordId)
+    assert ordersMod.find_and_verify_order_event(context,
+        market=context["MarketID"],
         trader=ruser,
         size=5,
         price=750,

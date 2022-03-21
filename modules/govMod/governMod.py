@@ -76,7 +76,7 @@ class Proposal:
                                     vote_profile=vote_profile, state=state, confirm_vote=confirm_vote)
         return proposal_response
 
-    def vote(self, propID, voter_profile, vote_profile, vote_closure_time=None, confirm_vote=False):
+    def vote(self, propID, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False):
         vote_response = vote(self, propID, voter_profile, vote_profile, vote_closure_time, confirm_vote)
         return vote_response
 
@@ -315,14 +315,14 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
-def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=None,
+def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=0,
          confirm_vote=False):
     context = proposal.context
     vote_response = SubmitVoteForProposal(context, voter_profile, propID, vote_profile, vote_closure_time, confirm_vote)
     return vote_response
 
 
-def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=None,
+def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):
     if vote_profile is None:
         vote_profile = ['Y']

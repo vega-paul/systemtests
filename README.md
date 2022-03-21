@@ -203,7 +203,6 @@ go build -o .../workspace/tests/vegawallet ./main.go
 
 Finally, your directory structure should look like below:
 
-```
 workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
@@ -224,7 +223,7 @@ workspace/
 #### 3. Start network with vega capsule
 
 ```bash
-# copy vega capsule config into tests directory
+# copy vega capsule configuration into tests directory
 cd .../workspace/tests
 cp .../workspace/system-tests/vegacapsule/capsule_config.hcl .
 
@@ -297,9 +296,7 @@ export TEST_MARK="smoke"
 export TEST_DIRECTORY=""
 export USE_VEGACAPSULE=true
 
-# You may want to use vegacapsule/base_urls_macos.json
 export VEGACAPSULE_BIN=".../workspace/vegacapsule-linux"
-
 
 make test
 ```

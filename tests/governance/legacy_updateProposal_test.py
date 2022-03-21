@@ -31,7 +31,7 @@ from modules.utils import utils
 
 
 # def pytest_configure():
-#     context["MarketID_Enacted"] = (None,)
+#     context["MarketID"] = (None,)
 #     pytest.MarketID_Declined = (None,)
 #     pytest.MarketID_Open = (None,)
 #     pytest.ProposalID_Enacted = (None,)
@@ -103,13 +103,13 @@ context
         [13, "bestOfferPrice", 10],
     ]
     # Enacted Market
-    context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    context["MarketID"] = governMod.propose_new_market(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID"], traders)
 
 
 def test_UpdateNetParam_ScalingFactor(
@@ -251,7 +251,7 @@ context
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,
@@ -259,7 +259,7 @@ context
             trader=context["valid_proposer"][0],
             tforce="GFA",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,

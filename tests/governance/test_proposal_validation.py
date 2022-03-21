@@ -29,7 +29,7 @@ def proposals_setup(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.traders(context, 3, trader_type='no_tokens')
+    # prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
     stake_holder_profiles = [
         ('threshold_proposer', 3, vote_token),
@@ -495,7 +495,7 @@ def test_ProposeMarketWithdrawTokens(
     new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_datanode_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
+    assert contractMod.confirm_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
     proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
 
@@ -638,7 +638,7 @@ def test_Vote_WithdrawAllDuringVote(
     new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
     logging.info(f"Bridge contract balance now {new_staked_bal} for pubkey {voter_pubkey}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_datanode_stake_balance(voter_pubkey, new_staked_bal)
+    assert contractMod.confirm_stake_balance(voter_pubkey, new_staked_bal)
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
 
 
@@ -656,10 +656,10 @@ def test_Vote_votingClosed(
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_voter_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=30, enactTimeOffset=32)
+                            closeTimeOffset=20, enactTimeOffset=25)
     prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=20)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=10)
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -698,7 +698,7 @@ def test_WithdrawYesVoteFundsDuringVote(
     new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
     logging.info(f"Proposer {voter_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_datanode_stake_balance(voter_pubkey, exp_bal=new_staked_bal)
+    assert contractMod.confirm_stake_balance(voter_pubkey, exp_bal=new_staked_bal)
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=30)
 
 

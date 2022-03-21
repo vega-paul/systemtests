@@ -289,7 +289,7 @@ def GetInfraAccountBal(assetId):
                         == accTypeDict.get("Infra")["Name"]
                 ):
                     return int(jsons["accounts"][i]["balance"])
-        time.sleep(1)
+        time.sleep(0.2)
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
 

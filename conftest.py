@@ -22,7 +22,6 @@ assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
 
-import functools
 import glob
 import inspect
 import json

@@ -1,9 +1,5 @@
 import copy
-import logging
-import concurrent.futures
 import grpc
-import json
-import time
 import uuid
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
@@ -23,24 +19,26 @@ from managers.layer import Prep_data
 prep_data = Prep_data()
 
 
-def Limit_Order_Submit(
-    context,
-    market,
-    side,
-    price,
-    trader,
-    tforce,
-    size=1,
-    expireInSecs=None,
-    confirm_order=True,
-    max_retries=2,
-):
+def limit_order_submit(context,
+                       market,
+                       side,
+                       price,
+                       trader,
+                       tforce,
+                       size=1,
+                       expireInSecs=None,
+                       confirm_order=True,
+                       max_retries=2,
+                       confirm_datanode=False,
+                       ord_ref=None
+                       ):
+
     pubkey = context["pubkeys"][trader]
     ord_id = None
-    ord_ref = None
     retry_order_count = 0
     while retry_order_count <= max_retries:
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        if ord_ref is None:
+            ord_ref = f"{pubkey}-{uuid.uuid4()}"
         expiresAt = 0
         if expireInSecs:
             if isinstance(expireInSecs, int):
@@ -70,7 +68,8 @@ def Limit_Order_Submit(
             return wallet_response
         txHash = wallet_response["txHash"]
         if confirm_order:
-            ord_id = CheckOrderOnStream(
+            logging.info(f"Confirming limit order {ord_ref}")
+            ord_id = find_and_verify_order_event(
                 context,
                 market=market,
                 trader=trader,
@@ -97,10 +96,12 @@ def Limit_Order_Submit(
             None,
             False,
         ], f"Unable to confirm order from events after retries"
-        return ord_ref, ord_id
+        return_params = ord_ref, ord_id
     else:
-        return ord_ref, None
-
+        return_params = ord_ref, None
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    return return_params
 
 def trace_missing_order(ord_ref, pubkey, txHash):
     """Attempts to trace a missing order to provide additional information for diagnostics."""
@@ -121,9 +122,14 @@ def trace_missing_order(ord_ref, pubkey, txHash):
         raise
 
 
-def Market_Order_Submit(
-    context, market, side, trader, tforce, size=1, confirm_order=True
-):
+def market_order_submit(context,
+                        market,
+                        side,
+                        trader,
+                        tforce,
+                        size=1,
+                        confirm_order=True,
+                        confirm_datanode=False):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
@@ -147,7 +153,7 @@ def Market_Order_Submit(
     txHash = wallet_response["txHash"]
     ord_id = None
     if confirm_order:
-        ord_id = CheckOrderOnStream(
+        ord_id = find_and_verify_order_event(
             context,
             market=market,
             trader=trader,
@@ -162,28 +168,32 @@ def Market_Order_Submit(
             raise AssertionError(
                 f"Could not find order in event stream. See logs for details: {ord_ref}"
             )
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
     return ord_ref, ord_id
 
 
-def Pegged_Order_Submit(
-    context,
-    market=None,
-    size=1,
-    side=None,
-    trader=None,
-    tforce=None,
-    expireInSecs=None,
-    pegRef=None,
-    pegOffset=None,
-    confirm_order=True,
-    confirm_status=None,
+def pegged_order_submit(
+        context,
+        market=None,
+        size=1,
+        side=None,
+        trader=None,
+        tforce=None,
+        expireInSecs=None,
+        pegRef=None,
+        pegOffset=None,
+        confirm_order=True,
+        confirm_status=None,
+        confirm_datanode=False,
+        ord_ref=None
 ):
     pubkey = context["pubkeys"][trader]
     ord_id = None
-    ord_ref = None
     retry_order_count = 0
     while retry_order_count < 3:
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        if ord_ref is None:
+            ord_ref = f"{pubkey}-{uuid.uuid4()}"
         submission = cmd.OrderSubmission(market_id=market)
         submission.type = orderTypeDict.get("Limit")["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
@@ -218,7 +228,8 @@ def Pegged_Order_Submit(
             return wallet_response
 
         if confirm_order:
-            ord_id = CheckOrderOnStream(
+            logging.info(f"Confirming pegged order {ord_ref}")
+            ord_id = find_and_verify_order_event(
                 context,
                 market=market,
                 trader=trader,
@@ -242,9 +253,12 @@ def Pegged_Order_Submit(
         assert (
             ord_id is not None
         ), f"Unable to confirm pegged order from events after retries"
-        return ord_ref, ord_id
+        return_params = ord_ref, ord_id
     else:
-        return ord_ref
+        return_params = ord_ref
+    if confirm_datanode:
+        Get_Order_ByRef(ord_ref)
+    return return_params
 
 
 def Exception_Pegged_Order_Submit(
@@ -299,9 +313,9 @@ def cancel_traders_orders(context, traders):
     logging.info(f"Cancelling orders for traders - {traders}")
     now = time.time()
     ord_cnt = 0
-    time.sleep(3)  # this is required to allow data-node to catch up with core trx
     for t in traders:
         orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
+        logging.info(f"Found these orders to cancel for trader {t} {orders}")
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
         else:
@@ -312,13 +326,10 @@ def cancel_traders_orders(context, traders):
                 if ord["status"] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
                     ord_cnt += 1
                     logging.info(f"Cancelling order: {ord['id']}")
-                    Cancel_Order(
-                        context, market=ord["marketId"], trader=t, orderId=ord["id"]
-                    )
-
+                    cancel_order(context, market=ord['marketId'], trader=t, orderId=ord['id'])
+                else:
+                    logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
-    # if ord_cnt > 0:
-    #     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
 
 
 def cancel_market_orders(context, market):
@@ -332,8 +343,8 @@ def cancel_market_orders(context, market):
     for ord in orders:
         logging.info(f"cancelling {ord['id']} status {ord['status']}")
         # if ord['status'] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
-        trader = utils.inverse_trader_lookup(context, ord["partyId"])
-        Cancel_Order(context, market=ord["marketId"], trader=trader, orderId=ord["id"])
+        trader = utils.inverse_trader_lookup(context, ord['partyId'])
+        cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'])
 
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
@@ -348,7 +359,7 @@ def cancel_market_orders(context, market):
             logging.info(f"*********order still open {o}")
 
 
-def Cancel_Order(context, market=None, trader=None, orderId=None, confirm_cancel=False):
+def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel=False):
     assert trader is not None, f"Trader must not be None"
     cancellation = cmd.OrderCancellation()
     if market:
@@ -384,6 +395,8 @@ def Cancel_Order(context, market=None, trader=None, orderId=None, confirm_cancel
                     break
 
             logging.info(f"Confirmed STATUS_CANCELLED status on data-node")
+    else:
+        logging.info(f"Due to status {order_status}, will not cancel {orderId}")
     return
 
 
@@ -461,24 +474,24 @@ def Market_Order_Submit_Exception(
     assert "txHash" in err, f"Order submission error {err}"
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
-
-def Amend_Order(
-    context,
-    market,
-    trader,
-    orderId,
-    price=None,
-    sizeDelta=None,
-    expireInSecs=None,
-    timeInForce=None,
-    pegOff=None,
-    pegRef=None,
-    status="Active",
-    reason=None,
-    confirm_amendment=True,
-    error_msg=None,
-    new_version=2,
-    expected_events=None,  # Override how many events we expect to have seen on the stream, i.e: Parked > Active
+def amend_order(
+        context,
+        market,
+        trader,
+        orderId,
+        price=None,
+        sizeDelta=None,
+        expireInSecs=None,
+        timeInForce=None,
+        pegOff=None,
+        pegRef=None,
+        status='Active',
+        reason=None,
+        confirm_amendment=True,
+        error_msg=None,
+        expected_events=None,
+        wallet_error_msg=None
+        # Override how many events we expect to have seen on the stream, i.e: Parked > Active
 ):
     if expireInSecs:
         expires_at = str(
@@ -486,14 +499,14 @@ def Amend_Order(
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
-        expires_at = ""
-    if sizeDelta:
-        pre_amend_state = Get_Order_ById(orderId=orderId)
-        new_size = int(pre_amend_state["size"]) + int(sizeDelta)
-    else:
-        new_size = None
+        expires_at = None
 
-    amend = Amend_Order_Request(
+    # find latest version of order to amend
+    order_to_amend = get_latest_order_version(orderId)
+    assert order_to_amend is not None, f"cant find order {orderId} to amend"
+
+    logging.info(f"Building order amendment request - amending order {orderId}")
+    amend = amend_order_request(
         market=market,
         trader=trader,
         orderId=orderId,
@@ -504,43 +517,36 @@ def Amend_Order(
         pOff=pegOff,
         pRef=pegRef,
     )
-    req = {"orderAmendment": MessageToDict(amend, including_default_value_fields=True)}
+    req = {
+        'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
+    }
+
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info(f"Order wallet response: {wallet_response}")
     if not "txHash" in wallet_response:
         logging.info(f"Error amending order: {wallet_response}")
+
+        if wallet_error_msg:
+            assert wallet_error_msg in wallet_response, f"Unable to find {wallet_error_msg} in wallet response"
+
         # If we don't want to check error message or confirm the amendment happened, return response to caller.
         if not (confirm_amendment or error_msg):
             return wallet_response
 
+    # if error msg supplied lets search for it
     if error_msg:
-        err = utils.find_tx_error_event_by_hash(wallet_response["txHash"])
-        assert err
-        err = json.loads(err)
-        logging.info(err)
-        assert error_msg in err["txErrEvent"]["errMsg"]
-        return
+        txHash = wallet_response['txHash']
+        err = utils.find_tx_error_event_by_hash(txHash)
+        assert err is not None, f"Cant find event TX_ERROR row containing {txHash}"
+        assert error_msg in json.loads(err)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {err}"
+        if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        if expires_at == "":
-            expires_at = None
+        new_size = int(order_to_amend['size']) + int(sizeDelta) if sizeDelta else None
+        new_version = int(order_to_amend['version']) + 1
+        found_ref = order_to_amend['reference']
 
-        order_version = new_version
-        find_second_order_event = False
-        found_ref = Get_Order_ById(
-            orderId=orderId, ver=order_version, assert_response=False
-        )
-        if found_ref is not None:
-            found_ref = found_ref["reference"]
-        else:
-            found_order = Get_Order_ById(orderId=orderId, ver=1)
-            found_ref = found_order["reference"]
-            order_version = new_version - 1
-            find_second_order_event = True
-            price = found_order["price"]
-            new_size = found_order["size"]
-
-        ord_id = CheckOrderOnStream(
+        ord_id = find_and_verify_order_event(
             context,
             ordRef=found_ref,
             market=market,
@@ -559,19 +565,19 @@ def Amend_Order(
         )
         assert ord_id is not None, f"Cannot confirm order amendment {orderId}"
 
-    return
+    return orderId
 
 
-def Amend_Order_Request(
-    market,
-    trader,
-    orderId,
-    price=None,
-    sizeDelta=None,
-    expireInSecs=None,
-    timeInForce=None,
-    pOff=None,
-    pRef=None,
+def amend_order_request(
+        market,
+        trader,
+        orderId,
+        price=None,
+        sizeDelta=None,
+        expireInSecs=None,
+        timeInForce=None,
+        pOff=None,
+        pRef=None,
 ):
     if not orderId:
         assert False, "Order id must be specified"
@@ -600,6 +606,7 @@ def Amend_Order_Request(
     return amendment
 
 
+
 def Exception_Amend_Order(
     context,
     market,
@@ -613,7 +620,7 @@ def Exception_Amend_Order(
     pegOff=None,
     pegRef=None,
 ):
-    amend = Amend_Order_Request(
+    amend = amend_order_request(
         market=market,
         trader=trader,
         orderId=orderId,
@@ -674,45 +681,155 @@ def Sub_Args_Order(
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
 
 
-def CheckLPOrderbookOrdersOnStream(
-    market,
-    trader=None,
-    liq_prov_id=None,
-    status=None,
-    only_first=True,
-    expected_events=None,
-    ebus_evnts=None,
+def find_and_verify_order_event(
+        context,
+        market,
+        trader,
+        status=None,
+        tforce=None,
+        ordtype=None,
+        ordRef=None,
+        price=None,
+        size=1,
+        side=None,
+        remaining=None,
+        reason=None,
+        expiresAt=None,
+        amendVer=None,
+        pegOrdRef=None,
+        pegOrdOff=None,
+        ebusOrdList=None,
+        first=True,  # set to true for selecting 2nd order with same status i.e. order amendments
+        expected_events=None,  # Override if you know exactly how many events to expect i.e: pegged repricing.
 ):
-    if ebus_evnts is None:
+    if ordRef is None:
+        assert False, "Order ref must be supplied"
+    if ebusOrdList is None:
+        if status is None:
+            search_state = None
+        else:
+            search_state = statusDict.get(status)['Name']
         ebus_evnts = utils.scan_events(
             busEventTypeDict.get("Order")["Name"],
             search_list=[],
             tmout=time.time() + 10,
-            marketId=market,
-            trader=trader,
-            ref="liquidityProvisionId",
-            OnlyFirstOrder=False,
-            state=status,
+            ref=ordRef,
+            state=search_state,
+            OnlyFirstOrder=first,
+            version=amendVer,
+            rows_reqd=expected_events,
         )
         if len(ebus_evnts) == 0:
-            logging.info(f"Failed to find LP orderbook orders in stream")
-            no_status_orders = CheckLPOrderbookOrdersOnStream(
-                market, trader, liq_prov_id=None, ebus_evnts=ebus_evnts
+            logging.info(f"Failed to find order in stream ref {ordRef}")
+            ebus_evnts = utils.scan_events(
+                busEventTypeDict.get("Order")["Name"],
+                search_list=[],
+                tmout=time.time() + 10,
+                ref=ordRef,
+                OnlyFirstOrder=first
             )
-            logging.info(
-                f"Removing status:'{status}' requirement finds these events: {no_status_orders}"
-            )
+            logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             return False
-        loaded_orders = (json.loads(e)["order"] for e in ebus_evnts)
-        if trader is not None:
-            loaded_orders = filter(lambda o: o.get("partyId") == trader, loaded_orders)
-        if liq_prov_id is not None:
-            loaded_orders = filter(
-                lambda o: o.get("liquidityProvisionId") == liq_prov_id, loaded_orders
+
+        if not first:
+            expected_events = 1 if expected_events is None else expected_events
+            assert len(ebus_evnts) >= expected_events,\
+                f"Expecting at least {expected_events} order events but we only found one {ebus_evnts}"
+        found = False
+        exception = None
+        for event_order in ebus_evnts:
+            order = json.loads(event_order)['order']
+            logging.info(f"Comparing order: {order}")
+            if amendVer and order.get('version') != str(amendVer):
+                continue
+            if compare_order(order, amendVer, 'version'):
+                assert order.get('updatedAt') != ""
+            if first and status:
+                compare_order(order, status, 'status', statusDict)
+            elif status:
+                if order.get('status') != statusDict.get(status)['Name']:
+                    continue
+            try:
+                compare_order(order, ordtype, 'type', orderTypeDict)
+                compare_order(order, tforce, 'timeInForce', tifDict)
+                compare_order(order, side, 'side', sideDict)
+                compare_order(order, price, 'price')
+                compare_order(order, size, 'size')
+                compare_order(order, remaining, 'remaining')
+                compare_order(order, reason, 'reason')
+                compare_order(order, expiresAt, 'expiresAt')
+                compare_order(order.get("peggedOrder"), pegOrdRef, 'reference', peggOrdRef)
+                compare_order(order.get("peggedOrder"), pegOrdOff, 'offset')
+                found = True
+            except AssertionError as e:
+                exception = e
+                continue
+            logging.info(f"Success! Order {ordRef} confirmed match")
+            return order.get('id')
+        if not found and exception:
+            # Throw last exception if we didn't find an order and there was one.
+            raise exception
+        logging.info(f"Couldn't confirm order using events {ebus_evnts} so will get Order by ordRef")
+        order = Get_Order_ByRef(ordRef)
+        if order:
+            if "id" in order:
+                logging.info(f"Order found ordRef {ordRef}"
+                             f"size {size} price {price} tforce {tforce} status {status} side {side} ordtype {ordtype}")
+                if (
+                        size
+                        and price
+                        and tforce
+                        and status
+                        and side
+                        and ordtype
+                ):
+                    Verify_Order(
+                        context,
+                        order,
+                        id=order["id"],
+                        marketId=market,
+                        partyId=trader,
+                        size=str(size),
+                        price=str(price),
+                        remaining=remaining,
+                        version=amendVer,
+                        tif=tforce,
+                        status=status,
+                        side=side,
+                        kind=ordtype,
+                    )
+                    return order["id"]
+
+                assert False, "Order {} not as expected".format(order)
+        else:
+            assert False, "Order ref.: {} not found by reference. This should never happen".format(
+                ordRef
             )
-        return (
-            next(loaded_orders) if only_first else list(loaded_orders)[:expected_events]
-        )
+    else:
+        for i in range(0, len(ebusOrdList)):
+            if ebusOrdList[i].order.reference == ordRef:
+                chk_ord_match = OrderStreamCheck(
+                    context,
+                    ebusOrdList[i].order,
+                    market,
+                    trader,
+                    status,
+                    tforce,
+                    ordtype,
+                    price,
+                    size,
+                    side,
+                    remaining,
+                    reason,
+                    expiresAt,
+                    amendVer,
+                    pegOrdRef,
+                    pegOrdOff,
+                )
+                if chk_ord_match:
+                    return ebusOrdList[i].order.id
+        return None
+    return None
 
 def CheckLPsOnStream(
     market,
@@ -751,160 +868,6 @@ def CheckLPsOnStream(
         return (
             next(loaded_lps) if only_first else list(loaded_lps)[:expected_events]
         )
-
-def CheckOrderOnStream(
-    context,
-    market,
-    trader,
-    status=None,
-    tforce=None,
-    ordtype=None,
-    ordRef=None,
-    price=None,
-    size=1,
-    side=None,
-    remaining=None,
-    reason=None,
-    expiresAt=None,
-    amendVer=None,
-    pegOrdRef=None,
-    pegOrdOff=None,
-    ebusOrdList=None,
-    first=True,  # set to true for selecting 2nd order with same status i.e. order amendments
-    expected_events=None,  # Override if you know exactly how many events to expect i.e: pegged repricing.
-):
-    if ordRef is None:
-        assert False, "Order ref must be supplied"
-    if ebusOrdList is None:
-        if status is None:
-            search_state = None
-        else:
-            search_state = statusDict.get(status)["Name"]
-        ebus_evnts = utils.scan_events(
-            busEventTypeDict.get("Order")["Name"],
-            search_list=[],
-            tmout=time.time() + 10,
-            ref=ordRef,
-            state=search_state,
-            OnlyFirstOrder=first,
-            version=amendVer,
-            rows_reqd=expected_events,
-        )
-        if len(ebus_evnts) == 0:
-            logging.info(f"Failed to find order in stream ref {ordRef}")
-            ebus_evnts = utils.scan_events(
-                busEventTypeDict.get("Order")["Name"],
-                search_list=[],
-                tmout=time.time() + 10,
-                ref=ordRef,
-                OnlyFirstOrder=first,
-            )
-            logging.info(
-                f"Removing '{search_state}' requirement finds these events: {ebus_evnts}"
-            )
-            return False
-
-        if not first:
-            expected_events = 1 if expected_events is None else expected_events
-            assert (
-                len(ebus_evnts) >= expected_events
-            ), f"Expecting at least {expected_events} order events but we only found one {ebus_evnts}"
-        found = False
-        exception = None
-        for event_order in ebus_evnts:
-            order = json.loads(event_order)["order"]
-            logging.info(f"Comparing order: {order}")
-            if amendVer and order.get("version") != str(amendVer):
-                continue
-            if compare_order(order, amendVer, "version"):
-                assert order.get("updatedAt") != ""
-            if first and status:
-                compare_order(order, status, "status", statusDict)
-            elif status:
-                if order.get("status") != statusDict.get(status)["Name"]:
-                    continue
-            try:
-                compare_order(order, ordtype, "type", orderTypeDict)
-                compare_order(order, tforce, "timeInForce", tifDict)
-                compare_order(order, side, "side", sideDict)
-                compare_order(order, price, "price")
-                compare_order(order, size, "size")
-                compare_order(order, remaining, "remaining")
-                compare_order(order, reason, "reason")
-                compare_order(order, expiresAt, "expiresAt")
-                compare_order(
-                    order.get("peggedOrder"), pegOrdRef, "reference", peggOrdRef
-                )
-                compare_order(order.get("peggedOrder"), pegOrdOff, "offset")
-                found = True
-            except AssertionError as e:
-                exception = e
-                continue
-            logging.info(f"Order {ordRef} confirmed match")
-            return order.get("id")
-        if not found and exception:
-            # Throw last exception if we didn't find an order and there was one.
-            raise exception
-        logging.info(
-            f"Couldn't confirm order using events {ebus_evnts} so will get Order by ordRef"
-        )
-        order = Get_Order_ByRef(ordRef)
-        if order:
-            if "id" in order:
-                logging.info(
-                    f"Order found ordRef {ordRef}"
-                    f"size {size} price {price} tforce {tforce} status {status} side {side} ordtype {ordtype}"
-                )
-                if size and price and tforce and status and side and ordtype:
-                    Verify_Order(
-                        context,
-                        order,
-                        id=order["id"],
-                        marketId=market,
-                        partyId=trader,
-                        size=str(size),
-                        price=str(price),
-                        remaining=remaining,
-                        version=amendVer,
-                        tif=tforce,
-                        status=status,
-                        side=side,
-                        kind=ordtype,
-                    )
-                    return order["id"]
-
-                assert False, "Order {} not as expected".format(order)
-        else:
-            assert (
-                False
-            ), "Order ref.: {} not found by reference. This should never happen".format(
-                ordRef
-            )
-    else:
-        for i in range(0, len(ebusOrdList)):
-            if ebusOrdList[i].order.reference == ordRef:
-                chk_ord_match = OrderStreamCheck(
-                    context,
-                    ebusOrdList[i].order,
-                    market,
-                    trader,
-                    status,
-                    tforce,
-                    ordtype,
-                    price,
-                    size,
-                    side,
-                    remaining,
-                    reason,
-                    expiresAt,
-                    amendVer,
-                    pegOrdRef,
-                    pegOrdOff,
-                )
-                if chk_ord_match:
-                    return ebusOrdList[i].order.id
-        return None
-    return None
 
 
 def OrderStreamCheck(
@@ -1036,6 +999,25 @@ def Verify_Order(
     if version:
         assert order["version"] == str(version), "Version mismatch"
         assert order["updatedAt"] != "", "updatedAt not set for order: %s" % order["id"]
+
+
+def get_latest_order_version(orderId, start_ver=1):
+    now = time.time()
+    ver = start_ver
+    found_order = None
+    retry_time = 30
+    while now + retry_time > time.time():
+        found = Get_Order_ById(orderId, ver, assert_response=False)
+        if found is None and ver == 1:
+            logging.info(f"Unable to find original order {orderId} {ver}")
+            return None
+        else:
+            if found is None:
+                return found_order
+            else:
+                found_order = found
+                ver += 1
+    logging.info(f"Exceeded {retry_time}s at {ver} version when locating latest order version for {orderId}")
 
 
 def Get_Order_ById(orderId, ver=1, assert_response=True):
@@ -1398,72 +1380,42 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def submit_orders_to_add_price_liquidity(
-    context, marketId, bestBid=100, bestAsk=100100
-):
-    logging.info(
-        "Provide market liquidity - submitting orders to cross and remain uncrossed"
-    )
-    prep_data.traders(
-        context,
-        trader_type="liquidity_providers",
-        count=2,
-        deposit=True,
-        update_balance=True,
-    )
-    _tr = context["liquidity_providers"]
 
-    order_profile_dict = [
-        {
-            "market": marketId,
-            "size": 5,
-            "price": 1001,
-            "side": "Buy",
-            "trader": _tr[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": marketId,
-            "size": 5,
-            "price": 951,
-            "side": "Sell",
-            "trader": _tr[1],
-            "tforce": "GTC",
-        },
-        {
-            "market": marketId,
-            "size": 5,
-            "price": 900,
-            "side": "Buy",
-            "trader": _tr[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": marketId,
-            "size": 5,
-            "price": 1200,
-            "side": "Sell",
-            "trader": _tr[1],
-            "tforce": "GTC",
-        },
-        {
-            "market": marketId,
-            "size": 1,
-            "price": bestBid,
-            "side": "Buy",
-            "trader": _tr[0],
-            "tforce": "GTC",
-        },
-        {
-            "market": marketId,
-            "size": 1,
-            "price": bestAsk,
-            "side": "Sell",
-            "trader": _tr[1],
-            "tforce": "GTC",
-        },
-    ]
-    order_list = prep_data.pool_limit_orders(context, order_profile_dict)
+def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100):
+    logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
+    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True)
+    _tr = context['liquidity_providers']
+
+    order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':951, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':900, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':1200, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
+                          {"market": marketId, 'size':1, 'price':bestBid, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':1, 'price':bestAsk, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'}]
+    order_list = prep_data.submit_to_pool(context, limit_order_submit, order_profile_dict)
+
+    # one pair of orders should have matched so we wait for that
+
+    passive_id = order_list[0][1]
+    aggressive_id = order_list[1][1]
+    trade = []
+    now = time.time()
+    logging.info(f"Waiting for liq orders to produce trade....")
+    wait_time = 30
+    while now + wait_time > time.time():
+        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
+                                  search_list=[passive_id, aggressive_id])
+        if len(trade) > 0:
+            secs = time.time() - now
+            logging.info(f"Trade found in {secs}s")
+            break
+    if len(trade) == 0:
+        logging.info('dump all orders for analysis as was unable to find trade')
+        orders = marketsTrading.GetOrdersByMarket(marketId)
+        for ord in orders:
+            logging.info(ord)
+
+    assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
     # one pair of orders should have matched so we wait for that
 
@@ -1511,92 +1463,60 @@ def GetOrdersByParty(pubkey):
 
 
 @timefunc
-def reset_market(
-    context,
-    market,
-    cancel_traders=None,
-    state_reqd="TRADING_MODE_CONTINUOUS",
-    bestBid=100,
-    bestAsk=100000,
-    submit_liquidity=True,
-    keep_orders=False,
-    recursive=False,
-):
-    original_cancel_traders = copy.deepcopy(
-        cancel_traders
-    )  # Keep a note in case we need to try function at the end
-    current_state = marketsTrading.GetMarketData(
-        marketId=market, marketData="marketTradingMode"
-    )
-    # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
-    if (
-        state_reqd == "TRADING_MODE_MONITORING_AUCTION"
-        and current_state == "TRADING_MODE_OPENING_AUCTION"
-    ):
-        reset_market(
-            context,
-            market,
-            cancel_traders,
-            "TRADING_MODE_CONTINUOUS",
-            bestBid,
-            bestAsk,
-            submit_liquidity,
-            keep_orders,
-        )
-        current_state = marketsTrading.GetMarketData(
-            marketId=market, marketData="marketTradingMode"
-        )
+def reset_market(context,
+                 market,
+                 cancel_traders=None,
+                 state_reqd='TRADING_MODE_CONTINUOUS',
+                 bestBid=100,
+                 bestAsk=100000,
+                 submit_liquidity=False,
+                 keep_orders=False,
+                 recursive=False):
 
-    if not cancel_traders:
+    if cancel_traders is None:
         cancel_traders = []
-    else:
-        cancel_traders = (
-            [cancel_traders] if type(cancel_traders) is str else [cancel_traders]
-        )
-    logging.info(
-        f"Reset - target state {state_reqd} current state {current_state} {market}"
-    )
+    original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
+    current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+
+    logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
+
+    # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
+    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
+        reset_market(context, market, cancel_traders, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk,
+                     submit_liquidity, keep_orders)
+        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
 
     if len(cancel_traders) > 0:
+        cancel_traders = [cancel_traders] if type(cancel_traders) is str else cancel_traders
         logging.info(f"Reset - Cancelling specific traders orders {cancel_traders}....")
-        cancel_traders_orders(context, [context["traders"][t] for t in cancel_traders])
-        current_state = marketsTrading.GetMarketData(
-            marketId=market, marketData="marketTradingMode"
-        )
+        cancel_traders_orders(context, cancel_traders)
+        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
 
-    if (
-        state_reqd == "TRADING_MODE_MONITORING_AUCTION"
-        and current_state == "TRADING_MODE_MONITORING_AUCTION"
-    ):
+    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
+            cancel_traders_orders(context, context['traders'])
 
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Reset - Cancelling traders orders....")
-        cancel_traders_orders(context, context["traders"])
-        current_state = marketsTrading.GetMarketData(
-            marketId=market, marketData="marketTradingMode"
-        )
+        cancel_traders_orders(context, context['traders'])
+        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
         # do we need to submit liq here again?
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Cancelling liquidity orders....")
-        cancel_traders_orders(context, context["liquidity_providers"])
+        cancel_traders_orders(context, context['liquidity_providers'])
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
-        current_state = marketsTrading.GetMarketData(
-            marketId=market, marketData="marketTradingMode"
-        )
+            cancel_traders_orders(context, context['traders'])
+        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
-            logging.info("Reset - Cancelling traders orders....")
-            cancel_traders_orders(context, context["traders"])
-        if submit_liquidity:
-            logging.info("Reset - Resubmitting liquidity....")
-            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
+            logging.info("Reset - Cancelling 'traders' orders....")
+            cancel_traders_orders(context, context['traders'])
+        logging.info("Reset - Resubmitting liquidity....")
+        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
@@ -1606,20 +1526,17 @@ def reset_market(
             # By *this* point, however, data-node has had 5 seconds to catch up, and a single recursive call will allow
             # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
             # after here, it's like a sign that something is actually wrong.
-            logging.info(
-                "Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once."
-            )
-            reset_market(
-                context,
-                market=market,
-                cancel_traders=original_cancel_traders,
-                state_reqd=state_reqd,
-                bestBid=bestBid,
-                bestAsk=bestAsk,
-                submit_liquidity=submit_liquidity,
-                keep_orders=keep_orders,
-                recursive=True,  # So that we don't potentially enter an infinite loop!
-            )
+            logging.info("Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
+            reset_market(context,
+                         market=market,
+                         cancel_traders=original_cancel_traders,
+                         state_reqd=state_reqd,
+                         bestBid=bestBid,
+                         bestAsk=bestAsk,
+                         submit_liquidity=submit_liquidity,
+                         keep_orders=keep_orders,
+                         recursive=True, # So that we don't potentially enter an infinite loop!
+                         )
         else:
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
             # We already failed once, we've been called again. raise the error!
@@ -1634,31 +1551,6 @@ def compare_order(order, expected, actual_val, lookup_dict=None):
         assert str(expected) == str(
             actual
         ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {order}"
-
-
-def clear_order_book(context, market, side=None):
-    logging.info(f"Clearing {side} side of order book for market {market}")
-    if side is None:
-        side = ["Buy", "Sell"]
-    if "Sell" in side:
-        Market_Order_Submit(
-            context,
-            market=context["MarketID_Enacted"],
-            size=500,
-            side="Sell",
-            trader=context["whales"][0],
-            tforce="IOC",
-        )
-    if "Buy" in side:
-        Market_Order_Submit(
-            context,
-            market=context["MarketID_Enacted"],
-            size=500,
-            side="Buy",
-            trader=context["whales"][0],
-            tforce="IOC",
-        )
-    time.sleep(2)
 
 
 def WaitOrderFilled(order_ref, timeout=10):

@@ -276,8 +276,8 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     # First create a market and make sure there are some trades and margin account for traders
     prep_data.market(context, create_new=True)
 
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][0],
@@ -285,8 +285,8 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
                                                confirm_order=True
                                                )
 
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-                                                    market=context["MarketID_Enacted"],
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+                                                    market=context["MarketID"],
                                                     size=2,
                                                     side="Sell",
                                                     trader=context["trader"][0][0],

@@ -1,9 +1,7 @@
 import grpc
 import sys
-import json
 import random
 import time
-import pytest
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
@@ -750,7 +748,6 @@ def set_stake_holder(context,
                      pub_wallet=None,
                      idx=None):
     main_eth_account = get_eth_accounts()[0]
-    logging.info(f"{no_tokens} {eth_account} {pub_wallet}")
     if no_tokens is None:
         logging.info(f"Tokens not supplied - will default spam minimum for proposals")
         no_tokens = int(np.spam_protection_proposal_min_tokens)
@@ -803,7 +800,7 @@ def set_stake_holder(context,
 
     assert stake_receipt.status == 1
     expected_bal = cur_bal + no_tokens
-    found = confirm_datanode_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
+    found = confirm_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
     assert found
     return stake_holder, pub_wallet, eth_account, no_tokens
 
@@ -1020,16 +1017,16 @@ def self_undelegate(context, node_idx, tokens):
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
-def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
+def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Confirming datanode stake bal {exp_bal} at status {status}")
+    logging.info(f"Confirming network stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
     found = False
 
     while True:
         c += 1
         if c == 300:
-            logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
+            logging.info(f'Unable to confirm network stake bal {exp_bal} for {pubkey}')
             return False
         try:
             stake_object = grpc_stub_trd_data().PartyStake(req)
@@ -1037,8 +1034,11 @@ def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
                 sl_state = stake_object.stake_linkings[0].status
                 sl_status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
                 sl_amt = stake_object.stake_linkings[0].amount
-                if c % 5 == 0:
-                    logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+            else:
+                sl_status = None
+                sl_amt = None
+            if c % 5 == 0:
+                logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:

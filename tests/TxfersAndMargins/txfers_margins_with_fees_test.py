@@ -80,7 +80,7 @@ context
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", "100"],
     ]
-    context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    context["MarketID"] = governMod.propose_new_market(context,
         proposer=traders[0],
         voter=traders[1],
         enactTimeOffset=35,
@@ -116,7 +116,7 @@ context
     for testItem in testScenList[1:]:
         print("running step:", testItem.get("Step"))
         if "Wait Auction End" in testItem.get("Step"):
-            assert marketsTrading.EBusCheckAuctionEnd(eBusAuct, marketId=context["MarketID_Enacted"]) is True
+            assert marketsTrading.EBusCheckAuctionEnd(eBusAuct, marketId=context["MarketID"]) is True
         elif "Slippage" in testItem["Step"]:
             stepReorder = {
                 k: v
@@ -135,7 +135,7 @@ context
                         ordDet[0],
                         ordDet[1],
                         trader,
-                        context["MarketID_Enacted"],
+                        context["MarketID"],
                         tradOrdDict[trader],
                         slippage=True,
                     )
@@ -153,14 +153,14 @@ context
                         ordDet[0],
                         ordDet[1],
                         trader,
-                        context["MarketID_Enacted"],
+                        context["MarketID"],
                         tradOrdDict[trader],
                     )
                     if ordId:
                         tradOrdDict[trader] = ordId
             ValidateAccsTxfersViaEbus(
                 eBusMon,
-                marketId=context["MarketID_Enacted"],
+                marketId=context["MarketID"],
                 assetId=context["AssetID"],
                 expected=testItem,
             )

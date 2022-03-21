@@ -32,6 +32,7 @@
 - [260](https://github.com/vegaprotocol/system-tests/pull/260) - Specify pytest markers in test jobs
 - [217](https://github.com/vegaprotocol/system-tests/pull/217) - Run `BVT` tests only
 - [215](https://github.com/vegaprotocol/system-tests/pull/215) - Check for one stake linking of status `ACCEPTED`
+- [607](https://github.com/vegaprotocol/system-tests/pull/607) - Add test coverage for `0006-POSI_core.md`
 
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`

@@ -1,5 +1,4 @@
 import grpc
-import json
 import pytest
 import math
 from google.protobuf.json_format import MessageToJson
@@ -10,7 +9,6 @@ from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import managers
 from modules import grpc_stub_trd_data, exceptionHandler
-from modules.orderMod import ordersMod
 from modules.apiMod import apiMod
 from types import SimpleNamespace
 from settings import *
@@ -308,8 +306,6 @@ def CheckFeesForTrade(
         assert jsons["trades"][0]["size"] == size
     return True
 
-    return _CheckFeesForTrade
-
 
 def AssertLastTrade(context, marketId, price, buyer, seller, size):
     request = trd.LastTradeRequest(market_id=marketId)
@@ -358,38 +354,46 @@ def CheckPositionsForParty(
     realisedPNL=None,
     averageEntryPrice=None,
 ):
-    request = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
+    party = context["pubkeys"][trader]
+    request = trd.PositionsByPartyRequest(party_id=party)
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
+
     if openVolume:
+
         assert (
-            abs(int(jsons["positions"][0]["openVolume"])) == openVolume
+                int(jsons["positions"][0]["openVolume"]) == openVolume
         ), "OpenVolume not matching"
+        logging.info(f"Verified openVolume {openVolume} for party {party}")
     if unrealisedPNL:
         assert (
-            abs(int(jsons["positions"][0]["unrealisedPnl"])) == unrealisedPNL
+                int(jsons["positions"][0]["unrealisedPnl"]) == unrealisedPNL
+
         ), "Unrealised PNL not matching"
+        logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
     if realisedPNL:
         assert (
             int(jsons["positions"][0]["realisedPnl"]) == realisedPNL
         ), "Realised PNL not matching"
+        logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
     if averageEntryPrice:
         assert int(jsons["positions"][0]["averageEntryPrice"]) == averageEntryPrice
+        logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
 
 
 def GetPartyPosition(context, trader, posFld):
-    request = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
+    party = context["pubkeys"][trader]
+    request = trd.PositionsByPartyRequest(party_id=party)
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
     if len(jsons["positions"]) > 0:
         if posFld in jsons["positions"][0]:
             return jsons["positions"][0][posFld]
         else:
             assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
     else:
-        assert False, "{} has no positions".format(context["pubkeys"][trader])
+        logging.info(f"{party} has no positions")
+        return 0
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):
@@ -1345,8 +1349,13 @@ def Get_Party_OpenVolume(context, trader):
     req = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PositionsByParty(req)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
-    return abs(int(jsons["positions"][0]["openVolume"]))
+    try:
+        vol = jsons["positions"][0].get("openVolume", 0)
+    except IndexError:
+        # no positions
+        return 0
+    else:
+        return int(vol)
 
 
 def party_proposals_sub(pubKey):

@@ -31,16 +31,16 @@ def test_gtc_limit_order(
     A GTC Limit Order not crossed with order book stays on the book as Active
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Get Trades for Market to assert after the orders have been placed
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     no_of_market_trades = len(market_trades)
     logging.info(f"Number of trades for market is {no_of_market_trades}")
 
     # Submit a GTC Limit Order that doesn't cross with the order book
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=950,
                                                size=1,
                                                side="Buy",
@@ -50,8 +50,8 @@ def test_gtc_limit_order(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=1,
                                         price=950,
@@ -63,7 +63,7 @@ def test_gtc_limit_order(
 
     # Check that NO trades have been generated - this is ONLY an additional check
     # To satisfy the acceptance criteria
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     assert len(
         market_trades) == no_of_market_trades, f"Expected {no_of_market_trades} trades but received {len(market_trades)} trades"
 
@@ -81,16 +81,16 @@ def test_gtt_limit_order(
     A GTT Limit Order not crossed with order book stays on the book as Active
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Get Trades for Market to assert after the orders have been placed
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     no_of_market_trades = len(market_trades)
     logging.info(f"Number of trades for market is {no_of_market_trades}")
 
     # Submit a GTT Limit Order that doesn't cross with the order book
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=950,
                                                size=1,
                                                side="Buy",
@@ -101,8 +101,8 @@ def test_gtt_limit_order(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=1,
                                         price=950,
@@ -114,7 +114,7 @@ def test_gtt_limit_order(
 
     # Check that NO trades have been generated - this is ONLY an additional check
     # To satisfy the acceptance criteria
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     assert len(
         market_trades) == no_of_market_trades, f"Expected {no_of_market_trades} trades but received {len(market_trades)} trades"
 
@@ -133,19 +133,19 @@ def test_gtt_limit_order_expiry(
     and expires after the expiry time
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Get Trades for Market to assert after the orders have been placed
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     no_of_market_trades = len(market_trades)
     logging.info(f"Number of trades for market is {no_of_market_trades}")
 
     # Retrieve and save key market data before placing the GTT Order
-    start_best_bid_price = get_best_bid__price(marketId=context["MarketID_Enacted"], expectedPrice="900")
+    start_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice="900")
 
     # Submit a GTT Limit Order that doesn't cross with the order book
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=955,
                                                size=1,
                                                side="Buy",
@@ -156,8 +156,8 @@ def test_gtt_limit_order_expiry(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=1,
                                         price=955,
@@ -169,18 +169,18 @@ def test_gtt_limit_order_expiry(
 
     # Check that NO trades have been generated - this is ONLY an additional check
     # To satisfy the acceptance criteria
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     assert len(
         market_trades) == no_of_market_trades, f"Expected {no_of_market_trades} trades but received {len(market_trades)} trades"
 
     # Check that the Bid Price is updated based on the above order placed
-    new_best_bid_price = get_best_bid__price(marketId=context["MarketID_Enacted"], expectedPrice="955")
+    new_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice="955")
     # Assert that the Bid Price is updated to the price matching the Order we placed above
     assert new_best_bid_price == str(955)
 
     # Check that the Order status is Expired
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=1,
                                         price=955,
@@ -191,7 +191,7 @@ def test_gtt_limit_order_expiry(
                                         )
 
     # Check that the Bid Price is updated after the Order has expired
-    updated_best_bid_price = get_best_bid__price(marketId=context["MarketID_Enacted"], expectedPrice=start_best_bid_price)
+    updated_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice=start_best_bid_price)
     # Assert that the Bid Price is updated after the Order has expired
     assert updated_best_bid_price == start_best_bid_price
 
@@ -207,16 +207,16 @@ def test_aggressive_gtc_limit_order(
     A GTC Limit Order that's crossed with order book creates a trade
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Get Trades for Market to assert after the orders have been placed
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     no_of_market_trades = len(market_trades)
     logging.info(f"Number of trades for market is {no_of_market_trades}")
 
     # Submit a GTC Limit Order that doesn't cross with the order book
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=900,
                                                size=5,
                                                side="Sell",
@@ -226,8 +226,8 @@ def test_aggressive_gtc_limit_order(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=5,
                                         price=900,
@@ -241,7 +241,7 @@ def test_aggressive_gtc_limit_order(
     check_trade_event(context, pubKey=context["traders"][0])
 
     # Another check to ensure trade has been created
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     assert len(
         market_trades) == no_of_market_trades + 1, f"Expected {no_of_market_trades + 1} trades but received {len(market_trades)} trades"
 
@@ -259,16 +259,16 @@ def test_aggressive_gtt_limit_order(
     A GTT Limit Order that's crossed with order book creates a trade
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Get Trades for Market to assert after the orders have been placed
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     no_of_market_trades = len(market_trades)
     logging.info(f"Number of trades for market is {no_of_market_trades}")
 
     # Submit a GTC Limit Order that doesn't cross with the order book
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=1200,
                                                size=5,
                                                side="Buy",
@@ -279,8 +279,8 @@ def test_aggressive_gtt_limit_order(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=5,
                                         price=1200,
@@ -296,7 +296,7 @@ def test_aggressive_gtt_limit_order(
     marketsTrading.WaitTradeByOrderId(id)
 
     # Another check to ensure trade has been created
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     assert len(
         market_trades) == no_of_market_trades + 1, f"Expected {no_of_market_trades + 1} trades but received {len(market_trades)} trades"
 
@@ -316,11 +316,11 @@ def test_gtc_limit_order_partial_fill(
     """
 
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place an Order for the market
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=960,
                                                size=125,
                                                side="Buy",
@@ -332,8 +332,8 @@ def test_gtc_limit_order_partial_fill(
     # Place another GTT order with volume greater than the above order for it to be
     # partially filled and the remaining volume to be placed on the book
 
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=960,
                                                size=150,
                                                side="Sell",
@@ -343,8 +343,8 @@ def test_gtc_limit_order_partial_fill(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=150,
                                         price=960,
@@ -354,7 +354,7 @@ def test_gtc_limit_order_partial_fill(
                                         ordtype="Limit"
                                         )
     # Get the Order details
-    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID_Enacted"], ord_Id=id)
+    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
     assert order_details["order"]["size"] == str(150)
@@ -375,11 +375,11 @@ def test_gtt_limit_order_partial_fill(
     """
 
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
 
     # Place an Order for the market
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=970,
                                                size=300,
                                                side="Buy",
@@ -392,8 +392,8 @@ def test_gtt_limit_order_partial_fill(
     # Place another GTT order with volume greater than the above order for it to be
     # partially filled and the remaining volume to be placed on the book
 
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=970,
                                                size=350,
                                                side="Sell",
@@ -404,8 +404,8 @@ def test_gtt_limit_order_partial_fill(
                                                )
 
     # Check that the Order status is Active
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][0],
                                         size=350,
                                         price=970,
@@ -415,7 +415,7 @@ def test_gtt_limit_order_partial_fill(
                                         ordtype="Limit"
                                         )
     # Get the Order details
-    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID_Enacted"], ord_Id=id)
+    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
     assert order_details["order"]["size"] == str(350)
@@ -434,10 +434,10 @@ def test_gtt_limit_order_invalid_expiry(
     A GTT order submitted at a time >= its expiry time is rejected.
     """
     # Reset the market
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     # Submit a GTT Limit Order with expiry in the past e.g. -300 secs
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=context["MarketID"],
                                                price=950,
                                                size=10,
                                                side="Buy",
@@ -448,8 +448,8 @@ def test_gtt_limit_order_invalid_expiry(
                                                )
 
     # Check the Order Status and Rejection Reason
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
+    assert ordersMod.find_and_verify_order_event(context,
+                                        market=context["MarketID"],
                                         trader=context["traders"][2],
                                         size=10,
                                         price=950,
@@ -467,7 +467,7 @@ def check_trade_event(context, pubKey=None):
 
     events = utils.scan_events(evts=evtBusTypeList,
                                tmout=time.time() + 10,
-                               marketId=context["MarketID_Enacted"],
+                               marketId=context["MarketID"],
                                pubkey=pubKey,
                                )
     # assert len(events) == 2, f"Expected 1 BUS_EVENT_TYPE_TRADE event, got {len(events)}"
