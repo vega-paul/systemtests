@@ -105,4 +105,4 @@ node_modules
 
 # capsule
 vegacapsule-bin*
-vegacapsule*
+vegacapsule/**/*lock.json

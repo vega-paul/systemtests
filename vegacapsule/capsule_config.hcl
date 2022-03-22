@@ -335,33 +335,128 @@ EOT
 
       vega = <<-EOT
 [API]
+  	Level = "Debug"
 	Port = 30{{.NodeNumber}}2
 	[API.REST]
 			Port = 30{{.NodeNumber}}3
 
 [Blockchain]
+  	Level = "Debug"
 	[Blockchain.Tendermint]
+    	Level = "Debug"
 		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 		ServerAddr = "0.0.0.0"
 		ServerPort = 266{{.NodeNumber}}8
 	[Blockchain.Null]
+    	Level = "Debug"
 		Port = 31{{.NodeNumber}}1
 
+[Collateral]
+    Level = "Debug"
+
+[CoreAPI]
+    LogLevel = "Debug"
+
+[Execution]
+    Level = "Debug"
+    [Execution.Matching]
+        Level = "Debug"
+	[Execution.Risk]
+        Level = "Debug"
+    [Execution.Position]
+        Level = "Debug"
+    [Execution.Settlement]
+        Level = "Debug"
+    [Execution.Fee]
+        Level = "Debug"
+    [Execution.Liquidity]
+        Level = "Debug"
+
+[Oracles]
+    Level = "Debug"
+
+[Time]
+    Level = "Debug"
+
+[Epoch]
+    Level = "Debug"
+
+[Monitoring]
+    Level = "Debug"
+
+[Metrics]
+    Level = "Debug"
+
+[Governance]
+    Level = "Debug"
+
+[Assets]
+    Level = "Debug"
+
+[Notary]
+    Level = "Debug"
+
 [EvtForward]
-	Level = "Info"
+    Level = "Debug"
 	RetryRate = "1s"
 	{{if .FaucetPublicKey}}
 	BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
 	{{end}}
+    [EvtForward.Ethereum]
+        Level = "Debug"
+[Genesis]
+    Level = "Debug"
+
+[Validators]
+    Level = "Debug"
+
+[Banking]
+    Level = "Debug"
+
+[Stats]
+    Level = "Debug"
+
+[NetworkParameters]
+    Level = "Debug"
+
+[Limits]
+    Level = "Debug"
+
+[Checkpoint]
+    Level = "Debug"
+
+[Staking]
+    Level = "Debug"
 
 [NodeWallet]
-	[NodeWallet.ETH]
+    Level = "Debug"
+    [NodeWallet.ETH]
+        Level = "Debug"
 		Address = "{{.ETHEndpoint}}"
 
 [Processor]
+    Level = "Debug"
 	[Processor.Ratelimit]
 		Requests = 10000
 		PerNBlocks = 1
+
+[Broker]
+    Level = "Debug"
+
+[Rewards]
+    Level = "Debug"
+
+[Delegation]
+    Level = "Debug"
+
+[Spam]
+    Level = "Debug"
+
+[Snapshot]
+    Level = "Debug"
+
+[StateVar]
+    Level = "Debug"
 EOT
 
 // ============================
@@ -414,35 +509,133 @@ EOT
 
       vega = <<-EOT
 [API]
+	Level = "Debug"
 	Port = 30{{.NodeNumber}}2
 	[API.REST]
 			Port = 30{{.NodeNumber}}3
 
 [Blockchain]
+	Level = "Debug"
 	[Blockchain.Tendermint]
+		Level = "Debug"
 		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 		ServerAddr = "0.0.0.0"
 		ServerPort = 266{{.NodeNumber}}8
 	[Blockchain.Null]
+		Level = "Debug"
 		Port = 31{{.NodeNumber}}1
 
+[Collateral]
+		Level = "Debug"
+
+[CoreAPI]
+	LogLevel = "Debug"
+
+[Execution]
+	Level = "Debug"
+	[Execution.Matching]
+		Level = "Debug"
+	[Execution.Risk]
+		Level = "Debug"
+	[Execution.Position]
+		Level = "Debug"
+		LogPositionUpdate = true
+	[Execution.Settlement]
+		Level = "Debug"
+	[Execution.Fee]
+		Level = "Debug"
+	[Execution.Liquidity]
+		Level = "Debug"
+
 [EvtForward]
-	Level = "Info"
+	Level = "Debug"
 	RetryRate = "1s"
+	[EvtForward.Ethereum]
+		Level = "Debug"
 
 [NodeWallet]
+		Level = "Debug"
 	[NodeWallet.ETH]
+		Level = "Debug"
 		Address = "{{.ETHEndpoint}}"
 
 [Processor]
+	Level = "Debug"
 	[Processor.Ratelimit]
 		Requests = 10000
 		PerNBlocks = 1
 
+[Oracles]
+	Level = "Debug"
+
+[Time]
+	Level = "Debug"
+
+[Epoch]
+	Level = "Debug"
+
+[Monitoring]
+	Level = "Debug"
+
+[Metrics]
+	Level = "Debug"
+
+[Governance]
+	Level = "Debug"
+[Assets]
+	Level = "Debug"
+
+[Notary]
+	Level = "Debug"
+
+[Genesis]
+	Level = "Debug"
+
+[Validators]
+	Level = "Debug"
+
+[Banking]
+	Level = "Debug"
+
+[Stats]
+	Level = "Debug"
+
+[NetworkParameters]
+	Level = "Debug"
+
+[Limits]
+	Level = "Debug"
+
+[Checkpoint]
+	Level = "Debug"
+
+[Staking]
+	Level = "Debug"
+
 [Broker]
-  [Broker.Socket]
-    Port = 30{{.NodeNumber}}5
-    Enabled = true
+	Level = "Debug"
+	[Broker.Socket]
+		Port = 30{{.NodeNumber}}5
+		Enabled = true
+
+
+[Rewards]
+	Level = "Debug"
+
+[Delegation]
+	Level = "Debug"
+
+[Spam]
+	Level = "Debug"
+
+[Snapshot]
+	Level = "Debug"
+
+[StateVar]
+	Level = "Debug"
+
+[Pprof]
+	Level = "Debug"
 EOT
 
 // ============================
