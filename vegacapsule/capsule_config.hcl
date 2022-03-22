@@ -36,7 +36,7 @@ Host = "0.0.0.0"
 
 [API]
   [API.GRPC]
-    Hosts = [{{range $i, $v := .Validators}}{{if ne $i 0}},{{end}}"127.0.0.1:30{{$i}}2"{{end}}]
+    Hosts = ["127.0.0.1:3002"]
     Retries = 5
 EOT
   }
@@ -261,6 +261,8 @@ EOT
 		"reward.staking.delegation.minimumValidatorStake": "0",
 		"reward.staking.delegation.payoutDelay": "0s",
 		"reward.staking.delegation.payoutFraction": ".1",
+		"spam.pow.difficulty": "4",
+      	"spam.pow.numberOfTxPerBlock": "100",
 		"spam.protection.delegation.min.tokens": "1000000000000000000",
 		"spam.protection.max.delegations": "3",
 		"spam.protection.max.proposals": "3",
