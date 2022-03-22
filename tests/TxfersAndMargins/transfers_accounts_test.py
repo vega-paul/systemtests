@@ -24,7 +24,8 @@ prep_data = layer.Prep_data()
 
 
 def transfers_users_setup(context):
-    prep_data.traders(context, count=1, deposit=False,deposit_amount=0, new_trader_set=True, trader_type='no_balance_trader')
+    prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
+                      trader_type='no_balance_trader')
     prep_data.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
 
@@ -251,6 +252,50 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 
     balance = apiMod.get_api_asset_reward_pool(asset=context["AssetID"])
     assert balance == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
+
+
+@pytest.mark.parametrize(
+    "order_param",
+    (
+            ["SameTrader"],
+            ["DifferentTrader"],
+    ),
+    indirect=True,
+)
+@pytest.mark.full
+def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
+    """
+    0057-TRAN-005
+    As a user I cannot transfer funds from accounts that I do not control.
+    NOTE: Its is NOT possible using the wallet service to sign a transaction for a specific public key using a different public key
+    The wallet service retrieves the pubkey from the transaction request and creates the signature if the key is valid for the JWT token
+    """
+    # Set up the users
+    transfers_users_setup(context)
+
+    transfer_from_account = context["trader"][0][0]
+    transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
+    logging.info(f"Transfer To Acc is {transfer_to_account}")
+    transfer_amount = 1886
+
+    # Check balance before making the transfer
+    accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
+                                          assetId=context["AssetID"], expbal=0)
+
+    transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
+                                     transfer_amount=str(transfer_amount))
+    if order_param[0] == "SameTrader":
+        transfer_resp = transfers.transfer_oneoff(different_keys=True)
+        expected_bal = transfer_amount
+    else:
+        transfer_resp = transfers.transfer_oneoff(different_traders=True)
+        assert '{"error":"couldn\'t sign transaction: public key does not exist"}' in transfer_resp, f"Expected error in transfer response but received {transfer_resp}"
+        expected_bal = 0
+
+    # Check Account Balance of the to account
+    accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
+                                          assetId=context["AssetID"],
+                                          expbal=expected_bal)
 
 
 @pytest.mark.parametrize(
@@ -610,7 +655,7 @@ def test_transfer_recurring(context):
     epoch = apiMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 2
-    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrancs=5)
+    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
 
     # Transfer request submitted , wait for 1 epoch and make sure the transfers haven't started yet
     # The account balance should be the same
@@ -665,7 +710,7 @@ def test_transfer_recurring_decreasing_amount(context):
     logging.info(f"Transfer To Acc is {transfer_to_account}")
     transfer_amount = 2000
     transfer_factor = 0.7
-    transfer_number_of_recurrances = 5
+    transfer_number_of_recurrences = 5
 
     # Retrieve the Network Params of Interest and store
     np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
@@ -681,7 +726,7 @@ def test_transfer_recurring_decreasing_amount(context):
 
     start_epoch = epoch.epoch.seq + 2
     transfers.transfer_recurring(transfer_start_epoch=start_epoch,
-                                 transfer_number_of_recurrancs=transfer_number_of_recurrances,
+                                 transfer_number_of_recurrences=transfer_number_of_recurrences,
                                  transfer_factor=str(transfer_factor))
 
     # Transfer request submitted , wait for 1 epoch and make sure the transfers haven't started yet
@@ -729,7 +774,7 @@ def test_transfer_recurring_decreasing_amount(context):
     expected_total_transfer_amount = calculate_total_expected_transfer_amount(start_amount=transfer_amount,
                                                                               transfer_factor=transfer_factor,
                                                                               start_epoch=start_epoch,
-                                                                              no_of_transfers=transfer_number_of_recurrances)
+                                                                              no_of_transfers=transfer_number_of_recurrences)
 
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=expected_total_transfer_amount)
@@ -816,6 +861,96 @@ def test_transfer_recurring_indefinite(context):
 
 
 @pytest.mark.full
+def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quantum_multiple_times_quantum(context):
+    """
+    0057-TRAN-053
+    As a user I can create a recurring transfer that recurs as long as the amount is greater than
+    transfer.minTransferQuantumMultiple x quantum, with the amount transfer decreasing.
+    """
+    # Set up the users
+    transfers_users_setup(context)
+
+    transfer_from_account = context["trader"][0][0]
+    transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
+    logging.info(f"Transfer To Acc is {transfer_to_account}")
+
+    # Retrieve the network param
+    reset_network_param = False
+    np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
+    if np_min_transfer_quantum_multiple != "100":
+        reset_network_param = True
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
+
+    # Set the transfer amount
+    # After a couple of transfers the transfer amount will drop below the transfer.minTransferQuantumMultiple x quantum
+    # And the recurring transfer will be cancelled by the system
+    transfer_amount = 500
+    transfer_factor = 0.5
+
+    # Check balance before making the transfer
+
+    bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context,
+                                                                  trader=transfer_from_account,
+                                                                  accType="General",
+                                                                  asset=context["AssetID"])
+
+    bal_before_transfer_to_acc = accountsMod.GetPartyAccountBal(context=context,
+                                                                trader=context["no_balance_trader"][0],
+                                                                accType="General",
+                                                                asset=context["AssetID"])
+
+    # Wait for a fresh epoch
+    utils.pause_until_new_epoch()
+    # Get the Epoch number and set the starting epoch for the recurring transfer
+    epoch = apiMod.getEpochData()
+    logging.info(f"Current Epoch is {epoch.epoch.seq}")
+    start_epoch = epoch.epoch.seq + 1
+
+    # Submit the recurring transfer
+    transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
+                                     transfer_amount=str(transfer_amount))
+    transfers.transfer_recurring(transfer_start_epoch=start_epoch,
+                                 transfer_factor=str(transfer_factor),
+                                 transfer_number_of_recurrences=100)
+
+    # Wait for one epoch and make sure the transfer has started
+    utils.pause_until_new_epoch()
+
+    # Now in the new epoch, transfers should be starting , so check the to account and make sure the balance has increased
+    accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
+                                          assetId=context["AssetID"], expbal=transfer_amount)
+
+    # Now retrieve the transfer and assert the data
+    transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
+                                                                party_id=context["pubkeys"][transfer_from_account],
+                                                                is_from=True, is_to=False, expected_no_of_transfers=1)
+
+    transfer_id = transfers_list["transfers"][0]["id"]
+    assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
+    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+
+    # The recurring transfer should get cancelled after 3 more epochs - the transfer factor has been set to 0.5
+    # Transfer amount at end of 1st epoch = 500, next 250, then 125 and then 62 which is less than the
+    # transfer.minTransferQuantumMultiple (100) x quantum amount (1)
+    # So now wait for 3 epochs and then check the status of the transfer
+    utils.pause_until_new_epoch(no_epochs=3)
+
+    # Get the list of transfers and check that the transfer has been STOPPED
+    transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
+                                                                party_id=context["pubkeys"][transfer_from_account],
+                                                                is_from=True, is_to=False)
+
+    logging.info(
+        f"Transfer status after transfer amount drops below transfer.minTransferQuantumMultiple x quantum  is {transfers_list}")
+    assert transfers_list["transfers"][0]["id"] == transfer_id
+    assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
+
+    # Reset back the network param
+    if reset_network_param:
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
+
+
+@pytest.mark.full
 def test_cancel_recurring_transfer(context):
     """
     0057-TRAN-054
@@ -847,7 +982,7 @@ def test_cancel_recurring_transfer(context):
     # Submit the recurring transfer
     transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
-    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrancs=100)
+    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
 
     # Wait for one epoch and make sure the transfer has started
     utils.pause_until_new_epoch()
@@ -909,12 +1044,12 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     epoch = apiMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 10
-    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrancs=100)
+    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
     utils.pause_until_new_epoch()
 
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
                                                                 party_id=context["pubkeys"][transfer_from_account],
-                                                                is_from=True, is_to=False,expected_no_of_transfers=1)
+                                                                is_from=True, is_to=False, expected_no_of_transfers=1)
     logging.info(f"Transfer is {transfers_list}")
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
@@ -948,13 +1083,13 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     # Check balance before making the transfer
 
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context,
-                                                                trader=transfer_from_account,
-                                                                accType="General",
-                                                                asset=context["AssetID"])
+                                                                  trader=transfer_from_account,
+                                                                  accType="General",
+                                                                  asset=context["AssetID"])
 
     # Set the transfer amount to half the starting balance
     # This means the first transfer will go through and the next transfer will fail due to insufficient funds
-    transfer_amount = int(bal_before_transfer_from_acc/2)
+    transfer_amount = int(bal_before_transfer_from_acc / 2)
 
     bal_before_transfer_to_acc = accountsMod.GetPartyAccountBal(context=context,
                                                                 trader=context["no_balance_trader"][0],
@@ -971,7 +1106,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     # Submit the recurring transfer
     transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
-    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrancs=100)
+    transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
 
     # Wait for one epoch and make sure the transfer has started
     utils.pause_until_new_epoch()
@@ -983,7 +1118,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     # Now retrieve the transfer and assert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
                                                                 party_id=context["pubkeys"][transfer_from_account],
-                                                                is_from=True, is_to=False,expected_no_of_transfers=1)
+                                                                is_from=True, is_to=False, expected_no_of_transfers=1)
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
