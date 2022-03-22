@@ -121,7 +121,6 @@ def test_gtt_limit_order(
     logging.info(f" A valid GTT Limit Order that's uncrossed with the book stays Active.")
 
 
-@pytest.mark.skip(reason="ST Issue https://github.com/vegaprotocol/system-tests/issues/638")
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.order_types
