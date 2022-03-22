@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [618](https://github.com/vegaprotocol/system-tests/pull/618) - Add test coverage for `0022-AUTH-auth.md`
 - [621](https://github.com/vegaprotocol/system-tests/pull/621) - run approbation for develop/main/master only
 - [616](https://github.com/vegaprotocol/system-tests/pull/616) - Add Approbation to CI pipeline
 - [606](https://github.com/vegaprotocol/system-tests/pull/606) - Add test coverage for `0038-OLIQ-003 liquidity provision`

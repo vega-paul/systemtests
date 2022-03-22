@@ -173,6 +173,14 @@ class WalletClient(object):
         url = "{}/api/v1/network".format(self.url)
         return self._httpsession.get(url, headers=self._header())
 
+    def verify_data(self, input_data: str, pubkey: str, signature: str) -> requests.Response:
+        """
+        Verify the signature for the given input data
+        """
+        req = {"inputData": input_data, "pubKey": pubkey, "signature": signature}
+        url = "{}/api/v1/verify".format(self.url)
+        return self._httpsession.post(url, json=req)
+
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
     wallet = WalletClient(BASE_URL["walletserver"])

@@ -265,7 +265,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 @pytest.mark.full
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
     """
-    0057-TRAN-005
+    0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
     As a user I cannot transfer funds from accounts that I do not control.
     NOTE: Its is NOT possible using the wallet service to sign a transaction for a specific public key using a different public key
     The wallet service retrieves the pubkey from the transaction request and creates the signature if the key is valid for the JWT token
