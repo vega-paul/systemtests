@@ -17,6 +17,7 @@ from modules.utils import tendermint
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
+last_order_ref= None
 
 
 def limit_order_submit(context,
@@ -101,6 +102,8 @@ def limit_order_submit(context,
         return_params = ord_ref, None
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return return_params
 
 def trace_missing_order(ord_ref, pubkey, txHash):
@@ -170,7 +173,15 @@ def market_order_submit(context,
             )
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return ord_ref, ord_id
+
+
+def set_last_order(ord_ref):
+    global last_order_ref
+    # Use this to work out if data-node has updated. Helps us decide if we've cancelled all orders on a market
+    last_order_ref = ord_ref
 
 
 def pegged_order_submit(
@@ -258,6 +269,8 @@ def pegged_order_submit(
         return_params = ord_ref
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return return_params
 
 
@@ -310,6 +323,11 @@ def Exception_Pegged_Order_Submit(
 
 
 def cancel_traders_orders(context, traders, timeout=10):
+    global last_order_ref
+    if last_order_ref is not None:
+        # Ensure data node knows about the last order delivered to vega. That means we're safe to inspect and cancel.
+        Get_Order_ByRef(last_order_ref)
+        last_order_ref = None
     logging.info(f"Cancelling orders for traders - {traders}")
     now = time.time()
     ord_cnt = 0
