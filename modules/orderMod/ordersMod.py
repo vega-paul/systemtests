@@ -17,6 +17,7 @@ from modules.utils import tendermint
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
+last_order_ref= None
 
 
 def limit_order_submit(context,
@@ -101,6 +102,8 @@ def limit_order_submit(context,
         return_params = ord_ref, None
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return return_params
 
 def trace_missing_order(ord_ref, pubkey, txHash):
@@ -170,7 +173,15 @@ def market_order_submit(context,
             )
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return ord_ref, ord_id
+
+
+def set_last_order(ord_ref):
+    global last_order_ref
+    # Use this to work out if data-node has updated. Helps us decide if we've cancelled all orders on a market
+    last_order_ref = ord_ref
 
 
 def pegged_order_submit(
@@ -258,6 +269,8 @@ def pegged_order_submit(
         return_params = ord_ref
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
+    else:
+        set_last_order(ord_ref)
     return return_params
 
 
@@ -309,10 +322,16 @@ def Exception_Pegged_Order_Submit(
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
 
 
-def cancel_traders_orders(context, traders):
+def cancel_traders_orders(context, traders, timeout=10):
+    global last_order_ref
+    if last_order_ref is not None:
+        # Ensure data node knows about the last order delivered to vega. That means we're safe to inspect and cancel.
+        Get_Order_ByRef(last_order_ref)
+        last_order_ref = None
     logging.info(f"Cancelling orders for traders - {traders}")
     now = time.time()
     ord_cnt = 0
+    active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for t in traders:
         orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
         logging.info(f"Found these orders to cancel for trader {t} {orders}")
@@ -323,12 +342,25 @@ def cancel_traders_orders(context, traders):
                 f"Found {len(orders)} for trader {t}. Judge if any need cancelling."
             )
             for ord in orders:
-                if ord["status"] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
+                if ord["status"] in active_order_statuses:
                     ord_cnt += 1
                     logging.info(f"Cancelling order: {ord['id']}")
                     cancel_order(context, market=ord['marketId'], trader=t, orderId=ord['id'])
                 else:
                     logging.info(f"Due to status {ord['status']}, will not cancel order {ord['id']}")
+
+    # Now check data node knows they have been cancelled.
+    orders = []
+    while time.time() - now < timeout:
+        for t in traders:
+            orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
+        orders = [o for o in orders if o["status"] in active_order_statuses]
+        if len(orders) == 0:
+            break
+        logging.info("Waiting for confirmation orders have been cancelled.")
+        time.sleep(0.1)
+        orders = []
+    assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
 
 
