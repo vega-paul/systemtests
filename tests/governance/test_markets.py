@@ -75,14 +75,19 @@ def test_mkt_asset_diff_precision(
         context
 ):
     """
-    Fails to create a proposal for a market where
-    instrument name is not specified.
+     As a user, I can propose a market with a different precision than its settlement asset
+    This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
+    This proposal is NOT valid if the precision is greater than the settlement asset (0070-MKTD-002)
     """
     proposer = context['threshold_proposer_traders'][0]
-    market = Market(context, proposer, dec=4)
-    prop_id = market.propose(proposer)
+    asset = Asset(context, decimals=3)
+    assetId = asset.propose(proposer)[0]
 
     proposer = context['threshold_proposer_traders'][0]
-    asset = Asset(context, decimals=3)
-    prop_id = asset.propose(proposer,'Declined')
+    market = Market(context, proposer, dec=4, assetId=assetId)
+    market.propose(proposer, 'Declined')
+
+    proposer = context['threshold_proposer_traders'][0]
+    market = Market(context, proposer, dec=3, assetId=assetId)
+    market.propose(proposer)
     return

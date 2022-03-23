@@ -207,7 +207,7 @@ class Asset(Proposal):
             self.ref = utils.stringRand(10)
         else:
             self.ref = ref
-        submission = cmd.ProposalSubmission(
+        self.submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -228,7 +228,7 @@ class Asset(Proposal):
                 ),
             )
         )
-        submission.reference = ref
+        self.submission.reference = self.ref
 
 
 def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
@@ -236,6 +236,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     if ref is None:
         ref = utils.stringRand(10)
 
+    logging.info(f"Proposal pending for {type(proposal).__name__} ref={ref} proposer={proposer} reqd_state={state}")
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
         old_val = apiMod.return_network_param(proposal.keyChange)
@@ -250,9 +251,6 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         proposal.submission.terms.enactment_timestamp = calendar.timegm(time.gmtime()) + proposal.enactTimeOffset
         proposal.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + proposal.valTimeOffset
         prop_retry += 1
-        now = time.time()
-        vote_closure_time = now + proposal.closeTimeOffset
-        enactment_time = now + proposal.enactTimeOffset
 
         logging.info(
             f"Submitting proposal party={party} ref={ref} reqd state={utils.propstate(state)} - retry {prop_retry}")
@@ -267,10 +265,19 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         logging.info(f"New market proposal {ref} submitted {req} with {wallet_response}")
         if "txHash" not in wallet_response: return wallet_response
 
+        now = time.time()
+        vote_closure_time = now + proposal.closeTimeOffset
+        enactment_time = now + proposal.enactTimeOffset
+
         # return the first proposal event for the reference - this return multiple events and may not be state expected
+        # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
+        intital_state = utils.proposalStateDict[state].get("Name")
+        if intital_state == 'STATE_ENACTED':
+            intital_state = utils.proposalStateDict['Open'].get("Name")
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
+                                 state=intital_state,
                                  tmout=vote_closure_time)
         if len(ebus) == 0: continue
 
@@ -280,6 +287,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
                 return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason']
 
         # Return proposal Id and event if we DONT find STATE_OPEN status
+        # Unless rejected we now expect event state to be OPEN
         search_state = 'STATE_OPEN'
         found_open = False
         json_event = event_state = prop_id = None
@@ -316,7 +324,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         if voter_profile is None:
             voter_profile = [proposer]
 
-        vote_response = proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
+        proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
 
         # even if vote tx failed at wallet then we need to get the final proposal event for required state
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
