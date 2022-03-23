@@ -39,7 +39,7 @@ from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 
-from modules.utils.utils import reset_network_params, queue_listener
+from modules.utils.utils import reset_network_params, return_queue_listener
 
 
 
@@ -155,7 +155,8 @@ def set_up(request):
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
-    if queue_listener:
+    queue_listener = return_queue_listener()
+    if queue_listener is not None:
         logging.info("Closing the logger thread.")
         try:
             queue_listener.stop()
@@ -201,6 +202,7 @@ def get_caller_doc():
 def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
+    queue_listener = return_queue_listener()
     if queue_listener:
         try:
             queue_listener.stop()

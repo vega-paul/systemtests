@@ -19,6 +19,11 @@ logger = logging.getLogger()
 queue_listener = None
 
 
+def return_queue_listener():
+    """Return the queue listener object used for logging"""
+    return queue_listener
+
+
 def propstate(in_state):
     if type(in_state) == int:
         return gov._PROPOSAL_STATE.values_by_number[in_state].name
