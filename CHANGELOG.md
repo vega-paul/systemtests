@@ -37,5 +37,6 @@
 - [631](https://github.com/vegaprotocol/system-tests/pull/631) - Deterministic network parameter resets on teardown
 - [641](https://github.com/vegaprotocol/system-tests/pull/641) - Streamline smoke run by untagging and adding concurrency
 
+
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`

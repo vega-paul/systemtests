@@ -5,6 +5,8 @@ import pytest
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
+
+
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
     if prefix is None:
@@ -37,7 +39,7 @@ from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 
-import modules.utils.utils
+from modules.utils.utils import reset_network_params, queue_listener
 
 
 
@@ -153,10 +155,10 @@ def set_up(request):
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
-    if modules.utils.utils.queue_listener:
+    if queue_listener:
         logging.info("Closing the logger thread.")
         try:
-            modules.utils.utils.queue_listener.stop()
+            queue_listener.stop()
         except BrokenPipeError:
             pass
 
@@ -199,17 +201,17 @@ def get_caller_doc():
 def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
-    if modules.utils.utils.queue_listener:
+    if queue_listener:
         try:
-            modules.utils.utils.queue_listener.stop()
+            queue_listener.stop()
         except BrokenPipeError:
             pass
-        modules.utils.utils.queue_listener.start()
+        queue_listener.start()
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
-def all_test_setup_teardown(request):
+def all_test_setup_teardown(request, context):
     logging.info("*"*60)
     logging.info(f"Start {request.node.name}")
     logging.info("*"*60)
@@ -224,6 +226,8 @@ def all_test_setup_teardown(request):
     if request.node.failed:
         logging.info("Saving logs for failed test")
     save_logs(request, last_log_lines)
+    if request.node.get_closest_marker("lnl_create") is None:
+        reset_network_params(context)
 
 
 def get_last_log_lines():
