@@ -180,26 +180,24 @@ pipeline {
                                 protos: params.PROTOS_BRANCH,
                                 validators: params.VALIDATOR_NODE_COUNT,
                                 nonValidators: params.NON_VALIDATOR_NODE_COUNT,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
                         }
                     }
                 }
                 stage('Capsule System Tests') {
-                    node('system-tests-capsule') {
                         steps {
                             script {
-                                capsuleSystemTests branchVega: params.VEGA_CORE_BRANCH,
-                                branchDataNode: params.DATA_NODE_BRANCH,
-                                branchSystemTests: commitHash,
-                                branchVegawallet: params.VEGAWALLET_BRANCH,
-                                branchProtos: params.PROTOS_BRANCH,,
-                                branchVegatools: params.VEGATOOLS_BRANCH,,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                ignoreFailure: true,
+                                systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
+                                    dataNode: params.DATA_NODE_BRANCH,
+                                    systemTests: commitHash,
+                                    vegawallet: params.VEGAWALLET_BRANCH,
+                                    protos: params.PROTOS_BRANCH,
+                                    vegatools: params.VEGATOOLS_BRANCH,
+                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
+                                    ignoreFailure: true
 
                             }
                         }
-                    }
                 }
             }
         }
