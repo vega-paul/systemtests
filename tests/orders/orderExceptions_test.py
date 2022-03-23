@@ -850,7 +850,7 @@ def test_SubmitNetworkOrderType(context):
     """
     User submits an order where Type is Network
     Order is rejected
-    Acceptance Criteria - 0014-ORDT-additional-tests
+    Acceptance Criteria - 0014-ORDT-006
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
