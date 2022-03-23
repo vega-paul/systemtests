@@ -1,5 +1,5 @@
 /* groovylint-disable CompileStatic, DuplicateMapLiteral, DuplicateStringLiteral, GStringExpressionWithinString, LineLength, NestedBlockDepth, NoDef, SpaceInsideParentheses, UnnecessaryGetter, VariableName, VariableTypeRequired */
-@Library('vega-shared-library') _
+@Library('vega-shared-library@capsule-jenkins-pipeline-for-system-tests') _
 
 /* properties of scmVars (example):
     - GIT_BRANCH:PR-40-head
@@ -181,7 +181,23 @@ pipeline {
                                 validators: params.VALIDATOR_NODE_COUNT,
                                 nonValidators: params.NON_VALIDATOR_NODE_COUNT,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                ignoreFailure: true
+                        }
+                    }
+                }
+                stage('Capsule System Tests') {
+                    node('system-tests-capsule') {
+                        steps {
+                            script {
+                                capsuleSystemTests branchVega: params.VEGA_CORE_BRANCH,
+                                branchDataNode: params.DATA_NODE_BRANCH,
+                                branchSystemTests: commitHash,
+                                branchVegawallet: params.VEGAWALLET_BRANCH,
+                                branchProtos: params.PROTOS_BRANCH,,
+                                branchVegatools: params.VEGATOOLS_BRANCH,,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
+                                ignoreFailure: true,
+
+                            }
                         }
                     }
                 }
