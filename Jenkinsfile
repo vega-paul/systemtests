@@ -180,8 +180,7 @@ pipeline {
                                 protos: params.PROTOS_BRANCH,
                                 validators: params.VALIDATOR_NODE_COUNT,
                                 nonValidators: params.NON_VALIDATOR_NODE_COUNT,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                ignoreFailure: true
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
                         }
                     }
                 }
