@@ -191,7 +191,7 @@ class Market(Proposal):
 
 
 class Asset(Proposal):
-    def __int__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
                 name='new_asset', sym='GTK', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=100000000):
         super().__init__()
         self.context = context
@@ -218,7 +218,7 @@ class Asset(Proposal):
                     changes=assets.AssetDetails(
                         name=name,
                         symbol=sym,
-                        total_supply=totalSupply,
+                        total_supply=str(totalSupply),
                         decimals=decimals,
                         quantum="1",
                         builtin_asset=assets.BuiltinAsset(

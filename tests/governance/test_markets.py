@@ -1,20 +1,8 @@
-import json
 import pytest
-import requests
-from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
-
 from modules.marketTrad import marketsTrading
-from modules.smartContractsMod import contractMod
-from modules.walletMod import walletsMod
 from modules.govMod import governMod
-from modules import *
-from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from modules.utils import utils
 from managers import layer
-from decorators import *
-from modules.govMod.governMod import Market, NetworkParam, Genesis
+from modules.govMod.governMod import Market, Asset, Genesis
 
 prep_data = layer.Prep_data()
 network_params = Genesis()
@@ -72,8 +60,8 @@ def test_NoInstrumentCode(
         context
 ):
     """
-    Fails to create a proposal for a market where
-    instrument name is not specified.
+    As a user, I can propose a market with a different precision than its settlement asset
+    This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
     """
     proposer = context['threshold_proposer_traders'][0]
     market = Market(context, proposer = proposer, ins_code='')
@@ -81,3 +69,20 @@ def test_NoInstrumentCode(
     assert 'proposal_submission.terms.change.new_market.changes.instrument.code":["is required"' in prop_id
 
 
+@pytest.mark.markets
+@pytest.mark.full
+def test_mkt_asset_diff_precision(
+        context
+):
+    """
+    Fails to create a proposal for a market where
+    instrument name is not specified.
+    """
+    proposer = context['threshold_proposer_traders'][0]
+    market = Market(context, proposer, dec=4)
+    prop_id = market.propose(proposer)
+
+    proposer = context['threshold_proposer_traders'][0]
+    asset = Asset(context, decimals=3)
+    prop_id = asset.propose(proposer,'Declined')
+    return
