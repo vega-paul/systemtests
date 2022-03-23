@@ -33,6 +33,7 @@
 - [266](https://github.com/vegaprotocol/system-tests/pull/266) - Implement event scanner to replace gRPC `ObserveEventBus`
 - [260](https://github.com/vegaprotocol/system-tests/pull/260) - Specify pytest markers in test jobs
 - [217](https://github.com/vegaprotocol/system-tests/pull/217) - Run `BVT` tests only
+- [628](https://github.com/vegaprotocol/system-tests/pull/628) - Add infrastructure for adding and removing nodes
 - [215](https://github.com/vegaprotocol/system-tests/pull/215) - Check for one stake linking of status `ACCEPTED`
 - [607](https://github.com/vegaprotocol/system-tests/pull/607) - Add test coverage for `0006-POSI_core.md`
 - [631](https://github.com/vegaprotocol/system-tests/pull/631) - Deterministic network parameter resets on teardown
