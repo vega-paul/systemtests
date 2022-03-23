@@ -46,7 +46,7 @@ def setupSpamTestData(request, context):
     logging.info("Current EPOCH seq %s" % apiMod.getEpochData().epoch.seq)
     utils.pause_until_new_epoch()
     logging.info("New EPOCH seq %s" % apiMod.getEpochData().epoch.seq)
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=responses[0][0],
                                  voter=responses[1][0],
                                  keyChange="validators.epoch.length",
@@ -56,7 +56,7 @@ def setupSpamTestData(request, context):
     governMod.CheckNetworkParam('validators.epoch.length', '2m')
     yield
     logging.info("Spam test teardown....")
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=responses[0][0],
                                  voter=responses[1][0],
                                  keyChange="validators.epoch.length",

@@ -1020,7 +1020,7 @@ def self_undelegate(context, node_idx, tokens):
 
 def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Confirming network stake bal {exp_bal} at status {status}")
+    logging.info(f"Confirming {pubkey} network stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
     found = False
 
@@ -1039,7 +1039,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
                 sl_status = None
                 sl_amt = None
             if c % 5 == 0:
-                logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+                logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:

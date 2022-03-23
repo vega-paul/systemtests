@@ -32,7 +32,7 @@ def test_network_endoflifedate_networkparam(context):
          x["key"] == "validators.epoch.length"][0]
     if validators_epoch_length != "5s":
         reset_validator_epoch_lenght = True
-        governMod.UpdateNetworkParam(context,
+        governMod.param_change(context,
             proposer=context["valid_proposer"][0][0],
             voter=context["valid_proposer"][0][0],
             keyChange="validators.epoch.length",
@@ -59,7 +59,7 @@ def test_network_endoflifedate_networkparam(context):
     future_date_time = (datetime.utcnow() + timedelta(seconds=25)).strftime('%Y-%m-%dT%H:%M:%SZ')
     logging.info(f"networkEndOfLifeDate param is set to {future_date_time}")
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0][0],
         voter=context["valid_proposer"][0][0],
         keyChange="network.checkpoint.networkEndOfLifeDate",
@@ -95,7 +95,7 @@ def test_network_endoflifedate_networkparam(context):
     future_date_time = "never"
     logging.info(f"networkEndOfLifeDate param is set to never")
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0][0],
         voter=context["valid_proposer"][0][0],
         keyChange="network.checkpoint.networkEndOfLifeDate",
@@ -121,7 +121,7 @@ def test_network_endoflifedate_networkparam(context):
     # Reset validator epoch length to its initial value at end of test as per Jake's review comment
     # TODO: This will be revisited and refactored later once the approach to tear down after tests id agreed / finalised
     if reset_validator_epoch_length == True:
-        governMod.UpdateNetworkParam(context,
+        governMod.param_change(context,
             proposer=context["valid_proposer"][0][0],
             voter=context["valid_proposer"][0][0],
             keyChange="validators.epoch.length",

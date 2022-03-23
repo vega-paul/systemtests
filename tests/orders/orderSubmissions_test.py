@@ -13,11 +13,12 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
-
+from decorators import timefunc
 prep_data = layer.Prep_data()
 
 
 @pytest.fixture(autouse=True, scope='module')
+@timefunc
 def setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)

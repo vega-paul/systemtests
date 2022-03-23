@@ -24,7 +24,6 @@ def continuous_setup(context):
     return
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCMarketPartialOrder(
@@ -215,7 +214,6 @@ def test_IOCLimitOrderPartialMatchCancelled(
     marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCOrder(
@@ -525,7 +523,6 @@ def test_UnFilledFOKLimitOrder(
     ),
     indirect=True,
 )
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_enginex
 def test_MarketOrderRejectionsWrongTIF(
@@ -762,7 +759,6 @@ def test_PriceMovementEnterAuction(
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_LimitOrderWashTrades(
@@ -872,7 +868,6 @@ def test_UncrossBookOnExitAuction(
                                                  )
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_SelfTradingAllowedExitAuction(
@@ -917,7 +912,6 @@ def test_SelfTradingAllowedExitAuction(
                                                  )
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_GFACancelledExitAuction(
@@ -1103,47 +1097,30 @@ def test_amend_price_active_and_parked_orders_in_trading(
     The price of any persistent order can be updated
     """
     ordersMod.reset_market(context, market=marketId)
-    active_GFA, GFA_id = ordersMod.limit_order_submit(context,
-                                                      market=marketId,
-                                                      side="Buy",
-                                                      price=960,
-                                                      trader=context["traders"][0],
-                                                      tforce="GFN",
-                                                      confirm_order=True)
-    active_GTT, GTT_id = ordersMod.limit_order_submit(context,
-                                                      market=marketId,
-                                                      side="Buy",
-                                                      price=961,
-                                                      trader=context["traders"][0],
-                                                      tforce="GTT",
-                                                      expireInSecs=120,
-                                                      confirm_order=True)
-    parked_ref, pegg_id = ordersMod.pegged_order_submit(context,
-                                                        market=marketId,
-                                                        side='Buy',
-                                                        trader=context["traders"][0],
-                                                        tforce='GTC',
-                                                        pegOffset=1000,
-                                                        pegRef='bestBidPrice',
-                                                        confirm_order=True,
-                                                        confirm_status="Parked")
-    active_peg, active_peg_id = ordersMod.pegged_order_submit(context,
-                                                              market=marketId,
-                                                              side='Buy',
-                                                              trader=context["traders"][0],
-                                                              tforce='GTC',
-                                                              pegOffset=100,
-                                                              pegRef='bestBidPrice',
-                                                              confirm_order=True,
-                                                              confirm_status="Active")
+
+    order_profile_dict = [{"market": marketId,  'price':960, 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GFN'},
+                          {"market": marketId, 'price':961, 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTT', 'expireInSecs':120}]
+
+    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    active_GFA, GFA_id = limit_results[0]
+    active_GTT, GTT_id = limit_results[1]
+
+    order_profile_dict = [{"market": marketId,  'pegOffset':1000, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTC','confirm_status':'Parked'},
+                          {"market": marketId, 'pegOffset':100, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTC', 'confirm_status':'Active'}]
+
+    pegged_results = prep_data.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
+    parked_ref, pegg_id = pegged_results[0]
+    active_peg, active_peg_id = pegged_results[1]
+
     ordersMod.find_and_verify_order_event(context, market=marketId, trader=context["traders"][0],
                                           ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100,
                                           first=True, expected_events=1, price=861)
 
-    ordersMod.amend_order(context, market=marketId, trader=context["traders"][0], orderId=GFA_id,
-                          price=971, confirm_amendment=True)
-    ordersMod.amend_order(context, market=marketId, trader=context["traders"][0], orderId=GTT_id,
-                          price=971, confirm_amendment=True)
+    amend_profile_dict = [
+        {'market': marketId, 'trader': context['traders'][0], 'orderId': GFA_id, 'price': 971, 'confirm_amendment':True},
+        {'market': marketId, 'trader': context['traders'][0], 'orderId': GTT_id, 'price': 971, 'confirm_amendment':True}]
+    prep_data.submit_to_pool(context, ordersMod.amend_order, amend_profile_dict)
+
     # The last two amends will cause the pegged orders to have their price amended.
     ordersMod.find_and_verify_order_event(context, market=marketId, trader=context["traders"][0],
                                           ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100, amendVer=1,
@@ -1166,7 +1143,6 @@ def test_amend_price_active_and_parked_orders_in_trading(
 
 @pytest.mark.pegged
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.matching_engine
 def test_amend_size_active_and_parked_orders_in_trading(
         context, marketId
@@ -1250,7 +1226,6 @@ def test_amend_size_active_and_parked_orders_in_trading(
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.matching_engine
 @pytest.mark.amend
 @pytest.mark.pegged

@@ -30,7 +30,7 @@ for n in range(8):
 def setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
-    prep_data.market(context, create_new=True)
+    prep_data.market(context)
     return
 
 
@@ -55,7 +55,6 @@ def setup(context):
     indirect=True,
 )
 @pytest.mark.full
-@pytest.mark.smoke
 def test_BulkCancelActivePeggedForTrader(
         order_param,
         context

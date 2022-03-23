@@ -390,7 +390,7 @@ def reset_epoch(context, epoch_len="5s"):
                 governMod.token_threshold(type="np"),
             ),
         )
-        governMod.UpdateNetworkParam(
+        governMod.param_change(
             context,
             proposer=context["valid_proposer"][0][0],
             voter=context["valid_proposer"][1][0],

@@ -429,7 +429,7 @@ def test_get_delegate_events(EBusGetMatchingEvents, event_stream, context):
 
 @given("we check the epoch length to 1m")
 async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
-    await governMod.UpdateNetworkParam(context,
+    await governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="validators.epoch.length",

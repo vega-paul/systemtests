@@ -13,7 +13,6 @@ from settings import busEventTypeDict
 prep_data = layer.Prep_data()
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.position_resolution
 def test_position_resolution(
@@ -28,7 +27,7 @@ def test_position_resolution(
         0012-POSR-005 - Non distressed traders who traded with distressed traders are settled correctly
     """
     # A new market and a trader with very less balance is created as part of test set up
-    prep_data.market(context, create_new=True)
+    prep_data.market(context)
     prep_data.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True,
                       trader_type='distressed')
     # Save the party ID for the party with less deposit to assert later

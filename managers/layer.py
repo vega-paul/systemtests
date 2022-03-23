@@ -296,7 +296,10 @@ class Prep_data:
             _market = governMod.Market(context, proposer=proposer, assetId=context[asset_to_use],
                             rmodp_sgm=sgm,
                             horizon=horizon, probability=probability, auctExt=auctExt)
-            context[marketKey], event = _market.propose(proposer=proposer, state=state)
+
+            _proposal = _market.propose(proposer=proposer, state=state)
+            assert _proposal is not None, f"Market proposal fails to reach state required {state} - check logs for event found"
+            context[marketKey] = _proposal[0] # proposal ID
             if continuous:
                 logging.info(f"Create market - {marketKey} - resetting market")
                 if 'traders' not in context:
@@ -453,13 +456,13 @@ class Prep_data:
             _pool_call = _pool_instance.starmap_async
         else:
             _pool_call = _pool_instance.starmap
-        _order_logs = _pool_call(kwarg_map, [(func, context,
+        _worker_results = _pool_call(kwarg_map, [(func, context,
                                               dict_kwargs) for dict_kwargs in profile_dict])
         _pool_instance.close()
         _pool_instance.join()
         logging.info(f"End {(time.time() - _now)}s")
-        assert len(_order_logs) == len(profile_dict), f"Not all workers completed successfully"
-        return _order_logs
+        assert len(_worker_results) == len(profile_dict), f"Not all workers completed successfully"
+        return _worker_results
 
 
 def kwarg_map(f, *arg):
