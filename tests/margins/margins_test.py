@@ -37,7 +37,7 @@ def setup_margins(
 context
 ):
     prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, reset=True)
+    prep_data.market(context)
 
     return
 

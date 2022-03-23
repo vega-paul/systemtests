@@ -1,6 +1,7 @@
 import pathlib
 import pkgutil
 import pytest
+
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
@@ -38,10 +39,27 @@ eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 import modules.utils.utils
 
+
+
 # Ignore the bdd python files, they'll only file
 collect_ignore_glob = [
     "*_bdd.py"
 ]
+
+
+#   conftest hooks
+def pytest_configure(config):
+    """
+    Allows plugins and conftest files to perform initial configuration.
+    This hook is called for every plugin and initial conftest
+    file after command line options have been parsed.
+    """
+
+
+def pytest_unconfigure(config):
+    """
+    called before test process is exited.
+    """
 
 
 # As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
@@ -265,20 +283,7 @@ def save_logs(request, last_lines=None):
             with open(new_file_path, 'w') as new_file:
                 new_file.writelines(lines[start_copy_from:])
 
-#   conftest hooks
 
-
-def pytest_configure(config):
-    """
-    Allows plugins and conftest files to perform initial configuration.
-    This hook is called for every plugin and initial conftest
-    file after command line options have been parsed.
-    """
-
-def pytest_unconfigure(config):
-    """
-    called before test process is exited.
-    """
 
 
 

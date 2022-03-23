@@ -26,7 +26,7 @@ prep_data = layer.Prep_data()
 def transfers_users_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
-    prep_data.stakeholders(context, force_new=True,
+    prep_data.stakeholders(context,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
 
     return

@@ -485,7 +485,7 @@ def test_change_network_params(context, order_param):
     """
     ordersMod.reset_market(context, market=context["MarketID"])
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.makerFee",
@@ -493,7 +493,7 @@ def test_change_network_params(context, order_param):
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", str(order_param[0]))
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
@@ -501,7 +501,7 @@ def test_change_network_params(context, order_param):
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", str(order_param[1]))
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
@@ -617,7 +617,7 @@ def test_fee_factors(context):
     The three component fee rates (fee_factor[infrastructure, fee_factor[maker], fee_factor[liquidity]
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.makerFee",
@@ -625,7 +625,7 @@ def test_fee_factors(context):
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
@@ -633,7 +633,7 @@ def test_fee_factors(context):
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
 
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
                                  proposer=context["valid_proposer"][0][0],
                                  voter=context["valid_proposer"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",

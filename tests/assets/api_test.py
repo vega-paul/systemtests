@@ -17,7 +17,6 @@ def setup(context):
     return
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 def test_Markets(context):
 

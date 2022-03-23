@@ -92,11 +92,8 @@ def test_lnl_create(context):
     # Just before we end, we need to make sure that the epoch length is slightly saner.
     # We want to check all intervening epochs for delegations and rewards, and the resume/restart process may take a
     # couple of minutes. Let's set to 15 seconds, which should ensure we have *some* epochs between, but not too many.
-    extra_network_params = [
-        {"proposer": proposers[1], "keyChange": "validators.epoch.length",
-         "valChange": "15s", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
-    ]
-    lnlMod.update_network_parameters(context, extra_network_params)
+
+    governMod.param_change(context, 'validators.epoch.length', '15s', proposers[1], voter=None,  enactTimeOffset=16)
     utils.wait_until_epoch_length_updated(apiMod.getEpochData, 15)
 
     logging.info("\n" * 3)

@@ -24,8 +24,8 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def auction_trading_setup(context):
-    prep_data.traders(context, count=2, deposit=True, new_trader_set=True)
-    prep_data.market(context, create_new=True)
+    prep_data.traders(context, count=2, deposit=True)
+    prep_data.market(context)
 
     return
 
@@ -39,7 +39,6 @@ def auction_trading_setup(context):
     ),
     indirect=True,
 )
-@pytest.mark.smoke
 @pytest.mark.full
 def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
         context, order_param
@@ -496,7 +495,6 @@ def test_amend_price_persistent_orders_in_auction(
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 def test_amend_size_persistent_orders_in_auction(
         context
 
@@ -540,7 +538,6 @@ def test_amend_size_persistent_orders_in_auction(
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 def test_amend_tif_persistent_orders_in_auction(
         context
 
@@ -723,7 +720,7 @@ def test_create_new_market_rejected(context):
     prep_data.market(context=context, create_new=True, continuous=False, price_monitoring=False, state="Rejected")
 
     # Retrieve the new market proposal and assert that the proposal is Rejected and the rejection reason
-    market_proposal = governMod.GetProposalByID(propID=context["MarketID_Rejected"])
+    market_proposal = governMod.GetProposalByID(propID=context["MarketID"])
     assert market_proposal["data"]["proposal"]["state"] == "STATE_REJECTED"
     assert market_proposal["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL"
 

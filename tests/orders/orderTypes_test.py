@@ -20,7 +20,6 @@ def setup(context):
     return
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtc_limit_order(
@@ -70,7 +69,7 @@ def test_gtc_limit_order(
     logging.info(f" A valid GTC Limit Order that's uncrossed with the book stays Active.")
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtt_limit_order(
@@ -121,7 +120,7 @@ def test_gtt_limit_order(
     logging.info(f" A valid GTT Limit Order that's uncrossed with the book stays Active.")
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtt_limit_order_expiry(
@@ -196,7 +195,7 @@ def test_gtt_limit_order_expiry(
     assert updated_best_bid_price == start_best_bid_price
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_aggressive_gtc_limit_order(
@@ -248,7 +247,7 @@ def test_aggressive_gtc_limit_order(
     logging.info(f" A valid GTC Limit Order that's crossed with the book is filled and trade generated.")
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_aggressive_gtt_limit_order(
@@ -303,7 +302,7 @@ def test_aggressive_gtt_limit_order(
     logging.info(f" A valid GTT Limit Order that's crossed with the book is filled and trade generated.")
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtc_limit_order_partial_fill(
@@ -362,7 +361,7 @@ def test_gtc_limit_order_partial_fill(
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtt_limit_order_partial_fill(
@@ -423,7 +422,7 @@ def test_gtt_limit_order_partial_fill(
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 @pytest.mark.order_types
 def test_gtt_limit_order_invalid_expiry(

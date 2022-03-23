@@ -1,4 +1,5 @@
 import modules.smartContractsMod.contractMod
+from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import *
@@ -35,7 +36,7 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
-    logging.info("teardown")
+    logging.info('**TEST TEARDOWN COMPLETE**')
 
 
 def pytest_bdd_before_scenario(request, feature, scenario):

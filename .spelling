@@ -43,3 +43,5 @@ TEST_DIRECTORY
 USE_VEGACAPSULE
 main.js
 VEGACAPSULE_BIN
+Deterministic
+teardown

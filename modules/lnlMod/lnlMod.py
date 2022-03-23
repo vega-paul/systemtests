@@ -122,7 +122,7 @@ def update_network_parameters(context, network_params_proposals):
 
     responses = []
     for np in network_params_proposals:
-        result = governMod.UpdateNetworkParam(context,
+        result = governMod.param_change(context,
                                               proposer=np['proposer'],
                                               voter=np['proposer'],
                                               enactTimeOffset=np["enactTimeOffset"],

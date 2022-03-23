@@ -269,6 +269,8 @@ EOT
 		"spam.protection.max.votes": "3",
 		"spam.protection.proposal.min.tokens": "1000000000000000000",
 		"spam.protection.voting.min.tokens": "1000000000000000000",
+        "spam.pow.difficulty": "4",
+        "spam.pow.numberOfTxPerBlock": "100",
 		"validators.delegation.minAmount": "1000000000000000000",
 		"validators.epoch.length": "5s",
 		"validators.vote.required": "0.67",

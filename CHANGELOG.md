@@ -34,6 +34,8 @@
 - [217](https://github.com/vegaprotocol/system-tests/pull/217) - Run `BVT` tests only
 - [215](https://github.com/vegaprotocol/system-tests/pull/215) - Check for one stake linking of status `ACCEPTED`
 - [607](https://github.com/vegaprotocol/system-tests/pull/607) - Add test coverage for `0006-POSI_core.md`
+- [631](https://github.com/vegaprotocol/system-tests/pull/631) - Deterministic network parameter resets on teardown
+- [641](https://github.com/vegaprotocol/system-tests/pull/641) - Streamline smoke run by untagging and adding concurrency
 
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
