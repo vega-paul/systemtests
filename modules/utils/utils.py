@@ -390,7 +390,7 @@ def reset_epoch(context, epoch_len="5s"):
                 governMod.token_threshold(type="np"),
             ),
         )
-        governMod.UpdateNetworkParam(
+        governMod.param_change(
             context,
             proposer=context["valid_proposer"][0][0],
             voter=context["valid_proposer"][1][0],
@@ -439,3 +439,15 @@ def find_tx_error_event_by_hash(txHash):
         logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
         return ""
     return ebus_evnts[0]
+
+
+def reset_network_params(context):
+    if "param_changes" in context:
+        l = len(context['param_changes'])
+        logging.info(f"Resetting {l} network param changes if required....")
+        for dict_list_item in context['param_changes']:
+            for key, val in dict_list_item.items():
+                if apiMod.return_network_param(key) != val:
+                    logging.info(f"Resetting param {key} to {val}")
+                    governMod.param_change(context, key, val)
+        context['param_changes'] = []

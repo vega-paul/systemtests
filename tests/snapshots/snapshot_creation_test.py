@@ -56,7 +56,7 @@ def set_snapshot_interval(request, context):
                                                            int(proposal_min_tokens) })
 
     utils.pause_until_new_epoch()
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=responses[0][0],
         voter=responses[1][0],
         keyChange=net_param,
@@ -68,7 +68,7 @@ def set_snapshot_interval(request, context):
     yield
 
     logging.info("Changing netparam %s back to %s" % (net_param, old_value))
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=responses[0][0],
         voter=responses[1][0],
         keyChange=net_param,

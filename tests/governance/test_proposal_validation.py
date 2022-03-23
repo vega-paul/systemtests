@@ -69,8 +69,8 @@ def test_reached_threshold_proposer(context):
     stake_response = contractMod.set_stake_holder(context, int(min_tokens) - (1 * (10 ** 18)))
     low_proposer = stake_response[0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.maxPayoutPerParticipant', valChange='0')
-    outcome = proposal.propose(low_proposer)
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in outcome[1].get('proposal', {}).get('reason', {})
+    outcome = proposal.propose(low_proposer, state='Rejected')
+    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in outcome[1]
 
 
 @pytest.mark.full

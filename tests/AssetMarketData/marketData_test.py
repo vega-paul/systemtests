@@ -804,7 +804,6 @@ def test_MarketCrossedBook(
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -838,7 +837,6 @@ def test_GetOrderByMarketAndId(
     ordersMod.OrderHasAllFields(order)
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 def test_OrdersByMarket(context
                         ):
@@ -857,7 +855,6 @@ def test_OrdersByMarket(context
         ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.parametrize(
     "order_param",
     (

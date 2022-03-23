@@ -946,7 +946,7 @@ def all_nodes_self_delegate(context, initial_only=False):
                 f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
             return
     node_count = int(os.getenv('VALIDATOR_NODE_COUNT', len(node_details)))
-    pool = ThreadPool(processes=node_count)
+    pool = utils.return_pool()
     tokens = 2
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
     func_calls = []
@@ -957,6 +957,7 @@ def all_nodes_self_delegate(context, initial_only=False):
     for r in func_calls:
         results.append(r.get())
     pool.close()
+    pool.join()
     return results
 
 
@@ -1019,7 +1020,7 @@ def self_undelegate(context, node_idx, tokens):
 
 def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Confirming network stake bal {exp_bal} at status {status}")
+    logging.info(f"Confirming {pubkey} network stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
     found = False
 
@@ -1038,7 +1039,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
                 sl_status = None
                 sl_amt = None
             if c % 5 == 0:
-                logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+                logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:
