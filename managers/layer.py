@@ -17,6 +17,7 @@ np = genesis.Genesis()
 
 
 class Prep_data:
+
     def traders(
         self,
         context,
@@ -72,9 +73,7 @@ class Prep_data:
     ):
         create_new = create_new and not USE_CACHE
         logging.info(f"Create asset - {asset_name} force create {create_new}")
-        if create_new:
-            context[asset_name] = []
-        if asset_name not in context:
+        if asset_name not in context or create_new:
             logging.info("Create asset - checking for stakeholders")
             stakeholder_type_to_use = "valid_proposer"
             stakeholders = context.get(stakeholder_type_to_use, [])
@@ -85,18 +84,17 @@ class Prep_data:
                     int(governMod.token_threshold(type="asset")),
                 )
                 stakeholders = self.stakeholders(
-                    context, stakeholder_type, force_new=False, deposit=True
+                    context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
                 )
             logging.info(
                 f"Create asset - {stakeholder_type_to_use} stakeholders available"
             )
             proposer = stakeholders[0][0]
-            voter = proposer
             if not asset_name in context:
                 logging.info("Create asset - in progress")
-                context[asset_name] = governMod.NewAsset(
-                    context, proposer=proposer, voter=voter, state=state
-                )
+                asset = governMod.Asset(context)
+                assetId = asset.propose(proposer, state=state)[0]
+                context[asset_name] = assetId
             found_asset = context[asset_name]
         else:
             logging.info(f"Create asset - found {context[asset_name]} skip create")
@@ -136,6 +134,7 @@ class Prep_data:
         stakeholder_type="valid_proposer",
         force_new=False,
         top_up_stake=False,
+        asset_to_deposit="AssetID",
         deposit=True,
         deposit_amount=100000000,
     ):
@@ -231,7 +230,7 @@ class Prep_data:
             pool_instance.close()
             pool_instance.join()
             self._process_stake_worker_tasks(
-                context, stake_worker_tasks, processing_list
+                context, stake_worker_tasks, processing_list, asset_to_deposit
             )
             logging.info(f"Process stakeholders - completed - {processing_list}")
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
@@ -239,7 +238,7 @@ class Prep_data:
             logging.info(f"Process stakeholders - found existing / nothing to process")
         return existing_stakeholders
 
-    def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list):
+    def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list, asset_to_deposit):
         parties_need_balances = []
         for idx, return_tuple in enumerate(stake_worker_tasks):
             processed = processing_list[idx]
@@ -261,7 +260,7 @@ class Prep_data:
             logging.info(
                 f"Process stakeholders - deposit balances for asset - {parties_need_balances}"
             )
-            deposit_balances = self.deposit_assets(context, parties_need_balances)
+            deposit_balances = self.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
 
     def market(self, context,
                state="Enacted",
@@ -281,7 +280,7 @@ class Prep_data:
                 # create proposer with threshold tokens (and reuse proposer for voting if necessary)
             stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
-                                                       force_new=False)
+                                                       force_new=False, asset_to_deposit=asset_to_use)
             proposer = available_stakeholders[0][0]
             self.top_up_stakeholders_if_needed([proposer], asset_to_use)
             if price_monitoring:

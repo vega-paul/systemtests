@@ -191,7 +191,7 @@ class Market(Proposal):
 
 
 class Asset(Proposal):
-    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=8,
                 name='new_asset', sym='GTK', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=100000000):
         super().__init__()
         self.context = context
@@ -236,7 +236,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     if ref is None:
         ref = utils.stringRand(10)
 
-    logging.info(f"Proposal pending for {type(proposal).__name__} ref={ref} proposer={proposer} reqd_state={state}")
+    logging.info(f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
         old_val = apiMod.return_network_param(proposal.keyChange)
@@ -252,9 +252,6 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         proposal.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + proposal.valTimeOffset
         prop_retry += 1
 
-        logging.info(
-            f"Submitting proposal party={party} ref={ref} reqd state={utils.propstate(state)} - retry {prop_retry}")
-
         if ref:
             proposal.submission.reference = ref
 
@@ -262,7 +259,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
             'proposalSubmission': MessageToDict(proposal.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(proposal.context, proposer, req)
-        logging.info(f"New market proposal {ref} submitted {req} with {wallet_response}")
+        logging.info(
+            f"{type(proposal).__name__} proposal submission {prop_retry} SENT ref={ref} proposer={proposer} wallet response={wallet_response}")
         if "txHash" not in wallet_response: return wallet_response
 
         now = time.time()
@@ -271,15 +269,22 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
-        intital_state = utils.proposalStateDict[state].get("Name")
-        if intital_state == 'STATE_ENACTED':
+
+        event_state =  utils.proposalStateDict[state].get("Name")
+        if state == 'Enacted':
             intital_state = utils.proposalStateDict['Open'].get("Name")
+        else:
+            intital_state = event_state
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
                                  state=intital_state,
                                  tmout=vote_closure_time)
         if len(ebus) == 0: continue
+
+        prop_id = json.loads(ebus[0])['proposal']['id']
+        logging.info(
+            f"{type(proposal).__name__} proposal event FOUND {intital_state} {prop_id}")
 
         # if we require a rejected market then return with id and reason
         if state == 'Rejected':
@@ -290,25 +295,23 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         # Unless rejected we now expect event state to be OPEN
         search_state = 'STATE_OPEN'
         found_open = False
-        json_event = event_state = prop_id = None
+        json_event = found_event_state = prop_id = None
         for e in ebus:
             json_event = json.loads(e)
-            event_state = json_event['proposal'].get('state')
+            found_event_state = json_event['proposal'].get('state')
             prop_id = json_event['proposal'].get('id')
-            if event_state == search_state:
-                logging.info(f"Found {search_state} proposal {prop_id}")
+            if found_event_state == search_state:
+                logging.info(f"{type(proposal).__name__} proposal event FOUND at required state {search_state} {prop_id}")
                 found_open = True
                 break
-
-        logging.info(f"Proposal Id {prop_id} at state {event_state}")
 
         # if no open event found the return last event found for diagnosis
         if not found_open:
             if len(ebus) >= 1:
-                logging.info(f"Proposal failed - last event {json_event}")
+                logging.info(f"{type(proposal).__name__} proposal event state NOT FOUND - last event {json_event}")
                 return None
             else:
-                logging.info(f"Proposal failed - no events found for ref {ref}")
+                logging.info(f"{type(proposal).__name__} proposal events NOT FOUND")
                 return "No events found"
         else:
             # found open event - if we just require that then return
@@ -331,26 +334,29 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
                                  search_list=[],
                                  ref=ref,
                                  tmout=enactment_time + 10,
-                                 state=utils.proposalStateDict[state].get("Name"),
+                                 state=event_state,
                                  prop=prop_id)
         if len(ebus) == 0: continue
-        assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+        assert len(ebus) == 1, f"{type(proposal).__name__} proposal final event {event_state} not found"
 
         # Required state is now Enacted / Passed
 
-        search_state = utils.proposalStateDict[state].get("Name")
         end_state_prop_id = ''
         json_event = {}
         for e in ebus:
             json_event = json.loads(e)
-            if json_event['proposal'].get('state') == search_state:
+            if json_event['proposal'].get('state') == event_state:
                 end_state_prop_id = json_event['proposal'].get('id')
-                logging.info(f"Found {search_state} proposal {end_state_prop_id}")
+                if json_event['proposal'].get('state') == 'STATE_ENACTED' and type(proposal).__name__ == 'Market':
+                    proposal.context.setdefault('market_precision', {})
+                    proposal.context['market_precision'][end_state_prop_id] = int(json_event['proposal']['terms']['newMarket']['changes'].get('decimalPlaces', None))
+                logging.info(
+                    f"{type(proposal).__name__} proposal event FOUND at required state {event_state} {end_state_prop_id}")
                 return end_state_prop_id, json_event['proposal'].get('state')
 
         # cant locate reqd event state so return back last found after scan
         logging.info(f"Cant locate reqd state so returning back last found {json_event['proposal'].get('state')}")
-        return end_state_prop_id, search_state
+        return end_state_prop_id, event_state
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 

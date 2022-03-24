@@ -78,6 +78,8 @@ def DepositAsset(context,
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
     else:
+        if pubKey == None:
+            pubKey = context['pubkeys'][partyId]
         response = faucet_mint(pubKey, assetId, str(amount))
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0

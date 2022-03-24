@@ -31,7 +31,8 @@ def limit_order_submit(context,
                        confirm_order=True,
                        max_retries=2,
                        confirm_datanode=False,
-                       ord_ref=None
+                       ord_ref=None,
+                       market_precision=False
                        ):
 
     pubkey = context["pubkeys"][trader]
@@ -49,10 +50,17 @@ def limit_order_submit(context,
                 )
             else:
                 expiresAt = int(expireInSecs)
+
+        try:
+            precision = int(context['market_precision'][market])
+        except KeyError:
+            logging.info(f"Market {market} has no context precision - using default 5")
+            precision = 5
+        float_price = '%.{0}f'.format(precision) % price
         req = {
             "orderSubmission": {
                 "marketId": market,
-                "price": str(price),
+                "price": str(float_price),
                 "size": size,
                 "side": sideDict.get(side)["Val"],
                 "timeInForce": tifDict.get(tforce)["Val"],
@@ -1413,9 +1421,10 @@ def ensure_order_submit_id(payload):
 
 
 
-def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100):
+def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100, asset_to_use='AssetID'):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True)
+    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
+                      asset_to_deposit=asset_to_use)
     _tr = context['liquidity_providers']
 
     order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
@@ -1503,7 +1512,8 @@ def reset_market(context,
                  bestAsk=100000,
                  submit_liquidity=False,
                  keep_orders=False,
-                 recursive=False):
+                 recursive=False,
+                 asset_to_use='AssetID'):
 
     if cancel_traders is None:
         cancel_traders = []
@@ -1548,7 +1558,7 @@ def reset_market(context,
             logging.info("Reset - Cancelling 'traders' orders....")
             cancel_traders_orders(context, context['traders'])
         logging.info("Reset - Resubmitting liquidity....")
-        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
+        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use=asset_to_use)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)

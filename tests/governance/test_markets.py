@@ -1,11 +1,17 @@
 import pytest
+
+from modules.assetsMod import astsMod
+from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
 from managers import layer
 from modules.govMod.governMod import Market, Asset, Genesis
+from modules.orderMod import ordersMod
+from settings import busEventTypeDict
 
 prep_data = layer.Prep_data()
 network_params = Genesis()
+context = None
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -16,12 +22,10 @@ def setup_market_proposals(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.traders(context, 1, trader_type='no_tokens')
-    vote_token = governMod.token_threshold(type='asset')
-    stake_holder_profiles = [
-        ('threshold_proposer', 1, vote_token)]
-    prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
+    prep_data.create_asset(context, asset_name='asset_precision_10', create_new=True)
+    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_10')
+    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')))
+    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     return
 
 
@@ -31,7 +35,7 @@ def test_missing_commitment(context):
     """
     New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
     """
-    proposer = context['threshold_proposer_traders'][0]
+    proposer = context['valid_proposer_traders'][0]
     _liqProv = marketsTrading.GetLiqProfile()
     _liqProv["commitment"] = 0
     market = Market(context, liqProv=_liqProv, proposer=proposer)
@@ -48,7 +52,7 @@ def test_NoInstrumentName(
     Fails to create a proposal for a market where
     instrument name is not specified.
     """
-    proposer = context['threshold_proposer_traders'][0]
+    proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, ins_name='', rmod_tau=0.324334, rmodp_mu=2, rmodp_sgm=2)
     prop_id = market.propose(proposer)
     assert 'proposal_submission.terms.change.new_market.changes.instrument.name":["is required"' in prop_id
@@ -63,14 +67,22 @@ def test_NoInstrumentCode(
     As a user, I can propose a market with a different precision than its settlement asset
     This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
     """
-    proposer = context['threshold_proposer_traders'][0]
+    proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer = proposer, ins_code='')
     prop_id = market.propose(proposer, state="Declined")
     assert 'proposal_submission.terms.change.new_market.changes.instrument.code":["is required"' in prop_id
 
 
+@pytest.fixture()
+def test_mkt_defaults(
+        context
+):
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer)
+    market.propose(proposer)
+
+
 @pytest.mark.markets
-@pytest.mark.full
 def test_mkt_asset_diff_precision(
         context
 ):
@@ -79,15 +91,37 @@ def test_mkt_asset_diff_precision(
     This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
     This proposal is NOT valid if the precision is greater than the settlement asset (0070-MKTD-002)
     """
-    proposer = context['threshold_proposer_traders'][0]
-    asset = Asset(context, decimals=3)
-    assetId = asset.propose(proposer)[0]
+    # proposer = context['valid_proposer_traders'][0]
+    # asset = Asset(context, decimals=10)
+    # assetId = asset.propose(proposer)[0]
+    # context['test_mkt_asset_diff_precision'] = assetId
+    # astsMod.DepositAsset(context, partyId=proposer, assetId=assetId, amount=10000000)
 
-    proposer = context['threshold_proposer_traders'][0]
-    market = Market(context, proposer, dec=4, assetId=assetId)
-    market.propose(proposer, 'Declined')
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer,  dec=11, assetId=context['asset_precision_10'])
+    market.propose(proposer)
 
-    proposer = context['threshold_proposer_traders'][0]
-    market = Market(context, proposer, dec=3, assetId=assetId)
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer, dec=9, assetId=context['asset_precision_10'])
     market.propose(proposer)
     return
+
+
+@pytest.mark.markets
+def test_mkt_ord_events_precision(context):
+    """
+    As a user all orders placed (either directly or through LP)
+    are shown in events with prices in market precision (0070-MKTD-003)
+    """
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer, assetId=context['asset_precision_10'])
+    marketId = market.propose(proposer)[0]
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_10')
+
+    party = context['traders'][0]
+    counterparty = context['traders'][1]
+    orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],
+            marketId=marketId,
+            OnlyFirstOrder=False)
+    for o in orders:
+        print(o)
