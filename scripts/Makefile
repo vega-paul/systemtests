@@ -18,7 +18,6 @@ VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 TESTS_DIR ?= "$(WORK_DIR)/tests"
-USE_VEGACAPSULE ?= ""
 VEGACAPSULE_NET_ADDR ?= ""
 
 UID=$(shell id -u)
@@ -62,6 +61,7 @@ DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 ifdef USE_VEGACAPSULE
 	NETWORK_HOME_PATH ?= "${TESTS_DIR}/testnet"
 else
+	USE_VEGACAPSULE ?= ""
 	NETWORK_HOME_PATH ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
 endif
 
@@ -106,6 +106,8 @@ check:
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
+	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
+	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
 	@echo "DV_MAINNET=${DV_MAINNET}"
 
