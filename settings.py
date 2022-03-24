@@ -73,7 +73,8 @@ def get_base_urls(use_vegacapsule):
             "ganache_url": f"http://{network_addr}:8545",
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "local_vegatools": f"{network_addr}:3027"
+            "local_vegatools": f"{network_addr}:3027",
+            "network_addr": network_addr
         }
     else:
         return {

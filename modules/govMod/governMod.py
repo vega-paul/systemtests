@@ -1473,5 +1473,3 @@ def reset_network_params(context):
                     logging.info(f"Resetting param {key} to {val}")
                     param_change(context, key, val)
 
-
-

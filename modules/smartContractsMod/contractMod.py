@@ -922,7 +922,7 @@ def get_wallet_token_capsule(node_idx):
     ruser = utils.stringRand(10)
     nodes_data = vegacapsule.list_validators()
     node_data = nodes_data[node_idx]
-    node_mnemonic = node_data['NodeWalletInfo']['VegaWalletRecoveryPhrase']
+    node_mnemonic = node_data.get_vega_wallet_recovery_phrase()
     r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
     assert r.status_code == 200
     key_pairs = wcli.generatekey(good_pass, metadata=[]).text

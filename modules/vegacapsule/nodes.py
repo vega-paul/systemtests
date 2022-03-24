@@ -1,0 +1,62 @@
+"""
+Utility functions and objects for interacting with particular nodes in a vega network
+"""
+
+import logging
+import time
+
+import grpc
+from google.protobuf.empty_pb2 import Empty
+
+from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
+from modules.apiMod import apiMod
+from settings import *
+
+
+class Node():
+    """
+    A node in the network, it will consist of a vega-tendermint pair if mode==validator
+    or a vega-tendermint-datanode triple if mode==full
+    """
+    def  __init__(self, payload):
+        self._payload = payload
+
+    def get_name(self):
+        return self._payload["Name"]
+
+    def get_vega_home(self):
+        return self._payload["Vega"]["HomeDir"]
+
+    def get_vega_passphrase_file(self):
+        return self._payload["Vega"]["NodeWalletPassFilePath"]
+
+    def get_vega_wallet_recovery_phrase(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
+
+
+    def wait_until_ready(self):
+        """
+        Wait until the node is actively part of the network and has finished replaying
+        """
+
+        logging.info(f"connecting to {self.get_name()}")
+        network_addr = ":".join([BASE_URL["network_addr"], str(3002 + int(self._payload["Index"]*10))])
+        core_channel = grpc.insecure_channel(network_addr)
+        grpc.channel_ready_future(core_channel).result(timeout=10)
+        stub = trading_grpc.CoreServiceStub(core_channel)
+
+        # given that the average blocktime of the network is 1 second we can have a max time to replay 
+        # as current-block seconds since replaying *should* be quicker. In the future we could use snapshot-state-sync
+        # instead which would then have a max wait time of the more constant snapshot-interval-seconds and not be dependent
+        # on the overall length of the chain
+        block_height = apiMod.get_api_statistics().statistics.block_height
+        end_time = time.time() + block_height
+        replay_finished = False
+        logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {block_height} seconds")
+        while time.time() < end_time and not replay_finished:
+            time.sleep(1)
+            stats = stub.Statistics(Empty())
+            logging.info(f"chain status {stats.statistics.status}")
+            replay_finished = stats.statistics.status == 3
+
+        assert replay_finished, f"node {self.get_name()} took too long to replay"

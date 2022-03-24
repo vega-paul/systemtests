@@ -94,6 +94,7 @@ def test_lnl_create(context):
     # couple of minutes. Let's set to 15 seconds, which should ensure we have *some* epochs between, but not too many.
 
     governMod.param_change(context, 'validators.epoch.length', '15s', proposers[1], voter=None,  enactTimeOffset=16)
+
     utils.wait_until_epoch_length_updated(apiMod.getEpochData, 15)
 
     logging.info("\n" * 3)

@@ -19,6 +19,11 @@ logger = logging.getLogger()
 queue_listener = None
 
 
+def return_queue_listener():
+    """Return the queue listener object used for logging"""
+    return queue_listener
+
+
 def propstate(in_state):
     if type(in_state) == int:
         return gov._PROPOSAL_STATE.values_by_number[in_state].name
@@ -438,3 +443,15 @@ def find_tx_error_event_by_hash(txHash):
         logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
         return ""
     return ebus_evnts[0]
+
+
+def reset_network_params(context):
+    if "param_changes" in context:
+        l = len(context['param_changes'])
+        logging.info(f"Resetting {l} network param changes if required....")
+        for dict_list_item in context['param_changes']:
+            for key, val in dict_list_item.items():
+                if apiMod.return_network_param(key) != val:
+                    logging.info(f"Resetting param {key} to {val}")
+                    governMod.param_change(context, key, val)
+        context['param_changes'] = []
