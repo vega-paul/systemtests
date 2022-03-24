@@ -1,4 +1,6 @@
 import copy
+import time
+
 import grpc
 import uuid
 from google.protobuf.empty_pb2 import Empty
@@ -17,7 +19,8 @@ from modules.utils import tendermint
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
-last_order_ref= None
+last_order_ref = None
+last_order_time = None
 
 
 def limit_order_submit(context,
@@ -180,8 +183,10 @@ def market_order_submit(context,
 
 def set_last_order(ord_ref):
     global last_order_ref
+    global last_order_time
     # Use this to work out if data-node has updated. Helps us decide if we've cancelled all orders on a market
     last_order_ref = ord_ref
+    last_order_time = time.time()
 
 
 def pegged_order_submit(
@@ -324,10 +329,22 @@ def Exception_Pegged_Order_Submit(
 
 def cancel_traders_orders(context, traders, timeout=10):
     global last_order_ref
+    global last_order_time
     if last_order_ref is not None:
         # Ensure data node knows about the last order delivered to vega. That means we're safe to inspect and cancel.
-        Get_Order_ByRef(last_order_ref)
+        time_since_order = time.time() - last_order_time
+        # If it was some time ago, don't bother, if data node still doesn't know that's either a bug (and the calling code will find out)
+        # Or expected. Either way, proceed, no need to wait longer here.
+        if time_since_order < 3:
+            try:
+                Get_Order_ByRef(last_order_ref, timeout=3-time_since_order)
+            except AssertionError:
+                # Not ideal. Whichever test last submitted an order was not able to mark that the order is expected to fail
+                # Either by wallet error, or some other means. Best we can do in this situation is wait a couple seconds to
+                # be confident data-node will definitely show up to date info, and then clear that order from memory.
+                logging.info("Last order was not found. Waited 3 seconds instead. Data-node should be up to date to allow cancelling.")
         last_order_ref = None
+        last_order_time = None
     logging.info(f"Cancelling orders for traders - {traders}")
     now = time.time()
     ord_cnt = 0
@@ -1069,22 +1086,19 @@ def Get_Order_ById(orderId, ver=1, assert_response=True):
         return None
 
 
-def Get_Order_ByRef(ref_id):
-    get_order_retry = 0
+def Get_Order_ByRef(ref_id, timeout=10):
     jsons = {}
-    while get_order_retry < 50:
+    now = time.time()
+    while time.time() < now + timeout:
         try:
             request = trd.OrderByReferenceRequest(reference=str(ref_id))
             response = grpc_stub_trd_data().OrderByReference(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
-            get_order_retry += 1
             time.sleep(0.2)
         else:
             break
-    assert (
-        get_order_retry < 50
-    ), f"Unable to retrieve OrderByReference within 50 seconds {ref_id}"
+    assert jsons, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
     return jsons["order"]
 
 
