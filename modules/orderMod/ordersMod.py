@@ -59,7 +59,7 @@ def limit_order_submit(context,
         except KeyError:
             logging.info(f"Market {market} has no context precision - using default 5")
             precision = 5
-        float_price = '%.{0}f'.format(precision) % price
+        float_price = ('%.{0}f'.format(precision) % price).replace('.','')
         req = {
             "orderSubmission": {
                 "marketId": market,
