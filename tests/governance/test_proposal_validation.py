@@ -29,7 +29,7 @@ def proposals_setup(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    # prep_data.traders(context, 3, trader_type='no_tokens')
+    prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
     stake_holder_profiles = [
         ('threshold_proposer', 3, vote_token),
