@@ -32,7 +32,7 @@ def proposals_setup(context):
     prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
     stake_holder_profiles = [
-        ('threshold_proposer', 3, vote_token),
+        ('threshold_proposer', 4, vote_token),
         ('threshold_voter', 2, vote_token),
         ('less_threshold_voter', 2, vote_token - (1 * (10 ** 18))),
         ('lowGeneralBalance', 1, vote_token, 1)
