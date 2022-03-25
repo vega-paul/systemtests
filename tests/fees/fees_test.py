@@ -19,7 +19,7 @@ context = {}
 
 @pytest.fixture(scope='module', autouse=True)
 def setup(context):
-    prep_data.market(context, create_new=False)
+    prep_data.market(context, create_new=False, reset=True)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, deposit_amount=50000)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, update_balance=True, deposit_amount=40000)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, update_balance=True, deposit_amount=30000)
