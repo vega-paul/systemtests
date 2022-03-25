@@ -451,6 +451,7 @@ def reset_network_params(context):
         logging.info(f"Resetting {l} network param changes if required....")
         for dict_list_item in context['param_changes']:
             for key, val in dict_list_item.items():
+                logging.info(f"Ensuring network param is reset: {key} : {val}")
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
