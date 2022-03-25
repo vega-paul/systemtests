@@ -15,6 +15,7 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 
 def faucet_mint(key: str, asset: str, amount: str):
+    asset_details = GetAsset(asset=asset)
     faucet_url = BASE_URL["faucetserver"]
     req = {"amount": str(amount), "asset": asset, "party": key}
     logging.info(f"Minting asset request {req}")
@@ -196,5 +197,10 @@ def GetERC20AssetId(symbol=None):
     return erc20Asset[0]["id"]
 
 
-
-
+def GetAsset(asset):
+    request = trd.AssetByIDRequest(id=asset)
+    response = grpc_stub_trd_data().AssetByID(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True)
+    )
+    return jsons

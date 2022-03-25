@@ -22,9 +22,11 @@ def setup_market_proposals(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.create_asset(context, asset_name='asset_precision_10', create_new=True)
-    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_10')
     prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')))
+    asset = Asset(context, decimals=18)
+    context["asset_precision_18"] = asset.propose(context['valid_proposer'][0][0])[0]
+    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_18')
+    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')), asset_to_deposit="asset_precision_18", force_new=True )
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     return
 
@@ -114,9 +116,9 @@ def test_mkt_ord_events_precision(context):
     are shown in events with prices in market precision (0070-MKTD-003)
     """
     proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer, assetId=context['asset_precision_10'])
+    market = Market(context, proposer, dec=3, assetId=context['asset_precision_18'])
     marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_10')
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_18')
 
     party = context['traders'][0]
     counterparty = context['traders'][1]

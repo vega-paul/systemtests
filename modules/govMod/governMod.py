@@ -105,7 +105,7 @@ class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
-                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5,
+                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=6,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=8, enactTimeOffset=10,
                  valTimeOffset=0):
@@ -143,6 +143,7 @@ class Market(Proposal):
         self.product = product
         self.rmod_tau = rmod_tau
         self.dec = dec
+        self.pos_dec = pos_dec
         if self.assetId is None:
             self.assetId = context['AssetID']
         if self.liqProv is None:
@@ -175,6 +176,7 @@ class Market(Proposal):
                             params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm, mu=self.rmodp_mu),
                         ),
                         decimal_places=self.dec,
+                        position_decimal_places=self.pos_dec,
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
                     ),
@@ -209,20 +211,20 @@ class Asset(Proposal):
             self.ref = ref
         self.submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
                 enactment_timestamp=calendar.timegm(time.gmtime())
-                                    + enactTimeOffSec,
+                                    + self.enactTimeOffset,
                 validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
+                                     + self.valTimeOffset,
                 new_asset=gov.NewAsset(
                     changes=assets.AssetDetails(
-                        name=name,
-                        symbol=sym,
-                        total_supply=str(totalSupply),
-                        decimals=decimals,
+                        name=self.name,
+                        symbol=self.sym,
+                        total_supply=str(self.totalSupply),
+                        decimals=self.decimals,
                         quantum="1",
                         builtin_asset=assets.BuiltinAsset(
-                            max_faucet_amount_mint=str(maxDeposit),
+                            max_faucet_amount_mint=str(self.maxDeposit),
                         )
                     )
                 ),
@@ -347,9 +349,6 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
             json_event = json.loads(e)
             if json_event['proposal'].get('state') == event_state:
                 end_state_prop_id = json_event['proposal'].get('id')
-                if json_event['proposal'].get('state') == 'STATE_ENACTED' and type(proposal).__name__ == 'Market':
-                    proposal.context.setdefault('market_precision', {})
-                    proposal.context['market_precision'][end_state_prop_id] = int(json_event['proposal']['terms']['newMarket']['changes'].get('decimalPlaces', None))
                 logging.info(
                     f"{type(proposal).__name__} proposal event FOUND at required state {event_state} {end_state_prop_id}")
                 return end_state_prop_id, json_event['proposal'].get('state')
