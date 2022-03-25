@@ -105,7 +105,7 @@ class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
-                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=6,
+                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=8, enactTimeOffset=10,
                  valTimeOffset=0):
@@ -194,7 +194,7 @@ class Market(Proposal):
 
 class Asset(Proposal):
     def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=8,
-                name='new_asset', sym='GTK', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=100000000):
+                name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=1000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
@@ -204,7 +204,9 @@ class Asset(Proposal):
         self.sym = sym
         self.totalSupply = totalSupply
         self.decimals = decimals
-        self.maxDeposit = maxDeposit
+        # max deposit/mintable tokens base value is 1000 with no asset precision
+        # increase this according to required asset precision
+        self.maxDeposit = ('%.{0}f'.format(self.decimals) % maxDeposit).replace('.', '')
         if ref is None:
             self.ref = utils.stringRand(10)
         else:
@@ -224,7 +226,7 @@ class Asset(Proposal):
                         decimals=self.decimals,
                         quantum="1",
                         builtin_asset=assets.BuiltinAsset(
-                            max_faucet_amount_mint=str(self.maxDeposit),
+                            max_faucet_amount_mint=self.maxDeposit,
                         )
                     )
                 ),
@@ -234,7 +236,7 @@ class Asset(Proposal):
 
 
 def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
-    party = proposal.context["pubkeys"][proposer]
+
     if ref is None:
         ref = utils.stringRand(10)
 
@@ -263,7 +265,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(proposal.context, proposer, req)
         logging.info(
             f"{type(proposal).__name__} proposal submission {prop_retry} SENT ref={ref} proposer={proposer} wallet response={wallet_response}")
-        if "txHash" not in wallet_response: return wallet_response
+        if "txHash" not in wallet_response:
+            return json.loads(wallet_response)['details']
 
         now = time.time()
         vote_closure_time = now + proposal.closeTimeOffset
@@ -291,7 +294,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         # if we require a rejected market then return with id and reason
         if state == 'Rejected':
             if json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
-                return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason']
+                return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], json.loads(ebus[0])['proposal']['errorDetails']
 
         # Return proposal Id and event if we DONT find STATE_OPEN status
         # Unless rejected we now expect event state to be OPEN

@@ -54,21 +54,18 @@ def limit_order_submit(context,
             else:
                 expiresAt = int(expireInSecs)
 
-        try:
-            market_precision = marketsTrading.GetMarket(marketId=market)['decimalPlaces']
-        except KeyError:
-            logging.info(f"Market {market} has no context precision - using default 5")
-            precision = 5
-        float_price = ('%.{0}f'.format(market_precision) % price).replace('.','')
-
-
-
+        # apply market precision and position precision to price and size before submitting
+        market_details = marketsTrading.GetMarket(marketId=market)
+        market_precision = market_details['decimalPlaces']
+        position_precision = market_details['positionDecimalPlaces']
+        precision_price = ('%.{0}f'.format(market_precision) % price).replace('.', '')
+        precision_size = ('%.{0}f'.format(position_precision) % size).replace('.', '')
 
         req = {
             "orderSubmission": {
                 "marketId": market,
-                "price": str(float_price),
-                "size": size,
+                "price": str(precision_price),
+                "size": str(precision_size),
                 "side": sideDict.get(side)["Val"],
                 "timeInForce": tifDict.get(tforce)["Val"],
                 "expiresAt": expiresAt,

@@ -84,6 +84,7 @@ def test_mkt_defaults(
     market.propose(proposer)
 
 
+@pytest.mark.full
 @pytest.mark.markets
 def test_mkt_asset_diff_precision(
         context
@@ -93,18 +94,13 @@ def test_mkt_asset_diff_precision(
     This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
     This proposal is NOT valid if the precision is greater than the settlement asset (0070-MKTD-002)
     """
-    # proposer = context['valid_proposer_traders'][0]
-    # asset = Asset(context, decimals=10)
-    # assetId = asset.propose(proposer)[0]
-    # context['test_mkt_asset_diff_precision'] = assetId
-    # astsMod.DepositAsset(context, partyId=proposer, assetId=assetId, amount=10000000)
 
     proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer,  dec=11, assetId=context['asset_precision_10'])
-    market.propose(proposer)
+    market = Market(context, proposer,  dec=19, assetId=context['asset_precision_18'])
+    assert "market cannot have more decimal places than assets" in market.propose(proposer, state='Rejected')[2]
 
     proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer, dec=9, assetId=context['asset_precision_10'])
+    market = Market(context, proposer, dec=5, assetId=context['asset_precision_18'])
     market.propose(proposer)
     return
 
