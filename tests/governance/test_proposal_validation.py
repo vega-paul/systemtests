@@ -622,11 +622,18 @@ def test_Vote_WithdrawAllDuringVote(
     proposal should be Declined.
     """
     proposer = context['threshold_proposer_traders'][0]
-    voter_details = context['threshold_voter'][0]
+    # Get a new stakeholder, whose tokens we can withdraw
+    vote_token = governMod.token_threshold(type='np')
+    stake_holder_profiles = [
+        ('voter_withdraw_tokens', 1, vote_token),
+    ]
+    prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    voter_details = context['voter_withdraw_tokens'][0]
     voter = voter_details[0]
     voter_pubkey = voter_details[1]
     voter_ethkey = voter_details[2]
     staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
+    # Now we're ready to do the test.
     logging.info(f"Voter {voter_pubkey} stake balance is {staked_bal}")
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=60, enactTimeOffset=62)
@@ -660,6 +667,7 @@ def test_Vote_votingClosed(
     prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=10)
+
 
 @pytest.mark.full
 @pytest.mark.proposals

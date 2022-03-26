@@ -74,19 +74,17 @@ def worker_init(q):
     logger.setLevel(logging.INFO)
 
 
-def logger_init():
+def logger_init(context):
     global queue_listener
-    logging_queue = None
-    queue_handler = None
     if type(logging.getLogger().handlers[0]) is QueueHandler:
-        queue_handler = logging.getLogger().handlers[0]
-        logging_queue = queue_handler.queue
-    else:
-        logging_queue = multiprocessing.Manager().Queue()
-        queue_handler = QueueHandler(logging_queue)
-        queue_handler.setLevel(logging.INFO)
-        queue_listener = QueueListener(logging_queue, respect_handler_level=False)
-        queue_listener.start()
+        return queue_listener.queue
+
+    assert queue_listener is None, "Logging handlers not as expected. Someone/something has interfered with them."
+    logging_queue = context.Manager().Queue()
+    queue_handler = QueueHandler(logging_queue)
+    queue_handler.setLevel(logging.INFO)
+    queue_listener = QueueListener(logging_queue, respect_handler_level=False)
+    queue_listener.start()
     non_queue_handlers = [
         h
         for h in logger.handlers
@@ -105,8 +103,9 @@ def logger_init():
 def return_pool(workers=None):
     logging.info("Returning a pool")
     workers = workers if not None else multiprocessing.cpu_count() - 1
-    logging_queue = logger_init()
-    return multiprocessing.get_context("spawn").Pool(
+    context = multiprocessing.get_context("spawn")
+    logging_queue = logger_init(context)
+    return context.Pool(
         workers, worker_init, [logging_queue]
     )
 
@@ -452,6 +451,7 @@ def reset_network_params(context):
         logging.info(f"Resetting {l} network param changes if required....")
         for dict_list_item in context['param_changes']:
             for key, val in dict_list_item.items():
+                logging.info(f"Ensuring network param is reset: {key} : {val}")
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
