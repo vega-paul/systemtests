@@ -832,7 +832,7 @@ def test_ActiveGTCOrder(
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][1], orderId=ordId)
     logging.info("Step3. Check markPrice remains the same")
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', mprice)
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', mprice)
 
 
 @pytest.mark.skip(reason="allow bvt to run")
@@ -885,7 +885,7 @@ def test_NoPartiallyFilledFOK(
             is not None
     )
     time.sleep(4)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', mprice)
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', mprice)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     time.sleep(2)
 
@@ -1222,7 +1222,7 @@ def test_FilledGTCOrder(context):
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "25")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "25")
 
 
 @pytest.mark.skip(reason="allow bvt to run")
@@ -1278,7 +1278,7 @@ def test_PartiallyFilledGTC(
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "33")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "33")
     oref, oid = ordersMod.limit_order_submit(context,
                                         market=context["MarketID"],
                                         size=10,
@@ -1353,7 +1353,7 @@ def test_FilledGTTOrder(context):
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "38")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "38")
 
 
 @pytest.mark.skip(reason="allow bvt to run")
@@ -1384,7 +1384,7 @@ def test_ExpiredGTTOrder(
                                           ordtype="Limit",
                                           )
     time.sleep(7)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "38")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "38")
     order = ordersMod.Get_Order_ById(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
@@ -1453,7 +1453,7 @@ def test_PartiallyFilledGTTOrder(
                                           ordtype="Limit",
                                           )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "220")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "220")
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
                                              market=context["MarketID"],
                                              size=30,
@@ -1526,7 +1526,7 @@ def test_ExpirePartiallyFilledGTTOrder(
                                  expireInSecs=120,
                                  )
     time.sleep(9)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "15")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "15")
     order = ordersMod.Get_Order_ById(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
@@ -1602,7 +1602,7 @@ def test_FilledFOKOrder(context):
             is not None
     )
     time.sleep(4)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "10")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "10")
 
 
 
@@ -1654,7 +1654,7 @@ def test_PartiallyFilled_IOCOrder(
                                           )
     assert ord_id is not None
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "8")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "8")
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
@@ -1792,7 +1792,7 @@ def test_WithdrawAllFilledGTTOrder(
             is not None
     )
     time.sleep(3)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "10000")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "10000")
 
 
 @pytest.mark.skip(reason="allow bvt to run")
@@ -1925,7 +1925,7 @@ def test_FillGFNToGFNOrder(
     )
     time.sleep(4)
     logging.info("Step3. Check markPrice remains the same")
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', mprice)
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', mprice)
     ordersMod.limit_order_submit(context,
                                  market=context["MarketID"],
                                  size=21,
@@ -2045,7 +2045,7 @@ def test_StopLimitOrderOnCloseout(
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "30000")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "30000")
     ruser_a = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_a, good_pass)
     astsMod.DepositAsset(context,
@@ -2105,7 +2105,7 @@ def test_StopLimitOrderOnCloseout(
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "15000")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "15000")
     order = ordersMod.Get_Order_ById(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
@@ -2222,7 +2222,7 @@ def test_EstimateMarginsOnOrders(
             is not None
     )
     time.sleep(2)
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "24500")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "24500")
     vo = ordersMod.VegaOrder(
         marketId=context["MarketID"],
         price=param_req[0],
@@ -2295,7 +2295,7 @@ def test_PartiallyFilledGFNOrder(
     )
     time.sleep(4)
     logging.info("Step4. Check markPrice remains the same")
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', "11500")
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "11500")
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
                                            market=context["MarketID"],
                                            size=10,

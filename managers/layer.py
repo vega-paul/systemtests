@@ -25,7 +25,7 @@ class Prep_data:
         deposit=False,
         update_balance=False,
         asset_to_deposit="AssetID",
-        deposit_amount=100000000,
+        deposit_amount=100000,
         trader_type="traders",
         new_trader_set=False,
     ):
@@ -136,7 +136,7 @@ class Prep_data:
         top_up_stake=False,
         asset_to_deposit="AssetID",
         deposit=True,
-        deposit_amount=100000000,
+        deposit_amount=100000,
     ):
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         force_new = force_new and not USE_CACHE

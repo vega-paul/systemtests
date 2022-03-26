@@ -3,6 +3,8 @@ import pytest
 import math
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
+
+from modules.orderMod import ordersMod
 from tests import conftest
 import time
 from vegaapiclient.generated.vega import events
@@ -81,12 +83,13 @@ def GetLiqProfile():
 #     return _CheckMarginLevels
 
 
-def AssertMarketData(marketId, marketData, val):
+def assert_market_price(marketId, marketData, val):
     time.sleep(3)  # allow datanode to update
     curr_marketData = GetMarketData(marketId=marketId, marketData=marketData)
-    assert str(val) == str(
+    precision_price = ordersMod.apply_market_precision(marketId, price=val)['precision_price']
+    assert str(precision_price) == str(
         curr_marketData
-    ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData}"
+    ), f"Price mismatch expected {marketData} to be={precision_price} actual={curr_marketData}"
 
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):

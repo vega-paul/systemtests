@@ -23,6 +23,20 @@ last_order_ref = None
 last_order_time = None
 
 
+def apply_market_precision(market, price=None, size=None):
+    # apply market precision and position precision to price and size before submitting
+    market_details = marketsTrading.GetMarket(marketId=market)
+    returns = {}
+    precision_price = precision_size = None
+    if price:
+        market_precision = market_details['decimalPlaces']
+        precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
+    if size:
+        position_precision = market_details['positionDecimalPlaces']
+        precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
+    return {'precision_size': precision_size, 'precision_price':precision_price}
+
+
 def limit_order_submit(context,
                        market,
                        side,
@@ -34,8 +48,7 @@ def limit_order_submit(context,
                        confirm_order=True,
                        max_retries=2,
                        confirm_datanode=False,
-                       ord_ref=None,
-                       market_precision=False
+                       ord_ref=None
                        ):
 
     pubkey = context["pubkeys"][trader]
@@ -54,12 +67,9 @@ def limit_order_submit(context,
             else:
                 expiresAt = int(expireInSecs)
 
-        # apply market precision and position precision to price and size before submitting
-        market_details = marketsTrading.GetMarket(marketId=market)
-        market_precision = market_details['decimalPlaces']
-        position_precision = market_details['positionDecimalPlaces']
-        precision_price = ('%.{0}f'.format(market_precision) % price).replace('.', '')
-        precision_size = ('%.{0}f'.format(position_precision) % size).replace('.', '')
+        precisions = apply_market_precision(market, size=size, price=price)
+        precision_size = precisions['precision_size']
+        precision_price = precisions['precision_price']
 
         req = {
             "orderSubmission": {
@@ -86,9 +96,9 @@ def limit_order_submit(context,
                 context,
                 market=market,
                 trader=trader,
-                size=int(precision_size),
+                size=int(size),
                 side=side,
-                price=str(precision_price),
+                price=str(price),
                 ordRef=ord_ref,
                 tforce=tforce,
                 ordtype="Limit",
@@ -117,6 +127,7 @@ def limit_order_submit(context,
     else:
         set_last_order(ord_ref)
     return return_params
+
 
 def trace_missing_order(ord_ref, pubkey, txHash):
     """Attempts to trace a missing order to provide additional information for diagnostics."""
@@ -148,11 +159,14 @@ def market_order_submit(context,
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
+    precisions = apply_market_precision(market, size=size, price=None)
+    precision_size = precisions['precision_size']
+
     submission = cmd.OrderSubmission(market_id=market)
     submission.type = orderTypeDict.get("Market")["Val"]
     submission.time_in_force = tifDict.get(tforce)["Val"]
     submission.side = sideDict.get(side)["Val"]
-    submission.size = size
+    submission.size = int(precision_size)
     submission.reference = ord_ref
     req = {
         "orderSubmission": MessageToDict(
@@ -215,6 +229,11 @@ def pegged_order_submit(
 ):
     pubkey = context["pubkeys"][trader]
     ord_id = None
+
+    precisions = apply_market_precision(market, size=size, price=pegOffset)
+    precision_size = precisions['precision_size']
+    precision_offset_price = precisions['precision_price']
+
     retry_order_count = 0
     while retry_order_count < 3:
         if ord_ref is None:
@@ -223,10 +242,10 @@ def pegged_order_submit(
         submission.type = orderTypeDict.get("Limit")["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
         submission.side = sideDict.get(side)["Val"]
-        submission.size = size
+        submission.size = precision_size
         submission.reference = ord_ref
         submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
-        submission.pegged_order.offset = str(pegOffset)
+        submission.pegged_order.offset = str(precision_offset_price)
 
         if expireInSecs:
             if isinstance(expireInSecs, int):
@@ -762,7 +781,13 @@ def find_and_verify_order_event(
 ):
     if ordRef is None:
         assert False, "Order ref must be supplied"
+
+    precisions = apply_market_precision(market, size=size, price=price)
+    precision_size = precisions['precision_size']
+    precision_price = precisions['precision_price']
+
     if ebusOrdList is None:
+
         if status is None:
             search_state = None
         else:
@@ -807,12 +832,13 @@ def find_and_verify_order_event(
             elif status:
                 if order.get('status') != statusDict.get(status)['Name']:
                     continue
+
             try:
                 compare_order(order, ordtype, 'type', orderTypeDict)
                 compare_order(order, tforce, 'timeInForce', tifDict)
                 compare_order(order, side, 'side', sideDict)
-                compare_order(order, price, 'price')
-                compare_order(order, size, 'size')
+                compare_order(order, precision_price, 'price')
+                compare_order(order, precision_size, 'size')
                 compare_order(order, remaining, 'remaining')
                 compare_order(order, reason, 'reason')
                 compare_order(order, expiresAt, 'expiresAt')
@@ -847,8 +873,8 @@ def find_and_verify_order_event(
                         id=order["id"],
                         marketId=market,
                         partyId=trader,
-                        size=str(size),
-                        price=str(price),
+                        size=str(precision_size),
+                        price=str(precision_price),
                         remaining=remaining,
                         version=amendVer,
                         tif=tforce,
@@ -874,8 +900,8 @@ def find_and_verify_order_event(
                     status,
                     tforce,
                     ordtype,
-                    price,
-                    size,
+                    precision_price,
+                    precision_size,
                     side,
                     remaining,
                     reason,
@@ -888,6 +914,7 @@ def find_and_verify_order_event(
                     return ebusOrdList[i].order.id
         return None
     return None
+
 
 def CheckLPsOnStream(
     market,
@@ -1442,6 +1469,7 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
                       asset_to_deposit=asset_to_use)
     _tr = context['liquidity_providers']
 
+    logging.info(f"Lets now create orders to price price and liquidity")
     order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
                           {"market": marketId, 'size':5, 'price':951, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
                           {"market": marketId, 'size':5, 'price':900, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},

@@ -103,8 +103,8 @@ def logger_init():
 
 
 def return_pool(workers=None):
-    logging.info("Returning a pool")
     workers = workers if not None else multiprocessing.cpu_count() - 1
+    logging.info(f"Returning a pool - number of workers {workers}")
     logging_queue = logger_init()
     return multiprocessing.get_context("spawn").Pool(
         workers, worker_init, [logging_queue]

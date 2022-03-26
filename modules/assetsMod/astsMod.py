@@ -65,33 +65,37 @@ def DepositAsset(context,
                  partyId=None,
                  pubKey=None,
                  assetId=None,
-                 amount=None,
-                 invalidDeposit=None,
+                 amount=None
                  ):
-    final_bal = amount + int(
+    # adjust required amount with asset precision
+    asset_precision = int(get_asset_by_id(asset=assetId)['details']['decimals'])
+    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
+    logging.info(f"Minting {amount} with {asset_precision} precision - requesting {precision_amount}")
+
+    expected_final_bal = precision_amount + int(
         accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
         or 0)
     if tDict:
         for trdr, pkey in tDict.items():
-            assert faucet_mint(pkey, assetId, amount)
+            assert faucet_mint(pkey, assetId, precision_amount)
     else:
         if pubKey == None:
             pubKey = context['pubkeys'][partyId]
-        response = faucet_mint(pubKey, assetId, str(amount))
+        response = faucet_mint(pubKey, assetId, str(precision_amount))
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
-            while accBal != final_bal and now + 30 > time.time():
+            while accBal != expected_final_bal and now + 30 > time.time():
                 accBal = int(
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
-            assert accBal == final_bal, f"Deposit failed, {accBal} != {final_bal}"
-            logging.info(f"Deposit confirmed - balance now {final_bal}")
+            assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
+            logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {assetId} failed {response.text}"
 
-    return pubKey, assetId, final_bal
+    return pubKey, assetId, expected_final_bal
 
 
 def WithdrawAsset(
@@ -199,4 +203,4 @@ def get_asset_by_id(asset):
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True)
     )
-    return jsons
+    return jsons['asset']
