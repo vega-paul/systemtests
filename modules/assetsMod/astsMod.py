@@ -16,8 +16,11 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
-    req = {"amount": str(amount), "asset": asset, "party": key}
-    logging.info(f"Minting asset request {req}")
+    # adjust required amount with asset precision
+    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
+    req = {"amount": str(precision_amount), "asset": asset, "party": key}
+    logging.info(f"Minting {amount} with {asset_precision} precision - requesting {precision_amount}")
     now = time.time()
     response = ''
     c = 0
@@ -67,26 +70,22 @@ def DepositAsset(context,
                  assetId=None,
                  amount=None
                  ):
-    # adjust required amount with asset precision
-    asset_precision = int(get_asset_by_id(asset=assetId)['details']['decimals'])
-    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
-    logging.info(f"Minting {amount} with {asset_precision} precision - requesting {precision_amount}")
 
-    expected_final_bal = precision_amount + int(
+    expected_final_bal = amount + int(
         accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
         or 0)
     if tDict:
         for trdr, pkey in tDict.items():
-            assert faucet_mint(pkey, assetId, precision_amount)
+            assert faucet_mint(pkey, assetId, amount)
     else:
         if pubKey == None:
             pubKey = context['pubkeys'][partyId]
-        response = faucet_mint(pubKey, assetId, str(precision_amount))
+        response = faucet_mint(pubKey, assetId, str(amount))
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
             while accBal != expected_final_bal and now + 30 > time.time():
-                accBal = int(
+                accBal = (
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
@@ -110,7 +109,9 @@ def WithdrawAsset(
     if assetId:
         withdraw.asset = assetId
     if amount:
-        withdraw.amount = str(amount)
+        asset_precision = int(get_asset_by_id(asset=assetId)['details']['decimals'])
+        precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
+        withdraw.amount = str(precision_amount)
     withdraw.ext.erc20.receiver_address = erc20_address
     req = {
         "withdrawSubmission": MessageToDict(
@@ -118,7 +119,7 @@ def WithdrawAsset(
         )
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(amount)} err:{err}")
+    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(precision_amount)} err:{err}")
 
     if invalidWithdraw:
         return

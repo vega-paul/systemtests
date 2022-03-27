@@ -34,7 +34,7 @@ def propstate(in_state):
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
     epoch_expiry = (
-        float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
@@ -48,7 +48,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
         else:
             time.sleep(0.2)
     assert (
-        new_epoch == cur_epoch + no_epochs
+            new_epoch == cur_epoch + no_epochs
     ), f"Did not reach epoch {cur_epoch + no_epochs}."
 
 
@@ -114,13 +114,13 @@ def return_pool(workers=None):
 def AddSubVegaTime(secs):
     if secs > 0:
         return (
-            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
-            + int(secs) * 1000000000
+                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                + int(secs) * 1000000000
         )
     elif secs < 0:
         newTime = (
-            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
-            - abs(int(secs)) * 1000000000
+                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                - abs(int(secs)) * 1000000000
         )
         # print(newTime)
         return newTime
@@ -137,21 +137,21 @@ def is_json(myjson):
 
 
 def scan_events(
-    evts,
-    marketId=None,
-    trader=None,
-    tmout=None,
-    pubkey=None,
-    ref=None,
-    prop=None,
-    state=None,
-    search_list=None,
-    OnlyFirstOrder=True,
-    extra=None,
-    node_id=None,
-    epoch_seq=None,
-    rows_reqd=None,
-    version=None,
+        evts,
+        marketId=None,
+        trader=None,
+        tmout=None,
+        pubkey=None,
+        ref=None,
+        prop=None,
+        state=None,
+        search_list=None,
+        OnlyFirstOrder=True,
+        extra=None,
+        node_id=None,
+        epoch_seq=None,
+        rows_reqd=None,
+        version=None,
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -205,10 +205,10 @@ def scan_events(
                         if "VOTE" in event_type:
                             if row_check(row, prop):
                                 if len(search_list) > 0 and not any(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                        [
+                                            search_string in row
+                                            for search_string in search_list
+                                        ]
                                 ):
                                     continue
                                 add_row = True
@@ -223,45 +223,45 @@ def scan_events(
                         if "ORDER" in event_type:
                             version_string = f'"version":"{version}'
                             if (
-                                row_check(row, state)
-                                and row_check(row, ref)
-                                and row_check(row, trader)
-                                and row_check(row, marketId)
+                                    row_check(row, state)
+                                    and row_check(row, ref)
+                                    and row_check(row, trader)
+                                    and row_check(row, marketId)
                             ):
                                 if not version or row_check(row, version_string):
                                     add_row = True
                                     if (
-                                        OnlyFirstOrder
+                                            OnlyFirstOrder
                                     ):  # only interested in one order to lets return
                                         lets_return = True
                                     # If we've otherwise now found the right number of events
                                     elif (
-                                        rows_reqd and len(events_selected) >= rows_reqd
+                                            rows_reqd and len(events_selected) >= rows_reqd
                                     ):
                                         lets_return = True
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
                                 if len(search_list) > 0 and not any(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                        [
+                                            search_string in row
+                                            for search_string in search_list
+                                        ]
                                 ):
                                     continue
                                 else:
                                     add_row = True
 
                         if any(
-                            substring in event_type
-                            for substring in ["DEPOSIT", "WITHDRAWAL"]
+                                substring in event_type
+                                for substring in ["DEPOSIT", "WITHDRAWAL"]
                         ):
                             if row_check(row, pubkey) and row_check(row, state):
                                 if len(search_list) > 0 and not any(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                        [
+                                            search_string in row
+                                            for search_string in search_list
+                                        ]
                                 ):
                                     continue
                                 add_row = True
@@ -278,10 +278,10 @@ def scan_events(
                             if row_check(row, marketId):
                                 if len(search_list) > 0:
                                     if not any(
-                                        [
-                                            search_string in row
-                                            for search_string in search_list
-                                        ]
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
                                     ):
                                         continue
                                     else:
@@ -317,7 +317,7 @@ def scan_events(
 
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
                             if row_check(row, marketId) and row_check(
-                                row, search_list[0]
+                                    row, search_list[0]
                             ):
                                 add_row = True
                                 # lets_return = True
@@ -376,7 +376,7 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     assert (
-        time.time() - now < timeout
+            time.time() - now < timeout
     ), f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
     logging.info(
         f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}"
@@ -455,3 +455,10 @@ def reset_network_params(context):
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
         context['param_changes'] = []
+
+
+def formatNumber(num):
+    if num % 1 == 0:
+        return int(num)
+    else:
+        return num

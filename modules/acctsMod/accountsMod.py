@@ -9,6 +9,8 @@ from google.protobuf.json_format import MessageToJson
 import managers
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
+from modules.utils import utils
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
@@ -229,11 +231,8 @@ def GetMarketAcctBal(marketId, acctype, asset):
     )
 
 
-def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
-    # start = time.time()
-    # while time.time() - start < max_wait:
+def GetPartyAccountBal(context, trader, accType, asset):
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
-    # request.type = conftest.accTypeDict.get("Unspecified")["Val"]
     response = grpc_stub_trd_data().PartyAccounts(request)
     pk = context["pubkeys"][trader]
     jsons = json.loads(
@@ -244,7 +243,11 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
         if not df_accounts_sel.empty:
-            return int(df_accounts_sel.balance.iloc[0])
+            # convert store integer balance according to asset dps
+            prec_bal = df_accounts_sel.balance.iloc[0]
+            asset_precision = int(astsMod.get_asset_by_id(asset=asset)['details']['decimals'])
+            bal = utils.formatNumber(int(prec_bal) / (10 ** asset_precision))
+            return bal
     return 0
 
 
