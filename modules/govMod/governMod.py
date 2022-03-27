@@ -244,6 +244,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
         old_val = apiMod.return_network_param(proposal.keyChange)
+        logging.info(f"Storing old value for {proposal.keyChange}: {old_val}")
         proposal.context.setdefault('param_changes', [])
         if not any(proposal.keyChange in d for d in proposal.context.setdefault('param_changes')):
             param_dict = {proposal.keyChange:old_val}
