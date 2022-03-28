@@ -19,7 +19,6 @@ context = {}
 
 @pytest.fixture(scope='module', autouse=True)
 def setup(context):
-    prep_data.market(context, create_new=False, reset=True)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, deposit_amount=50000)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, update_balance=True, deposit_amount=40000)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, update_balance=True, deposit_amount=30000)
@@ -33,7 +32,9 @@ def setup(context):
 
 @pytest.mark.full
 @pytest.mark.fees
-def test_fee_collection(context):
+def test_fee_collection(context,
+                        market,
+                        ):
     """
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
@@ -70,7 +71,7 @@ def test_fee_collection(context):
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
     ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
+                                            market=market,
                                             size=1,
                                             side="Sell",
                                             trader=context['fees_trader'][1],
@@ -85,7 +86,7 @@ def test_fee_collection(context):
     logging.info(f"{len(trader1_orders)} order by trader 1 ({context['fees_trader'][1]}) orders: {trader1_orders}")
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
-    logging.info(f"List of trades for market {context['MarketID']}: \n{market_trades}")
+    logging.info(f"List of trades for market {market}: \n{market_trades}")
     context['test_trade'] = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert context['test_trade'], f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
@@ -612,7 +613,8 @@ def test_buy_sell_fees(context):
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.fee_factors
-def test_fee_factors(context):
+def test_fee_factors(context,
+                     market):
     """
     The three component fee rates (fee_factor[infrastructure, fee_factor[maker], fee_factor[liquidity]
     are available via an API such as the market data API or market framework. (0029-FEES-012)
@@ -643,6 +645,6 @@ def test_fee_factors(context):
     utils.pause_until_new_epoch()
 
     ffactors = marketsTrading.GetFeeFactorForMarket(context["MarketID"])
-    logging.info(f"Fee factors for market id {context['MarketID']}: {ffactors}")
+    logging.info(f"Fee factors for market id {market}: {ffactors}")
 
     assert ffactors, f"Fee factors not found for market id {context['MarketID']}"
