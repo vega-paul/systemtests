@@ -49,7 +49,7 @@ def test_NewLargeShapesProportions(
     )[0]
     pub_key = context["pubkeys"][ruser]
 
-    market = context["MarketID_Enacted"]
+    market = context["MarketID"]
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
@@ -130,7 +130,7 @@ def test_RepriceLPOrders(
     )[0]
     pub_key = context["pubkeys"][ruser]
 
-    market = context["MarketID_Enacted"]
+    market = context["MarketID"]
     traders = context["traders"]
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
@@ -267,7 +267,7 @@ def test_TradeLPOrder(
     )[0]
     pub_key = context["pubkeys"][ruser]
 
-    market = context["MarketID_Enacted"]
+    market = context["MarketID"]
     traders = context["traders"]
 
     # Get initial LP orders and check ruser does not have LP orders
@@ -453,7 +453,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     Order from liquidity provision and from normal order submission
     are correctly cumulated in order book's total size (0034-PROB-001)
     """
-    market = context["MarketID_Enacted"]
+    market = context["MarketID"]
 
     order_profile_dict = [
         {
@@ -522,7 +522,7 @@ def test_CeaseLPBellowTargetStake(
     the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
     """
     # Setup trader
-    market = context["MarketID_Enacted"]
+    market = context["MarketID"]
 
     # Get initial LP orders and check ruser does not have LP orders
     stakeholder_type = (

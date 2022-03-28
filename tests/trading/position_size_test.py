@@ -212,8 +212,9 @@ def test_expire_check_position(
     sell_volume = 5
     sell_price = 970
 
-    order_profile_dict = [{"market": marketId, 'size':sell_volume, 'price':sell_price, 'side':'Sell', 'trader':sell_party, 'tforce':'GTT', 'expireInSecs':5}]
-    orders = prep_data.submit_to_pool(context, order_profile_dict)
+    order_profile_dict = [{"market" : marketId, 'size' : sell_volume, 'price' : sell_price, 'side' : 'Sell',
+                           'trader' : sell_party, 'tforce' : 'GTT', 'expireInSecs' : 5, 'confirm_datanode' : False}]
+    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     time.sleep(5)
     marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
 
