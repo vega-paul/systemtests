@@ -186,7 +186,7 @@ def test_RepriceLPOrders(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     # Fetch and display LP orders and LP response
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -418,7 +418,7 @@ def test_TradeLPOrder(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 13
@@ -489,7 +489,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
