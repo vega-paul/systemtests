@@ -16,7 +16,6 @@ from . import (
     events,
     oracles,
     snapshot,
-    tm,
     wallet,
 {%- for i in imports %}
     {{ i }},
@@ -30,7 +29,6 @@ __all__ = [
     "events",
     "oracles",
     "snapshot",
-    "tm",
     "wallet",
 {%- for a in all_list %}
     "{{ a }}",
