@@ -1,5 +1,5 @@
 /* groovylint-disable CompileStatic, DuplicateMapLiteral, DuplicateStringLiteral, GStringExpressionWithinString, LineLength, NestedBlockDepth, NoDef, SpaceInsideParentheses, UnnecessaryGetter, VariableName, VariableTypeRequired */
-@Library('vega-shared-library@capsule-jenkins-pipeline-for-system-tests') _
+@Library('vega-shared-library') _
 
 /* properties of scmVars (example):
     - GIT_BRANCH:PR-40-head
