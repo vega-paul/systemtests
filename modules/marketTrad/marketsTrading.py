@@ -54,10 +54,10 @@ def GetLiqProfile(assetId=None):
     liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", 1],
+        [2, "bestBidPrice", astsMod.add_asset_precision(assetId, 1)],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", astsMod.add_asset_precision(assetId, 1)],
     ]
     return liqProvDict
 

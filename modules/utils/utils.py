@@ -463,3 +463,4 @@ def formatNumber(num):
         return int(num)
     else:
         return num
+

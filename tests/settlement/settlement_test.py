@@ -34,11 +34,6 @@ def proposer(context,
 
 
 @pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.GetLiqProfile()
-
-
-@pytest.fixture(scope='module')
 def voter(available_stakeholders):
     return available_stakeholders[1][0]
 
@@ -60,7 +55,6 @@ def asset(context):
 def test_settlement_with_simple_oracle(
         context,
         proposer,
-        liq_prov,
         traders,
         asset,
 ):
@@ -79,7 +73,7 @@ def test_settlement_with_simple_oracle(
                               settlement_value="0",  # We should pay attention to all settlement values from this oracle
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True",)
-    _market = governMod.Market(context,proposer=proposer,assetId=asset,liqProv=liq_prov,oracle=oracle)
+    _market = governMod.Market(context,proposer=proposer,assetId=asset, oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.

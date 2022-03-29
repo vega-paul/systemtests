@@ -147,7 +147,7 @@ class Market(Proposal):
         if self.assetId is None:
             self.assetId = context['AssetID']
         if self.liqProv is None:
-            self.liqProv = marketsTrading.GetLiqProfile(self.assetId)
+            self.liqProv = marketsTrading.GetLiqProfile(None, self.assetId, self.dec)
             logging.info(f"No liquidity profile submitted (will use default)")
         self.cmt_amnt = self.liqProv.get("commitment")
         self.lpfee = self.liqProv.get("fee")
@@ -194,7 +194,7 @@ class Market(Proposal):
 
 class Asset(Proposal):
     def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=8,
-                name='test_asset', sym='TAS', ref=None, totalSupply=10000000000000, decimals=18, maxDeposit=100000000):
+                name='test_asset', sym='TAS', ref=None, totalSupply=10000000000000, decimals=5, maxDeposit=100000000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec

@@ -38,9 +38,8 @@ def test_missing_commitment(context):
     New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
     """
     proposer = context['valid_proposer_traders'][0]
-    _liqProv = marketsTrading.GetLiqProfile()
-    _liqProv["commitment"] = 0
-    market = Market(context, liqProv=_liqProv, proposer=proposer)
+    market = Market(context, proposer=proposer)
+    market.cmt_amnt = 0
     wallet_response = market.propose(proposer)
     assert 'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]' in wallet_response
 
