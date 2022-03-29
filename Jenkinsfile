@@ -184,6 +184,21 @@ pipeline {
                         }
                     }
                 }
+                stage('Capsule System Tests') {
+                        steps {
+                            script {
+                                systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
+                                    dataNode: params.DATA_NODE_BRANCH,
+                                    systemTests: commitHash,
+                                    vegawallet: params.VEGAWALLET_BRANCH,
+                                    protos: params.PROTOS_BRANCH,
+                                    vegatools: params.VEGATOOLS_BRANCH,
+                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
+                                    ignoreFailure: true
+
+                            }
+                        }
+                }
             }
         }
     }
