@@ -491,6 +491,7 @@ run-tests:
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
 		-v "${VEGACAPSULE_BIN_LINUX}:/vegacapsule" \
+		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
 		-w "/workspace" \

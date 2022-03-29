@@ -4,6 +4,7 @@ Utility functions and objects for interacting with particular nodes in a vega ne
 
 import logging
 import time
+import toml
 
 import grpc
 from google.protobuf.empty_pb2 import Empty
@@ -11,7 +12,6 @@ from google.protobuf.empty_pb2 import Empty
 from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 from modules.apiMod import apiMod
 from settings import *
-
 
 class Node():
     """
@@ -26,6 +26,47 @@ class Node():
 
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]
+    
+    def read_vega_config(self):
+        """
+        Return the vega config file for this node as a nested dictionary
+        """
+        cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
+        return toml.load(cfg_path)
+
+    def write_vega_config(self, new_cfg):
+        """
+        Write the given dictionary to the vega config file. To be used in conjunction with
+        read_vega_config. Example:
+        cfg = node.read_vega_config()
+        cfg["field"] = new_value
+        node.write_vega_config(cfg)
+        """
+        cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
+        with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
+
+    def get_tm_home(self):
+        return self._payload["Tendermint"]["HomeDir"]
+
+    def read_tm_config(self):
+        """
+        Return the tendermint config file for this node as a nested dictionary
+        """
+        cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
+        return toml.load(cfg_path)
+
+    def write_tm_config(self, new_cfg):
+        """
+        Write the given dictionary to the tendermint config file. To be used in conjunction with
+        read_tm_config. Example:
+        cfg = node.read_tm_config()
+        cfg["field"] = new_value
+        node.write_tm_config(cfg)
+        """
+        cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
+        with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
 
     def get_vega_passphrase_file(self):
         return self._payload["Vega"]["NodeWalletPassFilePath"]
@@ -33,6 +74,9 @@ class Node():
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
 
+    
+    def get_mode(self):
+        return self._payload["Mode"]
 
     def wait_until_ready(self):
         """
@@ -40,7 +84,8 @@ class Node():
         """
 
         logging.info(f"connecting to {self.get_name()}")
-        network_addr = ":".join([BASE_URL["network_addr"], str(3002 + int(self._payload["Index"]*10))])
+        cfg = self.read_vega_config()
+        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         stub = trading_grpc.CoreServiceStub(core_channel)

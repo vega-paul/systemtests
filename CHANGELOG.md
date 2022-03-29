@@ -36,6 +36,7 @@
 - [628](https://github.com/vegaprotocol/system-tests/pull/628) - Add infrastructure for adding and removing nodes
 - [215](https://github.com/vegaprotocol/system-tests/pull/215) - Check for one stake linking of status `ACCEPTED`
 - [607](https://github.com/vegaprotocol/system-tests/pull/607) - Add test coverage for `0006-POSI_core.md`
+- [342](https://github.com/vegaprotocol/system-tests/issues/342) - Add test coverage for `0009-NP-SNAP-snapshots.md`
 - [631](https://github.com/vegaprotocol/system-tests/pull/631) - Deterministic network parameter resets on teardown
 - [641](https://github.com/vegaprotocol/system-tests/pull/641) - Streamline smoke run by untagging and adding concurrency
 

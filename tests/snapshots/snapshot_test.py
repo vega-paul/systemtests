@@ -1,0 +1,171 @@
+'''
+Test set for a core node's snapshotting functionality
+'''
+
+
+import logging
+import requests
+
+import pytest
+import subprocess
+
+from settings import VEGATOOLS
+from modules.utils import tendermint, utils
+from modules.apiMod import apiMod
+from modules.govMod import governMod
+
+import modules.vegacapsule.commands as vegacapsule
+from managers.layer import Prep_data
+from settings import *
+
+prep_data = Prep_data()
+
+
+@pytest.fixture
+def set_snapshot_interval(context):
+    """
+    Set the network parameter snapshot.interval.length to the value required by the test, which is 2
+    """
+    required_snapshot_interval = "2"
+    old_value = apiMod.return_network_param("snapshot.interval.length")
+    governMod.param_change(context, "snapshot.interval.length", "2")
+
+    yield int(required_snapshot_interval)
+
+    governMod.param_change(context, "snapshot.interval.length", old_value)
+
+
+
+@pytest.fixture
+def with_new_node():
+    """
+    Add and then remove a new node for the duration of the dependent test
+    """
+
+    if not USE_VEGACAPSULE:
+        pytest.skip("skipping test, requires vegacapsule")
+
+    new_node = vegacapsule.add_validator(start_node=False)
+    logging.info(f"new node {new_node.get_name()} initialised, but not started")
+    yield new_node
+    vegacapsule.remove_validator(new_node)
+
+
+@pytest.mark.full
+@pytest.mark.snapshot
+def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
+    """
+    0009-NP-SNAP-001
+    A node can be started up so that it generates snapshots at given block intervals
+
+    0009-NP-SNAP-002
+    0009-NP-SNAP-003
+    A node will have a maximum amount of snapshots file on the filesystem
+    
+    0009-NP-SNAP-004
+    The state of a node that is started from a snapshot should be identical to a node that had reached the same block height via replay.
+    Note: this one is hard to verify in in test and we rely on the node maintaining consensus to give us this confidence.
+    """
+
+    new_node = with_new_node
+    snapshot_interval = set_snapshot_interval
+
+    # switch on statesync in Tendermint config
+    trust_height, trust_hash = tendermint.trusted_block_hash()
+    config = new_node.read_tm_config()
+    config["statesync"]["enable"] = "true"
+    config["statesync"]["trust_height"] = trust_height
+    config["statesync"]["trust_hash"] = trust_hash
+
+    new_node.write_tm_config(config)
+    logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
+
+    # set the number of snapshots the new node will keep so we can check it later
+    snapshots_to_keep = 3 
+    vega_config = new_node.read_vega_config()
+    vega_config["Snapshot"]["KeepRecent"] = snapshots_to_keep
+    new_node.write_vega_config(vega_config)
+
+    # start the node and wait until its ready
+    logging.info(f"starting {new_node.get_name()}")
+    vegacapsule.start_node(new_node)
+    new_node.wait_until_ready()
+
+    # check that the restore worked
+    assert_snapshot_restore(new_node)
+
+    # keep the new node running until it has generated enough snapshots for us to check
+    utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
+
+    # stop the node and check the snapshots it has produced
+    vegacapsule.stop_node(new_node)
+    assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
+    
+
+    # start the node again restoring from a local snapshot
+    config["statesync"]["enable"] = "false"
+    new_node.write_tm_config(config)
+
+    vega_config["Snapshot"]["StartHeight"] = -1
+    new_node.write_vega_config(vega_config)
+
+    logging.info(f"starting {new_node.get_name()} from local snapshot")
+    vegacapsule.start_node(new_node)
+    new_node.wait_until_ready()
+
+    # check that the restore worked
+    assert_snapshot_restore(new_node)
+
+    # keep the new node running until it has generated enough snapshots for us to check
+    utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
+
+    # stop the node and check the snapshots it has produced
+    vegacapsule.stop_node(new_node)
+    assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
+
+
+
+def assert_snapshot_restore(restored_node):
+    """
+    Assert that the new node was definitely restored via a snapshot by checking that its Tendermint has no
+    knowledge of block-height 1
+    """
+
+    # read tenderming port from config
+    config = restored_node.read_tm_config()
+    port = config["rpc"]["laddr"].split(":")[2]
+    url = "http://" + BASE_URL["network_addr"] + ":" + port + "/block?height=1"
+
+    # asking it about block height 1
+    logging.info(f"Making request to: {url}")
+    resp = requests.get(url).json()
+    assert "error" in resp, f"node restored from snapshot knows about block 1, it must have replayed"
+    assert "height 1 is not available" in resp["error"]['data'], f"unepected error when querying tendermint block: {resp['error']['data']}"
+    
+
+def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_snapshots_kept):
+    """
+    Assert that the snapshots kept on disk are following the network parameter snapshot.interval.length and the node's config
+    parameter KeepRecent. In other words, that the snapshots are taken every expected_snapshot_interval blocks, and we only
+    keep expected_snapshots_kept old snapshots
+    Note: the node *must* be stopped before we can do this check
+    """
+    # path to the snapshot database for this node 
+    snapshotdb = os.path.join(restored_node.get_vega_home(),"state", "node", "snapshots")
+    cmd = [ VEGATOOLS, "snapshotdb",  f"--db-path={snapshotdb}"]
+    
+    logging.info(" ".join(cmd))
+    out = subprocess.check_output(cmd)
+
+    # check how many snapshots we have
+    snapshot_data = json.loads(out)
+    snapshot_data = snapshot_data.get("snapshots", None)
+    for data in snapshot_data: logging.info(data)
+    assert snapshot_data, f"{restored_node.get_name()}: snapshot_data does not exist"
+    assert len(snapshot_data) == expected_snapshots_kept, f"{restored_node.get_name()}: expected {expected_snapshots_kept} snapshots, got {len(snapshot_data)}"
+    
+    # check the block-height difference of snapshots is exactly expected_snapshot_interval
+    for current, next in zip(snapshot_data, snapshot_data[1:]):
+        diff = current["height"] - next["height"]
+        assert abs(diff) == expected_snapshot_interval, f"height between snapshots not as expected {current} {next}"
+
