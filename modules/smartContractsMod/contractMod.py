@@ -15,7 +15,6 @@ from modules.assetsMod import astsMod
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 from timeit import default_timer as get_time
-from multiprocessing.pool import ThreadPool
 from modules.genMod import genesis
 import logging
 import modules.vegacapsule.commands as vegacapsule
@@ -61,11 +60,7 @@ class ContractsClient(object):
 
 def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, confirm_withdrawal=True):
     logging.info("ERC20 Token withdrawals for users - start")
-    start = get_time()
-
-    withdrawal_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
-
     pre_bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
     logging.info(f"Pre withdraw vega wallet balance {pre_bal}")
 
@@ -73,7 +68,7 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
     astsMod.WithdrawAsset(context,
                           trader=trader,
                           assetId=ERC20_asset_id,
-                          amount=withdrawal_amt,
+                          amount=amount,
                           erc20_address=trader_eth)
     pubkey = context["pubkeys"][trader]
 
@@ -136,19 +131,20 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
 
     logging.info(f"Received core response ERC20WithdrawalApproval {response_ERC20_vega}")
     assert len(response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
-    logging.info(f"Running smart contract withdrawing {withdrawal_amt} from vega wallet {pubkey} to eth {trader_eth}")
+    logging.info(f"Running smart contract withdrawing {amount} from vega wallet {pubkey} to eth {trader_eth}")
+    asset_amount = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
     withdrawal_logs = ERC20Withdrawal(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=pubkey,
         response_ERC20_vega=response_ERC20_vega,
         test_eth_account=trader_eth,
-        amount=withdrawal_amt
+        amount=asset_amount
     )
 
     bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
     logging.info(f"Vega Account Balance after withdrawal {bal}")
-    assert pre_bal - withdrawal_amt == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - withdrawal_amt}"
+    assert pre_bal - amount == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - amount}"
     return withdrawal_logs
 
 
@@ -171,6 +167,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
         no_of_tokens_to_mint_override=deposit_amt
     )
     wallet_balance = deposit_logs['vega_wallet_balance']
+    wallet_balance_without_precision = astsMod.remove_asset_precision(ERC20_asset_id, wallet_balance)
     assert isinstance(deposit_logs['txn_hash'], str)
     if confirm_event:
         logging.info("Locating EEF deposit event in core events...")
@@ -197,7 +194,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
             else:
                 time.sleep(0.2)
                 logging.info(f"vega wallet balance not yet updated for party {pubkey}")
-        assert int(bal) == wallet_balance, f"Expecting wallet balance to be {wallet_balance} but its {bal}"
+        assert int(bal) == wallet_balance_without_precision, f"Expecting wallet balance to be {wallet_balance_without_precision} but its {bal}"
         logging.info(f"Vega wallet deposit confirmed for party {pubkey} new balance is {bal}")
     logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     return deposit_logs

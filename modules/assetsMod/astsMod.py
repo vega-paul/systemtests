@@ -5,7 +5,7 @@ import time
 
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
-
+import modules.utils.utils as utils
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
 from modules.walletMod import walletsMod
@@ -16,11 +16,9 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
-    # adjust required amount with asset precision
-    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
-    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
-    req = {"amount": str(precision_amount), "asset": asset, "party": key}
-    logging.info(f"Minting {amount} with {asset_precision} precision - requesting {precision_amount}")
+    prec_amount = add_asset_precision(asset, amount)
+    req = {"amount": str(prec_amount), "asset": asset, "party": key}
+    logging.info(f"Minting {amount} - with precision requesting {prec_amount}")
     now = time.time()
     response = ''
     c = 0
@@ -109,9 +107,7 @@ def WithdrawAsset(
     if assetId:
         withdraw.asset = assetId
     if amount:
-        asset_precision = int(get_asset_by_id(asset=assetId)['details']['decimals'])
-        precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
-        withdraw.amount = str(precision_amount)
+        withdraw.amount = str(add_asset_precision(assetId, amount))
     withdraw.ext.erc20.receiver_address = erc20_address
     req = {
         "withdrawSubmission": MessageToDict(
@@ -119,7 +115,7 @@ def WithdrawAsset(
         )
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(precision_amount)} err:{err}")
+    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{err}")
 
     if invalidWithdraw:
         return
@@ -205,3 +201,19 @@ def get_asset_by_id(asset):
         MessageToJson(response, including_default_value_fields=True)
     )
     return jsons['asset']
+
+
+def add_asset_precision(asset=None, amount=None):
+    if amount is None: return
+    if asset is None: return amount
+    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
+    return precision_amount
+
+
+def remove_asset_precision(asset=None, precision_amount=None):
+    if precision_amount is None: return
+    if asset is None: return precision_amount
+    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    amount = utils.formatNumber(int(precision_amount) / (10 ** asset_precision))
+    return int(amount)

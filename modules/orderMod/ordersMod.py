@@ -23,20 +23,6 @@ last_order_ref = None
 last_order_time = None
 
 
-def apply_market_precision(market, price=None, size=None):
-    # apply market precision and position precision to price and size before submitting
-    market_details = marketsTrading.GetMarket(marketId=market)
-    returns = {}
-    precision_price = precision_size = None
-    if price:
-        market_precision = market_details['decimalPlaces']
-        precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
-    if size:
-        position_precision = market_details['positionDecimalPlaces']
-        precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
-    return {'precision_size': precision_size, 'precision_price':precision_price}
-
-
 def limit_order_submit(context,
                        market,
                        side,
@@ -67,9 +53,8 @@ def limit_order_submit(context,
             else:
                 expiresAt = int(expireInSecs)
 
-        precisions = apply_market_precision(market, size=size, price=price)
-        precision_size = precisions['precision_size']
-        precision_price = precisions['precision_price']
+        precision_size = marketsTrading.apply_position_precision(market, size)
+        precision_price = marketsTrading.apply_market_precision(market, price)
 
         req = {
             "orderSubmission": {
@@ -159,8 +144,7 @@ def market_order_submit(context,
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
-    precisions = apply_market_precision(market, size=size, price=None)
-    precision_size = precisions['precision_size']
+    precision_size = marketsTrading.apply_position_precision(market, size)
 
     submission = cmd.OrderSubmission(market_id=market)
     submission.type = orderTypeDict.get("Market")["Val"]
@@ -230,9 +214,8 @@ def pegged_order_submit(
     pubkey = context["pubkeys"][trader]
     ord_id = None
 
-    precisions = apply_market_precision(market, size=size, price=pegOffset)
-    precision_size = precisions['precision_size']
-    precision_offset_price = precisions['precision_price']
+    precision_offset_price = marketsTrading.apply_market_precision(market, pegOffset)
+    precision_size = marketsTrading.apply_position_precision(market, size)
 
     retry_order_count = 0
     while retry_order_count < 3:
@@ -242,7 +225,7 @@ def pegged_order_submit(
         submission.type = orderTypeDict.get("Limit")["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
         submission.side = sideDict.get(side)["Val"]
-        submission.size = precision_size
+        submission.size = int(precision_size)
         submission.reference = ord_ref
         submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
         submission.pegged_order.offset = str(precision_offset_price)
@@ -551,6 +534,7 @@ def Market_Order_Submit_Exception(
     assert "txHash" in err, f"Order submission error {err}"
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
+
 def amend_order(
         context,
         market,
@@ -599,7 +583,7 @@ def amend_order(
     }
 
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response}")
+    logging.info(f"Order wallet response: {wallet_response} for ref {req}")
     if not "txHash" in wallet_response:
         logging.info(f"Error amending order: {wallet_response}")
 
@@ -619,7 +603,8 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        new_size = int(order_to_amend['size']) + int(sizeDelta) if sizeDelta else None
+        order_size_without_precision = marketsTrading.remove_position_precision(market, order_to_amend['size'])
+        new_size = int(order_size_without_precision) + int(sizeDelta) if sizeDelta else None
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 
@@ -666,16 +651,19 @@ def amend_order_request(
 
     if price:
         try:
-            amendment.price.value = str(price)
+            price_precision = marketsTrading.apply_market_precision(market, price)
+            amendment.price.value = str(price_precision)
         except ValueError as e:
             return str(e)
     if sizeDelta:
+        sizeDelta = marketsTrading.apply_market_precision(market, sizeDelta)
         amendment.size_delta = sizeDelta
     if timeInForce:
         amendment.time_in_force = tifDict.get(timeInForce)["Val"]
     if expireInSecs:
         amendment.expires_at.value = int(expireInSecs)
     if pOff:
+        pOff = marketsTrading.apply_market_precision(market, pOff)
         amendment.pegged_offset = str(pOff)
     if pRef:
         amendment.pegged_reference = peggOrdRef.get(pRef)["Val"]
@@ -782,9 +770,11 @@ def find_and_verify_order_event(
     if ordRef is None:
         assert False, "Order ref must be supplied"
 
-    precisions = apply_market_precision(market, size=size, price=price)
-    precision_size = precisions['precision_size']
-    precision_price = precisions['precision_price']
+
+    precision_size = marketsTrading.apply_position_precision(market, size)
+    precision_remaining = marketsTrading.apply_position_precision(market, remaining)
+    precision_price = marketsTrading.apply_market_precision(market, price)
+    precision_pegOrdOff = marketsTrading.apply_market_precision(market, pegOrdOff)
 
     if ebusOrdList is None:
 
@@ -839,11 +829,11 @@ def find_and_verify_order_event(
                 compare_order(order, side, 'side', sideDict)
                 compare_order(order, precision_price, 'price')
                 compare_order(order, precision_size, 'size')
-                compare_order(order, remaining, 'remaining')
+                compare_order(order, precision_remaining, 'remaining')
                 compare_order(order, reason, 'reason')
                 compare_order(order, expiresAt, 'expiresAt')
                 compare_order(order.get("peggedOrder"), pegOrdRef, 'reference', peggOrdRef)
-                compare_order(order.get("peggedOrder"), pegOrdOff, 'offset')
+                compare_order(order.get("peggedOrder"), precision_pegOrdOff, 'offset')
                 found = True
             except AssertionError as e:
                 exception = e
@@ -873,8 +863,8 @@ def find_and_verify_order_event(
                         id=order["id"],
                         marketId=market,
                         partyId=trader,
-                        size=str(precision_size),
-                        price=str(precision_price),
+                        size=str(size),
+                        price=str(price),
                         remaining=remaining,
                         version=amendVer,
                         tif=tforce,
@@ -1037,6 +1027,11 @@ def Verify_Order(
     reason=None,
     version=None,
 ):
+    assert marketId is not None, f"To verify order prie and size market must be supplied"
+    precision_size = marketsTrading.apply_position_precision(marketId, size)
+    precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
+    precision_price = marketsTrading.apply_market_precision(marketId, price)
+
     if "order" in order:
         order = order["order"]
     if id:
@@ -1051,11 +1046,11 @@ def Verify_Order(
         else:
             assert order["partyId"] == partyId, "PartyId mismatch: %s" % order["id"]
     if size:
-        assert order["size"] == str(size), "Size mismatch: %s" % order["id"]
+        assert order["size"] == str(precision_size), "Size mismatch: %s" % order["id"]
     if price:
-        assert order["price"] == str(price), "Price mismatch: %s" % order["id"]
+        assert order["price"] == str(precision_price), "Price mismatch: %s" % order["id"]
     if remaining:
-        assert order["remaining"] == str(remaining), (
+        assert order["remaining"] == str(precision_remaining), (
             "Remaining mismatch: %s" % order["id"]
         )
     if status:
@@ -1488,7 +1483,8 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     wait_time = 30
     while now + wait_time > time.time():
         trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                                  search_list=[passive_id, aggressive_id])
+                                  search_list=[passive_id, aggressive_id],
+                                  rows_reqd=1)
         if len(trade) > 0:
             secs = time.time() - now
             logging.info(f"Trade found in {secs}s")
@@ -1498,35 +1494,7 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
         orders = marketsTrading.GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
-
     assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
-
-    # one pair of orders should have matched so we wait for that
-
-    passive_id = order_list[0][1]
-    aggressive_id = order_list[1][1]
-    trade = []
-    now = time.time()
-    logging.info(f"Waiting for liq orders to produce trade....")
-    wait_time = 30
-    while now + wait_time > time.time():
-        trade = utils.scan_events(
-            busEventTypeDict.get("Trade")["Name"],
-            search_list=[passive_id, aggressive_id],
-        )
-        if len(trade) > 0:
-            secs = time.time() - now
-            logging.info(f"Trade found in {secs}s")
-            break
-    if len(trade) == 0:
-        logging.info("dump all orders for analysis as was unable to find trade")
-        orders = marketsTrading.GetOrdersByMarket(marketId)
-        for ord in orders:
-            logging.info(ord)
-
-    assert (
-        len(trade) > 0
-    ), f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
 
 def GetOrdersByParty(pubkey):
@@ -1633,6 +1601,8 @@ def compare_order(order, expected, actual_val, lookup_dict=None):
         if lookup_dict:
             expected = lookup_dict.get(expected)["Name"]
         actual = order.get(actual_val)
+        if str(expected) != str(actual):
+            pass
         assert str(expected) == str(
             actual
         ), f"Order mismatch field {actual_val} expected {expected} actual {actual} {order}"

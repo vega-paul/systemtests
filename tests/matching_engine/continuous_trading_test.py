@@ -55,15 +55,15 @@ def test_FilledIOCMarketPartialOrder(
 
     ord_ref, ord_id = ordersMod.market_order_submit(context,
                                                     market=marketId,
-                                                    size=20000,
+                                                    size=2000,
                                                     side="Sell",
-                                                    trader=context["traders"][2],
+                                                    trader=context["whales"][0],
                                                     tforce="IOC")
 
     assert ordersMod.find_and_verify_order_event(context,
                                                  market=marketId,
-                                                 trader=context["traders"][2],
-                                                 size=20000,
+                                                 trader=context["whales"][0],
+                                                 size=2000,
                                                  price=0,
                                                  status="PartiallyFilled",
                                                  ordRef=ord_ref,
@@ -136,7 +136,7 @@ def test_IOCLimitOrderNoMatchLeftActive(
     """
 
     ordersMod.reset_market(context, market=marketId)
-    mprice = marketsTrading.GetMarketData(marketId, 'markPrice')
+    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=950,
@@ -180,7 +180,7 @@ def test_IOCLimitOrderPartialMatchCancelled(
     If there is a partial match then the remaining will be cancelled
     """
     ordersMod.reset_market(context, market=marketId)
-    mprice = marketsTrading.GetMarketData(marketId)
+    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=950,
@@ -364,7 +364,9 @@ def test_UnFilledFOKMarketOrder(
     FOK order
     Incoming MARKET orders will be matched fully if the volume is available, otherwise the order is cancelled.
     """
-    mprice = marketsTrading.GetMarketData(marketId, 'markPrice')
+
+    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
+
     ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,

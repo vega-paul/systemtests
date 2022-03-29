@@ -88,7 +88,7 @@ def get_balances(traders,
                  asset=None,
                  market=None,
                  ):
-    """Retrieves the balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
+    """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
@@ -100,6 +100,9 @@ def get_balances(traders,
             if asset:
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
+                if asset is None:
+                    market_details = marketTrad.GetMarket(marketId=market)
+                    asset = market_details['asset']
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for trader {trader}.")
@@ -107,8 +110,9 @@ def get_balances(traders,
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
-            balances.append(balance)
+            removed_precision = astsMod.remove_asset_precision(asset, balance)
+            logging.info(f"Retrieved balance for trader: {trader} : {removed_precision}")
+            balances.append(removed_precision)
         except KeyError:
             logging.info(f"Found no accounts of any type for trader {trader}.")
             balances.append(0)
@@ -125,6 +129,7 @@ def wait_for_balances_greater(traders,
                               ):
     assert len(traders) == len(comparison_balances)
     now = time.time()
+    balances = None
     while now + wait > time.time():
         balances = get_balances(traders, type, asset, market)
         logging.info(f"Found balances: {balances}")
@@ -243,10 +248,7 @@ def GetPartyAccountBal(context, trader, accType, asset):
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
         if not df_accounts_sel.empty:
-            # convert store integer balance according to asset dps
-            prec_bal = df_accounts_sel.balance.iloc[0]
-            asset_precision = int(astsMod.get_asset_by_id(asset=asset)['details']['decimals'])
-            bal = utils.formatNumber(int(prec_bal) / (10 ** asset_precision))
+            bal = astsMod.remove_asset_precision(asset, df_accounts_sel.balance.iloc[0])
             return bal
     return 0
 

@@ -71,7 +71,6 @@ maker_fee = 4
 def test_collateral_taken_from(
     context,
     proposer,
-    liq_prov,
     traders,
     asset,
     collateral_source
@@ -102,7 +101,7 @@ def test_collateral_taken_from(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)

@@ -65,17 +65,11 @@ def asset(context):
     return new_asset
 
 
-@pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.GetLiqProfile()
-
-
 @pytest.mark.full
 @pytest.mark.settlement
 def test_full_balance_restored_if_no_position_exists(
     context,
     proposer,
-    liq_prov,
     traders,
     asset
 ):
@@ -95,7 +89,7 @@ def test_full_balance_restored_if_no_position_exists(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)
@@ -150,7 +144,6 @@ def test_full_balance_restored_if_no_position_exists(
 def test_balance_adjustment_by_market_status(
     context,
     proposer,
-    liq_prov,
     traders,
     asset,
     desired_market_state
@@ -176,7 +169,7 @@ def test_balance_adjustment_by_market_status(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)

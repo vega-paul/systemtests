@@ -25,7 +25,7 @@ class Prep_data:
         deposit=False,
         update_balance=False,
         asset_to_deposit="AssetID",
-        deposit_amount=100000,
+        deposit_amount=100000000,
         trader_type="traders",
         new_trader_set=False,
     ):
@@ -37,9 +37,6 @@ class Prep_data:
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set and not USE_CACHE
         deposit = deposit and not USE_CACHE
-        if new_trader_set:
-            logging.info(f"Creating traders - new set required")
-            context[trader_type] = []
         build_list = []
         if not "pubkeys" in context:
             context["pubkeys"] = {}
@@ -52,14 +49,17 @@ class Prep_data:
                     return context[trader_type][:count]
                 else:
                     logging.info(f"Attempting trader balance top up of type {trader_type}")
+                    for tr in context[trader_type]:
+                        build_list.append((tr, deposit_amount))
         else:
+            logging.info(f"Creating traders - new set required")
             context[trader_type] = []
-        for tr in range(count):
-            user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
-            context["pubkeys"][user] = pubKey
-            context[trader_type].append(user)
-            build_list.append((user, deposit_amount))
+            for tr in range(count):
+                user = utils.stringRand(10)
+                pubKey = walletsMod.wallet_create_auth(user, good_pass)
+                context["pubkeys"][user] = pubKey
+                context[trader_type].append(user)
+                build_list.append((user, deposit_amount))
         if deposit:
             logging.info(
                 f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}"
@@ -136,7 +136,7 @@ class Prep_data:
         top_up_stake=False,
         asset_to_deposit="AssetID",
         deposit=True,
-        deposit_amount=100000,
+        deposit_amount=100000000,
     ):
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         force_new = force_new and not USE_CACHE
