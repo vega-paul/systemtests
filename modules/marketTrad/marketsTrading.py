@@ -49,15 +49,15 @@ def CheckSubMarginLevels(
         return False
 
 
-def GetLiqProfile(assetId=None):
+def GetLiqProfile(market, assetId, market_precision):
     liqProvDict = dict()
     liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", astsMod.add_asset_precision(assetId, 1)],
+        [2, "bestBidPrice", apply_market_precision(None, 1, market_precision)],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", astsMod.add_asset_precision(assetId, 1)],
+        [13, "bestOfferPrice", apply_market_precision(None, 1, market_precision)],
     ]
     return liqProvDict
 
@@ -1414,10 +1414,11 @@ def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=90)
 
 
-def apply_market_precision(market, price=None):
+def apply_market_precision(market=None, price=None, market_precision=None):
     if price is not None:
-        market_details = GetMarket(marketId=market)
-        market_precision = market_details['decimalPlaces']
+        if market_precision is None:
+            market_details = GetMarket(marketId=market)
+            market_precision = market_details['decimalPlaces']
         precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
         return int(precision_price)
     else:
@@ -1434,10 +1435,12 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def remove_market_precision(market, precision_amount=None):
-    if market is None: return precision_amount
-    market_details = GetMarket(marketId=market)
-    market_precision = market_details['decimalPlaces']
+def remove_market_precision(market=None, precision_amount=None, market_precision=None):
+    if market is None:
+        if market_precision is None: return precision_amount
+    else:
+        market_details = GetMarket(marketId=market)
+        market_precision = market_details['decimalPlaces']
     amount = utils.formatNumber(int(precision_amount) / (10 ** int(market_precision)))
     return int(amount)
 
