@@ -10,7 +10,6 @@ for x in \
 	vega/events/v1 \
 	vega/oracles/v1 \
 	vega/snapshot/v1 \
-	vega/tm \
 	vega/wallet/v1
 do
 	# from . import XX as XX

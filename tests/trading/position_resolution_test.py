@@ -16,7 +16,8 @@ prep_data = layer.Prep_data()
 @pytest.mark.full
 @pytest.mark.position_resolution
 def test_position_resolution(
-        context
+        context,
+        market,
 ):
     """
         Test to satisfy the below acceptance criteria for position resolution
@@ -27,7 +28,6 @@ def test_position_resolution(
         0012-POSR-005 - Non distressed traders who traded with distressed traders are settled correctly
     """
     # A new market and a trader with very less balance is created as part of test set up
-    prep_data.market(context)
     prep_data.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True,
                       trader_type='distressed')
     # Save the party ID for the party with less deposit to assert later
@@ -43,7 +43,7 @@ def test_position_resolution(
 
     # Populate the order for the trader to be distressed - this will be order that will be filled
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
+                                           market=market,
                                            size=2,
                                            price=105,
                                            side="Sell",
@@ -53,7 +53,7 @@ def test_position_resolution(
     # Populate another order for the trader to be distressed - this order will NOT be filled
     # But will be cancelled when the trader is distressed
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
+                                           market=market,
                                            size=1,
                                            price=5000,
                                            side="Sell",
@@ -93,7 +93,7 @@ def test_position_resolution(
     # Place orders for the above traders to move the price up and distress the trader with small deposit
     # The below orders will fill and move the price UP
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
+                                           market=market,
                                            size=200,
                                            price=4000,
                                            side="Sell",
@@ -102,7 +102,7 @@ def test_position_resolution(
                                            )
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
+                                           market=market,
                                            size=200,
                                            price=4000,
                                            side="Buy",
@@ -111,7 +111,7 @@ def test_position_resolution(
                                            )
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
+                                           market=market,
                                            size=200,
                                            price=4001,
                                            side="Buy",
@@ -120,7 +120,7 @@ def test_position_resolution(
                                            )
 
     # Get the market mark price and store to assert later
-    mark_price = get_mark_price(marketId=context["MarketID"], expectedPrice="4000")
+    mark_price = get_mark_price(marketId=market, expectedPrice="4000")
 
     # The above orders should have executed and the party would be distressed by now
     # Check for Settle Distressed Event for the Party
@@ -154,14 +154,14 @@ def test_position_resolution(
 
     # Assert only one market order of type Network is created for the market
     network_orders = get_orders_for_party(pubKey="network", expectedNoOfOrders=1)
-    check_market_order_for_network(context, orders=network_orders, side="SIDE_BUY", size="2", marketID=context["MarketID"])
+    check_market_order_for_network(context, orders=network_orders, side="SIDE_BUY", size="2", marketID=market)
 
     # Get All trades for market and check if there is 1 Network Bad and 1 Network Good trade
-    market_trades = marketsTrading.GetTradesForMarket(context["MarketID"])
+    market_trades = marketsTrading.GetTradesForMarket(market)
     check_trades_for_network(context, trades=market_trades)
 
     # Check that the markPrice is never updated during the processing of distressed trader
-    curr_mark_price = get_mark_price(marketId=context["MarketID"])
+    curr_mark_price = get_mark_price(marketId=market)
     assert mark_price == curr_mark_price, f"Mark price updated from {mark_price} to {curr_mark_price}"
 
     # End of Test
