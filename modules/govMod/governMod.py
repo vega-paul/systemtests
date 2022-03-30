@@ -277,38 +277,40 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
-        event_state =  utils.proposalStateDict[state].get("Name")
+        event_state = utils.proposalStateDict[state].get("Name")
         if state == 'Enacted':
-            intital_state = utils.proposalStateDict['Open'].get("Name")
+            initial_state = utils.proposalStateDict['Open'].get("Name")
+            tmout = vote_closure_time
         else:
-            intital_state = event_state
+            initial_state = event_state
+            tmout = enactment_time + 3
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
-                                 state=intital_state,
-                                 tmout=vote_closure_time)
+                                 state=initial_state,
+                                 tmout=tmout)
         if len(ebus) == 0: continue
 
         prop_id = json.loads(ebus[0])['proposal']['id']
         logging.info(
-            f"{type(proposal).__name__} proposal event FOUND {intital_state} {prop_id}")
+            f"{type(proposal).__name__} proposal event FOUND {initial_state} {prop_id}")
 
         # if we require a rejected market then return with id and reason
-        if state == 'Rejected':
-            if json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
-                return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], json.loads(ebus[0])['proposal']['errorDetails']
+        if state == 'Rejected' and json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
+            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], json.loads(ebus[0])['proposal']['errorDetails']
+        if state == 'Declined' and json.loads(ebus[0])['proposal']['state'] == 'STATE_DECLINED':
+            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])
 
         # Return proposal Id and event if we DONT find STATE_OPEN status
         # Unless rejected we now expect event state to be OPEN
-        search_state = 'STATE_OPEN'
         found_open = False
-        json_event = found_event_state = prop_id = None
+        json_event = prop_id = None
         for e in ebus:
             json_event = json.loads(e)
             found_event_state = json_event['proposal'].get('state')
             prop_id = json_event['proposal'].get('id')
-            if found_event_state == search_state:
-                logging.info(f"{type(proposal).__name__} proposal event FOUND at required state {search_state} {prop_id}")
+            if found_event_state == initial_state:
+                logging.info(f"{type(proposal).__name__} proposal event FOUND at required state {initial_state} {prop_id}")
                 found_open = True
                 break
 
@@ -327,7 +329,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
 
         # if we found rejected proposal and reqd state is rejected then return
-        if event_state == "STATUS_REJECTED" and state == "Rejected":
+        if event_state in ["STATUS_REJECTED", "STATUS_DECLINED"]:
             return prop_id, json_event
 
         # Proposal at state Open and we required Passed or Enacted to submit the vote profile

@@ -23,7 +23,6 @@ np = Genesis()
 prep_data = layer.Prep_data()
 
 
-@pytest.fixture(autouse=True, scope='module')
 def transfers_users_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
@@ -52,7 +51,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10
     # Set up the users
-    # transfers_users_setup(context)
+    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -112,11 +111,11 @@ def test_transfer_general_to_general_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
 
@@ -248,7 +247,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
@@ -396,11 +395,11 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]], type="ACCOUNT_TYPE_MARGIN")
+    balance = accountsMod.get_balances([context["trader"][0][0]], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_before_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_before_transfer_to_acc} found {balance[0]}"
 
@@ -483,11 +482,11 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_before_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_before_transfer_to_acc} found {balance[0]}"
 

@@ -42,7 +42,7 @@ class transfers():
             self.transfer_asset = transfer_asset
         else:
             self.transfer_asset = context["AssetID"]
-        self.transfer_amount = str(astsMod.add_asset_precision(transfer_asset, transfer_amount))
+        self.transfer_amount = str(astsMod.add_asset_precision(self.transfer_asset, transfer_amount))
         self.transfer_reference = transfer_reference
         self.transfer_start_epoch = transfer_start_epoch
         self.transfer_end_epoch = transfer_end_epoch

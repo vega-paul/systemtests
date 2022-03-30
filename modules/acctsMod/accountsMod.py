@@ -237,6 +237,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
 
 
 def GetPartyAccountBal(context, trader, accType, asset):
+    assert asset is not None, f"Cannot search for balance and remove precision without asset"
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PartyAccounts(request)
     pk = context["pubkeys"][trader]
