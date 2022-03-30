@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import random
 import time
 
@@ -216,4 +217,4 @@ def remove_asset_precision(asset=None, precision_amount=None):
     if asset is None: return precision_amount
     asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     amount = utils.formatNumber(int(precision_amount) / (10 ** asset_precision))
-    return int(amount)
+    return round(amount)

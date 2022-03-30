@@ -7,13 +7,13 @@ from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
 from modules.orderMod import ordersMod
+from modules.assetsMod import astsMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 
 prep_data = layer.Prep_data()
 
 context = None  # Let's not pass context around everywhere.
-
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
@@ -72,7 +72,8 @@ def test_settlement_with_simple_oracle(
                               settlement_condition="GtThanEqual",
                               settlement_value="0",  # We should pay attention to all settlement values from this oracle
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                              termination_value="True",)
+                              termination_value="True",
+                              )
     _market = governMod.Market(context,proposer=proposer,assetId=asset, oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
@@ -101,16 +102,18 @@ def test_settlement_with_simple_oracle(
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-288, -3056], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
+
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_message({oracle.settlement_key_name: "500"})
+    oracle.send_settlement_price("500")
     wait_for_market_settled(marketId)
     # Original trade at 5 * 1000. Market settles outstanding positions.
-    # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
-    # Trader 2: Gains 500 * 5, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
+
+    # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -4880.
+    # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     # Check no margin balance remaining

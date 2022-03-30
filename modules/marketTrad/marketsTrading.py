@@ -1442,7 +1442,8 @@ def remove_market_precision(market=None, precision_amount=None, market_precision
         market_details = GetMarket(marketId=market)
         market_precision = market_details['decimalPlaces']
     amount = utils.formatNumber(int(precision_amount) / (10 ** int(market_precision)))
-    return int(amount)
+    rounded_float_to_int = int(math.ceil(amount))
+    return rounded_float_to_int
 
 
 def remove_position_precision(market, precision_amount=None):

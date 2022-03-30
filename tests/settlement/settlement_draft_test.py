@@ -5,6 +5,7 @@ import pytest
 
 from managers import layer
 from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
@@ -89,7 +90,7 @@ def test_full_balance_restored_if_no_position_exists(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)
@@ -169,7 +170,7 @@ def test_balance_adjustment_by_market_status(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)
@@ -198,7 +199,7 @@ def test_balance_adjustment_by_market_status(
 
     # 0002-STTL-010: attempt to settle market early by call the oracle. this oracle should be ignored
     if desired_market_state == "early_settlement":
-        oracle.send_message({oracle.settlement_key_name: '1100'})
+        oracle.send_settlement_price('1100')
         time.sleep(5)
 
     # record margin account balances for post trade comparison
@@ -224,7 +225,7 @@ def test_balance_adjustment_by_market_status(
     assert sell_general_post_trade == sell_general_pre_trade - sell_margin_pre_trade - taker_fee
 
     # Settle the market. Market requires information about a fair settlement price
-    oracle.send_message({oracle.settlement_key_name: str(settlement_price)})
+    oracle.send_settlement_price(str(settlement_price))
     wait_for_market_settled(marketId)
 
     # calculate profit and loss and check final account balances.

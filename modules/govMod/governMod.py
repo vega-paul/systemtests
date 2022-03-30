@@ -134,8 +134,9 @@ class Market(Proposal):
                                       settlement_value="0",
                                       # We should pay attention to all settlement values from this oracle
                                       termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                                      termination_value="True", )
-
+                                      termination_value="True",
+                                      )
+        self.oracle.market_precision = dec
         self.ins_code = ins_code
         self.ins_name = ins_name
         self.ins_base = ins_base
@@ -709,7 +710,7 @@ class Oracle():
                  settlement_condition="Equals",
                  settlement_value="100",
                  termination_key_name="trading.termination",
-                 termination_value="True",
+                 termination_value="True"
                  ):
         self.context = context
         self.public_key = public_key
@@ -718,6 +719,7 @@ class Oracle():
         self.settlement_value = settlement_value
         self.termination_key_name = termination_key_name
         self.termination_value = termination_value
+        self.market_precision = 0
 
     @property
     def settlement_spec(self):
@@ -727,6 +729,13 @@ class Oracle():
                                             self.settlement_condition,
                                             self.settlement_value,
                                             )
+
+    def send_settlement_price(self, price, precision=None):
+        if precision is None:
+            precision = self.market_precision
+        price = str(int(price) * (10 ** precision))
+        self.send_message({self.settlement_key_name: price})
+
 
     @property
     def termination_spec(self):

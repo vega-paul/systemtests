@@ -29,7 +29,7 @@ EOT
     
     template = <<-EOT
 Name = "DV"
-Level = "info"
+Level = "debug"
 TokenExpiry = "168h0m0s"
 Port = 1789
 Host = "0.0.0.0"
