@@ -40,6 +40,7 @@ def fees_test_setup(context):
 
 @pytest.mark.full
 @pytest.mark.fees
+@pytest.mark.feebalances
 def test_fee_collection(context,
                         market,
                         ):
@@ -95,10 +96,13 @@ def test_fee_collection(context,
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     logging.info(f"List of trades for market {market}: \n{market_trades}")
-    context['test_trade'] = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
-    assert context['test_trade'], f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
+    assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
+    # Wait for the balance for trader 1 to update. Then we know it's safe to proceed
+    accountsMod.wait_for_balance_not(t1_bg, trader=context['fees_trader'][1], type='General',
+                                     asset=context['AssetID'])
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                                       asset=context['AssetID'])
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
@@ -109,9 +113,9 @@ def test_fee_collection(context,
                                                       asset=context['AssetID'])
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
-    buyer_fees = context['test_trade']['buyerFee']
-    seller_fees = context['test_trade']['sellerFee']
-    logging.info(f"Fees on trade {context['test_trade']['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
+    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     # Check the passive/price maker does not pay fees
     for val in buyer_fees.values():
@@ -122,11 +126,14 @@ def test_fee_collection(context,
 
     # Check infrastructure fee reaches the infrastructure account
     infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
-    logging.info(f"Infrastructure account balance after trade: {infra_balance}")
+    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
     assert infra_balance + int(seller_fees['infrastructureFee']) == infra_balance_latest, \
-        f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {context['test_trade']['id']}"
+        f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
+    # Another legacy test simply requires another test to have run, so run it at the end of this one.
+    check_buy_sell_fees(context, market, test_trade)
 
 
+@pytest.mark.skip("Looks like this test never worked as intended. Claims to try to trade in auction, but orders never succeed, since they don't uncross. Presumably the AC doesn't want uncrossing anyway, but rather scheduled auctions? Formerly, the test incorrectly passed because it accidentally grabbed data from a previous test.")
 @pytest.mark.full
 @pytest.mark.fees
 @pytest.mark.feesauction
@@ -136,6 +143,15 @@ def test_fees_auction(context,
     Fees are collected during auction mode as per spec.
     (0029-FEES-001) (0029-FEES-006)
     """
+    t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
+                                           asset=context['AssetID'])
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+                                           marketId=auction_market, asset=context['AssetID'])
+    t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
+                                           asset=context['AssetID'])
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+                                           marketId=auction_market, asset=context['AssetID'])
+    t0_balance = t0_bg + t0_bm
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
                                                    market=auction_market,
                                                    side="Buy",
@@ -153,16 +169,6 @@ def test_fees_auction(context,
                                         tforce='GFA',
                                         ordtype="Limit"
                                         )
-
-    t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
-                                           asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
-                                           marketId=auction_market, asset=context['AssetID'])
-    t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
-                                           asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
-                                           marketId=auction_market, asset=context['AssetID'])
-    t0_balance = t0_bg + t0_bm
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
@@ -175,6 +181,9 @@ def test_fees_auction(context,
                                                    confirm_order=True)
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
+    # Wait for the balance for trader 1 to update. Then we know it's safe to proceed
+    accountsMod.wait_for_balance_not(t1_bg, trader=context['fees_trader'][1], type='General',
+                                     asset=context['AssetID'])
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                                       asset=context['AssetID'])
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
@@ -184,9 +193,14 @@ def test_fees_auction(context,
     t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
                                                       marketId=auction_market, asset=context['AssetID'])
 
-    buyer_fees = context['test_trade']['buyerFee']
-    seller_fees = context['test_trade']['sellerFee']
-    logging.info(f"Fees on trade {context['test_trade']['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
+    market_trades = marketsTrading.GetTradesForMarket(marketId=auction_market)
+    logging.info(f"List of trades for market {auction_market}: \n{market_trades}")
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
+
+    assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
+    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     # Check the passive/price maker does not pay fees
     for val in buyer_fees.values():
@@ -272,7 +286,6 @@ def test_fees_pegged_order(context,
                                                    )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
-
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                            asset=context['AssetID'])
     t2_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='General',
@@ -583,19 +596,16 @@ def test_change_network_params(context, order_param, market):
         lfee), f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
 
 
-@pytest.mark.full
-@pytest.mark.fees
-@pytest.mark.feebalances
-def test_buy_sell_fees(context, market):
+def check_buy_sell_fees(context, market, test_trade):
     """
     A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
     (after the trade definitely happened) (0029-FEES-010)
     """
-    buyer_fees = context['test_trade']['buyerFee']
-    seller_fees = context['test_trade']['sellerFee']
-    logging.info(f"Fees on trade {context['test_trade']['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
+    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = int(context['test_trade']['price']) * int(context['test_trade']['size'])
+    trade_value = int(test_trade['price']) * int(test_trade['size'])
 
     # Check the passive/price maker does not pay fees
     all(value == 0 for value in buyer_fees.values())

@@ -133,6 +133,17 @@ def wait_for_balances_greater(traders,
     raise AssertionError(f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}")
 
 
+def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=None, market=None, wait=5):
+    now = time.time()
+    while now + wait > time.time():
+        new_balance = get_balances([trader], type, asset, market)[0]
+        logging.info(f"Found balance: {new_balance}")
+        if new_balance != balance:
+            return new_balance
+        time.sleep(0.2)
+    raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
+
+
 def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset)
