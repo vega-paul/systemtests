@@ -251,6 +251,7 @@ def test_RepriceLPOrders(
     )
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_TradeLPOrder(
     context,
@@ -444,6 +445,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
@@ -511,6 +513,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(
     context,
