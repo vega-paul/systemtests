@@ -101,7 +101,6 @@ def test_mkt_asset_diff_precision(
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, assetId=context['asset_precision_18'])
     market.propose(proposer)
-    return
 
 
 @pytest.mark.markets

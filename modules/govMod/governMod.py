@@ -193,8 +193,8 @@ class Market(Proposal):
 
 
 class Asset(Proposal):
-    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=8,
-                name='test_asset', sym='TAS', ref=None, totalSupply=10000000000000, decimals=5, maxDeposit=100000000):
+    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+                name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=100000000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec

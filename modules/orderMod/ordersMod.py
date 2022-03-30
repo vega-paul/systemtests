@@ -1027,7 +1027,7 @@ def Verify_Order(
     reason=None,
     version=None,
 ):
-    assert marketId is not None, f"To verify order prie and size market must be supplied"
+    assert marketId is not None, f"To verify order, market must be supplied"
     precision_size = marketsTrading.apply_position_precision(marketId, size)
     precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
     precision_price = marketsTrading.apply_market_precision(marketId, price)
@@ -1569,7 +1569,7 @@ def reset_market(context,
             logging.info("Reset - Cancelling 'traders' orders....")
             cancel_traders_orders(context, context['traders'])
         logging.info("Reset - Resubmitting liquidity....")
-        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use=asset_to_use)
+        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
