@@ -30,6 +30,14 @@ def setup(context):
     return
 
 
+@pytest.fixture(scope='function', autouse=True)
+def fees_test_setup(context):
+    yield
+    # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
+    # each test.
+    ordersMod.cancel_traders_orders(context, traders=context['fees_trader'])
+
+
 @pytest.mark.full
 @pytest.mark.fees
 def test_fee_collection(context,
@@ -60,9 +68,9 @@ def test_fee_collection(context,
                                            asset=context['AssetID'])
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                            asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
@@ -93,11 +101,11 @@ def test_fee_collection(context,
 
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                                       asset=context['AssetID'])
-    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                                       asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
@@ -149,11 +157,11 @@ def test_fees_auction(context,
     t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                            asset=context['AssetID'])
     t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
-                                           asset=context['AssetID'])
+                                           marketId=auction_market, asset=context['AssetID'])
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                            asset=context['AssetID'])
     t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
-                                           asset=context['AssetID'])
+                                           marketId=auction_market, asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
@@ -170,11 +178,11 @@ def test_fees_auction(context,
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                                       asset=context['AssetID'])
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
-                                                      asset=context['AssetID'])
+                                                      marketId=auction_market, asset=context['AssetID'])
     t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                                       asset=context['AssetID'])
     t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
-                                                      asset=context['AssetID'])
+                                                      marketId=auction_market, asset=context['AssetID'])
 
     buyer_fees = context['test_trade']['buyerFee']
     seller_fees = context['test_trade']['sellerFee']
@@ -269,9 +277,9 @@ def test_fees_pegged_order(context,
                                            asset=context['AssetID'])
     t2_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='General',
                                            asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
-    t2_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='Margin',
+    t2_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
     t1_balance = t1_bg + t1_bm
     t2_balance = t2_bg + t2_bm
@@ -299,11 +307,11 @@ def test_fees_pegged_order(context,
 
     t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                                       asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     t2_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='General',
                                                       asset=context['AssetID'])
-    t2_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='Margin',
+    t2_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][2], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     logging.info(f"t2_bg_post_trade: {t2_bg_post_trade}, t2_bm_post_trade {t2_bm_post_trade}")
 
@@ -359,9 +367,9 @@ def test_fees_amend_price(context,
                                            asset=context['AssetID'])
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                            asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
@@ -385,11 +393,11 @@ def test_fees_amend_price(context,
 
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='General',
                                                       asset=context['AssetID'])
-    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                                       asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                                       asset=context['AssetID'])
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
@@ -436,9 +444,9 @@ def test_price_cont_trad_taker_insufficient_balance(context,
                                            asset=context['AssetID'])
     t3_bg = accountsMod.GetPartyAccountBal(context, trader=context["fees_trader"][3], accType='General',
                                            asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
-    t3_bm = accountsMod.GetPartyAccountBal(context, trader=context["fees_trader"][3], accType='Margin',
+    t3_bm = accountsMod.GetPartyAccountBal(context, trader=context["fees_trader"][3], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 3 balance General: {t3_bg}, Trader 3 balance Margin: {t3_bm}")
@@ -529,9 +537,9 @@ def test_change_network_params(context, order_param, market):
                                            asset=context['AssetID'])
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='General',
                                            asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin',
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][0], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin',
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader'][1], accType='Margin', marketId=market,
                                            asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
