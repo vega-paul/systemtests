@@ -52,6 +52,22 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     ), f"Did not reach epoch {cur_epoch + no_epochs}."
 
 
+def pause_for_n_blocks(n_blocks):
+    """
+    Poll the network's block height until n_blocks have passed
+    """
+    timeout = time.time() + (2 * n_blocks) # block time is about a second, waiting twice this should do
+    stats = apiMod.get_api_statistics()
+    block_height = int(stats.statistics.block_height) + n_blocks
+
+    logging.info(f"waiting until block height {block_height}")
+    while time.time() < timeout and int(stats.statistics.block_height) < block_height:
+        time.sleep(1)
+        stats = apiMod.get_api_statistics()
+
+    assert stats.statistics.block_height >= block_height, f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
+
+
 def stringRand(size):
     return uuid.uuid4().hex.upper()[0:size]
 

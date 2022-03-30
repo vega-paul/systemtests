@@ -8,3 +8,23 @@ def transaction_verify(txHash):
     response = requests.get(url)
     assert "result" in response.json(), f"Did not find transaction hash in tendermint: {response.json()}"
     logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
+
+
+def trusted_block_hash():
+    """
+    Request the latest block data from tendermint and return the a trusted height/hash that can be used
+    for tendermint's statesync
+    """
+    
+    url = settings.BASE_URL["tendermint_node"] + "/block"
+    logging.info(f"Making request to: {url}")
+    response = requests.get(url)
+    assert "result" in response.json(), f"could not query block information from tendermint"
+
+    json_response = response.json()
+    logging.info(json_response)
+    trusted_height = json_response["result"]["block"]["header"]["height"]
+    trusted_hash = json_response["result"]["block_id"]["hash"]
+
+    logging.info(f"Found height: {trusted_height}, hash: {trusted_hash}")
+    return trusted_height, trusted_hash

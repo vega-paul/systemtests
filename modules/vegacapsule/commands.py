@@ -34,12 +34,13 @@ def list_validators():
     return nodes
 
 
-def add_validator(based_on=None):
+def add_validator(based_on=None, start_node=True):
     """
     Adds a validator node to the set, if `based_on` is provided the new node will look like that node,
     if not provided it will be based on the first node we find.
     parameters:
-        based_on(Node): the node to based the new node from
+        based_on(Node)  :  the node to based the new node from
+        start_node(bool):  whether or not the new node will be started. If false the node is just initialised.
     """
 
     if based_on is None:
@@ -48,7 +49,7 @@ def add_validator(based_on=None):
         based_on = nodes[0]
 
     name = based_on.get_name()
-    command = [ VEGACAPSULE_BIN, "nodes", "add", "--base-on", name, "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [ VEGACAPSULE_BIN, "nodes", "add", "--start="+str(start_node).lower(), "--base-on", name, "--home-path", str(NETWORK_HOME_PATH) ]
     logging.info(" ".join(command))
     output = subprocess.run(command,
         capture_output=True,
@@ -69,3 +70,31 @@ def remove_validator(to_remove):
     command = [ VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove.get_name(), "--home-path", str(NETWORK_HOME_PATH) ]
     logging.info(" ".join(command))
     subprocess.check_call(command)
+
+
+def start_node(to_start):
+    """
+    Start the given node
+    parameters:
+        to_start(Node): node to start
+    """
+    command = [ VEGACAPSULE_BIN, "nodes", "start", "--name", to_start.get_name(), "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    subprocess.check_call(command)
+
+def stop_node(to_stop):
+    """
+    Stop the given node
+    parameters:
+        to_stop(Node): node to stop
+    """
+
+    command = [ VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop.get_name(), "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)

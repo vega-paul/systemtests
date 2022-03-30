@@ -340,6 +340,13 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [consensus]
   skip_timeout_commit = false
+
+[statesync]
+  enable = false
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
+	  {{- if ne $i 0 }},{{end -}}
+	  127.0.0.1:266{{$peer.Index}}7
+  {{- end -}}"
 EOT
     }
   }
@@ -560,6 +567,13 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [consensus]
   skip_timeout_commit = false
+
+[statesync]
+  enable = false
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
+	  {{- if ne $i 0 }},{{end -}}
+	  127.0.0.1:266{{$peer.Index}}7
+  {{- end -}}"
 EOT
     }
   }
