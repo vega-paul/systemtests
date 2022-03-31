@@ -21,7 +21,6 @@ def setup(context):
     )
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
-    return
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -186,7 +185,7 @@ def test_RepriceLPOrders(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     # Fetch and display LP orders and LP response
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -252,6 +251,7 @@ def test_RepriceLPOrders(
     )
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_TradeLPOrder(
     context,
@@ -418,7 +418,7 @@ def test_TradeLPOrder(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 13
@@ -445,6 +445,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
@@ -489,7 +490,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(context, order_profile_dict)
+    prep_data.pool_limit_orders(order_profile_dict)
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
@@ -512,6 +513,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
+@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(
     context,

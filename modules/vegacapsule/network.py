@@ -8,12 +8,47 @@ import toml
 
 import grpc
 from google.protobuf.empty_pb2 import Empty
+import modules.vegacapsule.commands as vegacapsule
 
 from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 from modules.apiMod import apiMod
 from settings import *
 
-class Node():
+
+class Network:
+    """
+    A network of nodes
+    """
+
+    @staticmethod
+    def list_nodes(mode=None):
+        """
+        Return a list of Nodes in the network with the given Mode
+        """
+        assert mode in {"full", "validator", None}, f"cannot list nodes of unknown mode: {mode}"
+        return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+
+    @staticmethod
+    def add_node(mode=None, start_node=True):
+        """
+        Add a node to the network of the given Mode
+        """
+        if mode is None:
+            mode = "validator"
+
+        assert mode in {"full", "validator"}, f"cannot add a node of unknown mode: {mode}"
+        return Node(vegacapsule.add_validator(mode, start_node=start_node))
+
+    @staticmethod
+    def remove_node(node):
+        """
+        Remove the given node from the network
+        """
+        vegacapsule.remove_validator(node.get_name())
+
+
+
+class Node:
     """
     A node in the network, it will consist of a vega-tendermint pair if mode==validator
     or a vega-tendermint-datanode triple if mode==full
@@ -68,8 +103,10 @@ class Node():
         with open(cfg_path, "w") as f:
             f.write(toml.dumps(new_cfg))
 
+
     def get_vega_passphrase_file(self):
         return self._payload["Vega"]["NodeWalletPassFilePath"]
+
 
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
@@ -77,6 +114,21 @@ class Node():
     
     def get_mode(self):
         return self._payload["Mode"]
+
+
+    def start(self):
+        """
+        Start the node
+        """
+        vegacapsule.start_node(self.get_name())
+
+
+    def stop(self):
+        """
+        Stop the node
+        """
+        vegacapsule.start_node(self.get_name())
+
 
     def wait_until_ready(self):
         """

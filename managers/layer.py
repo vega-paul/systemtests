@@ -464,6 +464,10 @@ class Prep_data:
         return _worker_results
 
 
+    def pool_limit_orders(self, profile_dict):
+        return self.submit_to_pool(self.context, ordersMod.limit_order_submit, profile_dict)
+
+
 def kwarg_map(f, *arg):
     args, kwargs = arg
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")

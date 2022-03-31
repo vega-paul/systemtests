@@ -16,8 +16,8 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 from timeit import default_timer as get_time
 from modules.genMod import genesis
+from modules.vegacapsule.network import Network
 import logging
-import modules.vegacapsule.commands as vegacapsule
 
 np = genesis.Genesis()
 
@@ -917,7 +917,7 @@ def get_wallet_token_dv(node_idx):
 def get_wallet_token_capsule(node_idx):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     ruser = utils.stringRand(10)
-    nodes_data = vegacapsule.list_validators()
+    nodes_data = Network.list_nodes(mode="validator")
     node_data = nodes_data[node_idx]
     node_mnemonic = node_data.get_vega_wallet_recovery_phrase()
     r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)

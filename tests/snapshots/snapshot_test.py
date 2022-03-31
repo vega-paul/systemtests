@@ -14,7 +14,7 @@ from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 
-import modules.vegacapsule.commands as vegacapsule
+from modules.vegacapsule.network import Network
 from managers.layer import Prep_data
 from settings import *
 
@@ -45,10 +45,10 @@ def with_new_node():
     if not USE_VEGACAPSULE:
         pytest.skip("skipping test, requires vegacapsule")
 
-    new_node = vegacapsule.add_validator(start_node=False)
+    new_node = Network.add_node(start_node=False)
     logging.info(f"new node {new_node.get_name()} initialised, but not started")
     yield new_node
-    vegacapsule.remove_validator(new_node)
+    Network.remove_node(new_node)
 
 
 @pytest.mark.full
@@ -88,7 +88,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
 
     # start the node and wait until its ready
     logging.info(f"starting {new_node.get_name()}")
-    vegacapsule.start_node(new_node)
+    new_node.start()
     new_node.wait_until_ready()
 
     # check that the restore worked
@@ -98,7 +98,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
 
     # stop the node and check the snapshots it has produced
-    vegacapsule.stop_node(new_node)
+    new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
     
 
@@ -110,7 +110,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     new_node.write_vega_config(vega_config)
 
     logging.info(f"starting {new_node.get_name()} from local snapshot")
-    vegacapsule.start_node(new_node)
+    new_node.start()
     new_node.wait_until_ready()
 
     # check that the restore worked
@@ -120,7 +120,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
 
     # stop the node and check the snapshots it has produced
-    vegacapsule.stop_node(new_node)
+    new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
 
 
