@@ -55,6 +55,25 @@ class Node:
     """
     def  __init__(self, payload):
         self._payload = payload
+        self._conn = None
+
+    def core_connection(self):
+        """
+        Return a connection to the core rpc endpoint for this node. We only attempt to connect on the
+        first time this method is called and it is cache afterwards. Unless the node is stopped and then
+        it is reset.
+        """
+        if self._conn is not None:
+            return self._conn
+
+        logging.info(f"connecting to {self.get_name()}")
+        cfg = self.read_vega_config()
+        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        core_channel = grpc.insecure_channel(network_addr)
+        grpc.channel_ready_future(core_channel).result(timeout=10)
+        self._conn = trading_grpc.CoreServiceStub(core_channel)
+
+        return self._conn
 
     def get_name(self):
         return self._payload["Name"]
@@ -127,21 +146,19 @@ class Node:
         """
         Stop the node
         """
-        vegacapsule.start_node(self.get_name())
+        vegacapsule.stop_node(self.get_name())
+        self._conn = None
+
+
+    def statistics(self):
+        stub = self.core_connection()
+        return stub.Statistics(Empty()).statistics
 
 
     def wait_until_ready(self):
         """
         Wait until the node is actively part of the network and has finished replaying
         """
-
-        logging.info(f"connecting to {self.get_name()}")
-        cfg = self.read_vega_config()
-        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
-        core_channel = grpc.insecure_channel(network_addr)
-        grpc.channel_ready_future(core_channel).result(timeout=10)
-        stub = trading_grpc.CoreServiceStub(core_channel)
-
         # given that the average blocktime of the network is 1 second we can have a max time to replay 
         # as current-block seconds since replaying *should* be quicker. In the future we could use snapshot-state-sync
         # instead which would then have a max wait time of the more constant snapshot-interval-seconds and not be dependent
@@ -152,8 +169,8 @@ class Node:
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {block_height} seconds")
         while time.time() < end_time and not replay_finished:
             time.sleep(1)
-            stats = stub.Statistics(Empty())
-            logging.info(f"chain status {stats.statistics.status}")
-            replay_finished = stats.statistics.status == 3
+            stats = self.statistics()
+            logging.info(f"chain status {stats.status}")
+            replay_finished = stats.status == 3
 
         assert replay_finished, f"node {self.get_name()} took too long to replay"
