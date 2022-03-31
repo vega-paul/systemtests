@@ -97,6 +97,12 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
 
+
+    # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
+    network_height = apiMod.get_api_statistics().statistics.block_height
+    node_height = new_node.statistics().block_height
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} network height is {network_height}"
+
     # stop the node and check the snapshots it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
@@ -118,6 +124,11 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
 
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
+    
+    # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
+    network_height = apiMod.get_api_statistics().statistics.block_height
+    node_height = new_node.statistics().block_height
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} network height is {network_height}"
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
