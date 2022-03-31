@@ -357,26 +357,26 @@ def CheckPositionsForParty(
     request = trd.PositionsByPartyRequest(party_id=party)
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-
+    try:
+        marketId = jsons["positions"][0]["marketId"]
+    except KeyError:
+        marketId = None
     if openVolume:
-        assert (
-                int(jsons["positions"][0]["openVolume"]) == openVolume
-        ), "OpenVolume not matching"
-        logging.info(f"Verified openVolume {openVolume} for party {party}")
+        prec_openVolume = apply_position_precision(marketId, openVolume)
+        assert int(prec_openVolume) ==  jsons["positions"][0]["openVolume"], "OpenVolume not matching"
+        logging.info(f"Verified openVolume {prec_openVolume} for party {party}")
     if unrealisedPNL:
-        assert (
-                int(jsons["positions"][0]["unrealisedPnl"]) == unrealisedPNL
-
-        ), "Unrealised PNL not matching"
-        logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
+        prec_unrealisedPNL = apply_position_precision(marketId, unrealisedPNL)
+        assert int(prec_unrealisedPNL) == jsons["positions"][0]["unrealisedPnl"], "Unrealised PNL not matching"
+        logging.info(f"Verified unrealisedPNL {prec_unrealisedPNL} for party {party}")
     if realisedPNL:
-        assert (
-                int(jsons["positions"][0]["realisedPnl"]) == realisedPNL
-        ), "Realised PNL not matching"
-        logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
+        prec_realisedPNL = apply_position_precision(marketId, realisedPNL)
+        assert int(prec_realisedPNL) == jsons["positions"][0]["realisedPnl"], "Realised PNL not matching"
+        logging.info(f"Verified realisedPNL {prec_realisedPNL} for party {party}")
     if averageEntryPrice:
-        assert int(jsons["positions"][0]["averageEntryPrice"]) == averageEntryPrice
-        logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
+        prec_averageEntryPrice = apply_position_precision(marketId, averageEntryPrice)
+        assert int(prec_averageEntryPrice) == jsons["positions"][0]["averageEntryPrice"]
+        logging.info(f"Verified averageEntryPrice {prec_averageEntryPrice} for party {party}")
 
 
 def GetPartyPosition(context, trader, posFld):
@@ -386,7 +386,9 @@ def GetPartyPosition(context, trader, posFld):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if len(jsons["positions"]) > 0:
         if posFld in jsons["positions"][0]:
-            return jsons["positions"][0][posFld]
+            found_position = remove_position_precision(jsons["positions"][0]["marketId"],
+                                                        jsons["positions"][0][posFld])
+            return found_position
         else:
             assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
     else:
@@ -537,14 +539,17 @@ def GetMarketData(marketId=None, marketData=None):
             break
     assert response != "", f"Unable to retrieve market data {marketId}"
     if marketData is not None:
-        marketData = json.loads(
+        market_data_found = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"][marketData]
+        # if market price sought then remove market precision from market data before returning
+        if "PRICE" in marketData.upper():
+            market_data_found = remove_market_precision(marketId, int(market_data_found))
     else:
-        marketData = json.loads(
+        market_data_found = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"]
-    return marketData
+    return market_data_found
 
 
 def GetOrdersByMarket(marketId):

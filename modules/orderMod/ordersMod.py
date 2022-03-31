@@ -770,7 +770,6 @@ def find_and_verify_order_event(
     if ordRef is None:
         assert False, "Order ref must be supplied"
 
-
     precision_size = marketsTrading.apply_position_precision(market, size)
     precision_remaining = marketsTrading.apply_position_precision(market, remaining)
     precision_price = marketsTrading.apply_market_precision(market, price)
