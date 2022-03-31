@@ -102,7 +102,7 @@ def test_settlement_with_simple_oracle(
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    CheckAccBalances(traders, starting_balances, [-288, -3056], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
