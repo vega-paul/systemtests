@@ -23,6 +23,7 @@ np = Genesis()
 prep_data = layer.Prep_data()
 
 
+@pytest.fixture(autouse=True)
 def transfers_users_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
@@ -51,7 +52,6 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -127,7 +127,6 @@ def test_transfer_oneoff_immediate(context):
     As a user I can transfer funds from a general account I control to an other party's general account.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -155,7 +154,6 @@ def test_transfer_oneoff_delayed(context):
     As a user I can transfer funds from a general account I control to an other party's general account.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
@@ -197,7 +195,6 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -272,7 +269,6 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     The wallet service retrieves the pubkey from the transaction request and creates the signature if the key is valid for the JWT token
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -315,7 +311,6 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     Immediate OR Delayed Transfer
     """
     # Set up the users
-    transfers_users_setup(context)
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True,
                       trader_type='traders')
 
@@ -424,7 +419,6 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -515,7 +509,6 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -592,7 +585,6 @@ def test_transfer_oneoff_delayed_cancelled(context):
     A delayed one-off transfer cannot be cancelled once set-up.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -642,7 +634,6 @@ def test_transfer_recurring(context):
     As a user I can create a recurring transfer which expires after a specified epoch
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -704,7 +695,6 @@ def test_transfer_recurring_decreasing_amount(context):
     As a user I can create a recurring transfer that decreases over time
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -801,7 +791,6 @@ def test_transfer_recurring_indefinite(context):
     As a user I can create a recurring transfer that recurs forever, with the same balance transferred each time
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -869,7 +858,6 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     transfer.minTransferQuantumMultiple x quantum, with the amount transfer decreasing.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -958,7 +946,6 @@ def test_cancel_recurring_transfer(context):
     As a user I can cancel a recurring transfer
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -1033,7 +1020,6 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     As a user I can cancel a recurring transfer before any transfers have executed
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -1075,7 +1061,6 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     A user's recurring transfer is cancelled if any transfer fails due to insufficient funds
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
