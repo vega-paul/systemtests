@@ -278,12 +278,12 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
         event_state = utils.proposalStateDict[state].get("Name")
-        if state == 'Enacted':
+        if state != 'Rejected':
             initial_state = utils.proposalStateDict['Open'].get("Name")
             tmout = vote_closure_time
         else:
-            initial_state = event_state
-            tmout = enactment_time + 3
+            initial_state = utils.proposalStateDict[state].get("Name")
+            tmout = vote_closure_time
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
@@ -329,7 +329,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
 
         # if we found rejected proposal and reqd state is rejected then return
-        if event_state in ["STATUS_REJECTED", "STATUS_DECLINED"]:
+        if event_state == "STATUS_REJECTED" and state == "Rejected":
             return prop_id, json_event
 
         # Proposal at state Open and we required Passed or Enacted to submit the vote profile
