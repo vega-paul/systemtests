@@ -625,31 +625,31 @@ def CheckMarketData(
     logging.info(data)
     if data:
         if markPrice:
-            assert remove_market_precision(marketId, data["markPrice"]) == str(markPrice)
+            assert remove_market_precision(marketId, data["markPrice"]) == markPrice
         if mid:
-            assert remove_market_precision(marketId, data["midPrice"]) == str(mid)
+            assert remove_market_precision(marketId, data["midPrice"]) == mid
         if bestBid:
-            assert remove_market_precision(marketId, data["bestBidPrice"]) == str(bestBid)
+            assert remove_market_precision(marketId, data["bestBidPrice"]) == bestBid
         if bestOffer:
-            assert remove_market_precision(marketId, data["bestOfferPrice"]) == str(bestOffer)
+            assert remove_market_precision(marketId, data["bestOfferPrice"]) == bestOffer
         if bestBidVolume:
-            assert remove_market_precision(marketId, data["bestBidVolume"]) == str(bestBidVolume)
+            assert remove_market_precision(marketId, data["bestBidVolume"]) == bestBidVolume
         if bestOfferVolume:
-            assert remove_market_precision(marketId, data["bestOfferVolume"]) == str(bestOfferVolume)
+            assert remove_market_precision(marketId, data["bestOfferVolume"]) == bestOfferVolume
         if midStatic:
-            assert remove_market_precision(marketId, data["staticMidPrice"]) == str(midStatic)
+            assert remove_market_precision(marketId, data["staticMidPrice"]) == midStatic
         if bestStaticBid:
-            assert remove_market_precision(marketId, data["bestStaticBidPrice"]) == str(bestStaticBid)
+            assert remove_market_precision(marketId, data["bestStaticBidPrice"]) == bestStaticBid
         if bestStaticOffer:
-            assert remove_market_precision(marketId, data["bestStaticOfferPrice"]) == str(bestStaticOffer)
+            assert remove_market_precision(marketId, data["bestStaticOfferPrice"]) == bestStaticOffer
         if openInterest:
-            assert astsMod.remove_asset_precision(market=marketId, precision_amount=data["openInterest"]) == str(openInterest)
+            assert astsMod.remove_asset_precision(market=marketId, precision_amount=data["openInterest"]) == openInterest
         if sstake:
-            assert remove_market_precision(market=marketId, precision_amount=data["suppliedStake"]) == str(sstake)
+            assert remove_market_precision(market=marketId, precision_amount=data["suppliedStake"]) == sstake
         if tstake:
-            assert remove_market_precision(market=marketId, precision_amount=data["targetStake"]) == str(tstake)
+            assert remove_market_precision(market=marketId, precision_amount=data["targetStake"]) == tstake
         if mvalproxy:
-            assert remove_market_precision(market=marketId, precision_amount=data["marketValueProxy"]) == str(mvalproxy)
+            assert remove_market_precision(market=marketId, precision_amount=data["marketValueProxy"]) == mvalproxy
         if state:
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:

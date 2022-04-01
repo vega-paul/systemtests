@@ -460,7 +460,7 @@ def test_pegged_orders_round_mid_price(
                                                  confirm_order=True,
                                                  )
     # Mid is always reported as rounded down.
-    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1004, bestOffer=1009, wait=5)
+    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1005, bestOffer=1009, wait=5)
     peg1_ref, peg1_id = ordersMod.pegged_order_submit(context,
                                                     market=market,
                                                     size=1,
@@ -483,10 +483,8 @@ def test_pegged_orders_round_mid_price(
                                                     confirm_order=True,
                                                     confirm_status="Active"
                                                     )
-    assert ordersMod.Get_Order_ByRef(peg1_ref)["price"] == "1002"
-    assert ordersMod.Get_Order_ByRef(peg2_ref)["price"] == "1005"
     # Check that the pegged orders didn't change any of the market data prices.
-    marketsTrading.CheckMarketData(market, bestBid=1002, mid=1003, bestOffer=1005,
+    marketsTrading.CheckMarketData(market, bestBid=1002, mid=1004, bestOffer=1006,
                                    bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
 
 
