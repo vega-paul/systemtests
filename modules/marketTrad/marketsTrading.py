@@ -49,7 +49,7 @@ def CheckSubMarginLevels(
         return False
 
 
-def GetLiqProfile(market, assetId, market_precision):
+def GetLiqProfile(assetId, market_precision):
     liqProvDict = dict()
     liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
@@ -81,11 +81,10 @@ def CheckMarginLevels(market, pubKey, asset, initMargin):
 
 def assert_market_price(marketId, marketData, val):
     time.sleep(3)  # allow datanode to update
-    curr_marketData = GetMarketData(marketId=marketId, marketData=marketData)
-    precision_price = marketsTrading.apply_market_precision(marketId, price=val)
-    assert str(precision_price) == str(
-        curr_marketData
-    ), f"Price mismatch expected {marketData} to be={precision_price} actual={curr_marketData}"
+    curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
+    assert str(val) == str(
+        curr_marketData_price
+    ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData_price}"
 
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):

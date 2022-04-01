@@ -50,11 +50,6 @@ def asset(context):
     return new_asset
 
 
-@pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.GetLiqProfile()
-
-
 ask = bid = 1000
 # set expected values for fees, according to test defaults. todo: retrieve these values dynamically later, if possible
 maker_fee = 4
@@ -101,7 +96,7 @@ def test_collateral_taken_from(
                               termination_value="True"
                               )
     # 2/3 create a market
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, liqProv=marketsTrading.GetLiqProfile(assetId=asset), oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
     ordersMod.reset_market(context, marketId, keep_orders=True)

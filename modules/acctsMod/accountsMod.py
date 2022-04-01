@@ -311,7 +311,9 @@ def GetInfraAccountBal(assetId):
                         and jsons["accounts"][i]["type"]
                         == accTypeDict.get("Infra")["Name"]
                 ):
-                    return int(jsons["accounts"][i]["balance"])
+                    balance = astsMod.remove_asset_precision(asset=assetId,
+                                                             precision_amount=int(jsons["accounts"][i]["balance"]))
+                    return balance
         time.sleep(0.2)
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 

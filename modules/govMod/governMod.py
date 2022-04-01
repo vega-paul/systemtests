@@ -148,7 +148,7 @@ class Market(Proposal):
         if self.assetId is None:
             self.assetId = context['AssetID']
         if self.liqProv is None:
-            self.liqProv = marketsTrading.GetLiqProfile(None, self.assetId, self.dec)
+            self.liqProv = marketsTrading.GetLiqProfile(self.assetId, self.dec)
             logging.info(f"No liquidity profile submitted (will use default)")
         self.cmt_amnt = self.liqProv.get("commitment")
         self.lpfee = self.liqProv.get("fee")
@@ -280,15 +280,14 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         event_state = utils.proposalStateDict[state].get("Name")
         if state != 'Rejected':
             initial_state = utils.proposalStateDict['Open'].get("Name")
-            tmout = vote_closure_time
         else:
             initial_state = utils.proposalStateDict[state].get("Name")
-            tmout = vote_closure_time
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
                                  state=initial_state,
-                                 tmout=tmout)
+                                 tmout=vote_closure_time + 2,
+                                 rows_reqd=1)
         if len(ebus) == 0: continue
 
         prop_id = json.loads(ebus[0])['proposal']['id']

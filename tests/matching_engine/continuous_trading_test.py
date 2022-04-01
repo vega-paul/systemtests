@@ -136,7 +136,7 @@ def test_IOCLimitOrderNoMatchLeftActive(
     """
 
     ordersMod.reset_market(context, market=marketId)
-    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
+    mprice = marketsTrading.GetMarketData(marketId, 'markPrice')
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=950,
@@ -365,7 +365,7 @@ def test_UnFilledFOKMarketOrder(
     Incoming MARKET orders will be matched fully if the volume is available, otherwise the order is cancelled.
     """
 
-    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
+    mprice =marketsTrading.GetMarketData(marketId, 'markPrice')
 
     ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(context,

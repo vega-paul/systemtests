@@ -6,6 +6,7 @@ import calendar
 
 import pytest
 
+from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.bankingMod import bankingMod
@@ -24,7 +25,7 @@ prep_data = layer.Prep_data()
 
 
 @pytest.fixture(autouse=True)
-def transfers_users_setup(context):
+def transfers_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
     prep_data.stakeholders(context,force_new=True,
@@ -427,9 +428,6 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     # Retrieve the network param
     reset_network_param = False
     np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
-    if np_min_transfer_quantum_multiple != "100":
-        reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
 
     transfer_amount = 50
 
@@ -442,6 +440,10 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
                                                                 trader=context["no_balance_trader"][0],
                                                                 accType="General",
                                                                 asset=context["AssetID"])
+
+    if np_min_transfer_quantum_multiple != "100":
+        reset_network_param = True
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
 
     # All set - perform the transfer
     transfers = bankingMod.transfers(context=context,
@@ -568,7 +570,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
     # Check that the transfers are the ones that we submitted just above
     for i in range(len(transfers_list["transfers"])):
-        assert transfers_list["transfers"][i]["amount"] == str(transfer_amount)
+        assert transfers_list["transfers"][i]["amount"] == str(astsMod.add_asset_precision(asset=context["AssetID"], amount=transfer_amount))
         assert transfers_list["transfers"][i]["reference"] == "TestTransfer"
         assert transfers_list["transfers"][i]["to"] == transfer_to_account
 
