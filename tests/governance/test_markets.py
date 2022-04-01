@@ -65,8 +65,7 @@ def test_NoInstrumentCode(
         context
 ):
     """
-    As a user, I can propose a market with a different precision than its settlement asset
-    This proposal is valid if the precision is NOT greater than the settlement asset (0070-MKTD-001)
+    Ensure proposal declines if no instrument code submitted
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer = proposer, ins_code='')
@@ -114,10 +113,9 @@ def test_mkt_ord_events_precision(context):
     marketId = market.propose(proposer)[0]
     ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_18')
 
-    party = context['traders'][0]
-    counterparty = context['traders'][1]
     orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],
             marketId=marketId,
             OnlyFirstOrder=False)
     for o in orders:
         print(o)
+

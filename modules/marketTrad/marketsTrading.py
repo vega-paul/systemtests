@@ -592,6 +592,7 @@ def CheckMarketData(
         status=None,
         wait=0,
 ):
+    assert marketId is not None, f"Cannot return market data without marketId"
     if wait != 0:
         until = time.time() + wait
         last_err = None
@@ -624,35 +625,36 @@ def CheckMarketData(
     logging.info(data)
     if data:
         if markPrice:
-            assert data["markPrice"] == str(markPrice)
+            assert remove_market_precision(marketId, data["markPrice"]) == str(markPrice)
         if mid:
-            assert data["midPrice"] == str(mid)
+            assert remove_market_precision(marketId, data["midPrice"]) == str(mid)
         if bestBid:
-            assert data["bestBidPrice"] == str(bestBid)
+            assert remove_market_precision(marketId, data["bestBidPrice"]) == str(bestBid)
         if bestOffer:
-            assert data["bestOfferPrice"] == str(bestOffer)
+            assert remove_market_precision(marketId, data["bestOfferPrice"]) == str(bestOffer)
         if bestBidVolume:
-            assert data["bestBidVolume"] == str(bestBidVolume)
+            assert remove_market_precision(marketId, data["bestBidVolume"]) == str(bestBidVolume)
         if bestOfferVolume:
-            assert data["bestOfferVolume"] == str(bestOfferVolume)
+            assert remove_market_precision(marketId, data["bestOfferVolume"]) == str(bestOfferVolume)
         if midStatic:
-            assert data["staticMidPrice"] == str(midStatic)
+            assert remove_market_precision(marketId, data["staticMidPrice"]) == str(midStatic)
         if bestStaticBid:
-            assert data["bestStaticBidPrice"] == str(bestStaticBid)
+            assert remove_market_precision(marketId, data["bestStaticBidPrice"]) == str(bestStaticBid)
         if bestStaticOffer:
-            assert data["bestStaticOfferPrice"] == str(bestStaticOffer)
+            assert remove_market_precision(marketId, data["bestStaticOfferPrice"]) == str(bestStaticOffer)
         if openInterest:
-            assert data["openInterest"] == str(openInterest)
+            assert astsMod.remove_asset_precision(market=marketId, precision_amount=data["openInterest"]) == str(openInterest)
+        if sstake:
+            assert remove_market_precision(market=marketId, precision_amount=data["suppliedStake"]) == str(sstake)
+        if tstake:
+            assert remove_market_precision(market=marketId, precision_amount=data["targetStake"]) == str(tstake)
+        if mvalproxy:
+            assert remove_market_precision(market=marketId, precision_amount=data["marketValueProxy"]) == str(mvalproxy)
         if state:
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:
             assert data["status"] == tradingModeDict.get(state)["Name"]
-        if sstake:
-            assert data["suppliedStake"] == str(sstake)
-        if tstake:
-            assert data["targetStake"] == str(tstake)
-        if mvalproxy:
-            assert data["marketValueProxy"] == str(mvalproxy)
+
 
 
 def CheckMrktDataStream(

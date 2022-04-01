@@ -7,7 +7,6 @@ from modules.apiMod import apiMod
 
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
-from modules.assetsMod import astsMod
 from modules.smartContractsMod import contractMod
 from requests import get
 import modules.exceptionHandler
@@ -169,7 +168,7 @@ def get_api_asset_reward_pool(asset=None):
         asset = contractMod.return_erc20_asset_id()[1]
     accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
     assert len(accounts) == 1
-    reward_balance = astsMod.remove_asset_precision(asset, accounts[0].balance)
+    reward_balance = accounts[0].balance
     return int(reward_balance)
 
 

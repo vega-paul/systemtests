@@ -110,7 +110,7 @@ def get_balances(traders,
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            removed_precision = astsMod.remove_asset_precision(asset, balance)
+            removed_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=balance)
             logging.info(f"Retrieved balance for trader: {trader} : {removed_precision}")
             balances.append(removed_precision)
         except KeyError:
@@ -260,7 +260,7 @@ def GetPartyAccountBal(context, trader, accType, asset):
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
         if not df_accounts_sel.empty:
-            bal = astsMod.remove_asset_precision(asset, df_accounts_sel.balance.iloc[0])
+            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
             return bal
     return 0
 

@@ -3,12 +3,13 @@ import logging
 import math
 import random
 import time
-
+import modules
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
 import modules.utils.utils as utils
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
+import modules.marketTrad as marketTrad
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -212,9 +213,11 @@ def add_asset_precision(asset=None, amount=None):
     return precision_amount
 
 
-def remove_asset_precision(asset=None, precision_amount=None):
+def remove_asset_precision(asset=None, market=None, precision_amount=None):
     if precision_amount is None: return
-    if asset is None: return precision_amount
+    if asset is None:
+        market_details = marketTrad.marketsTrading.GetMarket(marketId=market)
+        asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
     asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     amount = utils.formatNumber(int(precision_amount) / (10 ** asset_precision))
     return round(amount)
