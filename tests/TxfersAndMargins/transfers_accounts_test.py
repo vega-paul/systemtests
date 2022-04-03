@@ -441,9 +441,9 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
                                                                 accType="General",
                                                                 asset=context["AssetID"])
 
-    if np_min_transfer_quantum_multiple != "100":
+    if np_min_transfer_quantum_multiple != "100000000000000000000":
         reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100000000000000000000")
 
     # All set - perform the transfer
     transfers = bankingMod.transfers(context=context,
@@ -752,7 +752,7 @@ def test_transfer_recurring_decreasing_amount(context):
     # Calculate and assert the transfer fees for this epoch
     expected_fees = int(np_transfer_fee_factor * transfer_factor * transfer_amount)
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert updated_asset_infra_account_balance == asset_infra_account_balance + expected_fees
+    assert updated_asset_infra_account_balance == expected_fees
 
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
@@ -868,9 +868,9 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     # Retrieve the network param
     reset_network_param = False
     np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
-    if np_min_transfer_quantum_multiple != "100":
+    if np_min_transfer_quantum_multiple != "100000000000000000000":
         reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100000000000000000000")
 
     # Set the transfer amount
     # After a couple of transfers the transfer amount will drop below the transfer.minTransferQuantumMultiple x quantum
@@ -918,7 +918,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(astsMod.add_asset_precision(context["AssetID"], transfer_amount))
 
     # The recurring transfer should get cancelled after 3 more epochs - the transfer factor has been set to 0.5
     # Transfer amount at end of 1st epoch = 500, next 250, then 125 and then 62 which is less than the
@@ -988,7 +988,7 @@ def test_cancel_recurring_transfer(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(astsMod.add_asset_precision(context["AssetID"], transfer_amount))
 
     # Now cancel the transfer
     cancel_resp = transfers.transfer_cancel(transfer_id=transfer_id)
@@ -1110,7 +1110,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(astsMod.add_asset_precision(context["AssetID"], transfer_amount))
 
     # Now wait for another epoch
     utils.pause_until_new_epoch()
