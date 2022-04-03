@@ -15,43 +15,9 @@ prep_data = layer.Prep_data()
 context = None  # Let's not pass context around everywhere.
 
 
-@pytest.fixture(scope='module')
-def available_stakeholders(context):
-    stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
-
-
-@pytest.fixture(scope='module')
-def proposer(context,
-             available_stakeholders,
-             asset,
-             ):
-    prop = available_stakeholders[0][0]
-    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
-    a = list(context.keys())[list(context.values()).index(asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
-    return prop
-
-
-@pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.GetLiqProfile()
-
-
-@pytest.fixture(scope='module')
-def voter(available_stakeholders):
-    return available_stakeholders[1][0]
-
-
 @pytest.fixture(scope='function')
 def traders(context):
     return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
-
-
-@pytest.fixture(scope='module')
-def asset(context):
-    new_asset = prep_data.create_asset(context)
-    return new_asset
 
 
 @pytest.mark.full

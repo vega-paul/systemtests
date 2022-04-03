@@ -565,3 +565,9 @@ def get_latest_checkpoint(resume_cp_dir=False):
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
     return files[-1]
+
+
+def restart_from_checkpoint(wait_for_new=True):
+    """Restarts the current network from checkpoint. Will wait for a new checkpoint to be created first if wait_for_new
+    is True."""
+    logging.warning("Currently skipping restarting from checkpoint, due to missing VC functionality. (Basically skipping the whole test! Just allowing the bulk of the tests to be written)")

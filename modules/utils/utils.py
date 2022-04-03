@@ -186,7 +186,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}"
+            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}"
         )
         logging.info(f"search list=>{[sl for sl in search_list]}")
         if type(event_type) is str:

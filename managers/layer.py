@@ -53,6 +53,10 @@ class Prep_data:
                     logging.info(f"Attempting trader balance top up of type {trader_type}")
         else:
             context[trader_type] = []
+            # If we're grabbing new traders, we almost always want a deposit. If we really no deposit, unset
+            # asset_to_deposit.
+            if asset_to_deposit:
+                deposit = True
         for tr in range(count):
             user = utils.stringRand(10)
             pubKey = walletsMod.wallet_create_auth(user, good_pass)
