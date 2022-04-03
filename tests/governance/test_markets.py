@@ -33,13 +33,14 @@ def setup_market_proposals(context):
 
 @pytest.mark.full
 @pytest.mark.markets
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5168')
 def test_missing_commitment(context):
     """
     New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer=proposer)
-    market.cmt_amnt = 0
+    market.liqProv['commitment'] = 0
     wallet_response = market.propose(proposer)
     assert 'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]' in wallet_response
 
@@ -56,7 +57,7 @@ def test_NoInstrumentName(
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, ins_name='', rmod_tau=0.324334, rmodp_mu=2, rmodp_sgm=2)
     prop_id = market.propose(proposer)
-    assert 'proposal_submission.terms.change.new_market.changes.instrument.name":["is required"' in prop_id
+    assert 'proposal_submission.terms.change.new_market.changes.instrument.name' in prop_id
 
 
 @pytest.mark.markets
@@ -70,7 +71,7 @@ def test_NoInstrumentCode(
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer = proposer, ins_code='')
     prop_id = market.propose(proposer, state="Declined")
-    assert 'proposal_submission.terms.change.new_market.changes.instrument.code":["is required"' in prop_id
+    assert 'proposal_submission.terms.change.new_market.changes.instrument.code' in prop_id
 
 
 @pytest.fixture()

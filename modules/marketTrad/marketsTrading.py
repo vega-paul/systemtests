@@ -17,8 +17,10 @@ from modules.marketTrad import marketsTrading
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
+from managers.layer import Prep_data
 import logging
 
+prep_data = Prep_data()
 
 def CheckSubMarginLevels(
         marglevs=None,
@@ -516,10 +518,10 @@ def AssertPositions(
 def GetMarket(marketId=None):
     request = trd.MarketByIDRequest(market_id=marketId)
     response = grpc_stub_trd_data().MarketByID(request)
-    return json.loads(MessageToJson(response, including_default_value_fields=True))[
-        "market"
-    ]
-
+    try:
+        return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+    except KeyError:
+        return None
 
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
@@ -544,6 +546,8 @@ def GetMarketData(marketId=None, marketData=None):
         # if market price sought then remove market precision from market data before returning
         if "PRICE" in marketData.upper():
             market_data_found = remove_market_precision(marketId, int(market_data_found))
+        if "VOLUME" in marketData.upper():
+            market_data_found = remove_position_precision(marketId, int(market_data_found))
     else:
         market_data_found = json.loads(
             MessageToJson(response, including_default_value_fields=True)
@@ -1424,6 +1428,7 @@ def apply_market_precision(market=None, price=None, market_precision=None):
     if price is not None:
         if market_precision is None:
             market_details = GetMarket(marketId=market)
+            if market_details is None: return price
             market_precision = market_details['decimalPlaces']
         precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
         return int(precision_price)
@@ -1434,6 +1439,7 @@ def apply_market_precision(market=None, price=None, market_precision=None):
 def apply_position_precision(market, size=None):
     if size is not None:
         market_details = GetMarket(marketId=market)
+        if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']
         precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
         return int(precision_size)
@@ -1441,20 +1447,27 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def remove_market_precision(market=None, precision_amount=None, market_precision=None):
+def remove_market_precision(market=None, precision_amount=None, override_market_precision=None):
     if market is None:
-        if market_precision is None: return precision_amount
-    else:
+        market = prep_data.context["MarketID"]
+    if override_market_precision is None:
         market_details = GetMarket(marketId=market)
         market_precision = market_details['decimalPlaces']
+    else:
+        market_precision = override_market_precision
     amount = utils.formatNumber(int(precision_amount) / (10 ** int(market_precision)))
     rounded_float_to_int = int(math.ceil(amount))
     return rounded_float_to_int
 
 
-def remove_position_precision(market, precision_amount=None):
-    if market is None: return precision_amount
-    market_details = GetMarket(marketId=market)
-    position_precision = market_details['positionDecimalPlaces']
+def remove_position_precision(market=None, precision_amount=None, override_position_precision=None):
+    if market is None:
+        market = prep_data.context["MarketID"]
+    if override_position_precision is None:
+        market_details = GetMarket(marketId=market)
+        position_precision = market_details['positionDecimalPlaces']
+    else:
+        position_precision = override_position_precision
     amount = utils.formatNumber(int(precision_amount) / (10 ** int(position_precision)))
-    return int(amount)
+    rounded_float_to_int = int(math.ceil(amount))
+    return rounded_float_to_int

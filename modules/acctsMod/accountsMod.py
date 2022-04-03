@@ -247,7 +247,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
     )
 
 
-def GetPartyAccountBal(context, trader, accType, asset):
+def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     assert asset is not None, f"Cannot search for balance and remove precision without asset"
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PartyAccounts(request)
@@ -295,7 +295,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
         assert False
 
 
-def GetInfraAccountBal(assetId):
+def GetInfraAccountBal(assetId, max_wait=5):
     start = time.time()
     while time.time() - start < max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)

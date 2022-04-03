@@ -268,7 +268,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         logging.info(
             f"{type(proposal).__name__} proposal submission {prop_retry} SENT ref={ref} proposer={proposer} wallet response={wallet_response}")
         if "txHash" not in wallet_response:
-            return json.loads(wallet_response)['details']
+            return json.loads(wallet_response)['errors']
 
         now = time.time()
         vote_closure_time = now + proposal.closeTimeOffset
