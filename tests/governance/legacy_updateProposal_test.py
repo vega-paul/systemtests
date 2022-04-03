@@ -31,7 +31,7 @@ from modules.utils import utils
 
 
 # def pytest_configure():
-#     context["MarketID_Enacted"] = (None,)
+#     context["MarketID"] = (None,)
 #     pytest.MarketID_Declined = (None,)
 #     pytest.MarketID_Open = (None,)
 #     pytest.ProposalID_Enacted = (None,)
@@ -103,13 +103,13 @@ context
         [13, "bestOfferPrice", 10],
     ]
     # Enacted Market
-    context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    context["MarketID"] = governMod.propose_new_market(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID"], traders)
 
 
 def test_UpdateNetParam_ScalingFactor(
@@ -120,7 +120,7 @@ context
     Update is voted with a single Yes vote and Enacted.
     """
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="market.margin.scalingFactors",
@@ -133,7 +133,7 @@ context
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
     utils.pause_until_new_epoch()
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="market.margin.scalingFactors",
@@ -151,7 +151,7 @@ def test_UpdateNetParam_TimeBasedParam(
 context
 ):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -160,7 +160,7 @@ context
     logging.info("Step2. Check that network param has been updated")
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -172,7 +172,7 @@ context
 
 def test_UpdateNetParam_NoVote(context):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         voteVal="N",
@@ -251,7 +251,7 @@ context
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,
@@ -259,7 +259,7 @@ context
             trader=context["valid_proposer"][0],
             tforce="GFA",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=prop_id,
             size=5,
             price=2000,
@@ -267,7 +267,7 @@ context
             trader=context["valid_proposer"][1],
             tforce="GFA",
         )
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="market.auction.maximumDuration",
@@ -303,7 +303,7 @@ context
     # assert marketsTrading.EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     auct_evts = marketsTrading.EBusGetAllEvents(ebus)
     # print(auct_evts)
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="market.auction.maximumDuration",
@@ -334,7 +334,7 @@ context
     assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
     current_block = apiMod.get_api_statistics().statistics.block_height
     valChange = "10s"
-    prop_id = governMod.UpdateNetworkParam(context,
+    prop_id = governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="validators.epoch.length",
@@ -356,7 +356,7 @@ context
         assert event.epoch_event.expire_time <= event.epoch_event.end_time
 
     # Set back to standard 1m
-    governMod.UpdateNetworkParam(context,
+    governMod.param_change(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
         keyChange="validators.epoch.length",

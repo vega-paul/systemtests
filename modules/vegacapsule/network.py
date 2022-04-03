@@ -1,0 +1,176 @@
+"""
+Utility functions and objects for interacting with particular nodes in a vega network
+"""
+
+import logging
+import time
+import toml
+
+import grpc
+from google.protobuf.empty_pb2 import Empty
+import modules.vegacapsule.commands as vegacapsule
+
+from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
+from modules.apiMod import apiMod
+from settings import *
+
+
+class Network:
+    """
+    A network of nodes
+    """
+
+    @staticmethod
+    def list_nodes(mode=None):
+        """
+        Return a list of Nodes in the network with the given Mode
+        """
+        assert mode in {"full", "validator", None}, f"cannot list nodes of unknown mode: {mode}"
+        return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+
+    @staticmethod
+    def add_node(mode=None, start_node=True):
+        """
+        Add a node to the network of the given Mode
+        """
+        if mode is None:
+            mode = "validator"
+
+        assert mode in {"full", "validator"}, f"cannot add a node of unknown mode: {mode}"
+        return Node(vegacapsule.add_validator(mode, start_node=start_node))
+
+    @staticmethod
+    def remove_node(node):
+        """
+        Remove the given node from the network
+        """
+        vegacapsule.remove_validator(node.get_name())
+
+
+
+class Node:
+    """
+    A node in the network, it will consist of a vega-tendermint pair if mode==validator
+    or a vega-tendermint-datanode triple if mode==full
+    """
+    def  __init__(self, payload):
+        self._payload = payload
+        self._conn = None
+
+    def core_connection(self):
+        """
+        Return a connection to the core rpc endpoint for this node. We only attempt to connect on the
+        first time this method is called and it is cache afterwards. Unless the node is stopped and then
+        it is reset.
+        """
+        if self._conn is not None:
+            return self._conn
+
+        logging.info(f"connecting to {self.get_name()}")
+        cfg = self.read_vega_config()
+        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        core_channel = grpc.insecure_channel(network_addr)
+        grpc.channel_ready_future(core_channel).result(timeout=10)
+        self._conn = trading_grpc.CoreServiceStub(core_channel)
+
+        return self._conn
+
+    def get_name(self):
+        return self._payload["Name"]
+
+    def get_vega_home(self):
+        return self._payload["Vega"]["HomeDir"]
+    
+    def read_vega_config(self):
+        """
+        Return the vega config file for this node as a nested dictionary
+        """
+        cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
+        return toml.load(cfg_path)
+
+    def write_vega_config(self, new_cfg):
+        """
+        Write the given dictionary to the vega config file. To be used in conjunction with
+        read_vega_config. Example:
+        cfg = node.read_vega_config()
+        cfg["field"] = new_value
+        node.write_vega_config(cfg)
+        """
+        cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
+        with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
+
+    def get_tm_home(self):
+        return self._payload["Tendermint"]["HomeDir"]
+
+    def read_tm_config(self):
+        """
+        Return the tendermint config file for this node as a nested dictionary
+        """
+        cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
+        return toml.load(cfg_path)
+
+    def write_tm_config(self, new_cfg):
+        """
+        Write the given dictionary to the tendermint config file. To be used in conjunction with
+        read_tm_config. Example:
+        cfg = node.read_tm_config()
+        cfg["field"] = new_value
+        node.write_tm_config(cfg)
+        """
+        cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
+        with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
+
+
+    def get_vega_passphrase_file(self):
+        return self._payload["Vega"]["NodeWalletPassFilePath"]
+
+
+    def get_vega_wallet_recovery_phrase(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
+
+    
+    def get_mode(self):
+        return self._payload["Mode"]
+
+
+    def start(self):
+        """
+        Start the node
+        """
+        vegacapsule.start_node(self.get_name())
+
+
+    def stop(self):
+        """
+        Stop the node
+        """
+        vegacapsule.stop_node(self.get_name())
+        self._conn = None
+
+
+    def statistics(self):
+        stub = self.core_connection()
+        return stub.Statistics(Empty()).statistics
+
+
+    def wait_until_ready(self):
+        """
+        Wait until the node is actively part of the network and has finished replaying
+        """
+        # given that the average blocktime of the network is 1 second we can have a max time to replay 
+        # as current-block seconds since replaying *should* be quicker. In the future we could use snapshot-state-sync
+        # instead which would then have a max wait time of the more constant snapshot-interval-seconds and not be dependent
+        # on the overall length of the chain
+        block_height = apiMod.get_api_statistics().statistics.block_height
+        end_time = time.time() + block_height
+        replay_finished = False
+        logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {block_height} seconds")
+        while time.time() < end_time and not replay_finished:
+            time.sleep(1)
+            stats = self.statistics()
+            logging.info(f"chain status {stats.status}")
+            replay_finished = stats.status == 3
+
+        assert replay_finished, f"node {self.get_name()} took too long to replay"

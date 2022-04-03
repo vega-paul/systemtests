@@ -1,4 +1,5 @@
 import modules.smartContractsMod.contractMod
+from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import *
@@ -26,14 +27,16 @@ def test_run_setup(request, context):
     # having to pass it around
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
     layer.Prep_data.context = context
-    modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
+    # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
+    if not MAINNET_TEST_CASE:
+        modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
-    logging.info("teardown")
+    logging.info('**TEST TEARDOWN COMPLETE**')
 
 
 def pytest_bdd_before_scenario(request, feature, scenario):

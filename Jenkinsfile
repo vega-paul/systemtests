@@ -1,3 +1,4 @@
+/* groovylint-disable CompileStatic, DuplicateMapLiteral, DuplicateStringLiteral, GStringExpressionWithinString, LineLength, NestedBlockDepth, NoDef, SpaceInsideParentheses, UnnecessaryGetter, VariableName, VariableTypeRequired */
 @Library('vega-shared-library') _
 
 /* properties of scmVars (example):
@@ -77,18 +78,18 @@ pipeline {
                 stage('[FIXME] Python') {
                     options { retry(3) }
                     steps {
-                        echo "TODO: enable linter and fix all the issues"
-                        // sh "git ls-files '*.py'"
-                        // sh "git ls-files '*.py' | xargs flake8"
-                        // sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
+                        echo 'TODO: enable linter and fix all the issues'
+                    // sh "git ls-files '*.py'"
+                    // sh "git ls-files '*.py' | xargs flake8"
+                    // sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
                     }
                 }
                 stage('[FIXME] shellcheck') {
                     options { retry(3) }
                     steps {
-                        echo "TODO: enable linter and fix all the issues"
-                        // sh "git ls-files '*.sh'"
-                        // sh "git ls-files '*.sh' | xargs shellcheck"
+                        echo 'TODO: enable linter and fix all the issues'
+                    // sh "git ls-files '*.sh'"
+                    // sh "git ls-files '*.sh' | xargs shellcheck"
                     }
                 }
                 stage('yamllint') {
@@ -108,7 +109,24 @@ pipeline {
                 stage('markdown spellcheck') {
                     options { retry(3) }
                     steps {
-                        sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
+                        ansiColor('xterm') {
+                            sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
+                        }
+                    }
+                }
+                stage('approbation') {
+                    when {
+                        anyOf {
+                            branch 'develop'
+                            branch 'main'
+                            branch 'master'
+                        }
+                    }
+                    steps {
+                        script {
+                            runApprobation ignoreFailure: !isPRBuild(),
+                                systemTests: commitHash
+                        }
                     }
                 }
             }
@@ -162,10 +180,24 @@ pipeline {
                                 protos: params.PROTOS_BRANCH,
                                 validators: params.VALIDATOR_NODE_COUNT,
                                 nonValidators: params.NON_VALIDATOR_NODE_COUNT,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                ignoreFailure: true
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
                         }
                     }
+                }
+                stage('Capsule System Tests') {
+                        steps {
+                            script {
+                                systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
+                                    dataNode: params.DATA_NODE_BRANCH,
+                                    systemTests: commitHash,
+                                    vegawallet: params.VEGAWALLET_BRANCH,
+                                    protos: params.PROTOS_BRANCH,
+                                    vegatools: params.VEGATOOLS_BRANCH,
+                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
+                                    ignoreFailure: true
+
+                            }
+                        }
                 }
             }
         }

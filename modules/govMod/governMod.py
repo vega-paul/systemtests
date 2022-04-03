@@ -76,7 +76,7 @@ class Proposal:
                                     vote_profile=vote_profile, state=state, confirm_vote=confirm_vote)
         return proposal_response
 
-    def vote(self, propID, voter_profile, vote_profile, vote_closure_time=None, confirm_vote=False):
+    def vote(self, propID, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False):
         vote_response = vote(self, propID, voter_profile, vote_profile, vote_closure_time, confirm_vote)
         return vote_response
 
@@ -235,6 +235,16 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     party = proposal.context["pubkeys"][proposer]
     if ref is None:
         ref = utils.stringRand(10)
+
+    # if proposal is network param update then save in context for tear down reset if necessary
+    if type(proposal).__name__ == 'NetworkParam':
+        old_val = apiMod.return_network_param(proposal.keyChange)
+        logging.info(f"Storing old value for {proposal.keyChange}: {old_val}")
+        proposal.context.setdefault('param_changes', [])
+        if not any(proposal.keyChange in d for d in proposal.context.setdefault('param_changes')):
+            param_dict = {proposal.keyChange:old_val}
+            proposal.context['param_changes'].append(param_dict)
+
     prop_retry = 0
     while prop_retry <= max_prop_retry:
         proposal.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + proposal.closeTimeOffset
@@ -246,7 +256,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         enactment_time = now + proposal.enactTimeOffset
 
         logging.info(
-            f"Submitting proposal party {party} ref {ref} at state {utils.propstate(state)} - retry {prop_retry}")
+            f"Submitting proposal party={party} ref={ref} reqd state={utils.propstate(state)} - retry {prop_retry}")
 
         if ref:
             proposal.submission.reference = ref
@@ -258,38 +268,58 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         logging.info(f"New market proposal {ref} submitted {req} with {wallet_response}")
         if "txHash" not in wallet_response: return wallet_response
 
+        # return the first proposal event for the reference - this return multiple events and may not be state expected
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
                                  tmout=vote_closure_time)
-
         if len(ebus) == 0: continue
+
+        # if we require a rejected market then return with id and reason
         if state == 'Rejected':
             if json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
                 return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason']
 
+        # Return proposal Id and event if we DONT find STATE_OPEN status
         search_state = 'STATE_OPEN'
+        found_open = False
+        json_event = event_state = prop_id = None
         for e in ebus:
             json_event = json.loads(e)
             event_state = json_event['proposal'].get('state')
             prop_id = json_event['proposal'].get('id')
             if event_state == search_state:
                 logging.info(f"Found {search_state} proposal {prop_id}")
+                found_open = True
                 break
+
+        logging.info(f"Proposal Id {prop_id} at state {event_state}")
+
+        # if no open event found the return last event found for diagnosis
+        if not found_open:
+            if len(ebus) >= 1:
+                logging.info(f"Proposal failed - last event {json_event}")
+                return None
+            else:
+                logging.info(f"Proposal failed - no events found for ref {ref}")
+                return "No events found"
+        else:
+            # found open event - if we just require that then return
+            if state == 'Open':
+                return prop_id, json_event
+
+
+        # if we found rejected proposal and reqd state is rejected then return
+        if event_state == "STATUS_REJECTED" and state == "Rejected":
             return prop_id, json_event
 
-        prop_id = json.loads(ebus[0])['proposal'].get('id')
-        logging.info(f"Proposal Id {prop_id} at state {event_state}")
-        if event_state == "STATUS_REJECTED" or state == "Rejected" or state == 'Open': return prop_id, json_event
-
+        # Proposal at state Open and we required Passed or Enacted to submit the vote profile
         if voter_profile is None:
             voter_profile = [proposer]
 
-        # Required state is now Enacted / Passed
-
         vote_response = proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
 
-        # even if vote tx failed at wallet then we need to get the final proposal event state
+        # even if vote tx failed at wallet then we need to get the final proposal event for required state
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
                                  ref=ref,
@@ -298,6 +328,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
                                  prop=prop_id)
         if len(ebus) == 0: continue
         assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+
+        # Required state is now Enacted / Passed
 
         search_state = utils.proposalStateDict[state].get("Name")
         end_state_prop_id = ''
@@ -315,14 +347,14 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
-def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=None,
+def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=0,
          confirm_vote=False):
     context = proposal.context
     vote_response = SubmitVoteForProposal(context, voter_profile, propID, vote_profile, vote_closure_time, confirm_vote)
     return vote_response
 
 
-def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=None,
+def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):
     if vote_profile is None:
         vote_profile = ['Y']
@@ -1390,100 +1422,6 @@ def GetProposalByID(propID=None, extra_wait=0):
     logging.info(f"Failed to return a response from GetProposalByID {propID}")
 
 
-#
-# def NewAsset(context,
-#              proposer,
-#              voter,
-#              closeTimeOffset=8,
-#              enactTimeOffset=10,
-#              voteVal="Y",
-#              state="Enacted",
-#              maxDep=100000000,
-#              name="My New Asset",
-#              submit_only=False
-#              ):
-#     party = context["pubkeys"][proposer]
-#
-#     prop_retry = 0
-#     prop_id = None
-#     while prop_retry <= max_prop_retry:
-#
-#         prop_retry += 1
-#
-#         now = time.time()
-#         vote_closure_time = now + closeTimeOffset
-#         enactment_time = now + enactTimeOffset
-#         ref = utils.stringRand(15)
-#
-#         logging.info(
-#             f"PROPOSING NEW ASSET Party {ref} {party} at state {utils.propstate(state)} submit_only={submit_only} - retry {prop_retry}")
-#
-#         submission_success = NewBuiltInAsset_Proposal_Chain_Submission(
-#             context=context,
-#             trader=proposer,
-#             ref=ref,
-#             closeTimeOffSec=closeTimeOffset,
-#             enactTimeOffSec=enactTimeOffset,
-#             validTimeOffSec=5,
-#             name=name,
-#             sym="GTK",
-#             totalSupply="100000000000",
-#             decimals=5,
-#             maxDeposit=maxDep,
-#         )
-#
-#         if not submission_success:
-#             continue
-#
-#         if submit_only:
-#             logging.info(f"NewAsset 'submission only' required - returning")
-#             return
-#
-#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-#                                  search_list=[],
-#                                  tmout=vote_closure_time,
-#                                  ref=ref,
-#                                  state='STATE_OPEN')
-#         if len(ebus) == 0:
-#             continue
-#         else:
-#             prop_id = json.loads(ebus[0])['proposal'].get('id')
-#             logging.info(f"Proposal Id = {prop_id}")
-#
-#         if prop_id is None:
-#             return None
-#
-#         if state == "Open":
-#             return prop_id
-#
-#         found_vote = SubmitVoteForProposal(
-#             voter_profile=voter,
-#             propID=prop_id,
-#             vote_profile=voteVal,
-#             context=context,
-#             vote_closure_time=vote_closure_time
-#         )
-#
-#         if not found_vote:
-#             continue
-#
-#         end_state = utils.proposalStateDict[state].get("Name")
-#         logging.info(f"Search for event containing final proposal state {end_state}")
-#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-#                                  search_list=[],
-#                                  tmout=enactment_time + 10,
-#                                  ref=ref,
-#                                  state=end_state)
-#         if len(ebus) == 0:
-#             continue
-#         else:
-#             assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-#         prop_id = json.loads(ebus[0])['proposal'].get('id')
-#         logging.info("Found {} Asset: {}".format(state, prop_id))
-#         return prop_id
-#     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
-
-
 def token_threshold(type='np'):
     total_supply = modules.smartContractsMod.contractMod.totalSupply(
         modules.smartContractsMod.contractMod.contract_info()['token'][0])
@@ -1499,10 +1437,26 @@ def token_threshold(type='np'):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange):
-    prep_data.stakeholders(context)
-    proposer = context['valid_proposer'][0][0]
-    proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange)
-    response = proposal.propose(proposer, state='Enacted')
+def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
+    if proposer is None:
+        prep_data.stakeholders(context)
+        proposer = context['valid_proposer'][0][0]
+        voter_profile = proposer
+    else:
+        voter_profile = voter
+    proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange, **kwargs)
+    response = proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
     CheckNetworkParam(keyChange, valChange)
     return response
+
+
+def reset_network_params(context):
+    if "param_changes" in context:
+        l = len(context['param_changes'])
+        logging.info(f"Resetting {l} network param changes if required....")
+        for dict_list_item in context['param_changes']:
+            for key, val in dict_list_item.items():
+                if apiMod.return_network_param(key) != val:
+                    logging.info(f"Resetting param {key} to {val}")
+                    param_change(context, key, val)
+

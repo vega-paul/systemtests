@@ -61,14 +61,14 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
 
 @pytest.fixture(scope="module")
 def submitVerifyLimitOrder(
-    Limit_Order_Submit, CheckOrderOnStream, Get_Order_ById, Verify_Order
+    limit_order_submit, find_and_verify_order_event, Get_Order_ById, Verify_Order
 ):
     def _subVerLimOrd(order_batch):
         for i in range(len(order_batch)):
             expSec = None
             if order_batch[i][4] == "GTT":
                 expSec = 120
-            ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+            ord_ref, ord_id = ordersMod.limit_order_submit(context,
                 market=MarketID,
                 size=order_batch[i][0],
                 price=order_batch[i][1],
@@ -77,7 +77,7 @@ def submitVerifyLimitOrder(
                 tforce=order_batch[i][4],
                 expireInSecs=expSec,
             )
-            ord_id = ordersMod.CheckOrderOnStream(context,
+            ord_id = ordersMod.find_and_verify_order_event(context,
                 market=MarketID,
                 trader=order_batch[i][3],
                 size=order_batch[i][0],
@@ -109,18 +109,18 @@ def submitVerifyLimitOrder(
 
 @pytest.fixture(scope="module")
 def submitVerifyMarketOrder(
-    Market_Order_Submit, CheckOrderOnStream, Get_Order_ById, Verify_Order
+    market_order_submit, find_and_verify_order_event, Get_Order_ById, Verify_Order
 ):
     def _subVerMrktOrd(order_batch):
         for i in range(len(order_batch)):
-            ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
+            ord_ref, ord_id = ordersMod.market_order_submit(context,
                 market=MarketID,
                 size=order_batch[i][0],
                 side=order_batch[i][1],
                 trader=order_batch[i][2],
                 tforce=order_batch[i][3],
             )
-            ord_id = ordersMod.CheckOrderOnStream(context,
+            ord_id = ordersMod.find_and_verify_order_event(context,
                 market=MarketID,
                 trader=order_batch[i][2],
                 size=order_batch[i][0],
@@ -155,7 +155,7 @@ orders_batch_1 = [
 ]
 
 
-def test_GTCOrders(Limit_Order_Submit, setup_Wallets, submitVerifyLimitOrder):
+def test_GTCOrders(limit_order_submit, setup_Wallets, submitVerifyLimitOrder):
     """
     GTC Orders submission in parallel
     with other orders.
@@ -276,17 +276,17 @@ orders_batch_7 = [
 
 
 def test_Amendments(
-    Limit_Order_Submit,
+    limit_order_submit,
     setup_Wallets,
-    Amend_Order,
-    CheckOrderOnStream,
+    amend_order,
+    find_and_verify_order_event,
     Get_Order_ById,
     Verify_Order,
 ):
     setup_Wallets(traders=traders_batch_7)
     order_batch = orders_batch_7
     for i in range(len(order_batch)):
-        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -294,7 +294,7 @@ def test_Amendments(
             trader=order_batch[i][3],
             tforce=order_batch[i][4],
         )
-        ord_id = ordersMod.CheckOrderOnStream(context,
+        ord_id = ordersMod.find_and_verify_order_event(context,
             market=MarketID,
             trader=order_batch[i][3],
             size=order_batch[i][0],
@@ -304,7 +304,7 @@ def test_Amendments(
             tforce=order_batch[i][4],
             ordtype="Limit",
         )
-        ordersMod.Amend_Order(context,
+        ordersMod.amend_order(context,
             market=MarketID,
             trader=order_batch[i][3],
             orderId=ord_id,
@@ -339,12 +339,12 @@ orders_batch_8 = [
 
 
 def test_Cancellations(
-    Limit_Order_Submit,
+    limit_order_submit,
     setup_Wallets,
-    Amend_Order,
-    CheckOrderOnStream,
+    amend_order,
+    find_and_verify_order_event,
     Get_Order_ById,
-    Cancel_Order,
+    cancel_order,
 ):
     """
     Cancel Order submission in parallel.
@@ -352,7 +352,7 @@ def test_Cancellations(
     setup_Wallets(traders=traders_batch_8)
     order_batch = orders_batch_8
     for i in range(len(order_batch)):
-        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -361,7 +361,7 @@ def test_Cancellations(
             tforce=order_batch[i][4],
             expireInSecs=120,
         )
-        ordId = ordersMod.CheckOrderOnStream(context,
+        ordId = ordersMod.find_and_verify_order_event(context,
             market=MarketID,
             trader=order_batch[i][3],
             size=order_batch[i][0],
@@ -372,7 +372,7 @@ def test_Cancellations(
             ordtype="Limit",
         )
         time.sleep(2)
-        ordersMod.Cancel_Order(context,market=MarketID, trader=order_batch[i][3], orderId=ordId)
+        ordersMod.cancel_order(context,market=MarketID, trader=order_batch[i][3], orderId=ordId)
         time.sleep(3)
 
 

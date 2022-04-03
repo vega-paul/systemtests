@@ -90,21 +90,27 @@ def get_balances(traders,
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
-        accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['pubkeys'][trader])["accounts"]
-        logging.info(f"Found accounts: {accounts}")
-        accounts = [account for account in accounts if account["type"] == type]
-        if asset:
-            accounts = [account for account in accounts if account["asset"] == asset]
-        if market:
-            accounts = [account for account in accounts if account["marketId"] == market]
-        if len(accounts) == 0:
-            logging.info(f"Found no account of that type for trader {trader}.")
+        trader_accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['pubkeys'][trader])
+        try:
+            accounts = trader_accounts["accounts"]
+            logging.info(f"Found accounts: {accounts}")
+            accounts = [account for account in accounts if account["type"] == type]
+            if asset:
+                accounts = [account for account in accounts if account["asset"] == asset]
+            if market:
+                accounts = [account for account in accounts if account["marketId"] == market]
+            if len(accounts) == 0:
+                logging.info(f"Found no account of that type for trader {trader}.")
+                balances.append(0)
+                continue
+            assert len(accounts) == 1, f"Found {accounts}"
+            balance = int(accounts[0]["balance"])
+            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
+            balances.append(balance)
+        except KeyError:
+            logging.info(f"Found no accounts of any type for trader {trader}.")
             balances.append(0)
             continue
-        assert len(accounts) == 1, f"Found {accounts}"
-        balance = int(accounts[0]["balance"])
-        logging.info(f"Retrieved balance for trader: {trader} : {balance}")
-        balances.append(balance)
     return balances
 
 
@@ -125,6 +131,17 @@ def wait_for_balances_greater(traders,
             return
         time.sleep(0.2)
     raise AssertionError(f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}")
+
+
+def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=None, market=None, wait=5):
+    now = time.time()
+    while now + wait > time.time():
+        new_balance = get_balances([trader], type, asset, market)[0]
+        logging.info(f"Found balance: {new_balance}")
+        if new_balance != balance:
+            return new_balance
+        time.sleep(0.2)
+    raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
 def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
@@ -289,7 +306,7 @@ def GetInfraAccountBal(assetId):
                         == accTypeDict.get("Infra")["Name"]
                 ):
                     return int(jsons["accounts"][i]["balance"])
-        time.sleep(1)
+        time.sleep(0.2)
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
 

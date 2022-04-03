@@ -292,10 +292,11 @@
       "replay_attack_threshold": 150
     },
     "network_parameters_checkpoint_overwrite": [
-      "blockchains.ethereumConfig"
+      "blockchains.ethereumConfig",
+      "market.monitor.price.defaultParameters"
     ],
     "network_parameters": {
-      "blockchains.ethereumConfig": "{\"chain_id\": \"1\", \"network_id\": \"1\", \"collateral_bridge_contract\": { \"address\": \"0xCd403f722b76366f7d609842C589906ca051310f\" }, \"token_vesting_contract\": {\"address\": \"0x23d1bFE8fA50a167816fBD79D7932577c06011f4\", \"deployment_block_height\": 12834524 }, \"staking_bridge_contract\": {\"address\": \"0x195064D33f09e0c42cF98E665D9506e0dC17de68\", \"deployment_block_height\": 13146644 }, \"confirmations\": 50}",
+      "blockchains.ethereumConfig": "{\"chain_id\": \"1\", \"network_id\": \"1\", \"collateral_bridge_contract\": { \"address\": \"0xCd403f722b76366f7d609842C589906ca051310f\" }, \"token_vesting_contract\": {\"address\": \"0x23d1bFE8fA50a167816fBD79D7932577c06011f4\", \"deployment_block_height\": 12834524 }, \"staking_bridge_contract\": {\"address\": \"0x195064D33f09e0c42cF98E665D9506e0dC17de68\", \"deployment_block_height\": 13146644 }, \"multisig_control_contract\": {\"address\": \"0x164D322B2377C0fdDB73Cd32f24e972A7d9C72F9\", \"deployment_block_height\": 13572032 }, \"confirmations\": 50}",
       "reward.asset": "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
       "governance.proposal.market.maxClose": "720h",
       "governance.proposal.market.maxEnact": "720h",
@@ -344,7 +345,7 @@
       "market.stake.target.timeWindow": "1h",
       "market.stake.target.scalingFactor": "0.1",
       "market.value.windowLength": "168h",
-      "market.monitor.price.defaultParameters": "{\"triggers\": [{\"auction_extension\": 300, \"horizon\": 43200, \"probability\": 0.9999999}] }",
+      "market.monitor.price.defaultParameters": "{\"triggers\": [{\"auction_extension\": 300, \"horizon\": 43200, \"probability\": \"0.9999999\"}] }",
       "market.monitor.price.updateFrequency": "1s",
       "market.liquidityProvision.shapes.maxSize": "100",
       "reward.staking.delegation.payoutFraction": "1.0",

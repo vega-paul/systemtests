@@ -98,3 +98,12 @@ test_logs/*
 *_.proto
 /sources/**
 /vegaapiclient/**
+
+
+# npm things
+node_modules
+
+# capsule
+vegacapsule-bin*
+vegacapsule/**/*lock.json
+!modules/vegacapsule

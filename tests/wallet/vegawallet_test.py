@@ -2,6 +2,7 @@ import binascii
 import json
 import pytest
 from modules.walletMod import walletsMod as Wallet
+from modules.govMod import governMod
 from modules.utils import utils
 from settings import *
 from managers import layer
@@ -12,13 +13,55 @@ prep_data = layer.Prep_data()
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.traders(context, count=5, deposit=False, trader_type='traders')
+    prep_data.stakeholders(context, deposit=True)
     return
 
 
 @pytest.mark.smoke
 @pytest.mark.full
-def test_Login_Wrong_Pass(context):
+def test_create_new_wallet(context):
     """
+    0022-AUTH-001
+    As a user, I can create a new account on the Wallet service
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+
+    user = utils.stringRand(10)
+    pubKey = Wallet.wallet_create_auth(user, good_pass)
+
+    # New wallet has been created , now log on to wallet and retrieve keys
+    r = wcli.login(user, good_pass)
+    assert r.status_code == 200
+
+    # Get the keys for the user and check if it's the same as the one generated
+    r = wcli.getkey(pubKey=pubKey)
+    assert pubKey == r.json()["key"]["pub"]
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_wallet_login(context):
+    """
+    0022-AUTH-002
+    As a user, I can login to the Wallet service with my wallet name and password
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+
+    user = utils.stringRand(10)
+    pubKey = Wallet.wallet_create_auth(user, good_pass)
+
+    # New wallet has been created , now log on to wallet and retrieve keys
+    r = wcli.login(user, good_pass)
+    assert r.status_code == 200, f"Expected wallet login status code 200 , received {r.status_code}"
+    assert "token" in r.text, f"Expected token in login response but received , {r.text}"
+    assert r.json()["token"] != "", f"Expected valid token in login but received none , {r.text}"
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_login_wrong_pass(context):
+    """
+    0022-AUTH-002
     Test login to wallet using wrong password
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
@@ -28,8 +71,9 @@ def test_Login_Wrong_Pass(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
-def test_Login_Fail(context):
+def test_login_fail(context):
     """
+    0022-AUTH-002
     Test login to wallet using wrong password
     Test login to invalid wallet
     """
@@ -44,8 +88,23 @@ def test_Login_Fail(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
-def test_Logout_GetKey(context):
+def test_logout(context):
     """
+    0022-AUTH-003
+    Test get wallet keys after logout
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(context["traders"][0], good_pass)
+    assert r.status_code == 200
+    r = wcli.logout()
+    assert r.status_code == 200
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_logout_getkey(context):
+    """
+    0022-AUTH-003
     Test get wallet keys after logout
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
@@ -62,8 +121,36 @@ def test_Logout_GetKey(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
-def test_Logout_ListKeys(context):
+def test_generate_keys(context):
     """
+    0022-AUTH-004, 0022-AUTH-005
+    As a user, if I'm logged in, I can create a new party (with a key pair) for for my account on the Wallet service.
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(context["traders"][0], good_pass)
+    assert r.status_code == 200
+
+    # List the keys and asset number of keys
+    r = wcli.listkeys()
+    assert len(r.json()["keys"]) == 1
+
+    # Generate new set of keys for the user
+    r = wcli.generatekey(passphrase=good_pass, metadata=[])
+    assert r.status_code == 200
+    assert r.json()['key']['pub'] != ""
+    logging.info(f"Gen Keys result {r.json()}")
+
+    # List the keys and asset number of keys
+    r = wcli.listkeys()
+    assert len(r.json()["keys"]) == 2
+    logging.info(f"Keys retrieved {r.json()}")
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_logout_listkeys(context):
+    """
+    0022-AUTH-005
     Test list wallet keys after logout
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
@@ -76,6 +163,84 @@ def test_Logout_ListKeys(context):
         except Exception as e:
             raise e
     assert "not logged in" in str(e_info.value)
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_sign_data(context):
+    """
+    0022-AUTH-007
+    Test sign data
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    wcli.login(context["traders"][0], good_pass)
+
+    # Some test base64 encoded string
+    txn = "U29tZVRlc3Qx"
+
+    r = Wallet.wallet_sign_tx(context["traders"][0], good_pass, txn, context["pubkeys"][context["traders"][0]])
+    assert r["hexSignature"] != ""
+    assert r["base64Signature"] != ""
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_verify_signed_data_valid_signature(context):
+    """
+    0022-AUTH-007
+    Test sign data
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    wcli.login(context["traders"][0], good_pass)
+
+    # Some test base64 encoded string
+    txn = "U29tZVRlc3Qx"
+
+    r = Wallet.wallet_sign_tx(context["traders"][0], good_pass, txn, context["pubkeys"][context["traders"][0]])
+    assert r["hexSignature"] != "", f"Expected a hexSignature value , received {r['hexSignature']}"
+    assert r["base64Signature"] != "", f"Expected a base64Signature value , received {r['base64Signature']}"
+    txn_signature = r["base64Signature"]
+
+    r = wcli.verify_data(input_data=txn, pubkey=context["pubkeys"][context["traders"][0]], signature=txn_signature)
+    logging.info(f"Response for verify data is {r.json()}")
+    assert r.status_code == 200, f"Expected Response code 200, received {r.status_code}"
+    assert r.json()["success"] is True, f"Expected success : True , received {r.json()}"
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_verify_signed_data_invalid_signature(context):
+    """
+    0022-AUTH-007
+    Test sign data
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    wcli.login(context["traders"][0], good_pass)
+
+    # Some test base64 encoded string
+    txn = "U29tZVRlc3Qx"
+
+    # Some random base64 encoded string as signature
+    txn_signature = "c29tZV9pbnZhbGlkX3NpZ25hdHVyZQ=="
+
+    r = wcli.verify_data(input_data=txn, pubkey=context["pubkeys"][context["traders"][0]], signature=txn_signature)
+    logging.info(f"Response for verify data is {r.json()}")
+    assert r.status_code == 200, f"Expected Response code 200, received {r.status_code}"
+    assert r.json()["success"] is False, f"Expected success : False , received {r.json()}"
+
+
+def test_send_transaction(context):
+    """
+    0022-AUTH-008
+    As a user, I can send a transaction to the vega network with a signature for it.
+    """
+    # TODO: This test needs to be expanded
+
+    proposer = context['valid_proposer'][0][0]
+    market = governMod.Market(context, proposer=proposer)
+    wallet_response = market.propose(proposer)
+    logging.info(f"Wallet Response is {wallet_response}")
+    assert 'STATE_ENACTED' in wallet_response, f"Expected the market to be enacted , received {wallet_response}"
 
 
 @pytest.mark.smoke
@@ -527,8 +692,9 @@ def test_SignTnxBuffOverflow(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
-def test_ListKeys(context):
+def test_listkeys(context):
     """
+    0022-AUTH-005
     Test list wallet keys
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])

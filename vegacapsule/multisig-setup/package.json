@@ -1,0 +1,9 @@
+{
+    "name": "mulstisig-setup",
+    "dependencies": {
+        "@truffle/hdwallet-provider": "latest",
+        "ethereumjs-abi": "latest",
+        "ethereumjs-util": "latest",
+        "web3": "latest"
+    }
+}

@@ -35,7 +35,7 @@ def test_delegation_memory_limit(context):
         [x["value"] for x in nps if
          x["key"] == "validators.epoch.length"][0]
     if validators_epoch_length != epoch_len:
-        governMod.UpdateNetworkParam(
+        governMod.param_change(
             context,
             proposer=context["valid_proposer"][0],
             voter=context["valid_proposer"][1],

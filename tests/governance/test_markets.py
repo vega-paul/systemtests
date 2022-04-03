@@ -61,8 +61,8 @@ def test_NoInstrumentName(
     instrument name is not specified.
     """
     proposer = context['threshold_proposer_traders'][0]
-    market = Market(context, proposer, ins_name='')
-    prop_id = market.propose(proposer, state="Declined")
+    market = Market(context, proposer, ins_name='', rmod_tau=0.324334, rmodp_mu=2, rmodp_sgm=2)
+    prop_id = market.propose(proposer)
     assert 'proposal_submission.terms.change.new_market.changes.instrument.name":["is required"' in prop_id
 
 

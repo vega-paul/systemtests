@@ -1,9 +1,7 @@
 import grpc
 import sys
-import json
 import random
 import time
-import pytest
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
@@ -19,6 +17,7 @@ from settings import *
 from timeit import default_timer as get_time
 from multiprocessing.pool import ThreadPool
 from modules.genMod import genesis
+from modules.vegacapsule.network import Network
 import logging
 
 np = genesis.Genesis()
@@ -749,7 +748,6 @@ def set_stake_holder(context,
                      pub_wallet=None,
                      idx=None):
     main_eth_account = get_eth_accounts()[0]
-    logging.info(f"{no_tokens} {eth_account} {pub_wallet}")
     if no_tokens is None:
         logging.info(f"Tokens not supplied - will default spam minimum for proposals")
         no_tokens = int(np.spam_protection_proposal_min_tokens)
@@ -802,7 +800,7 @@ def set_stake_holder(context,
 
     assert stake_receipt.status == 1
     expected_bal = cur_bal + no_tokens
-    found = confirm_datanode_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
+    found = confirm_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
     assert found
     return stake_holder, pub_wallet, eth_account, no_tokens
 
@@ -905,10 +903,10 @@ def get_validator_details_from_nodewallet():
     return validator_pub_key, validator_node_id
 
 
-def wallet_return_token(node_idx):
+def get_wallet_token_dv(node_idx):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     ruser = utils.stringRand(10)
-    file_path = f"{DOCKERISED_VEGA_HOME}/vega/node-eth-keys/wallet-mnemonics.json"
+    file_path = f"{NETWORK_HOME_PATH}/vega/node-eth-keys/wallet-mnemonics.json"
     with open(file_path, 'r') as mn_data:
         ganache_mnemonic = json.load(mn_data)[str(node_idx)]
         node_mnemonic = ganache_mnemonic['mnemonic']
@@ -917,6 +915,26 @@ def wallet_return_token(node_idx):
         key_pairs = wcli.generatekey(good_pass, metadata=[]).text
         pubkey = json.loads(key_pairs)['key']['pub']
         return ruser, pubkey
+
+
+def get_wallet_token_capsule(node_idx):
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    ruser = utils.stringRand(10)
+    nodes_data = Network.list_nodes(mode="validator")
+    node_data = nodes_data[node_idx]
+    node_mnemonic = node_data.get_vega_wallet_recovery_phrase()
+    r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+    assert r.status_code == 200
+    key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+    pubkey = json.loads(key_pairs)['key']['pub']
+    return ruser, pubkey
+
+
+def wallet_return_token(node_idx):
+    if (USE_VEGACAPSULE):
+        return get_wallet_token_capsule(node_idx)
+
+    return get_wallet_token_dv(node_idx)
 
 
 def all_nodes_self_delegate(context, initial_only=False):
@@ -928,7 +946,7 @@ def all_nodes_self_delegate(context, initial_only=False):
                 f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
             return
     node_count = int(os.getenv('VALIDATOR_NODE_COUNT', len(node_details)))
-    pool = ThreadPool(processes=node_count)
+    pool = utils.return_pool()
     tokens = 2
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
     func_calls = []
@@ -939,6 +957,7 @@ def all_nodes_self_delegate(context, initial_only=False):
     for r in func_calls:
         results.append(r.get())
     pool.close()
+    pool.join()
     return results
 
 
@@ -999,16 +1018,16 @@ def self_undelegate(context, node_idx, tokens):
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
-def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
+def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Confirming datanode stake bal {exp_bal} at status {status}")
+    logging.info(f"Confirming {pubkey} network stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
     found = False
 
     while True:
         c += 1
         if c == 300:
-            logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
+            logging.info(f'Unable to confirm network stake bal {exp_bal} for {pubkey}')
             return False
         try:
             stake_object = grpc_stub_trd_data().PartyStake(req)
@@ -1016,8 +1035,11 @@ def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
                 sl_state = stake_object.stake_linkings[0].status
                 sl_status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
                 sl_amt = stake_object.stake_linkings[0].amount
-                if c % 5 == 0:
-                    logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+            else:
+                sl_status = None
+                sl_amt = None
+            if c % 5 == 0:
+                logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:

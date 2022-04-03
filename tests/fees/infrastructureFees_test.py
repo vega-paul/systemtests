@@ -33,12 +33,13 @@ def test_multiple_assets_infrastructure_fees(
     responses = contractMod.setup_stakeholders(context, staking_profile)
     proposers = [r[0] for r in responses]
     # Update network proposals that we care about
-    proposals = [{"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
-                  "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+    proposal_dict = [{"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
+                  "enactTimeOffset": 16},
                  {"proposer": proposers[0], "keyChange": "market.fee.factors.infrastructureFee", "valChange": "0.5",
-                  "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"}
+                  "enactTimeOffset": 16}
                  ]
-    lnlMod.update_network_parameters(context, proposals)
+    prep_data.submit_to_pool(context, governMod.param_change, proposal_dict)
+
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': np_threshold},
@@ -103,7 +104,7 @@ def test_multiple_assets_infrastructure_fees(
         # Do some trading on the market so that infrastructure fees are owed.
         logging.info('submit_orders_to_add_price_liquidity')
         ordersMod.submit_orders_to_add_price_liquidity(context, market, bestBid=50000, bestAsk=100100, openBook=True)
-        ord_ref, ord_id = ordersMod.Limit_Order_Submit(
+        ord_ref, ord_id = ordersMod.limit_order_submit(
             context,
             market=market,
             size=1,

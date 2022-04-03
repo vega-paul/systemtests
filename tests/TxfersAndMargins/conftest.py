@@ -85,14 +85,14 @@ def ReadTestCSVFile(csvf):
 
 
 @pytest.fixture(scope="module")
-def OrderPlacement(Limit_Order_Submit, CheckOrderOnStream, Amend_Order):
+def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order):
     def _OrderPlacement(side, szPrc, trader, market, ordId=None, slippage=False):
         szPr = szPrc.split("@")
         size = int(szPr[0])
         price = int(szPr[1])
         if slippage:
             if not ordId:
-                oref, oid = ordersMod.Limit_Order_Submit(context,
+                oref, oid = ordersMod.limit_order_submit(context,
                     market=market,
                     size=size,
                     price=price,
@@ -100,7 +100,7 @@ def OrderPlacement(Limit_Order_Submit, CheckOrderOnStream, Amend_Order):
                     trader=trader,
                     tforce="GTC",
                 )
-                ord_id = ordersMod.CheckOrderOnStream(context,
+                ord_id = ordersMod.find_and_verify_order_event(context,
                     market=market,
                     trader=trader,
                     ordRef=oref,
@@ -110,9 +110,9 @@ def OrderPlacement(Limit_Order_Submit, CheckOrderOnStream, Amend_Order):
                     ordtype="Limit",
                 )
                 return ord_id
-            ordersMod.Amend_Order(context,market=market, trader=trader, orderId=ordId, price=price)
+            ordersMod.amend_order(context,market=market, trader=trader, orderId=ordId, price=price)
         else:
-            ordersMod.Limit_Order_Submit(context,
+            ordersMod.limit_order_submit(context,
                 market=market,
                 size=size,
                 price=price,

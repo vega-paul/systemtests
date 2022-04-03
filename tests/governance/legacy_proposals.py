@@ -233,14 +233,14 @@ def setup(context):
     # context["ProposalID_Open"] = context["MarketID_Open"]
     # logging.info("Open Market %s" % context["MarketID_Open"])
     # # ENACTED
-    # context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    # context["MarketID"] = governMod.propose_new_market(context,
     #     proposer=context["valid_proposer"][0],
     #     voter=context["valid_proposer"][1],
     #     assetId=context["AssetID"],
     #     liqProv=liqProvDict,
     # )
-    # context["ProposalID_Enacted"] = context["MarketID_Enacted"]
-    # logging.info("Enacted Market %s" % context["MarketID_Enacted"])
+    # context["ProposalID_Enacted"] = context["MarketID"]
+    # logging.info("Enacted Market %s" % context["MarketID"])
     # # DECLINED
     # context["MarketID_Declined"] = governMod.propose_new_market(context,
     #     proposer=context["valid_proposer"][0],

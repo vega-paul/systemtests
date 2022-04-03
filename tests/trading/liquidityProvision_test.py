@@ -58,7 +58,7 @@ context
     # liqProvDict["shape"] = [
     #     [13, "bestOfferPrice", 1],
     # ]
-    # context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    # context["MarketID"] = governMod.propose_new_market(context,
     #     proposer=traders[1],
     #     voter=traders[2],
     #     assetId=context["AssetID"],
@@ -67,7 +67,7 @@ context
     #     state="Passed",
     #     liqProv=liqProvDict,
     # )
-    # ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"], traders)
+    # ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID"], traders)
     return
 
 @pytest.mark.parametrize(
@@ -102,8 +102,8 @@ context
     market data.
     """
     for i in range(0, 5):
-        oref, oid = ordersMod.Pegged_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.pegged_order_submit(context,
+            market=context["MarketID"],
             size=order_param[0],
             side=order_param[1],
             trader=order_param[2],
@@ -111,8 +111,8 @@ context
             pegRef=order_param[4],
             pegOffset=order_param[5],
         )
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=order_param[2],
             size=order_param[0],
             side=order_param[1],
@@ -120,16 +120,16 @@ context
             tforce=order_param[3],
             ordtype="Limit",
         )
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=order_param[0],
             price=1250 + (i * 10),
             side=order_param[1],
             trader=order_param[2],
             tforce=order_param[3],
         )
-        oref, oid = ordersMod.Pegged_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        oref, oid = ordersMod.pegged_order_submit(context,
+            market=context["MarketID"],
             size=order_param[7],
             side=order_param[8],
             trader=order_param[9],
@@ -137,8 +137,8 @@ context
             pegRef=order_param[11],
             pegOffset=order_param[12],
         )
-        ordersMod.CheckOrderOnStream(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.find_and_verify_order_event(context,
+            market=context["MarketID"],
             trader=order_param[9],
             size=order_param[7],
             side=order_param[8],
@@ -146,8 +146,8 @@ context
             tforce=order_param[10],
             ordtype="Limit",
         )
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=order_param[7],
             price=950 + (i * 10),
             side=order_param[8],
@@ -155,11 +155,11 @@ context
             tforce=order_param[10],
         )
         # time.sleep(4)
-        # mdata = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"])
+        # mdata = marketsTrading.GetMarketData(marketId=context["MarketID"])
         # print(mdata)
     for i in range(0, 5):
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=order_param[0],
             price=550 + (i * 10),
             side=order_param[1],
@@ -171,11 +171,11 @@ context
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
     ebus = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, marketId=context["MarketID_Enacted"], tmout=20
+        grpc_stub_trd_data, evtBusTypeList, marketId=context["MarketID"], tmout=20
     )
     for i in range(0, 10):
-        ordersMod.Limit_Order_Submit(context,
-            market=context["MarketID_Enacted"],
+        ordersMod.limit_order_submit(context,
+            market=context["MarketID"],
             size=order_param[7],
             price=450 + (i * 10),
             side=order_param[8],
@@ -184,7 +184,7 @@ context
         )
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     marketsTrading.CalcAssertTargetStakeForMarket(
-        validate=True, busEvents=allEvents, marketId=context["MarketID_Enacted"]
+        validate=True, busEvents=allEvents, marketId=context["MarketID"]
     )
 
 
@@ -242,102 +242,6 @@ context
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
-
-def test_TradeLPOrder(
-context
-):
-    """
-    LP orders are traded
-    during Cont. trading with the Market orders.
-    LP orders are refreshed.
-    """
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("LiqProvision")["Val"],
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-    ]
-    ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000
-    )
-    astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    liqProvDict = dict()
-    liqProvDict["provider"] = ruser
-    liqProvDict["commitment"] = 37000
-    liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -2],
-    ]
-    liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 2],
-    ]
-    newMarketId = governMod.propose_new_market(context,
-        proposer=ruser,
-        voter=traders[2],
-        assetId=context["AssetID"],
-        sgm=20.0,
-        enactTimeOffset=20,
-        state="Passed",
-        #  horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8],
-        liqProv=liqProvDict,
-    )
-    ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
-    # EndAuctionBidAsk(newMarketId, traders)
-    marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
-    print(lp)
-    lpdict_init = marketsTrading.GetLPResponseData(lp)
-    assert "" not in lpdict_init.get("sells")
-    assert "" not in lpdict_init.get("buys")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
-    ordersMod.Market_Order_Submit(context,
-        market=newMarketId, size=2, side="Sell", trader=context["traders"][2], tforce="FOK"
-    )
-    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
-    ordersMod.Limit_Order_Submit(context,
-        market=newMarketId,
-        size=1,
-        price=1060,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    ordersMod.Limit_Order_Submit(context,
-        market=newMarketId,
-        size=1,
-        price=1050,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-    allevts = marketsTrading.EBusGetAllEvents(ebus)
-    # print(allevts)
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=pubKey, toAcct=pubKey)
-    # print(txfrList)
-    lfeedistList = [(conftest.txferTypeDict.get("LiqDistFee")["Name"], 18)]
-    txfrFList = [x in txfrList for x in lfeedistList]
-    assert any(
-        txfrFList
-    ), f"No liq fee distrib txfer of 41 for {pubKey}, Txfers: {txfrList}"
-    # time.sleep(2)
-    assert (
-        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId)
-        == "37000"
-    )
-    lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    assert "" not in lpdict.get("sells")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
-    assert "" not in lpdict.get("buys")
-    assert len(lpdict.get("buys")) == 1
-    assert len(lpdict.get("sells")) == 1
-    # ordersMod.CheckLPOrders(lpd=lpdict_init, status='Cancelled')
-    ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
-
-
-
 def test_OpenAuctLPGFA(
 context
 ):
@@ -368,10 +272,10 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId, size=5, price=1800, side="Sell", trader=ruser, tforce="GFA"
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=980,
@@ -382,7 +286,7 @@ context
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=10)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=1250,
@@ -390,7 +294,7 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId, size=5, price=1150, side="Buy", trader=ruser, tforce="GTC"
     )
     # allevts = marketsTrading.EBusGetAllEvents(ebus)
@@ -461,7 +365,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.Pegged_Order_Submit(context,
+    ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=1000,
         side="Buy",
@@ -540,7 +444,7 @@ context
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
-    ordersMod.Pegged_Order_Submit(context,
+    ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=50,
         side="Buy",
@@ -611,7 +515,7 @@ context
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     # lpdict_init = marketsTrading.GetLPResponseData(lp)
-    ordersMod.Pegged_Order_Submit(context,
+    ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=50,
         side="Buy",
@@ -681,7 +585,7 @@ context
     assert "" not in lpdict_init.get("buys")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=10000,
@@ -689,7 +593,7 @@ context
         trader=context["traders"][2],
         tforce="GFN",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=9000,
@@ -769,7 +673,7 @@ context
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
     # EndAuctionBidAsk(newMarketId, traders)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1000,
@@ -777,7 +681,7 @@ context
         trader=context["traders"][2],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=900,
@@ -786,7 +690,7 @@ context
         tforce="GTC",
     )
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=55,
         side="Buy",
@@ -794,7 +698,7 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=55,
         price=850,
@@ -837,7 +741,7 @@ context
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[2], marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
-    ordersMod.Amend_Order(context,
+    ordersMod.amend_order(context,
         market=newMarketId,
         trader=context["traders"][2],
         orderId=lpdict.get("sells")[0],
@@ -848,7 +752,7 @@ context
     time.sleep(3)
     response = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
     assert response["timeInForce"] == conftest.tifDict.get("GTC")["Name"]
-    ordersMod.Cancel_Order(context,market=newMarketId, trader=context["traders"][2], orderId=lpdict.get("sells")[0])
+    ordersMod.cancel_order(context,market=newMarketId, trader=context["traders"][2], orderId=lpdict.get("sells")[0])
     time.sleep(3)
     response = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
     assert response["status"] == conftest.statusDict.get("Active")["Name"]
@@ -927,58 +831,6 @@ context
     assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]) == "5000000"
     assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "0"
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
-
-
-
-def test_CeaseLPBellowTargetStake(
-context
-):
-    """
-    Party tries to stops providing LP, but the
-    request is Rejected as it is below the target
-    stake threshold.
-    """
-    ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
-    print(pubKey)
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=5000000
-    )
-    astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    liqProvDict = dict()
-    liqProvDict["provider"] = ruser
-    liqProvDict["commitment"] = 26000
-    liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.propose_new_market(context,
-        proposer=ruser,
-        voter=traders[2],
-        assetId=context["AssetID"],
-        sgm=20.0,
-        state="Passed",
-        liqProv=liqProvDict,
-    )
-    ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
-    marketsTrading.EndLiqMonAuct(context,newMarketId, traders)
-    ordersMod.ProvideLiquidity(
-        marketId=newMarketId, trader=ruser, commitment=0, buyshape=None, sellshape=None
-    )
-
-    # allevts = marketsTrading.EBusGetAllEvents(auct_ebus)
-    # print(allevts)
-    accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="General", assetId=context["AssetID"], expbal=4954612
-    )
-    accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="Margin", assetId=context["AssetID"], expbal=19388
-    )
-    lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "26000"
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
-
 
 
 def test_CeaseLPAboveTargetStake(
@@ -1784,7 +1636,7 @@ def test_MidPriceOnlyShape(
         liqProv=liqProvDict,
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=100,
         price=5000,
@@ -1792,7 +1644,7 @@ def test_MidPriceOnlyShape(
         trader=context["traders"][2],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=100,
         price=3500,
@@ -1891,7 +1743,7 @@ def test_WithdrawGenAccTradeLps(
         assert False, f"No Gen. acc bal for: {pubKey}"
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, duration=25, openBook=True)
 
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2720,
         price=9500,
@@ -1899,7 +1751,7 @@ def test_WithdrawGenAccTradeLps(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2720,
         price=9500,
@@ -2055,10 +1907,10 @@ def test_TradeReplenishLP(
         == "21247"
     )
     for i in range(25):
-        ordersMod.Market_Order_Submit(context,
+        ordersMod.market_order_submit(context,
             market=newMarketId, size=2, side="Sell", trader=context["traders"][2], tforce="FOK"
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=1,
             price=1060,
@@ -2066,7 +1918,7 @@ def test_TradeReplenishLP(
             trader=context["traders"][1],
             tforce="GTC",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=1,
             price=1050,
@@ -2135,7 +1987,7 @@ def test_LPValidThenInvalid(
         sellshape=sshape,
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1900,
@@ -2143,7 +1995,7 @@ def test_LPValidThenInvalid(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1500,
@@ -2223,13 +2075,13 @@ def test_CloseOutLPWithLimitTrades(
     time.sleep(15)
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     marketsTrading.CheckMarketData(marketId=marketId, state="Continuous")
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=marketId, size=10, price=5000, side="Sell", trader=ruser_3, tforce="GTC"
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=marketId, size=7, price=4500, side="Sell", trader=ruser_2, tforce="GTC"
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=marketId, size=28, price=4500, side="Buy", trader=ruser_1, tforce="GTC"
     )
 
@@ -2287,7 +2139,7 @@ def test_CloseOutLPWithLimitTrades(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=marketId, size=4, price=1200, side="Sell", trader=ruser_3, tforce="GTC"
     )
 
@@ -2348,7 +2200,7 @@ def test_CancelAllOrdersMarketLiqMon(
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
-    ordersMod.Cancel_Order(context,market=newMarketId, trader=ruser)
+    ordersMod.cancel_order(context,market=newMarketId, trader=ruser)
     ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
     time.sleep(3)
     ordersMod.CheckLPOrders(lpd=lpdict_init, status="Active")
@@ -2403,7 +2255,7 @@ def test_CancelAllOrdersPartyCont(
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders)
     ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
-    ordersMod.Cancel_Order(context,trader=ruser)
+    ordersMod.cancel_order(context,trader=ruser)
     time.sleep(6)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
@@ -2420,111 +2272,6 @@ def test_CancelAllOrdersPartyCont(
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="150000")
     # jsons = GetOrdersByParty(ruser)
     # print(jsons)
-
-
-
-def test_RepriceLPOrders(
-        context
-):
-    """
-    Liquidity orders are repriced when reference price
-    changes.
-    """
-    ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=50000000
-    )
-    astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    liqProvDict = dict()
-    liqProvDict["provider"] = ruser
-    liqProvDict["commitment"] = 150000
-    liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.propose_new_market(context,
-        proposer=ruser,
-        voter=traders[2],
-        assetId=context["AssetID"],
-        sgm=20.0,
-        enactTimeOffset=20,
-        state="Passed",
-        liqProv=liqProvDict,
-    )
-    ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
-    # EndAuctionBidAsk(newMarketId, traders, bestBid=1050, bestAsk=1060)
-    ordersMod.Limit_Order_Submit(context,
-        market=newMarketId,
-        size=200,
-        price=1400,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-    ordersMod.Limit_Order_Submit(context,
-        market=newMarketId,
-        size=200,
-        price=1300,
-        side="Buy",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    time.sleep(2)
-    lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
-    print(lp)
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    time.sleep(5)
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
-    print(order)
-    ordersMod.Verify_Order(context,
-        order,
-        marketId=newMarketId,
-        partyId=ruser,
-        price="1205",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
-    )
-    time.sleep(3)
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
-    print(order)
-    ordersMod.Verify_Order(context,
-        order,
-        marketId=newMarketId,
-        partyId=ruser,
-        price="1055",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
-    )
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
-    print(order)
-    ordersMod.Verify_Order(context,
-        order,
-        marketId=newMarketId,
-        partyId=ruser,
-        price="895",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
-    print(order)
-    ordersMod.Verify_Order(context,
-        order,
-        marketId=newMarketId,
-        partyId=ruser,
-        price="1045",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
-
 
 
 def test_WashTradeTradeLP(
@@ -2557,14 +2304,14 @@ def test_WashTradeTradeLP(
         liqProv=liqProvDict,
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
-    # Limit_Order_Submit(market=newMarketId,
+    # limit_order_submit(market=newMarketId,
     #                    size=100,
     #                    price=800,
     #                    side='Sell',
     #                    trader=context["traders"][0],
     #                    tforce='GTC',
     #                    )
-    oref, oid = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1300,
         price=9500,
@@ -2573,7 +2320,7 @@ def test_WashTradeTradeLP(
         tforce="GTC",
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
+        ordersMod.find_and_verify_order_event(context,
             market=newMarketId,
             trader=ruser,
             ordRef=oref,
@@ -2705,11 +2452,11 @@ def test_CloseOutWithLPOrder(
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=5)
 
-    oref, oid = ordersMod.Market_Order_Submit(context,
+    oref, oid = ordersMod.market_order_submit(context,
         market=newMarketId, size=2, side="Sell", trader=ruser_1, tforce="FOK"
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
+        ordersMod.find_and_verify_order_event(context,
             market=newMarketId,
             trader=ruser_1,
             size=2,
@@ -2720,7 +2467,7 @@ def test_CloseOutWithLPOrder(
         )
         is not None
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=600,
@@ -2728,7 +2475,7 @@ def test_CloseOutWithLPOrder(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=700,
@@ -2894,7 +2641,7 @@ def test_FullProbTradingShape(
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -2902,7 +2649,7 @@ def test_FullProbTradingShape(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -2910,7 +2657,7 @@ def test_FullProbTradingShape(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -2918,7 +2665,7 @@ def test_FullProbTradingShape(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3001,7 +2748,7 @@ def test_NoTxferFeeToInactiveLP(
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3009,7 +2756,7 @@ def test_NoTxferFeeToInactiveLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3017,7 +2764,7 @@ def test_NoTxferFeeToInactiveLP(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3025,7 +2772,7 @@ def test_NoTxferFeeToInactiveLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3269,7 +3016,7 @@ def test_BondSlashParty(
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3277,7 +3024,7 @@ def test_BondSlashParty(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3285,7 +3032,7 @@ def test_BondSlashParty(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3293,7 +3040,7 @@ def test_BondSlashParty(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3302,7 +3049,7 @@ def test_BondSlashParty(
         tforce="GTC",
     )
     # for i in range(2):
-    #     ordersMod.Limit_Order_Submit(context,market=newMarketId,
+    #     ordersMod.limit_order_submit(context,market=newMarketId,
     #                        size=5,
     #                        price=5050 + i,
     #                        side='Buy',
@@ -3312,7 +3059,7 @@ def test_BondSlashParty(
     time.sleep(2)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     for i in range(10):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=5045 + i,
@@ -3320,7 +3067,7 @@ def test_BondSlashParty(
             trader=context["traders"][0],
             tforce="GTC",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=5060 - i,
@@ -3420,7 +3167,7 @@ def test_MultiPartyBondSlash(
         i += 1
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3428,7 +3175,7 @@ def test_MultiPartyBondSlash(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3436,7 +3183,7 @@ def test_MultiPartyBondSlash(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3444,7 +3191,7 @@ def test_MultiPartyBondSlash(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3456,7 +3203,7 @@ def test_MultiPartyBondSlash(
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     for i in range(5):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=5045 + i,
@@ -3464,7 +3211,7 @@ def test_MultiPartyBondSlash(
             trader=context["traders"][0],
             tforce="GTC",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=5060 - i,
@@ -3472,7 +3219,7 @@ def test_MultiPartyBondSlash(
             trader=context["traders"][1],
             tforce="GTC",
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=2,
             side="Buy",
@@ -3481,7 +3228,7 @@ def test_MultiPartyBondSlash(
             pegRef="bestBidPrice",
             pegOffset=-3,
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=3,
             side="Sell",
@@ -3490,7 +3237,7 @@ def test_MultiPartyBondSlash(
             pegRef="bestOfferPrice",
             pegOffset=1,
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=4,
             side="Buy",
@@ -3499,21 +3246,21 @@ def test_MultiPartyBondSlash(
             pegRef="midPrice",
             pegOffset=-2,
         )
-        # Cancel_Order(market=newMarketId,
+        # cancel_order(market=newMarketId,
         #              trader=parties[2])
     # ordersMod.ProvideLiquidity(marketId=newMarketId, trader=ruser,
     #                  commitment=1500,
     #                  fee='0.02',
     #                  buyshape=bshp,
     #                  sellshape=sshp, ref=ruser)
-    # Limit_Order_Submit(market=newMarketId,
+    # limit_order_submit(market=newMarketId,
     #                    size=3,
     #                    price=1055,
     #                    side='Buy',
     #                    trader=context["traders"][0],
     #                    tforce='GTC',
     #                    )
-    # Limit_Order_Submit(market=newMarketId,
+    # limit_order_submit(market=newMarketId,
     #                    size=3,
     #                    price=1054,
     #                    side='Sell',
@@ -3544,14 +3291,14 @@ def test_MultiPartyBondSlash(
     #                  fee='0.00000000001',
     #                  buyshape=bshp,
     #                  sellshape=sshp, ref=ruser)
-    # Limit_Order_Submit(market=newMarketId,
+    # limit_order_submit(market=newMarketId,
     #                    size=4,
     #                    price=1056,
     #                    side='Buy',
     #                    trader=context["traders"][0],
     #                    tforce='GTC',
     #                    )
-    # Limit_Order_Submit(market=newMarketId,
+    # limit_order_submit(market=newMarketId,
     #                    size=4,
     #                    price=1053,
     #                    side='Sell',
@@ -3611,7 +3358,7 @@ def test_CeaseCommitKeepPegged(
         auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ordersMod.Pegged_Order_Submit(context,
+    ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=1604,
         side="Buy",
@@ -3620,7 +3367,7 @@ def test_CeaseCommitKeepPegged(
         pegRef="bestBidPrice",
         pegOffset=-3,
     )
-    ordersMod.Pegged_Order_Submit(context,
+    ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=14676,
         side="Sell",
@@ -3639,7 +3386,7 @@ def test_CeaseCommitKeepPegged(
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3647,7 +3394,7 @@ def test_CeaseCommitKeepPegged(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3655,7 +3402,7 @@ def test_CeaseCommitKeepPegged(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3663,7 +3410,7 @@ def test_CeaseCommitKeepPegged(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3672,7 +3419,7 @@ def test_CeaseCommitKeepPegged(
         tforce="GTC",
     )
     ordersMod.EndAuctionBidAsk(context,newMarketId, traders)
-    # Cancel_Order(trader=ruser)
+    # cancel_order(trader=ruser)
     ordersMod.ProvideLiquidity(
         marketId=newMarketId,
         trader=ruser,
@@ -3739,7 +3486,7 @@ def test_AmendCancelPeggedDeployLP(
         auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=1620,
         side="Buy",
@@ -3748,7 +3495,7 @@ def test_AmendCancelPeggedDeployLP(
         pegRef="bestBidPrice",
         pegOffset=-3,
     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
+    ord_id = ordersMod.find_and_verify_order_event(context,
         market=newMarketId,
         trader=ruser,
         size=1620,
@@ -3758,7 +3505,7 @@ def test_AmendCancelPeggedDeployLP(
         tforce="GTC",
         ordtype="Limit",
     )
-    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.pegged_order_submit(context,
         market=newMarketId,
         size=14676,
         side="Sell",
@@ -3767,7 +3514,7 @@ def test_AmendCancelPeggedDeployLP(
         pegRef="bestOfferPrice",
         pegOffset=5,
     )
-    ord_id_1 = ordersMod.CheckOrderOnStream(context,
+    ord_id_1 = ordersMod.find_and_verify_order_event(context,
         market=newMarketId,
         trader=ruser,
         size=14676,
@@ -3781,7 +3528,7 @@ def test_AmendCancelPeggedDeployLP(
     time.sleep(2)
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3789,7 +3536,7 @@ def test_AmendCancelPeggedDeployLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3797,7 +3544,7 @@ def test_AmendCancelPeggedDeployLP(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3805,7 +3552,7 @@ def test_AmendCancelPeggedDeployLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3821,11 +3568,11 @@ def test_AmendCancelPeggedDeployLP(
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
     assert "" not in lpdict.get("buys")
     if order_param == "Amend":
-        ordersMod.Amend_Order(context,market=newMarketId, trader=ruser, orderId=ord_id, sizeDelta=-30)
-        ordersMod.Amend_Order(context,market=newMarketId, trader=ruser, orderId=ord_id_1, sizeDelta=-30)
+        ordersMod.amend_order(context,market=newMarketId, trader=ruser, orderId=ord_id, sizeDelta=-30)
+        ordersMod.amend_order(context,market=newMarketId, trader=ruser, orderId=ord_id_1, sizeDelta=-30)
     elif order_param == "Cancel":
-        ordersMod.Cancel_Order(context,market=newMarketId, trader=ruser, orderId=ord_id)
-        ordersMod.Cancel_Order(context,market=newMarketId, trader=ruser, orderId=ord_id_1)
+        ordersMod.cancel_order(context,market=newMarketId, trader=ruser, orderId=ord_id)
+        ordersMod.cancel_order(context,market=newMarketId, trader=ruser, orderId=ord_id_1)
     else:
         assert False, f"Invalid param: {order_param}"
     time.sleep(5)
@@ -3885,7 +3632,7 @@ def test_MarketOrderFromLP(
         liqProv=liqProvDict,
     )
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -3893,7 +3640,7 @@ def test_MarketOrderFromLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -3901,7 +3648,7 @@ def test_MarketOrderFromLP(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -3909,7 +3656,7 @@ def test_MarketOrderFromLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -3923,7 +3670,7 @@ def test_MarketOrderFromLP(
     lpdict = marketsTrading.GetLPResponseData(lp)
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=10)
-    ordersMod.Market_Order_Submit(context,
+    ordersMod.market_order_submit(context,
         market=newMarketId, size=1, side="Buy", trader=ruser, tforce="FOK"
     )
     allevts = marketsTrading.EBusGetAllEvents(ebus)
@@ -4020,7 +3767,7 @@ def test_LPFeeFactorFromMany(
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=1050,
@@ -4028,7 +3775,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=1040,
@@ -4036,7 +3783,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
+    ord_id = ordersMod.find_and_verify_order_event(context,
         market=newMarketId,
         trader=context["traders"][1],
         size=5,
@@ -4058,7 +3805,7 @@ def test_LPFeeFactorFromMany(
         sliqFee=263,
     )
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=1070,
@@ -4066,7 +3813,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=5,
         price=1060,
@@ -4074,7 +3821,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ord_id_1 = ordersMod.CheckOrderOnStream(context,
+    ord_id_1 = ordersMod.find_and_verify_order_event(context,
         market=newMarketId,
         trader=context["traders"][1],
         size=5,
@@ -4192,7 +3939,7 @@ def test_LowCollateralLP(
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
     for i in range(25):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=5,
             price=880 + i,
@@ -4200,7 +3947,7 @@ def test_LowCollateralLP(
             trader=context["traders"][0],
             tforce="GTC",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=6,
             price=870 + i,
@@ -4283,7 +4030,7 @@ def test_DeployMultiPartyLP(
         i += 1
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=1300,
@@ -4291,7 +4038,7 @@ def test_DeployMultiPartyLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=2,
         price=800,
@@ -4299,7 +4046,7 @@ def test_DeployMultiPartyLP(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1050,
@@ -4307,7 +4054,7 @@ def test_DeployMultiPartyLP(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=newMarketId,
         size=1,
         price=1060,
@@ -4321,7 +4068,7 @@ def test_DeployMultiPartyLP(
     assert lpPartyList != [], f"No LP party for market: {newMarketId}"
     assert len(lpPartyList) == 1000, f"Expected 1000 LPs, got: {len(lpPartyList)}"
     for i in range(5):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=1055 + i,
@@ -4329,7 +4076,7 @@ def test_DeployMultiPartyLP(
             trader=context["traders"][0],
             tforce="GTC",
         )
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=newMarketId,
             size=10,
             price=1055 - i,
@@ -4337,7 +4084,7 @@ def test_DeployMultiPartyLP(
             trader=context["traders"][1],
             tforce="GTC",
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=2,
             side="Buy",
@@ -4346,7 +4093,7 @@ def test_DeployMultiPartyLP(
             pegRef="bestBidPrice",
             pegOffset=-3,
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=3,
             side="Sell",
@@ -4355,7 +4102,7 @@ def test_DeployMultiPartyLP(
             pegRef="bestOfferPrice",
             pegOffset=1,
         )
-        ordersMod.Pegged_Order_Submit(context,
+        ordersMod.pegged_order_submit(context,
             market=newMarketId,
             size=4,
             side="Buy",

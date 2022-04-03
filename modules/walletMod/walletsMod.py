@@ -173,6 +173,14 @@ class WalletClient(object):
         url = "{}/api/v1/network".format(self.url)
         return self._httpsession.get(url, headers=self._header())
 
+    def verify_data(self, input_data: str, pubkey: str, signature: str) -> requests.Response:
+        """
+        Verify the signature for the given input data
+        """
+        req = {"inputData": input_data, "pubKey": pubkey, "signature": signature}
+        url = "{}/api/v1/verify".format(self.url)
+        return self._httpsession.post(url, json=req)
+
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
     wallet = WalletClient(BASE_URL["walletserver"])
@@ -257,3 +265,70 @@ def GenNewWalletKey(context, trader):
 def AddWalletFunds(context, trader):
     pubKey  = wallet_create_auth(trader, good_pass)
     context["pubkeys"][trader] = pubKey
+
+
+def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req):
+    req["propagate"] = True
+    try:
+        req["pubKey"] = context["pubkeys"][trader]
+    except KeyError:
+        logging.info("Pubkey not setup for trader %s" % trader)
+
+    # Generate a new pubkey for the trader
+    new_pubkey = GenNewWalletKey(context, trader)
+    logging.info(f"New pubkey for the trader is {new_pubkey}")
+
+    logging.debug("Signing transaction for trader:%s pk:%s" % (trader, new_pubkey))
+    if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
+        passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
+    else:
+        passw = good_pass
+    wallet = WalletClient(BASE_URL["walletserver"])
+    r = wallet.login(trader, passw)
+    if r.status_code != 200:
+        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        return r.text
+    else:
+        stats = apiMod.get_api_statistics()
+        logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
+        # The pubkey passed in this function is NOT used , wallet retrieves the pubkey from the request
+        # and validates if it belongs to the logged-in user and uses that key to sign the transaction
+        r = wallet.signtx_v2(req, "ABCD")
+
+        if r.status_code != 200:
+            logging.info("Failed to sign tx because " + r.text)
+            return r.text # typically the test will assert response
+        return r.json()
+
+
+def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader, req):
+    req["propagate"] = True
+    try:
+        req["pubKey"] = context["pubkeys"][trader]
+    except KeyError:
+        logging.info("Pubkey not setup for trader %s" % trader)
+
+    logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
+    if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
+        passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
+    else:
+        passw = good_pass
+    wallet = WalletClient(BASE_URL["walletserver"])
+    # Deliberately change the trader
+    trader = context["trader"][1][0]
+
+    r = wallet.login(trader, passw)
+    if r.status_code != 200:
+        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        return r.text
+    else:
+        stats = apiMod.get_api_statistics()
+        logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
+        # The pubkey passed in this function is NOT used , wallet retrieves the pubkey from the request
+        # and validates if it belongs to the logged-in user and uses that key to sign the transaction
+        r = wallet.signtx_v2(req, "ABCD")
+
+        if r.status_code != 200:
+            logging.info("Failed to sign tx because " + r.text)
+            return r.text # typically the test will assert response
+        return r.json()

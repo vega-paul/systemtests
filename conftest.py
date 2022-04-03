@@ -1,9 +1,12 @@
 import pathlib
 import pkgutil
 import pytest
+
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
+
+
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
     if prefix is None:
@@ -22,7 +25,6 @@ assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
 
-import functools
 import glob
 import inspect
 import json
@@ -37,12 +39,29 @@ from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 
-import modules.utils.utils
+from modules.utils.utils import reset_network_params, return_queue_listener
+
+
 
 # Ignore the bdd python files, they'll only file
 collect_ignore_glob = [
     "*_bdd.py"
 ]
+
+
+#   conftest hooks
+def pytest_configure(config):
+    """
+    Allows plugins and conftest files to perform initial configuration.
+    This hook is called for every plugin and initial conftest
+    file after command line options have been parsed.
+    """
+
+
+def pytest_unconfigure(config):
+    """
+    called before test process is exited.
+    """
 
 
 # As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
@@ -136,10 +155,11 @@ def set_up(request):
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
-    if modules.utils.utils.queue_listener:
+    queue_listener = return_queue_listener()
+    if queue_listener is not None:
         logging.info("Closing the logger thread.")
         try:
-            modules.utils.utils.queue_listener.stop()
+            queue_listener.stop()
         except BrokenPipeError:
             pass
 
@@ -182,17 +202,18 @@ def get_caller_doc():
 def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
-    if modules.utils.utils.queue_listener:
+    queue_listener = return_queue_listener()
+    if queue_listener:
         try:
-            modules.utils.utils.queue_listener.stop()
+            queue_listener.stop()
         except BrokenPipeError:
             pass
-        modules.utils.utils.queue_listener.start()
+        queue_listener.start()
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
-def all_test_setup_teardown(request):
+def all_test_setup_teardown(request, context):
     logging.info("*"*60)
     logging.info(f"Start {request.node.name}")
     logging.info("*"*60)
@@ -207,6 +228,8 @@ def all_test_setup_teardown(request):
     if request.node.failed:
         logging.info("Saving logs for failed test")
     save_logs(request, last_log_lines)
+    if request.node.get_closest_marker("lnl_create") is None:
+        reset_network_params(context)
 
 
 def get_last_log_lines():
@@ -266,20 +289,7 @@ def save_logs(request, last_lines=None):
             with open(new_file_path, 'w') as new_file:
                 new_file.writelines(lines[start_copy_from:])
 
-#   conftest hooks
 
-
-def pytest_configure(config):
-    """
-    Allows plugins and conftest files to perform initial configuration.
-    This hook is called for every plugin and initial conftest
-    file after command line options have been parsed.
-    """
-
-def pytest_unconfigure(config):
-    """
-    called before test process is exited.
-    """
 
 
 

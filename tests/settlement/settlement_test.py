@@ -83,7 +83,7 @@ def test_settlement_with_simple_oracle(
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
-    order1 = ordersMod.Limit_Order_Submit(
+    order1 = ordersMod.limit_order_submit(
         context,
         market=marketId,
         size=5,
@@ -92,7 +92,7 @@ def test_settlement_with_simple_oracle(
         trader=traders[0],
         tforce="GTC",
     )
-    order2ref, order2id = ordersMod.Limit_Order_Submit(
+    order2ref, order2id = ordersMod.limit_order_submit(
         context,
         market=marketId,
         size=5,
@@ -123,7 +123,7 @@ def test_settlement_with_simple_oracle(
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
     with pytest.raises(AssertionError, match=r".*Unable to.*"):
-        order3ref, order3id = ordersMod.Limit_Order_Submit(
+        order3ref, order3id = ordersMod.limit_order_submit(
             context,
             market=marketId,
             size=5,

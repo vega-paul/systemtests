@@ -419,7 +419,7 @@ def test_MarketDepthMarketOrders(
     User submits a Market order during an auction.
     Orders do not remain in the market depth.
     """
-    ord_ref_1 = ordersMod.Market_Order_Submit(context,
+    ord_ref_1 = ordersMod.market_order_submit(context,
         market=context["MrktID_Enacted"],
         size=10,
         side="Sell",
@@ -427,7 +427,7 @@ def test_MarketDepthMarketOrders(
         tforce=order_param[0],
     )
     assert (
-        ordersMod.CheckOrderOnStream(context,
+        ordersMod.find_and_verify_order_event(context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=10,
@@ -448,7 +448,7 @@ def test_MarketDepthRejectedOrder(context):
     are Rejected.
     """
     for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=20000000000,
             price=1000000000 * i,
@@ -457,7 +457,7 @@ def test_MarketDepthRejectedOrder(context):
             tforce="GTC",
         )
     for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=20000000000,
             price=1000000000 * i,
@@ -479,7 +479,7 @@ def test_MarketDepthExpiredOrder(
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=7
     )
-    oref, oid = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=15,
         price=33,
@@ -490,7 +490,7 @@ def test_MarketDepthExpiredOrder(
     )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
     assert (
-        ordersMod.CheckOrderOnStream(context,
+        ordersMod.find_and_verify_order_event(context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=15,
@@ -514,8 +514,8 @@ def test_MarketDepthBuyAndSellOrders(
     are Filled.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ordersMod.Limit_Order_Submit(context,
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -524,7 +524,7 @@ def test_MarketDepthBuyAndSellOrders(
         tforce="GTT",
         expireInSecs=120,
     )
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -549,8 +549,8 @@ def test_MarketDepthCancelOrder(
     are Cancelled.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -559,7 +559,7 @@ def test_MarketDepthCancelOrder(
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.CheckOrderOnStream(context,
+    ordId = ordersMod.find_and_verify_order_event(context,
         market=context["MrktID_Enacted"],
         trader=context["traders"][0],
         size=10,
@@ -570,9 +570,9 @@ def test_MarketDepthCancelOrder(
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=context["traders"][0], orderId=ordId)
     assert (
-        ordersMod.CheckOrderOnStream(context,
+        ordersMod.find_and_verify_order_event(context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=10,
@@ -594,7 +594,7 @@ def test_MarketDepthSellOnly(
     Tests the marketdepth if there are only Sell
     orders in the book
     """
-    ordersMod.Limit_Order_Submit(context,
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=5,
         price=30,
@@ -616,8 +616,8 @@ def test_MarketDepthBuyOnly(
     orders in the book
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ordersMod.Limit_Order_Submit(context,
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+    ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=7,
         price=29,
@@ -637,9 +637,9 @@ def test_MarketDepthLevel1(context):
     and Sells orders in the book at the same price.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(0, 2):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=15,
@@ -648,7 +648,7 @@ def test_MarketDepthLevel1(context):
             tforce="GTC",
         )
     for i in range(0, 2):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=20,
@@ -671,9 +671,9 @@ def test_MarketDepthLevel2(context):
     prices.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=5 * i,
@@ -682,7 +682,7 @@ def test_MarketDepthLevel2(context):
             tforce="GTC",
         )
     for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=11 * i,
@@ -709,9 +709,9 @@ def test_MarketDataBestBid(context):
     Checks for market data BestBid Price and Volume.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 11):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=i,
             price=5 * i,
@@ -734,9 +734,9 @@ def test_MarketDataBestAsk(context):
     Checks for market BestOffer Price and Volume.
     """
     for i in range(len(traders)):
-        ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 11):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=i,
             price=10 * i,
@@ -765,7 +765,7 @@ def test_MarketCrossedBook(
     """
     global mdstrm
     for i in range(1, 20):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -774,7 +774,7 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 20):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -783,7 +783,7 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 10):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=12 * i,
@@ -792,7 +792,7 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 10):
-        ordersMod.Limit_Order_Submit(context,
+        ordersMod.limit_order_submit(context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -804,7 +804,6 @@ def test_MarketCrossedBook(
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -824,9 +823,9 @@ def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
+    ordersMod.reset_market(context, market=context["MarketID"])
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+                                           market=context["MarketID"],
                                            size=order_param[0],
                                            price=order_param[1],
                                            side=order_param[2],
@@ -834,11 +833,10 @@ def test_GetOrderByMarketAndId(
                                            tforce=order_param[4],
                                            confirm_order=True
                                            )
-    order = marketsTrading.orderByMarketAndID(context["MarketID_Enacted"], ord_id)
+    order = marketsTrading.orderByMarketAndID(context["MarketID"], ord_id)
     ordersMod.OrderHasAllFields(order)
 
 
-@pytest.mark.smoke
 @pytest.mark.full
 def test_OrdersByMarket(context
                         ):
@@ -848,7 +846,7 @@ def test_OrdersByMarket(context
     present.
     """
     logging.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd.OrdersByMarketRequest(market_id=context["MarketID_Enacted"])
+    request = trd.OrdersByMarketRequest(market_id=context["MarketID"])
     response = grpc_stub_trd_data().OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step2. Go through the list of all orders, check all fields present")
@@ -857,7 +855,6 @@ def test_OrdersByMarket(context
         ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -872,11 +869,11 @@ def test_OrdersByPartyId(context, order_param):
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit order")
-    oref, oid = ordersMod.Limit_Order_Submit(
+    oref, oid = ordersMod.limit_order_submit(
         context,
-        market=context["MarketID_Enacted"],
+        market=context["MarketID"],
         size=order_param[0],
         price=order_param[1],
         side=order_param[2],
@@ -913,7 +910,7 @@ def test_OrdersByOrderId(
     Check that orders can be retrieved
     with OrdersByOrderId.
     """
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],
@@ -921,7 +918,7 @@ def test_OrdersByOrderId(
         trader=order_param[3],
         tforce=order_param[4],
     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
+    ord_id = ordersMod.find_and_verify_order_event(context,
         market=context["MrktID_Enacted"],
         trader=order_param[3],
         size=order_param[0],
@@ -960,7 +957,7 @@ def test_OrderByReference(
     Check that orders can be retrieved
     with OrdersByReference.
     """
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],
