@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [665](https://github.com/vegaprotocol/system-tests/issues/665) - Fix liquidity tests expected values
 - [629](https://github.com/vegaprotocol/system-tests/pull/629) - Add test coverage for `0002-STTL-settlement.md`
 - [618](https://github.com/vegaprotocol/system-tests/pull/618) - Add test coverage for `0022-AUTH-auth.md`
 - [621](https://github.com/vegaprotocol/system-tests/pull/621) - run approbation for develop/main/master only
