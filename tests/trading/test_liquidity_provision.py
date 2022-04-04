@@ -152,8 +152,7 @@ def test_RepriceLPOrders(
     )
     assert result.get("txHash") != ""
 
-    time.sleep(4)
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
 
@@ -191,9 +190,9 @@ def test_RepriceLPOrders(
 
     assert len(lpdict.get("buys")) == 2
     assert len(lpdict.get("sells")) == 2
-    time.sleep(2)
 
     # Fetch and verify orders
+    time.sleep(3)
     order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
     ordersMod.Verify_Order(
         context,
@@ -206,7 +205,6 @@ def test_RepriceLPOrders(
         side="Sell",
         kind="Limit",
     )
-    time.sleep(2)
 
     order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
     ordersMod.Verify_Order(
@@ -278,6 +276,7 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
+    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -316,6 +315,7 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
+    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -335,8 +335,6 @@ def test_TradeLPOrder(
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
-    time.sleep(2)
-
     expected_buys_post_provision = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
@@ -350,6 +348,7 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
+    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -382,8 +381,6 @@ def test_TradeLPOrder(
     ord_ref, ord_id = ordersMod.market_order_submit(
         context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
     )
-    time.sleep(2)
-
     expected_buys_post_trade = [
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
         {"numberOfOrders": "1", "price": "99", "volume": "15778"},
@@ -396,7 +393,7 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-
+    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market,
         buydepth=expected_buys_post_trade,
@@ -445,8 +442,6 @@ def test_TradeLPOrder(
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 11
-
-    time.sleep(2)
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     assert len(market_trades) == 3
@@ -535,7 +530,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-
+    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -564,7 +559,6 @@ def test_CeaseLPBellowTargetStake(
     )
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
-    time.sleep(2)
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
@@ -577,7 +571,7 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-
+    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -596,8 +590,6 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    time.sleep(2)
-
     buy_depth = [
         {"numberOfOrders": "1", "price": "1045", "volume": "1"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
@@ -612,6 +604,7 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
 
+    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -629,7 +622,6 @@ def test_CeaseLPBellowTargetStake(
         sellshape=sell_shape,
     )
     assert result.get("txHash") != ""
-    time.sleep(2)
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "1044", "volume": "1"},
@@ -644,7 +636,7 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "1206", "volume": "1"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-
+    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -661,7 +653,6 @@ def test_CeaseLPBellowTargetStake(
     assert result.get("txHash") != ""
 
     time.sleep(2)
-
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
