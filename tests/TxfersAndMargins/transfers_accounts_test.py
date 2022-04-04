@@ -97,7 +97,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # TODO: Need to see what meaningful checks can be done here - update in the next commit
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
