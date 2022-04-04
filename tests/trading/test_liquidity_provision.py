@@ -1,7 +1,6 @@
 import time
 
 import pytest
-from pprint import pprint
 from managers import layer
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
@@ -32,7 +31,6 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 
 @pytest.mark.full
-@pytest.mark.lpt
 def test_NewLargeShapesProportions(
     context,
 ):
@@ -115,7 +113,6 @@ def test_NewLargeShapesProportions(
 
 
 @pytest.mark.full
-@pytest.mark.lpt
 def test_RepriceLPOrders(
     context,
 ):
@@ -251,10 +248,7 @@ def test_RepriceLPOrders(
     )
 
 
-# @pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
-@pytest.mark.smoke
-@pytest.mark.lpt
 def test_TradeLPOrder(
     context,
 ):
@@ -480,10 +474,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
-# @pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
-@pytest.mark.smoke
-@pytest.mark.lpt
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -550,10 +541,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
-# @pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
-@pytest.mark.smoke
-@pytest.mark.lpt
 def test_CeaseLPBellowTargetStake(
     context,
 ):
