@@ -51,15 +51,15 @@ def CheckSubMarginLevels(
         return False
 
 
-def GetLiqProfile(assetId, market_precision):
+def default_liq_profile(assetId):
     liqProvDict = dict()
     liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", apply_market_precision(None, 1, market_precision)],
+        [2, "bestBidPrice", 1],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", apply_market_precision(None, 1, market_precision)],
+        [13, "bestOfferPrice", 1],
     ]
     return liqProvDict
 

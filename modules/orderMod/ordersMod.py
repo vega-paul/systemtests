@@ -6,6 +6,8 @@ import uuid
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
+
+from modules.assetsMod import astsMod
 from settings import *
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -1365,16 +1367,18 @@ def LiqProvisionAmendment(
     return wallet_response
 
 
-def LiqProOrderShapes(shapeL=None):
+def LiqProOrderShapes(market, shapeL=None):
     ordList = []
     if shapeL is None:
         return ordList
     if len(shapeL[0]) > 0:
         for i in range(len(shapeL)):
+            offset = peggOrdRef.get(shapeL[i][1])["Val"]
+            offset_prec = marketsTrading.apply_market_precision(market=market, price=offset)
             lpord = vega.LiquidityOrder(
                 reference=peggOrdRef.get(shapeL[i][1])["Val"],
                 proportion=int((shapeL[i][0])),
-                offset=str(shapeL[i][2]),
+                offset=offset_prec,
             )
             ordList.append(lpord)
     return ordList
@@ -1390,13 +1394,16 @@ def ProvideLiquidity(
     sellshape=None,
     ref="",
 ):
-    bshp = LiqProOrderShapes(buyshape)
-    sshp = LiqProOrderShapes(sellshape)
+    bshp = LiqProOrderShapes(marketId, buyshape)
+    sshp = LiqProOrderShapes(marketId, sellshape)
+    market_details = marketsTrading.GetMarket(marketId=marketId)
+    asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
     return LiqProvisionSubmission(
         context,
         marketId=marketId,
         trader=trader,
-        commitAmt=commitment,
+        commitAmt=commitment_prec,
         fee=fee,
         sells=sshp,
         buys=bshp,
@@ -1414,8 +1421,8 @@ def AmendLiquidity(
     sellshape=None,
     ref="",
 ):
-    bshp = LiqProOrderShapes(buyshape)
-    sshp = LiqProOrderShapes(sellshape)
+    bshp = LiqProOrderShapes(market, buyshape)
+    sshp = LiqProOrderShapes(market, sellshape)
     return LiqProvisionAmendment(
         context,
         marketId=marketId,

@@ -18,6 +18,7 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.walletMod import walletsMod
+from modules.assetsMod import astsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega import (
@@ -148,8 +149,22 @@ class Market(Proposal):
         if self.assetId is None:
             self.assetId = context['AssetID']
         if self.liqProv is None:
-            self.liqProv = marketsTrading.GetLiqProfile(self.assetId, self.dec)
             logging.info(f"No liquidity profile submitted (will use default)")
+            liqProvDict = dict()
+            liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
+            liqProvDict["fee"] = "0.3"
+            liqProvDict["bshape"] = [
+                [2, "bestBidPrice", marketsTrading.apply_market_precision(market=None,
+                                                                          price=1,
+                                                                          market_precision=self.dec)],
+            ]
+            liqProvDict["shape"] = [
+                [13, "bestOfferPrice", marketsTrading.apply_market_precision(market=None,
+                                                                          price=1,
+                                                                          market_precision=self.dec)],
+            ]
+            self.liqProv = liqProvDict
+
         self.cmt_amnt = self.liqProv.get("commitment")
         self.lpfee = self.liqProv.get("fee")
         self.lp_sells = self.liqProv.get("shape")
@@ -325,7 +340,6 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
             # found open event - if we just require that then return
             if state == 'Open':
                 return prop_id, json_event
-
 
         # if we found rejected proposal and reqd state is rejected then return
         if event_state == "STATUS_REJECTED" and state == "Rejected":
