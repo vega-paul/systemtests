@@ -323,8 +323,8 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
     while accbal != expbal:
         logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
-        time.sleep(1)
+        time.sleep(0.2)
         i += 1
-        accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
-        if i > 15:
+        accbal = (GetPartyAccountBal(context, party, accType, assetId))
+        if i > 75:
             assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"

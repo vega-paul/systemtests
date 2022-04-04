@@ -233,7 +233,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
                                         )
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
@@ -750,7 +750,7 @@ def test_transfer_recurring_decreasing_amount(context):
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)
 
     # Calculate and assert the transfer fees for this epoch
-    expected_fees = int(np_transfer_fee_factor * transfer_factor * transfer_amount)
+    expected_fees = np_transfer_fee_factor * transfer_factor * transfer_amount
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
     assert updated_asset_infra_account_balance == expected_fees
 
@@ -782,7 +782,6 @@ def test_transfer_recurring_decreasing_amount(context):
                                                                 party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)
     logging.info(f"Transfer is {transfers_list}")
-    transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 

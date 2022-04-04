@@ -21,24 +21,26 @@ layer.Prep_data.context = context
 
 
 @pytest.fixture(scope='module', autouse=True)
-def setup(context):
+def fees_setup(context):
     prep_data.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)
     prep_data.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)
     prep_data.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)
     prep_data.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)
-    fee_factors = {'maker_fee': np.market_fee_factors_makerFee,
-                   'infrastructure_fee': np.market_fee_factors_infrastructureFee,
-                   'liquidity_fee': np.market_liquidity_maximumLiquidityFeeFactorLevel}
+    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
+                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
+                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
     context['fee_factors'] = fee_factors
     return
 
 
-@pytest.fixture(scope='function', autouse=True)
+@pytest.fixture(autouse=True)
 def fees_test_setup(context):
     yield
     # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
     # each test.
-
+    governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
+    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
+    governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
     ordersMod.cancel_traders_orders(context, traders=context['fees_trader_50000'] + context['fees_trader_40000'] + context['fees_trader_30000'] + context['fees_trader_1'])
 
 
@@ -195,8 +197,6 @@ def test_fees_auction(context,
                                            asset=context['AssetID'])
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
                                            asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                           asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
@@ -210,24 +210,12 @@ def test_fees_auction(context,
                                                    confirm_order=True)
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
-    t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
-    t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
     # Wait for the balance for trader 1 to update. Then we know it's safe to proceed
     accountsMod.wait_for_balance_not(t1_bg, trader=context['fees_trader_40000'][0], type='General',
                                      asset=context['AssetID'])
     t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
                                                       asset=context['AssetID'])
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
-    t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
                                                       asset=context['AssetID'])
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=auction_market)
@@ -385,81 +373,68 @@ def test_fees_amend_price(context,
     Fees are collected in one case of amends: you amend the price so far that it causes an immediate trade.
     (0029-FEES-005)
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+
+    t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
+                                           asset=context['AssetID'])
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                    market=market,
                                                    size=10,
-                                                   price=200,
+                                                   price=960,
                                                    side="Buy",
                                                    trader=context['fees_trader_50000'][0],
                                                    tforce="GTC",
                                                    )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context['fees_trader_50000'][0],
-                                          size=10,
-                                          price=200,
-                                          status="Active",
-                                          ordRef=ord_ref,
-                                          tforce="GTC",
-                                          ordtype="Limit",
-                                          )
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
+    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=10,
+                                                   price=965,
+                                                   side="Sell",
+                                                   trader=context['fees_trader_40000'][0],
+                                                   tforce="GTC",
+                                                   )
+
 
     ordersMod.amend_order(context,
                           market=context["MarketID"],
                           trader=context['fees_trader_50000'][0],
-                          orderId=ord_id,
-                          price=100
+                          orderId=ord_id_buy,
+                          price=965
                           )
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
 
-    t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t0_balance = t0_bg + t0_bm
-    infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=market,
-                                                   size=10,
-                                                   price=99,
-                                                   side="Sell",
-                                                   trader=context['fees_trader_40000'][0],
-                                                   tforce="FOK",
-                                                   )
-
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
+    order_data = ordersMod.Get_Order_ByRef(ord_ref_buy)
     marketsTrading.CheckFeesForTrade(context, orderId=order_data['id'])
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
-    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
-
+    test_trade = next((t for t in market_trades if t['buyOrder'] == order_data['id']), None)
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
-    t0_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
-    t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
-    logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
+    t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t0_balance = t0_bg + t0_bm
+    t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t1_balance = t1_bg + t1_bm
 
-    buyer_fees = test_trade['buyerFee']
-    seller_fees = test_trade['sellerFee']
+    logging.info(f"t1_bg_post_trade: {t1_bg}, t1_bm_post_trade {t1_bm}")
+
+    buyer_fees = {k:aprec(v) for k,v in test_trade['buyerFee'].items()}
+    seller_fees= {k:aprec(v) for k,v in test_trade['sellerFee'].items()}
+
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    for val in buyer_fees.values():
-        assert val == '0'
-
     for val in seller_fees.values():
-        assert val != '0'
+        assert val == 0.0
+
+    assert round((t0_pre_bg - t0_balance),2) == (buyer_fees['makerFee'] + buyer_fees['infrastructureFee'] + buyer_fees['liquidityFee'])
+    assert round((t1_balance - t1_pre_bg),2) == buyer_fees['makerFee']
+
 
 
 @pytest.mark.full
@@ -539,25 +514,32 @@ def test_change_network_params(context, order_param, market):
     Changing parameters (via governance votes) does change the fees being collected appropriately
     even if the market is already running. (0029-FEES-009)
     """
+
+    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
+                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
+                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
+
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][1][0]
     governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=proposer,
+                                 voter=voter,
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=str(order_param[0]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", str(order_param[0]))
 
     governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=proposer,
+                                 voter=voter,
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=str(order_param[1]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", str(order_param[1]))
 
     governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=proposer,
+                                 voter=voter,
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=str(order_param[2]),
                                  )
@@ -614,23 +596,29 @@ def test_change_network_params(context, order_param, market):
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
-    buyer_fees = test_trade['buyerFee']
-    seller_fees = astsMod.remove_asset_precision(asset=context['AssetID'], precision_amount=test_trade['sellerFee'])
+    buyer_fees = {k:aprec(v) for k,v in test_trade['buyerFee'].items()}
+    seller_fees = {k:aprec(v) for k,v in test_trade['sellerFee'].items()}
+
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = int(test_trade['price']) * int(test_trade['size'])
+    trade_value = mprec(test_trade['price']) * pprec(test_trade['size'])
     ffactors = marketsTrading.GetFeeFactorForMarket(market)
 
-    mfee = math.ceil(trade_value * ffactors[0])
-    assert seller_fees['makerFee'] == str(mfee), f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
+    mfee = trade_value * ffactors[0]
+    assert seller_fees['makerFee'] == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
 
-    ifee = math.ceil(trade_value * ffactors[2])
-    assert seller_fees['infrastructureFee'] == str(
-        ifee), f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
+    ifee = trade_value * ffactors[2]
+    assert seller_fees['infrastructureFee'] == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
 
-    lfee = math.ceil(trade_value * ffactors[1])
-    assert seller_fees['liquidityFee'] == str(
-        lfee), f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+    lfee = trade_value * ffactors[1]
+    assert seller_fees['liquidityFee'] == lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+
+    # reset params
+    governMod.param_change(context, "market.fee.factors.makerFee", fee_factors['maker_fee'], proposer, voter,  enactTimeOffset=16)
+    governMod.param_change(context, "market.fee.factors.infrastructureFee", fee_factors['infrastructure_fee'], proposer, voter,  enactTimeOffset=16)
+    governMod.param_change(context, "market.liquidity.maximumLiquidityFeeFactorLevel", fee_factors['liquidity_fee'], proposer, voter,  enactTimeOffset=16)
+
+
 
 
 def check_buy_sell_fees(context, market, test_trade):
@@ -642,20 +630,18 @@ def check_buy_sell_fees(context, market, test_trade):
     seller_fees = test_trade['sellerFee']
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = mprec(int(test_trade['price'])) * pprec(int(test_trade['size']))
+    trade_value = mprec(test_trade['price']) * pprec(test_trade['size'])
 
     # Check the passive/price maker does not pay fees
     all(value == 0 for value in buyer_fees.values())
 
-    mfee = round(trade_value * float(context['fee_factors']['maker_fee']),2)
-    ifee = round(trade_value * float(context['fee_factors']['infrastructure_fee']),2)
+    mfee = round(trade_value * context['fee_factors']['maker_fee'],2)
+    ifee = round(trade_value * context['fee_factors']['infrastructure_fee'],2)
     lfee = round(trade_value * marketsTrading.GetFeeFactorForMarket(market)[1],2)
 
-    assert str(seller_fees['makerFee']) == str(mfee), f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
-    assert str(aprec(seller_fees['infrastructureFee'])) == str(
-        ifee), f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
-    assert str(aprec(seller_fees['liquidityFee'])) == str(
-        lfee), f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+    assert seller_fees['makerFee'] == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
+    assert seller_fees['infrastructureFee'] == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
+    assert seller_fees['liquidityFee'] ==  lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
 
 
 @pytest.mark.full
@@ -667,32 +653,13 @@ def test_fee_factors(context,
     The three component fee rates (fee_factor[infrastructure, fee_factor[maker], fee_factor[liquidity]
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
-    governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
-                                 keyChange="market.fee.factors.makerFee",
-                                 valChange=context['fee_factors']['maker_fee'],
-                                 )
-    governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
-
-    governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
-                                 keyChange="market.fee.factors.infrastructureFee",
-                                 valChange=context['fee_factors']['infrastructure_fee'],
-                                 )
-    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
-
-    governMod.param_change(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
-                                 keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
-                                 valChange=context['fee_factors']['liquidity_fee'],
-                                 )
-    governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
-    utils.pause_until_new_epoch()
 
     ffactors = marketsTrading.GetFeeFactorForMarket(market)
     logging.info(f"Fee factors for market id {market}: {ffactors}")
+    mfee = ffactors[0]
+    lfee = ffactors[1]
+    ifee = ffactors[2]
+    assert mfee == context['fee_factors']['maker_fee']
+    assert ifee == context['fee_factors']['infrastructure_fee']
+    assert lfee == context['fee_factors']['liquidity_fee']
 
-    assert ffactors, f"Fee factors not found for market id {context['MarketID']}"

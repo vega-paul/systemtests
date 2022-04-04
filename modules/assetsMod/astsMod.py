@@ -218,7 +218,6 @@ def remove_asset_precision(asset=None, market=None, precision_amount=None, overr
     removes asset precision from supplied amount
     produces a float and defaults rounding to 2dps
     """
-
     if precision_amount is None: return
     if asset is None:
         market_details = marketTrad.marketsTrading.GetMarket(marketId=market)

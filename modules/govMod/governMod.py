@@ -1356,11 +1356,11 @@ def NewFreeFormProposal(
 
         logging.info(f"time left to find vote {vote_closure_time - time.time()}")
         found_vote = SubmitVoteForProposal(
+            context,
             voter_profile=voter,
             propID=prop_id,
             vote_profile=voteVal,
-            context=context,
-            vote_closure_time=vote_closure_time
+            vote_closure_time=int(vote_closure_time)
         )
 
         if found_vote:
@@ -1470,7 +1470,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwa
         voter_profile = proposer
     else:
         voter_profile = voter
-    proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange, **kwargs)
+    proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     response = proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
     CheckNetworkParam(keyChange, valChange)
     return response
