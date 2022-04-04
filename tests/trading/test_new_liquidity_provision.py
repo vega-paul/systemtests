@@ -32,46 +32,47 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape
     return liqProvDict
 
+# @pytest.mark.full
+# def test_Deb(
+#     context,
+# ):
+#     market = context["MarketID"]
+#
+#     expected_buys_pre_provision = [
+#         {"numberOfOrders": "1", "price": "900", "volume": "5"},
+#         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
+#         {"numberOfOrders": "1", "price": "100", "volume": "1"},
+#     ]
+#
+#     expected_sells_pre_provision = [
+#         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
+#         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
+#         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
+#     ]
+#
+#     mdepth = marketsTrading.GetMarketDepth(marketId=market)
+#     print("DEPTH is:")
+#     pprint(mdepth)
+#
+#     lp = marketsTrading.GetLiqProvOrders(context,  marketId=market)
+#     lpdict = marketsTrading.GetLPResponseData(lp)
+#     print("LP are")
+#     pprint(lp)
+#     print("LP dict is")
+#     pprint(lpdict)
+#     market_orders = marketsTrading.GetOrdersByMarket(market).get("orders")
+#     print("Market orders are")
+#     pprint(market_orders)
+#
+#     marketsTrading.CheckMarketDepth(
+#         marketId=market,
+#         buydepth=expected_buys_pre_provision,
+#         selldepth=expected_sells_pre_provision,
+#     )
+
+
 @pytest.mark.full
-def test_Deb(
-    context,
-):
-    market = context["MarketID"]
-
-    expected_buys_pre_provision = [
-        {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
-        {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
-
-    expected_sells_pre_provision = [
-        {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
-        {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
-
-    mdepth = marketsTrading.GetMarketDepth(marketId=market)
-    print("DEPTH is:")
-    pprint(mdepth)
-
-    lp = marketsTrading.GetLiqProvOrders(context,  marketId=market)
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    print("LP are")
-    pprint(lp)
-    print("LP dict is")
-    pprint(lpdict)
-    market_orders = marketsTrading.GetOrdersByMarket(market).get("orders")
-    print("Market orders are")
-    pprint(market_orders)
-
-    marketsTrading.CheckMarketDepth(
-        marketId=market,
-        buydepth=expected_buys_pre_provision,
-        selldepth=expected_sells_pre_provision,
-    )
-
-
-@pytest.mark.full
+@pytest.mark.lpt
 def test_NewLargeShapesProportions(
     context,
 ):
@@ -154,6 +155,7 @@ def test_NewLargeShapesProportions(
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_RepriceLPOrders(
     context,
 ):
@@ -292,6 +294,7 @@ def test_RepriceLPOrders(
 #@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 @pytest.mark.smoke
+@pytest.mark.lpt
 def test_TradeLPOrder(
     context,
 ):
@@ -312,13 +315,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ]
 
     expected_sells_pre_provision = [
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
 
@@ -362,13 +365,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ]
 
     expected_sells_pre_provision = [
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
 
@@ -394,14 +397,14 @@ def test_TradeLPOrder(
 
     expected_buys_post_provision = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "898", "volume": "17"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ]
 
     expected_sells_post_provision = [
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
@@ -434,7 +437,7 @@ def test_TradeLPOrder(
     assert len(market_trades) == 1
 
     # Submit market order
-    ord_ref, ord_id = ordersMod.Market_Order_Submit(
+    ord_ref, ord_id = ordersMod.market_order_submit(
         context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
     )
     time.sleep(8)
@@ -451,7 +454,7 @@ def test_TradeLPOrder(
 
     expected_sells_post_trade = [
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
@@ -524,6 +527,7 @@ def test_TradeLPOrder(
 #@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 @pytest.mark.smoke
+@pytest.mark.lpt
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -593,6 +597,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 #@pytest.mark.skip("Failing test: https://github.com/vegaprotocol/system-tests/issues/665")
 @pytest.mark.full
 @pytest.mark.smoke
+@pytest.mark.lpt
 def test_CeaseLPBellowTargetStake(
     context,
 ):
@@ -619,13 +624,13 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ]
 
     sell_depth = [
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
 
