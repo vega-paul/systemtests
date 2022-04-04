@@ -1367,18 +1367,27 @@ def LiqProvisionAmendment(
     return wallet_response
 
 
-def LiqProOrderShapes(market, shapeL=None):
+def LiqProOrderShapes(shapeL=None, market=None, prec=None):
     ordList = []
     if shapeL is None:
         return ordList
     if len(shapeL[0]) > 0:
         for i in range(len(shapeL)):
-            offset = peggOrdRef.get(shapeL[i][1])["Val"]
-            offset_prec = marketsTrading.apply_market_precision(market=market, price=offset)
+            offset=str(shapeL[i][2])
+            if prec is not None:
+                offset_prec = marketsTrading.apply_market_precision(market=None,
+                                                                    price=offset,
+                                                                    market_precision=prec)
+            else:
+                if market is not None:
+                    offset_prec = marketsTrading.apply_market_precision(market=market,
+                                                                        price=offset)
+                else:
+                    offset_prec = offset
             lpord = vega.LiquidityOrder(
                 reference=peggOrdRef.get(shapeL[i][1])["Val"],
                 proportion=int((shapeL[i][0])),
-                offset=offset_prec,
+                offset=str(offset_prec),
             )
             ordList.append(lpord)
     return ordList
@@ -1394,8 +1403,8 @@ def ProvideLiquidity(
     sellshape=None,
     ref="",
 ):
-    bshp = LiqProOrderShapes(marketId, buyshape)
-    sshp = LiqProOrderShapes(marketId, sellshape)
+    bshp = LiqProOrderShapes(buyshape, market=marketId)
+    sshp = LiqProOrderShapes(sellshape, market=marketId)
     market_details = marketsTrading.GetMarket(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
     commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
@@ -1421,13 +1430,16 @@ def AmendLiquidity(
     sellshape=None,
     ref="",
 ):
-    bshp = LiqProOrderShapes(market, buyshape)
-    sshp = LiqProOrderShapes(market, sellshape)
+    bshp = LiqProOrderShapes(buyshape, market=marketId)
+    sshp = LiqProOrderShapes(sellshape, market=marketId)
+    market_details = marketsTrading.GetMarket(marketId=marketId)
+    asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
     return LiqProvisionAmendment(
         context,
         marketId=marketId,
         trader=trader,
-        commitAmt=commitment,
+        commitAmt=commitment_prec,
         fee=fee,
         sells=sshp,
         buys=bshp,

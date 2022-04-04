@@ -154,14 +154,10 @@ class Market(Proposal):
             liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
             liqProvDict["fee"] = "0.3"
             liqProvDict["bshape"] = [
-                [2, "bestBidPrice", marketsTrading.apply_market_precision(market=None,
-                                                                          price=1,
-                                                                          market_precision=self.dec)],
+                [2, "bestBidPrice", 1],
             ]
             liqProvDict["shape"] = [
-                [13, "bestOfferPrice", marketsTrading.apply_market_precision(market=None,
-                                                                          price=1,
-                                                                          market_precision=self.dec)],
+                [13, "bestOfferPrice", 1],
             ]
             self.liqProv = liqProvDict
 
@@ -199,8 +195,8 @@ class Market(Proposal):
                     liquidity_commitment=gov.NewMarketCommitment(
                         commitment_amount=str(self.cmt_amnt),
                         fee=self.lpfee,
-                        sells=ordersMod.LiqProOrderShapes(self.lp_sells),
-                        buys=ordersMod.LiqProOrderShapes(self.lp_buys),
+                        sells=ordersMod.LiqProOrderShapes(self.lp_sells, prec=self.dec),
+                        buys=ordersMod.LiqProOrderShapes(self.lp_buys, prec=self.dec),
                         reference=utils.stringRand(10),
                     ),
                 ),
