@@ -54,6 +54,7 @@ def test_fee_collection(context,
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
     """
+
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
                                                    market=market,
                                                    size=1,
@@ -372,7 +373,6 @@ def test_fees_amend_price(context,
     Fees are collected in one case of amends: you amend the price so far that it causes an immediate trade.
     (0029-FEES-005)
     """
-
     t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
                                            asset=context['AssetID'])
     t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
