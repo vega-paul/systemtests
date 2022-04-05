@@ -183,74 +183,66 @@ def test_RepriceLPOrders(
     prep_data.pool_limit_orders(order_profile_dict)
 
     # Fetch and display LP orders and LP response
-    now = time.time()
-    timeout = 10
-    while time.time() < now + timeout:
-        try:
-            lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    ordersMod.WaitForOrdersAtPrice(market, "1405", "SIDE_SELL")
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
-            lpdict = marketsTrading.GetLPResponseData(lp)
+    lpdict = marketsTrading.GetLPResponseData(lp)
 
-            assert len(lpdict.get("buys")) == 2
-            assert len(lpdict.get("sells")) == 2
+    assert len(lpdict.get("buys")) == 2
+    assert len(lpdict.get("sells")) == 2
 
-            # Fetch and verify orders
-            order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
-            ordersMod.Verify_Order(
-                context,
-                order,
-                marketId=market,
-                partyId=ruser,
-                price="1405",
-                tif="GTC",
-                status="Active",
-                side="Sell",
-                kind="Limit",
-            )
+    # Fetch and verify orders
+    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
+    ordersMod.Verify_Order(
+        context,
+        order,
+        marketId=market,
+        partyId=ruser,
+        price="1405",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
 
-            order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
-            ordersMod.Verify_Order(
-                context,
-                order,
-                marketId=market,
-                partyId=ruser,
-                price="1155",
-                tif="GTC",
-                status="Active",
-                side="Sell",
-                kind="Limit",
-            )
+    order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
+    ordersMod.Verify_Order(
+        context,
+        order,
+        marketId=market,
+        partyId=ruser,
+        price="1155",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
 
-            order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
-            ordersMod.Verify_Order(
-                context,
-                order,
-                marketId=market,
-                partyId=ruser,
-                price="895",
-                tif="GTC",
-                status="Active",
-                side="Buy",
-                kind="Limit",
-            )
+    order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
+    ordersMod.Verify_Order(
+        context,
+        order,
+        marketId=market,
+        partyId=ruser,
+        price="895",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
 
-            order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
-            ordersMod.Verify_Order(
-                context,
-                order,
-                marketId=market,
-                partyId=ruser,
-                price="1145",
-                tif="GTC",
-                status="Active",
-                side="Buy",
-                kind="Limit",
-            )
-        except AssertionError as e:
-            if time.time() < now + timeout-0.5:
-                time.sleep(0.5)
-            else:
-                raise e
+    order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
+    ordersMod.Verify_Order(
+        context,
+        order,
+        marketId=market,
+        partyId=ruser,
+        price="1145",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
 
 
 

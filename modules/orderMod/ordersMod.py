@@ -1655,3 +1655,18 @@ def WaitOrderFilled(order_ref, timeout=10):
             order_status = order["status"]
         logging.info(f"Waiting for order to be filled... {order}")
     assert order_status == "STATUS_FILLED"
+
+
+def WaitForOrdersAtPrice(market, price, side, timeout=10):
+    start = time.time()
+    active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
+    while time.time() < start + timeout:
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        if len(orders) == 0:
+            logging.info(f"No orders found for market")
+            assert False, f"no orders for market {market}"
+        for ord in orders:
+            if ord['price'] == price and ord["side"] == side and ord['status'] in active_order_statuses:
+                logging.info(f"Order found at price {ord}")
+                return
+    assert False, "failed to observe orders at expected price"
