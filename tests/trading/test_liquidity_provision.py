@@ -1,5 +1,4 @@
 import time
-
 import pytest
 from managers import layer
 from modules.acctsMod import accountsMod
@@ -31,6 +30,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_NewLargeShapesProportions(
     context,
 ):
@@ -113,6 +113,7 @@ def test_NewLargeShapesProportions(
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_RepriceLPOrders(
     context,
 ):
@@ -184,69 +185,78 @@ def test_RepriceLPOrders(
     prep_data.pool_limit_orders(order_profile_dict)
 
     # Fetch and display LP orders and LP response
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    now = time.time()
+    while time.time() < now + 10:
+        try:
+            lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
-    lpdict = marketsTrading.GetLPResponseData(lp)
+            lpdict = marketsTrading.GetLPResponseData(lp)
 
-    assert len(lpdict.get("buys")) == 2
-    assert len(lpdict.get("sells")) == 2
+            assert len(lpdict.get("buys")) == 2
+            assert len(lpdict.get("sells")) == 2
 
-    # Fetch and verify orders
-    time.sleep(3)
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="1405",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
-    )
+            # Fetch and verify orders
+            order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
+            ordersMod.Verify_Order(
+                context,
+                order,
+                marketId=market,
+                partyId=ruser,
+                price="1405",
+                tif="GTC",
+                status="Active",
+                side="Sell",
+                kind="Limit",
+            )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="1155",
-        tif="GTC",
-        status="Active",
-        side="Sell",
-        kind="Limit",
-    )
+            order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
+            ordersMod.Verify_Order(
+                context,
+                order,
+                marketId=market,
+                partyId=ruser,
+                price="1155",
+                tif="GTC",
+                status="Active",
+                side="Sell",
+                kind="Limit",
+            )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="895",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
+            order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
+            ordersMod.Verify_Order(
+                context,
+                order,
+                marketId=market,
+                partyId=ruser,
+                price="895",
+                tif="GTC",
+                status="Active",
+                side="Buy",
+                kind="Limit",
+            )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
-    ordersMod.Verify_Order(
-        context,
-        order,
-        marketId=market,
-        partyId=ruser,
-        price="1145",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
-    )
+            order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
+            ordersMod.Verify_Order(
+                context,
+                order,
+                marketId=market,
+                partyId=ruser,
+                price="1144",
+                tif="GTC",
+                status="Active",
+                side="Buy",
+                kind="Limit",
+            )
+        except AssertionError as e:
+            if time.time() < now + 10-0.5:
+                time.sleep(0.5)
+            else:
+                raise e
+
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_TradeLPOrder(
     context,
 ):
@@ -276,7 +286,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -315,7 +324,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -348,7 +356,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -393,7 +400,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market,
         buydepth=expected_buys_post_trade,
@@ -470,6 +476,7 @@ def test_TradeLPOrder(
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -530,13 +537,13 @@ def test_CheckLPOrdersEffectOnOrderbook(
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
 
 
 @pytest.mark.full
+@pytest.mark.lpt
 def test_CeaseLPBellowTargetStake(
     context,
 ):
@@ -571,7 +578,6 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -604,7 +610,6 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
 
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -636,7 +641,6 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "1206", "volume": "1"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ]
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -652,7 +656,6 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    time.sleep(2)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
