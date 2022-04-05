@@ -589,6 +589,7 @@ def CheckMarketOrdersCount(market, expected_count, timeout=0):
             else:
                 raise e
 
+
 def CheckMarketData(
     marketId=None,
     markPrice=None,
