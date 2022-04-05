@@ -241,7 +241,7 @@ def test_RepriceLPOrders(
                 order,
                 marketId=market,
                 partyId=ruser,
-                price="1144",
+                price="1145",
                 tif="GTC",
                 status="Active",
                 side="Buy",
