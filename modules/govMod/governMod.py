@@ -730,7 +730,7 @@ class Oracle():
         self.settlement_value = settlement_value
         self.termination_key_name = termination_key_name
         self.termination_value = termination_value
-        self.asset_precision = 0
+        self.market_precision = 0
 
     @property
     def settlement_spec(self):
@@ -743,7 +743,7 @@ class Oracle():
 
     def send_settlement_price(self, price, precision=None):
         if precision is None:
-            precision = self.asset_precision
+            precision = self.market_precision
         price = int(float(price) * (10 ** precision))
         self.send_message({self.settlement_key_name: str(price)})
 

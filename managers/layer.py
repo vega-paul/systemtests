@@ -96,10 +96,11 @@ class Prep_data:
                 assetId = asset.propose(proposer, state=state)[0]
                 context[asset_name] = assetId
             found_asset = context[asset_name]
+
         else:
             logging.info(f"Create asset - found {context[asset_name]} skip create")
             found_asset = context[asset_name]
-
+        logging.info(f"Create asset - complete {found_asset}")
         return found_asset
 
     def deposit_assets(self, context, partys, asset="AssetID"):
@@ -116,7 +117,7 @@ class Prep_data:
                 logging.info(f"Deposit asset - deposit rejected - {p[0]} already has adequate balance")
         if len(reqd_partys) > 0:
             pool_instance = utils.return_pool(workers=len(reqd_partys))
-            logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]}")
+            logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
             deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
                                                          [(context, None, tuple[0],
                                                            context["pubkeys"][tuple[0]],

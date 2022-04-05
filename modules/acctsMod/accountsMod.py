@@ -28,7 +28,6 @@ def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=5)
 
 
-
 def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
     ):
 
