@@ -657,11 +657,3 @@ def test_CeaseLPBellowTargetStake(
     )
 
 
-# TODO:
-# LP pegged volume is pushed inside price monitoring bounds(0034-PROB-002);
-
-# LP pegged volume is pushed by Price Monitoring lower bound(0034-PROB-003);
-
-# LP Volume being pushed by limit of Probability of Trading (capped at 1e-8)(0034-PROB-004).
-
-# Probability of trading decreases away from the mid-price

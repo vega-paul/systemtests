@@ -69,7 +69,7 @@ class Prep_data:
         return [trader[0] for trader in build_list]
 
     def create_asset(
-        self, context, state="Enacted", asset_name="AssetID", create_new=False
+        self, context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
     ):
         create_new = create_new and not USE_CACHE
         logging.info(f"Create asset - {asset_name} force create {create_new}")
@@ -92,7 +92,7 @@ class Prep_data:
             proposer = stakeholders[0][0]
             if not asset_name in context:
                 logging.info("Create asset - in progress")
-                asset = governMod.Asset(context)
+                asset = governMod.Asset(context, **kwargs)
                 assetId = asset.propose(proposer, state=state)[0]
                 context[asset_name] = assetId
             found_asset = context[asset_name]

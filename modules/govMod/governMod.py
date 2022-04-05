@@ -137,7 +137,7 @@ class Market(Proposal):
                                       termination_key_name="oracle.test.termination" + utils.stringRand(5),
                                       termination_value="True",
                                       )
-        self.oracle.market_precision = dec
+        self.oracle.asset_precision = int(astsMod.get_asset_by_id(asset=self.assetId)['details']['decimals'])
         self.ins_code = ins_code
         self.ins_name = ins_name
         self.ins_base = ins_base
@@ -730,7 +730,7 @@ class Oracle():
         self.settlement_value = settlement_value
         self.termination_key_name = termination_key_name
         self.termination_value = termination_value
-        self.market_precision = 0
+        self.asset_precision = 0
 
     @property
     def settlement_spec(self):
@@ -743,9 +743,9 @@ class Oracle():
 
     def send_settlement_price(self, price, precision=None):
         if precision is None:
-            precision = self.market_precision
-        price = str(int(price) * (10 ** precision))
-        self.send_message({self.settlement_key_name: price})
+            precision = self.asset_precision
+        price = int(float(price) * (10 ** precision))
+        self.send_message({self.settlement_key_name: str(price)})
 
 
     @property

@@ -40,12 +40,12 @@ def voter(available_stakeholders):
 
 @pytest.fixture(scope='function')
 def traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True)
+    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', asset_to_deposit='settlement_asset', new_trader_set=True)
 
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=6)
     return new_asset
 
 
@@ -55,8 +55,8 @@ def asset(context):
 def test_settlement_with_simple_oracle(
         context,
         proposer,
-        traders,
         asset,
+        traders
 ):
     """
     0002-STTL-001
@@ -74,10 +74,10 @@ def test_settlement_with_simple_oracle(
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True",
                               )
-    _market = governMod.Market(context,proposer=proposer,assetId=asset, oracle=oracle)
+    _market = governMod.Market(context,proposer=proposer,assetId=context['settlement_asset'], oracle=oracle)
     marketId, end_state = _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, marketId, keep_orders=True, asset_to_use='settlement_asset')  # We have no orders to keep, but saves a few seconds.
     order1 = ordersMod.limit_order_submit(
         context,
         market=marketId,
@@ -102,13 +102,13 @@ def test_settlement_with_simple_oracle(
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-288.19, -3056.8], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_settlement_price("500")
+    oracle.send_settlement_price(500)
     wait_for_market_settled(marketId)
     # Original trade at 5 * 1000. Market settles outstanding positions.
 
