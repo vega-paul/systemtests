@@ -364,7 +364,7 @@ def CheckPositionsForParty(
         marketId = None
     if openVolume:
         prec_openVolume = apply_position_precision(marketId, openVolume)
-        assert int(prec_openVolume) ==  jsons["positions"][0]["openVolume"], "OpenVolume not matching"
+        assert str(prec_openVolume) == jsons["positions"][0]["openVolume"], "OpenVolume not matching"
         logging.info(f"Verified openVolume {prec_openVolume} for party {party}")
     if unrealisedPNL:
         prec_unrealisedPNL = apply_position_precision(marketId, unrealisedPNL)
@@ -1336,6 +1336,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10):
     state = None
     if "state" in market:
         state = market["state"]
+    logging.info(f"State is currently: {state}")
     while time.time() < start + timeout and state != expected_state:
         time.sleep(0.2)
         market = GetMarket(market_id)

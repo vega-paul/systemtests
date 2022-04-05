@@ -45,7 +45,7 @@ def traders(context):
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=6)
+    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimal=6)
     return new_asset
 
 
@@ -115,6 +115,7 @@ def test_settlement_with_simple_oracle(
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -4880.
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
+    # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
