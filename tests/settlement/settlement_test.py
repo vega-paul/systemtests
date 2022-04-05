@@ -45,7 +45,7 @@ def traders(context):
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimal=6)
+    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=6)
     return new_asset
 
 
