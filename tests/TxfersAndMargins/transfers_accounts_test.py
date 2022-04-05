@@ -706,6 +706,7 @@ def test_transfer_recurring(context):
 
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.skip(reason='flaky test')
 def test_transfer_recurring_decreasing_amount(context):
     """
     0057-TRAN-051, 0057-TRAN-007

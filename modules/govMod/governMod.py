@@ -137,7 +137,7 @@ class Market(Proposal):
                                       termination_key_name="oracle.test.termination" + utils.stringRand(5),
                                       termination_value="True",
                                       )
-        self.oracle.asset_precision = int(astsMod.get_asset_by_id(asset=self.assetId)['details']['decimals'])
+        self.oracle.market_precision = dec
         self.ins_code = ins_code
         self.ins_name = ins_name
         self.ins_base = ins_base

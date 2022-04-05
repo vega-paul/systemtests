@@ -3,6 +3,9 @@ import logging
 import math
 import random
 import time
+
+import grpc
+
 import modules
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
@@ -197,12 +200,21 @@ def GetERC20AssetId(symbol=None):
 
 
 def get_asset_by_id(asset):
+    now = time.time()
     request = trd.AssetByIDRequest(id=asset)
-    response = grpc_stub_trd_data().AssetByID(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    return jsons['asset']
+    while time.time() < now + 20:
+        try:
+            response = grpc_stub_trd_data().AssetByID(request)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            return jsons['asset']
+        except grpc.RpcError:
+            logging.debug(f"AssetByID response not ready yet {asset}")
+            continue
+
+
+
 
 
 def add_asset_precision(asset=None, amount=None):
