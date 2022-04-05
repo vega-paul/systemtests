@@ -366,7 +366,6 @@ def test_fees_pegged_order(context,
 
 @pytest.mark.full
 @pytest.mark.fees
-@pytest.mark.feesamend
 def test_fees_amend_price(context,
                           market):
     """
@@ -411,8 +410,7 @@ def test_fees_amend_price(context,
     test_trade = next((t for t in market_trades if t['buyOrder'] == order_data['id']), None)
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
-    t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                           asset=context['AssetID'])
+    t0_bg = accountsMod.wait_for_balance_not(t0_pre_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
     t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
                                            asset=context['AssetID'])
     t0_balance = t0_bg + t0_bm
