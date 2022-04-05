@@ -30,7 +30,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 
 @pytest.mark.full
-@pytest.mark.lpt
+@pytest.mark.smoke
 def test_NewLargeShapesProportions(
     context,
 ):
@@ -113,7 +113,7 @@ def test_NewLargeShapesProportions(
 
 
 @pytest.mark.full
-@pytest.mark.lpt
+@pytest.mark.smoke
 def test_RepriceLPOrders(
     context,
 ):
@@ -186,7 +186,8 @@ def test_RepriceLPOrders(
 
     # Fetch and display LP orders and LP response
     now = time.time()
-    while time.time() < now + 10:
+    timeout = 10
+    while time.time() < now + timeout:
         try:
             lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
@@ -248,7 +249,7 @@ def test_RepriceLPOrders(
                 kind="Limit",
             )
         except AssertionError as e:
-            if time.time() < now + 10-0.5:
+            if time.time() < now + timeout-0.5:
                 time.sleep(0.5)
             else:
                 raise e
@@ -256,7 +257,7 @@ def test_RepriceLPOrders(
 
 
 @pytest.mark.full
-@pytest.mark.lpt
+@pytest.mark.smoke
 def test_TradeLPOrder(
     context,
 ):
@@ -363,14 +364,15 @@ def test_TradeLPOrder(
         selldepth=expected_sells_post_provision,
     )
 
-    market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
-    assert len(market_orders) == 10
-
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
     # Get post LP-provision orders and check it went through
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
 
     assert len(lp.get("liquidityProvisions")) == 2
+
+
+    marketsTrading.CheckMarketOrdersCount(market, 10)
+
 
     # Fetch LP response data and test for sell/buy orders
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -476,7 +478,7 @@ def test_TradeLPOrder(
 
 
 @pytest.mark.full
-@pytest.mark.lpt
+@pytest.mark.smoke
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -543,7 +545,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
 
 @pytest.mark.full
-@pytest.mark.lpt
+@pytest.mark.smoke
 def test_CeaseLPBellowTargetStake(
     context,
 ):
