@@ -88,7 +88,7 @@ def DepositAsset(context,
             accBal = 0
             now = time.time()
             while accBal != expected_final_bal and now + 30 > time.time():
-                accBal = (
+                accBal = round(
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
