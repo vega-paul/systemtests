@@ -370,10 +370,10 @@ def row_check(row, filter):
     return True if filter in row else False
 
 
-def wait_until_epoch_length_updated(getEpochData, epoch_length):
+def wait_until_epoch_length_updated(epoch_length):
     timeout = 5 * 60
     now = time.time()
-    epoch_data = getEpochData()
+    epoch_data = apiMod.getEpochData()
     epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
     epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     cur_epoch = epoch_data.epoch.seq
@@ -387,7 +387,7 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
             logging.info(f"Time until current epoch expiry: {epoch_expiry - now}")
         time.sleep(0.2)
         last_epoch = cur_epoch
-        epoch_data = getEpochData()
+        epoch_data = apiMod.getEpochData()
         cur_epoch = epoch_data.epoch.seq
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
