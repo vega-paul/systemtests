@@ -214,9 +214,6 @@ def get_asset_by_id(asset):
             continue
 
 
-
-
-
 def add_asset_precision(asset=None, amount=None):
     if amount is None: return
     if asset is None: return amount
