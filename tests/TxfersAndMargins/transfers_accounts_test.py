@@ -697,6 +697,7 @@ def test_transfer_recurring(context):
 
 
 @pytest.mark.full
+@pytest.mark.smoke
 def test_transfer_recurring_decreasing_amount(context):
     """
     0057-TRAN-051, 0057-TRAN-007
@@ -759,7 +760,7 @@ def test_transfer_recurring_decreasing_amount(context):
     # Calculate and assert the transfer fees for this epoch
     expected_fees = int(np_transfer_fee_factor * transfer_factor * transfer_amount)
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert updated_asset_infra_account_balance == asset_infra_account_balance + expected_fees
+    assert abs(updated_asset_infra_account_balance - asset_infra_account_balance) == expected_fees
 
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
