@@ -135,7 +135,7 @@ def test_fee_collection(context,
     assert t0_bg_post_trade + t0_bm_post_trade == t0_balance + float(test_trade['sellerFee']['makerFee']), "Price maker balance"
 
     seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
-    assert infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
+    assert infra_balance_latest == infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
     # Another legacy test simply requires another test to have run, so run it at the end of this one.
     check_buy_sell_fees(context, market, test_trade)
 
@@ -378,6 +378,17 @@ def test_fees_amend_price(context,
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
+    t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t0_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t1_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t0_pre_balance = t0_pre_bg + t0_pre_bm
+    t1_pre_balance = t1_pre_bg + t1_pre_bm
+
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                    market=market,
                                                    size=10,
@@ -395,22 +406,11 @@ def test_fees_amend_price(context,
                                                    tforce="GTC",
                                                    )
 
-    t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t0_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t1_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t0_pre_balance = t0_pre_bg + t0_pre_bm
-    t1_pre_balance = t1_pre_bg + t1_pre_bm
-
     ordersMod.amend_order(context,
                           market=context["MarketID"],
-                          trader=context['fees_trader_50000'][0],
-                          orderId=ord_id_buy,
-                          price=965
+                          trader=context['fees_trader_40000'][0],
+                          orderId=ord_id_sell,
+                          price=960
                           )
 
 
@@ -421,13 +421,10 @@ def test_fees_amend_price(context,
     test_trade = next((t for t in market_trades if t['buyOrder'] == order_data['id']), None)
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
+    t1_bg_post_trade = accountsMod.wait_for_balance_not(t1_pre_bg, context['fees_trader_40000'][0], asset=context['AssetID'])
     t0_bg_post_trade = accountsMod.wait_for_balance_not(t0_pre_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
-    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
-    t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                                      asset=context['AssetID'])
-    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
+    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin', asset=context['AssetID'])
+    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin', asset=context['AssetID'])
 
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
@@ -440,12 +437,12 @@ def test_fees_amend_price(context,
 
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    for val in seller_fees.values():
+    for val in buyer_fees.values():
         assert val == 0.0
 
-    assert t0_bg_post_trade + t0_bm_post_trade == t0_pre_balance + float(test_trade['sellerFee']['makerFee']), "Price maker balance"
-    seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
-    assert infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
+    assert round(t0_bg_post_trade + t0_bm_post_trade,2) == t0_pre_balance + seller_fees['makerFee'], "Price maker balance"
+    seller_infrastructure_fee = seller_fees['infrastructureFee']
+    assert infra_balance_latest == infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
 
 
 @pytest.mark.full
