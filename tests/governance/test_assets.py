@@ -46,7 +46,7 @@ def test_Deposit_BuiltIn_Asset_NegAmt(context):
 
     ruser, pubKey = utils.setup_quick_user(context)
     response = astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=-200, invalidDeposit=True
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=-200
     )
-    assert 'amount request exceed maximal amount of 100000000: mint amount is invalid' in response
+    assert 'amount request exceed maximal amount of' in response
 

@@ -1658,7 +1658,6 @@ def test_Amend_Pegged_InvalidTForce_Active(
     if order_param["tif"] == "GTT":
         expireAt = 60
     ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param["m_ref"]))
-    print(ref)
     if ref < 20:
         if order_param["ref"] == "midPrice" or order_param["ref"] == "bestBidPrice":
             ordersMod.limit_order_submit(context,

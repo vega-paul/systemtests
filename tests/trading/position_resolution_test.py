@@ -13,6 +13,7 @@ from settings import busEventTypeDict
 prep_data = layer.Prep_data()
 
 
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/4996')
 @pytest.mark.full
 @pytest.mark.position_resolution
 def test_position_resolution(

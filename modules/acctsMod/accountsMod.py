@@ -9,6 +9,8 @@ from google.protobuf.json_format import MessageToJson
 import managers
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
+from modules.utils import utils
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
@@ -24,7 +26,6 @@ def accounts_subscribe_req(market, pubKey, asset, type="General"):
 
 def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=5)
-
 
 
 def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
@@ -86,7 +87,7 @@ def get_balances(traders,
                  asset=None,
                  market=None,
                  ):
-    """Retrieves the balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
+    """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
@@ -98,6 +99,9 @@ def get_balances(traders,
             if asset:
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
+                if asset is None:
+                    market_details = marketTrad.GetMarket(marketId=market)
+                    asset = market_details['asset']
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for trader {trader}.")
@@ -105,8 +109,9 @@ def get_balances(traders,
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
-            balances.append(balance)
+            removed_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=balance)
+            logging.info(f"Retrieved balance for trader: {trader} : {removed_precision}")
+            balances.append(removed_precision)
         except KeyError:
             logging.info(f"Found no accounts of any type for trader {trader}.")
             balances.append(0)
@@ -123,6 +128,7 @@ def wait_for_balances_greater(traders,
                               ):
     assert len(traders) == len(comparison_balances)
     now = time.time()
+    balances = None
     while now + wait > time.time():
         balances = get_balances(traders, type, asset, market)
         logging.info(f"Found balances: {balances}")
@@ -241,10 +247,8 @@ def GetMarketAcctBal(marketId, acctype, asset):
 
 
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
-    # start = time.time()
-    # while time.time() - start < max_wait:
+    assert asset is not None, f"Cannot search for balance and remove precision without asset"
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
-    # request.type = conftest.accTypeDict.get("Unspecified")["Val"]
     response = grpc_stub_trd_data().PartyAccounts(request)
     pk = context["pubkeys"][trader]
     jsons = json.loads(
@@ -255,7 +259,8 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
         if not df_accounts_sel.empty:
-            return int(df_accounts_sel.balance.iloc[0])
+            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
+            return bal
     return 0
 
 
@@ -289,7 +294,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
         assert False
 
 
-def GetInfraAccountBal(assetId):
+def GetInfraAccountBal(assetId, max_wait=5):
     start = time.time()
     while time.time() - start < max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
@@ -305,7 +310,9 @@ def GetInfraAccountBal(assetId):
                         and jsons["accounts"][i]["type"]
                         == accTypeDict.get("Infra")["Name"]
                 ):
-                    return int(jsons["accounts"][i]["balance"])
+                    balance = astsMod.remove_asset_precision(asset=assetId,
+                                                             precision_amount=int(jsons["accounts"][i]["balance"]))
+                    return balance
         time.sleep(0.2)
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
@@ -314,8 +321,9 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     i = 0
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
     while accbal != expbal:
-        time.sleep(1)
+        logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
+        time.sleep(0.2)
         i += 1
-        accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
-        if i > 15:
+        accbal = (GetPartyAccountBal(context, party, accType, assetId))
+        if i > 75:
             assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"

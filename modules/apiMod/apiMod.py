@@ -4,7 +4,7 @@ import logging
 import sys
 import time
 from modules.apiMod import apiMod
-
+from modules.assetsMod import astsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import contractMod
@@ -169,7 +169,8 @@ def get_api_asset_reward_pool(asset=None):
     accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
     assert len(accounts) == 1
     reward_balance = accounts[0].balance
-    return int(reward_balance)
+    no_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
+    return int(no_precision)
 
 
 def get_api_statistics():

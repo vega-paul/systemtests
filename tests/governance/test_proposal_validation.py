@@ -606,7 +606,7 @@ def test_RejectProposalMarketExpired(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=-10, enactTimeOffset=-10)
     wallet_response = proposal.propose(proposer, state='Open')
-    assert "cannot be after or equal to closing time" in wallet_response
+    assert "cannot be after or equal to closing time" in str(wallet_response)
 
 
 @pytest.mark.full

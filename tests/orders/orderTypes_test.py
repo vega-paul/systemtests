@@ -12,11 +12,13 @@ from managers import layer
 
 prep_data = layer.Prep_data()
 
+context = {}
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
+    prep_data.context = context['MarketID']
     return
 
 
@@ -356,8 +358,8 @@ def test_gtc_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert order_details["order"]["size"] == str(150)
-    assert order_details["order"]["remaining"] == str(25)
+    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(150)
+    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(25)
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
@@ -369,7 +371,7 @@ def test_gtt_limit_order_partial_fill(
 ):
     """
     Test to satisfy Acceptance Criteria - 0014-ORDT-003
-    A GTT Limit Order that's partially filled creates a trade and the remaining volume
+    A GTT Limit Order that's partially filled creates  a trade and the remaining volume
     is placed in the order book at the back of the queue
     """
 
@@ -417,8 +419,8 @@ def test_gtt_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert order_details["order"]["size"] == str(350)
-    assert order_details["order"]["remaining"] == str(50)
+    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(350)
+    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(50)
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
@@ -475,9 +477,10 @@ def check_trade_event(context, pubKey=None):
 def get_best_bid__price(marketId=None, expectedPrice=None):
     # Get the markPrice for the market
     now = time.time()
+    best_bid_price = None
     while time.time() < now + 10:
-        best_bid_price = marketsTrading.GetMarketData(marketId=marketId, marketData="bestBidPrice")
-        if expectedPrice is not None and best_bid_price != expectedPrice:
+        best_bid_price = str(marketsTrading.GetMarketData(marketId=marketId, marketData="bestBidPrice"))
+        if expectedPrice is not None and best_bid_price != str(expectedPrice):
             time.sleep(0.2)
             continue
         else:
