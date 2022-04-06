@@ -10,97 +10,205 @@ from modules.utils import utils
 from settings import busEventTypeDict
 from managers import layer
 from modules.genMod import genesis
+from modules.govMod import governMod
+
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 
 
 @pytest.mark.votingpower
-def test_validator_voting_power(context):
+@pytest.mark.full
+def test_validator_voting_power_equal_delegation(context):
     """
-    Test validator voting power. Scenarios:
-    1. Voting power when no delegations exist
-    2. Voting power after delegations/score calculation
-    3. Voting power after one undelegation
+    Test to satisfy Acceptance Criteria - 0066-VALW-001
+    Basic sanity check - all validators have equal delegations
+    and hence the voting power is the same for all nodes given
+    all other parameters are the same
     """
-
-    stakeholder_type = ("valid_proposer", 2, int(np.validators.delegation.minAmount))
-    responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
-    utils.pause_until_new_epoch()
-    proposers = [r[0] for r in responses]
-
-    cur_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
-    response = apiMod.get_api_delegations(epoch_seq=cur_epoch)
-    assert response['delegations'] == [], f"Delegation found for epoch {cur_epoch}. Expected none at this stage"
-
-    # 1. Voting power when no delegations exist. Voting power should default to 10.
+    # First get Node details
     node_details = apiMod.get_node_details()
-    tm_pub_keys = [n['tmPubKey'] for n in node_details]
+    logging.info(f"Node details are - {node_details}")
 
-    for tm_key in tm_pub_keys:
-        api_vp = apiMod.get_api_voting_power(tm_pub_key=tm_key)
-        logging.info(f"Voting power before submitting delegations: {api_vp}")
-        assert api_vp[tm_key] == '10', f"Validator voting power before submitting delegations was {api_vp[tm_key]}"
+    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
+    tokens_to_delegate = 2000.345
+    number_of_validators = 0
+    for n in node_details:
+        number_of_validators += 1
+        n_staked_total = int(n["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+            # Un delegate all the tokens from the node
+            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
 
-    # 2. Voting power after delegations/score calculation.
-    min_stake_for_proposals = int(np.validators.delegation.minAmount)
-    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
-    logging.info(f'Delegation hashs returned from core {delegation_hashs}')
+        # Delegate pre-determined nuber of tokens to each node
+        contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+
+    # Now that the delegations are done , wait for a fresh epoch and then
+    # check for the voting power of the nodes
     utils.pause_until_new_epoch()
 
-    score_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
+    # Check and assert the voting power
+    check_validator_tendermint_voting_power(number_of_validators)
 
-    # Ensure successful node delegation first.
+
+@pytest.mark.votingpower
+@pytest.mark.full
+def test_validator_voting_power_unequal_delegation(context):
+    """
+    Test to satisfy Acceptance Criteria - 0066-VALW-002
+    Non-uniform stake check - one validator have a different amount of token delegations
+    and hence the voting power for that node is different to the other nodes
+    all other parameters are the same
+    """
+    # First get Node details
+    node_details = apiMod.get_node_details()
+    logging.info(f"Node details are - {node_details}")
+
+    # Iterate through the node details and perform delegations to nodes
+    tokens_to_delegate = 4868.48
+    number_of_validators = 0
+    for n in node_details:
+        number_of_validators += 1
+        n_staked_total = int(n["stakedTotal"])
+        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        if n_staked_total > 0:
+            # Un delegate all the tokens from the node
+            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+        if node_idx == 0:
+            tokens_to_delegate = float(tokens_to_delegate / 2)
+        else:
+            tokens_to_delegate = tokens_to_delegate * 2
+
+        contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+
+    # Now that the delegations are done , wait for a fresh epoch and then
+    # check for the voting power of the nodes
+    utils.pause_until_new_epoch()
+
+    # Check and assert the voting power
+    check_validator_tendermint_voting_power(number_of_validators)
+
+
+@pytest.mark.votingpower
+@pytest.mark.full
+def test_validator_voting_power_zero_delegation_for_one_node(context):
+    """
+    Test to satisfy Acceptance Criteria - 0066-VALW-003
+    Zero stake check  - one validator has zero delegations
+    and hence the voting power for that node is 10
+    all other parameters are the same
+    """
+    # First get Node details
+    node_details = apiMod.get_node_details()
+    logging.info(f"Node details are - {node_details}")
+
+    # Iterate through the node details and perform delegations to nodes
+    tokens_to_delegate = 3482.78
+    for n in node_details:
+        n_id = n["id"]
+        n_staked_total = int(n["stakedTotal"])
+        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        if n_staked_total > 0:
+            # Un delegate all the tokens from the node
+            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+        if node_idx != 0:
+            contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+
+    # Now that the delegations are done , wait for a fresh epoch and then
+    # check for the voting power of the nodes
+    utils.pause_until_new_epoch()
+
     node_details = apiMod.get_node_details()
     for n in node_details:
         n_id = n["id"]
-        response = apiMod.get_api_delegations(epoch_seq=score_epoch, node_id=n_id)
-        logging.info(f"Epoch {score_epoch} delegations->{response}")
-        assert response is not [], f"No delegation for node {n_id} on epoch {score_epoch}"
+        n_staked_total = int(n["stakedTotal"])
+        n_voting_power = int(n["rankingScore"]["votingPower"])
+        n_tm_pub_key = n["tmPubKey"]
+        if n_staked_total == 0:
+            # For the same node , retrieve the voting power from Tendermint and confirm if the value is correct
+            tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=1)
+            assert n_voting_power == 1, f"Expected voting power = 1 for node but received {n_voting_power}"
+            assert tm_voting_power[
+                       n_tm_pub_key] == str(
+                1), f"Expected voting power = 1 for node from Tendermint but received {tm_voting_power}"
+            break
 
-    # Wait for one more epoch to allow score calculation
-    utils.pause_until_new_epoch()
 
-    evtBusTypeList = [busEventTypeDict.get("ValidatorScore")["Name"]]
-    event_voting_power = {}
-    score_epoch = str(score_epoch)
+@pytest.mark.votingpower
+@pytest.mark.full
+def test_validator_voting_power_zero_delegations_all_nodes(context):
+    """
+    Test to satisfy Acceptance Criteria - 0066-VALW-005
+    Sanity check if everyone unstakes and undelegates   - All validator have zero delegations
+    and hence the voting power for all nodes is 10
+    all other parameters are the same
+    """
+    # First get Node details
+    node_details = apiMod.get_node_details()
+    logging.info(f"Node details are - {node_details}")
 
+    # Iterate through the node details and un delegate all tokens from all nodes
     for n in node_details:
-        events = utils.scan_events(evts=evtBusTypeList,
-                                      tmout=time.time() + 60,
-                                      epoch_seq=score_epoch,
-                                      node_id=n['id'])
-        assert len(events) == 1, f"Expected 1 VALIDATOR_SCORE match, got {len(events)}"
-        logging.info(f"Captured VALIDATOR_SCORE event: {events}")
-        event_val_score = json.loads(events[0])
-        event_voting_power[n['tmPubKey']] = float(event_val_score['validatorScore']['normalisedScore']) * 10000
+        n_staked_total = int(n["stakedTotal"])
+        if n_staked_total > 0:
+            # Un delegate all the tokens from the node
+            node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
 
-    for k in event_voting_power.keys():
-        api_vp = apiMod.get_api_voting_power(tm_pub_key=k)
-        logging.info(f"Voting power after submitting delegations: {api_vp}")
-        float_diff = abs(float(api_vp[k]) - float(event_voting_power[k]))
-        assert float_diff <= 1, f"Voting power mismatch for {api_vp}"
+    # Once again retrieve the delegations and ensure total stake is 0 for all nodes
+    # And assert if the voting power have been updated to 10
+    node_details = apiMod.get_node_details()
+    for n in node_details:
+        n_staked_total = int(n["stakedTotal"])
+        n_voting_power = int(n["rankingScore"]["votingPower"])
+        n_tm_pub_key = n["tmPubKey"]
+        assert n_staked_total == 0, f"Expected 0 stake for node but received {n_staked_total}"
+        assert n_voting_power == 10, f"Expected voting power = 10 for node but received {n_voting_power}"
+        # For the same node , retrieve the voting power from Tendermint and confirm if the value is correct
+        tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=10)
+        assert tm_voting_power[
+                   n_tm_pub_key] == str(
+            10), f"Expected voting power = 10 for node from Tendermint but received {tm_voting_power}"
 
-    # 3. Voting power after one undelegation
-    trader = proposers[0]
-    undelegate_node_id = node_details[0]['id']
-    undelegate_amount = node_details[0]['stakedTotal'].encode('utf-8')
-    undelegate_node_tm = node_details[0]['tmPubKey']
-    ref_vp = apiMod.get_api_voting_power(undelegate_node_tm)
-    logging.info(f"Reference voting power before undelegation: {ref_vp}")
 
-    resp = contractMod.undelegate_Submission(context, undelegate_node_id, trader, undelegate_amount)
-    assert "errors" not in resp, f"Undelegate submit returned an error {resp}"
-    utils.pause_until_new_epoch()
+def get_node_idx_for_node(node_pubkey=None):
+    # Determine the correct Node ID
+    for node_idx in range(0, 2):
+        wallet_user, node_pub_key = contractMod.wallet_return_token(node_idx=node_idx)
+        if node_pub_key == node_pubkey:
+            return node_idx
 
-    api_vp = apiMod.get_api_voting_power(undelegate_node_tm)
-    i = 0
-    while api_vp == ref_vp:
-        time.sleep(1)
-        i += 1
-        api_vp = apiMod.get_api_voting_power(undelegate_node_tm)
-        if i > 20:
-            assert False, f"Voting power remained {api_vp[undelegate_node_tm]} after undelegation"
-    logging.info(f"Voting power after undelegating: {api_vp}")
-    assert api_vp[undelegate_node_tm] == '1', f"Voting power for validator with no stake failure on {api_vp}"
 
+def check_validator_tendermint_voting_power(number_of_validators):
+    now = time.time()
+    while time.time() < now + 10:
+        node_details = apiMod.get_node_details()
+        for n in node_details:
+            n_tm_pub_key = n["tmPubKey"]
+            n_performance_score = float(n["rankingScore"]["performanceScore"])
+            n_voting_power = int(n["rankingScore"]["votingPower"])
+            tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key)
+            logging.info(
+                f"Voting power of Tendermint Key {n_tm_pub_key} in Tendermint - {tm_voting_power} API - {n_voting_power}")
+            if int(tm_voting_power[n_tm_pub_key]) == n_voting_power:
+                # Calculate abd assert the validator voting power
+                calculated_validator_voting_power = calculate_validator_voting_power(node_details, number_of_validators,
+                                                                                     n_performance_score)
+                assert calculated_validator_voting_power == n_voting_power, f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
+                assert int(tm_voting_power[
+                               n_tm_pub_key]) == n_voting_power, f"Validator voting power don't match {tm_voting_power[n_tm_pub_key]} vs {n_voting_power}"
+                logging.info(f"Voting power MATCH - TM {tm_voting_power} == API {n_voting_power}")
+                break
+            time.sleep(0.2)
+
+
+def calculate_validator_voting_power(node_details, total_no_of_validators, validator_performance_score):
+    total_validator_score = 0
+    stake_score = 1 / total_no_of_validators
+    for n in node_details:
+        n_performance_score = float(n["rankingScore"]["performanceScore"])
+        total_validator_score = total_validator_score + (n_performance_score * stake_score)
+
+    # Normalise the score and multiply by 10000 to derive the validator voting power
+    validator_voting_power = int(((stake_score * validator_performance_score) / total_validator_score) * 10000)
+    return validator_voting_power

@@ -682,7 +682,12 @@ def erc20_token_formatter(token_instance, fixed=None):
         logging.info('Randomizing token amount')
         tokens = int(str(random.randint(1, 9)) + ("0" * dps))
     else:
+        logging.info(f"Number of tokens passed in before Formatting is {fixed}")
+        if str(fixed).find(".") > 0:
+            dps = dps - (len(str(fixed)) - (str(fixed).find(".") + 1))
+            fixed = int(str(fixed).replace(".", ""))
         tokens = int(str(fixed) + ("0" * dps))
+        logging.info(f"Formatted tokens is {tokens}")
     return tokens
 
 
@@ -987,9 +992,12 @@ def self_delegate(context, node_idx, tokens):
     return int(updated_stakedByOperator), start_stake, int(str_tokens)
 
 
-def self_undelegate(context, node_idx, tokens):
+def self_undelegate(context, node_idx, tokens, format_tokens=True):
     node_details = apiMod.get_node_details()
-    str_tokens = str(erc20_token_formatter(contract_info()['token'][0], tokens))
+    if format_tokens:
+        str_tokens = str(erc20_token_formatter(contract_info()['token'][0], tokens))
+    else:
+        str_tokens = str(tokens)
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
