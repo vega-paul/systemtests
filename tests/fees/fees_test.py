@@ -61,8 +61,7 @@ def test_fee_collection(context,
                                                    price=950,
                                                    side="Buy",
                                                    trader=context['fees_trader_50000'][0],
-                                                   tforce="GTC",
-                                                   confirm_order=True
+                                                   tforce="GTC"
                                                    )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
@@ -108,6 +107,7 @@ def test_fee_collection(context,
 
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did not execute (?)"
+
     t0_bg_post_trade = accountsMod.wait_for_balance_not(t0_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
                                                       asset=context['AssetID'])
@@ -373,10 +373,11 @@ def test_fees_amend_price(context,
     Fees are collected in one case of amends: you amend the price so far that it causes an immediate trade.
     (0029-FEES-005)
     """
-    t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                           asset=context['AssetID'])
+
+
+    infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
+    logging.info(f"Infrastructure account balance before trade: {infra_balance}")
+
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                    market=market,
                                                    size=10,
@@ -394,6 +395,16 @@ def test_fees_amend_price(context,
                                                    tforce="GTC",
                                                    )
 
+    t0_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t0_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t1_pre_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
+                                           asset=context['AssetID'])
+    t1_pre_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
+                                           asset=context['AssetID'])
+    t0_pre_balance = t0_pre_bg + t0_pre_bm
+    t1_pre_balance = t1_pre_bg + t1_pre_bm
 
     ordersMod.amend_order(context,
                           market=context["MarketID"],
@@ -410,17 +421,19 @@ def test_fees_amend_price(context,
     test_trade = next((t for t in market_trades if t['buyOrder'] == order_data['id']), None)
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
-    t0_bg = accountsMod.wait_for_balance_not(t0_pre_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
-    t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t0_balance = t0_bg + t0_bm
-    t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                           asset=context['AssetID'])
-    t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                           asset=context['AssetID'])
-    t1_balance = t1_bg + t1_bm
+    t0_bg_post_trade = accountsMod.wait_for_balance_not(t0_pre_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
+    t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
+                                                      asset=context['AssetID'])
+    t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
+                                                      asset=context['AssetID'])
+    t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
+                                                      asset=context['AssetID'])
 
-    logging.info(f"t1_bg_post_trade: {t1_bg}, t1_bm_post_trade {t1_bm}")
+    logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
+
+    # Check infrastructure fee reaches the infrastructure account
+    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
+    logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
 
     buyer_fees = {k:aprec(v) for k,v in test_trade['buyerFee'].items()}
     seller_fees= {k:aprec(v) for k,v in test_trade['sellerFee'].items()}
@@ -430,10 +443,9 @@ def test_fees_amend_price(context,
     for val in seller_fees.values():
         assert val == 0.0
 
-    # flaky assertion
-    # assert round((t0_pre_bg - t0_balance),2) == (buyer_fees['makerFee'] + buyer_fees['infrastructureFee'] + buyer_fees['liquidityFee'])
-    assert round((t1_balance - t1_pre_bg),2) == buyer_fees['makerFee']
-
+    assert t0_bg_post_trade + t0_bm_post_trade == t0_pre_balance + float(test_trade['sellerFee']['makerFee']), "Price maker balance"
+    seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
+    assert infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
 
 
 @pytest.mark.full

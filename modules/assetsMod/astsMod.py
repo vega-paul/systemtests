@@ -218,7 +218,7 @@ def add_asset_precision(asset=None, amount=None):
     if amount is None: return
     if asset is None: return amount
     asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
-    precision_amount = int(('%.{0}f'.format(asset_precision) % int(amount)).replace('.', ''))
+    precision_amount = int(('%.{0}f'.format(asset_precision) % float(amount)).replace('.', ''))
     return precision_amount
 
 
