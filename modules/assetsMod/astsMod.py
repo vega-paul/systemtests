@@ -1,13 +1,18 @@
 import json
 import logging
+import math
 import random
 import time
 
+import grpc
+
+import modules
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
-
+import modules.utils.utils as utils
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
+import modules.marketTrad as marketTrad
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -16,8 +21,9 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
-    req = {"amount": str(amount), "asset": asset, "party": key}
-    logging.info(f"Minting asset request {req}")
+    prec_amount = add_asset_precision(asset, amount)
+    req = {"amount": str(prec_amount), "asset": asset, "party": key}
+    logging.info(f"Minting {amount} - with precision requesting {prec_amount}")
     now = time.time()
     response = ''
     c = 0
@@ -31,21 +37,18 @@ def faucet_mint(key: str, asset: str, amount: str):
     return response
 
 
-def GetDepositsForParty(context):
-    def _GetDepositsForParty(partyId=None):
-        request = trd.DepositsRequest(
-            party_id=context["pubkeys"][partyId]
+def GetDepositsForParty(context, partyId=None):
+    request = trd.DepositsRequest(
+        party_id=context["pubkeys"][partyId]
+    )
+    response = grpc_stub_trd_data().Deposits(request)
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True)
         )
-        response = grpc_stub_trd_data().Deposits(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            return jsons
-        else:
-            assert False, "Unable to submit Deposits request for the party"
-
-    return _GetDepositsForParty
+        return jsons
+    else:
+        assert False, "Unable to submit Deposits request for the party"
 
 
 def GetWithdrawalsForParty(context, partyId=None):
@@ -68,31 +71,33 @@ def DepositAsset(context,
                  partyId=None,
                  pubKey=None,
                  assetId=None,
-                 amount=None,
-                 invalidDeposit=None,
+                 amount=None
                  ):
-    final_bal = amount + int(
+
+    expected_final_bal = amount + int(
         accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
         or 0)
     if tDict:
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
     else:
+        if pubKey == None:
+            pubKey = context['pubkeys'][partyId]
         response = faucet_mint(pubKey, assetId, str(amount))
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
-            while accBal != final_bal and now + 30 > time.time():
+            while accBal != expected_final_bal and now + 30 > time.time():
                 accBal = int(
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
-            assert accBal == final_bal, f"Deposit failed, {accBal} != {final_bal}"
-            logging.info(f"Deposit confirmed - balance now {final_bal}")
+            assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
+            logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {assetId} failed {response.text}"
 
-    return pubKey, assetId, final_bal
+    return pubKey, assetId, expected_final_bal
 
 
 def WithdrawAsset(
@@ -107,7 +112,7 @@ def WithdrawAsset(
     if assetId:
         withdraw.asset = assetId
     if amount:
-        withdraw.amount = str(amount)
+        withdraw.amount = str(add_asset_precision(assetId, amount))
     withdraw.ext.erc20.receiver_address = erc20_address
     req = {
         "withdrawSubmission": MessageToDict(
@@ -115,7 +120,7 @@ def WithdrawAsset(
         )
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(amount)} err:{err}")
+    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{err}")
 
     if invalidWithdraw:
         return
@@ -194,5 +199,45 @@ def GetERC20AssetId(symbol=None):
     return erc20Asset[0]["id"]
 
 
+def get_asset_by_id(asset):
+    now = time.time()
+    request = trd.AssetByIDRequest(id=asset)
+    while time.time() < now + 20:
+        try:
+            response = grpc_stub_trd_data().AssetByID(request)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            return jsons['asset']
+        except grpc.RpcError:
+            logging.debug(f"AssetByID response not ready yet {asset}")
+            continue
 
 
+def add_asset_precision(asset=None, amount=None):
+    if amount is None: return
+    if asset is None: return amount
+    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    precision_amount = int(('%.{0}f'.format(asset_precision) % float(amount)).replace('.', ''))
+    return precision_amount
+
+
+def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=2):
+    """
+    removes asset precision from supplied amount
+    produces a float and defaults rounding to 2dps
+    """
+    if precision_amount is None: return
+    if asset is None:
+        market_details = marketTrad.marketsTrading.GetMarket(marketId=market)
+        asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+    if override_asset_precision is None:
+        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    else:
+        asset_precision = override_asset_precision
+    amount = int(precision_amount) / (10 ** asset_precision)
+    if rounding:
+        rnd_amount = round(amount, rounding)
+    else:
+        rnd_amount = amount
+    return rnd_amount

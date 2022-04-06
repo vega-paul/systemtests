@@ -336,7 +336,7 @@ context
 
     maccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
     gaccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
-    marketsTrading.AssertMarketData(context["MrktID_Enacted"], 'markPrice', "100000")
+    marketsTrading.assert_market_price(context["MrktID_Enacted"], 'markPrice', "100000")
 
 
 
@@ -695,7 +695,7 @@ def test_StoppedIOC_NonMatch(context):
     )
     mpriceAft = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
     assert mpriceBef == mpriceAft, "markPrice"
-    marketsTrading.AssertMarketData(context["MarketID"], 'markPrice', '10000')
+    marketsTrading.assert_market_price(context["MarketID"], 'markPrice', '10000')
 
 
 

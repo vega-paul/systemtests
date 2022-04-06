@@ -95,8 +95,9 @@ def test_lnl_create(context):
 
     governMod.param_change(context, 'validators.epoch.length', '15s', proposers[1], voter=None,  enactTimeOffset=16)
 
-    utils.wait_until_epoch_length_updated(apiMod.getEpochData, 15)
+    utils.wait_until_epoch_length_updated(15)
     pre_checkpoint_rewards_check()
+
     logging.info("\n" * 3)
 
     lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile,

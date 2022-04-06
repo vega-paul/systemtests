@@ -1,3 +1,4 @@
+import logging
 import math
 import time
 from types import SimpleNamespace
@@ -7,24 +8,30 @@ import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 
+from modules.orderMod import ordersMod
+from modules.utils import utils
+from tests import conftest
+from vegaapiclient.generated.vega import events
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import managers
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
+from types import SimpleNamespace
 from settings import *
-from tests import conftest
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega import events
+from managers.layer import Prep_data
 
+
+prep_data = Prep_data()
 
 def CheckSubMarginLevels(
-    marglevs=None,
-    asset=None,
-    initMargin=None,
-    maintMargin=None,
-    searchLev=None,
-    collRelLev=None,
+        marglevs=None,
+        asset=None,
+        initMargin=None,
+        maintMargin=None,
+        searchLev=None,
+        collRelLev=None,
 ):
-
     initm = maintm = srchlev = collev = False
     for lev in marglevs:
         margin = marglevs[lev]
@@ -46,9 +53,9 @@ def CheckSubMarginLevels(
         return False
 
 
-def GetLiqProfile():
+def default_liq_profile(assetId):
     liqProvDict = dict()
-    liqProvDict["commitment"] = 3905000
+    liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
@@ -59,35 +66,29 @@ def GetLiqProfile():
     return liqProvDict
 
 
-# @pytest.fixture(scope='module')
-# def CheckMarginLevels(grpc_stub_trd_data):
-#     def _CheckMarginLevels(market, pubKey, asset, initMargin):
-#         margin_lev_req = trd.MarginLevelsRequest(
-#             marketID=market,
-#             partyID=pubKey)
-#
-#         resp = grpc_stub_trd_data().MarginLevels(
-#             margin_lev_req)
-#         jsons = json.loads(
-#             MessageToJson(resp, including_default_value_fields=True))
-#         # print(dir(lev))
-#         # print(jsons)
-#         checked = False
-#         for i in range(0, len(jsons['marginLevels'])):
-#             if jsons['marginLevels'][i]['asset'] == asset:
-#              assert jsons['marginLevels'][i]['initialMargin'] == initMargin
-#                 checked = True
-#         assert checked, "Margin levels not found"
-#
-#     return _CheckMarginLevels
+def CheckMarginLevels(market, pubKey, asset, initMargin):
+    margin_lev_req = trd.MarginLevelsRequest(
+        marketID=market,
+        partyID=pubKey)
+
+    resp = grpc_stub_trd_data().MarginLevels(
+        margin_lev_req)
+    jsons = json.loads(
+        MessageToJson(resp, including_default_value_fields=True))
+    checked = False
+    for i in range(0, len(jsons['marginLevels'])):
+        if jsons['marginLevels'][i]['asset'] == asset:
+            assert jsons['marginLevels'][i]['initialMargin'] == initMargin
+            checked = True
+    assert checked, "Margin levels not found"
 
 
-def AssertMarketData(marketId, marketData, val):
+def assert_market_price(marketId, marketData, val):
     time.sleep(3)  # allow datanode to update
-    curr_marketData = GetMarketData(marketId=marketId, marketData=marketData)
+    curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
     assert str(val) == str(
-        curr_marketData
-    ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData}"
+        curr_marketData_price
+    ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData_price}"
 
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):
@@ -129,13 +130,13 @@ def WaitTradeByOrderId(order_id, wait=5):
 
 
 def CheckTradeByOrderId(
-    context,
-    direction=None,
-    orderId=None,
-    buyer=None,
-    seller=None,
-    price=None,
-    size=None,
+        context,
+        direction=None,
+        orderId=None,
+        buyer=None,
+        seller=None,
+        price=None,
+        size=None,
 ):
     logging.info(f"Checking trades by order id: {orderId}")
     request = trd.TradesByOrderRequest(order_id=orderId)
@@ -175,18 +176,18 @@ def CheckTradeByOrderId(
 
 
 def TradeStreamCheck(
-    context,
-    trade,
-    buyer=None,
-    seller=None,
-    price=None,
-    size=None,
-    bmkrFee=None,
-    binfraFee=None,
-    bliqFee=None,
-    smkrFee=None,
-    sinfraFee=None,
-    sliqFee=None,
+        context,
+        trade,
+        buyer=None,
+        seller=None,
+        price=None,
+        size=None,
+        bmkrFee=None,
+        binfraFee=None,
+        bliqFee=None,
+        smkrFee=None,
+        sinfraFee=None,
+        sliqFee=None,
 ):
     # print(trade)
     if buyer:
@@ -213,20 +214,20 @@ def TradeStreamCheck(
 
 
 def CheckTrade(
-    context,
-    tstrm=None,
-    bOrdId=None,
-    sOrdId=None,
-    buyer=None,
-    seller=None,
-    price=None,
-    size=None,
-    bmkrFee=None,
-    binfraFee=None,
-    bliqFee=None,
-    smkrFee=None,
-    sinfraFee=None,
-    sliqFee=None,
+        context,
+        tstrm=None,
+        bOrdId=None,
+        sOrdId=None,
+        buyer=None,
+        seller=None,
+        price=None,
+        size=None,
+        bmkrFee=None,
+        binfraFee=None,
+        bliqFee=None,
+        smkrFee=None,
+        sinfraFee=None,
+        sliqFee=None,
 ):
     """
     Checks for trade data on the stream.
@@ -272,13 +273,13 @@ def CheckTrade(
 
 
 def CheckFeesForTrade(
-    context,
-    direction=None,
-    orderId=None,
-    buyer=None,
-    seller=None,
-    price=None,
-    size=None,
+        context,
+        direction=None,
+        orderId=None,
+        buyer=None,
+        seller=None,
+        price=None,
+        size=None,
 ):
     """
     Checks for Fees on the Trade.
@@ -341,45 +342,44 @@ def CheckTradesForParty(context, partyId, direction, nettradeType):
         if jsons["trades"][i][direction] == "network":
             net_ords_cnt += 1
             assert (
-                jsons["trades"][i]["type"]
-                == conftest.tradeTypeDict.get(nettradeType)["Name"]
+                    jsons["trades"][i]["type"]
+                    == conftest.tradeTypeDict.get(nettradeType)["Name"]
             )
     return net_ords_cnt
 
 
 def CheckPositionsForParty(
-    context,
-    trader,
-    openVolume=None,
-    unrealisedPNL=None,
-    realisedPNL=None,
-    averageEntryPrice=None,
+        context,
+        trader,
+        openVolume=None,
+        unrealisedPNL=None,
+        realisedPNL=None,
+        averageEntryPrice=None,
 ):
     party = context["pubkeys"][trader]
     request = trd.PositionsByPartyRequest(party_id=party)
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-
+    try:
+        marketId = jsons["positions"][0]["marketId"]
+    except KeyError:
+        marketId = None
     if openVolume:
-
-        assert (
-                int(jsons["positions"][0]["openVolume"]) == openVolume
-        ), "OpenVolume not matching"
-        logging.info(f"Verified openVolume {openVolume} for party {party}")
+        prec_openVolume = apply_position_precision(marketId, openVolume)
+        assert str(prec_openVolume) == jsons["positions"][0]["openVolume"], "OpenVolume not matching"
+        logging.info(f"Verified openVolume {prec_openVolume} for party {party}")
     if unrealisedPNL:
-        assert (
-                int(jsons["positions"][0]["unrealisedPnl"]) == unrealisedPNL
-
-        ), "Unrealised PNL not matching"
-        logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
+        prec_unrealisedPNL = apply_position_precision(marketId, unrealisedPNL)
+        assert int(prec_unrealisedPNL) == jsons["positions"][0]["unrealisedPnl"], "Unrealised PNL not matching"
+        logging.info(f"Verified unrealisedPNL {prec_unrealisedPNL} for party {party}")
     if realisedPNL:
-        assert (
-            int(jsons["positions"][0]["realisedPnl"]) == realisedPNL
-        ), "Realised PNL not matching"
-        logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
+        prec_realisedPNL = apply_position_precision(marketId, realisedPNL)
+        assert int(prec_realisedPNL) == jsons["positions"][0]["realisedPnl"], "Realised PNL not matching"
+        logging.info(f"Verified realisedPNL {prec_realisedPNL} for party {party}")
     if averageEntryPrice:
-        assert int(jsons["positions"][0]["averageEntryPrice"]) == averageEntryPrice
-        logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
+        prec_averageEntryPrice = apply_position_precision(marketId, averageEntryPrice)
+        assert int(prec_averageEntryPrice) == jsons["positions"][0]["averageEntryPrice"]
+        logging.info(f"Verified averageEntryPrice {prec_averageEntryPrice} for party {party}")
 
 
 def GetPartyPosition(context, trader, posFld):
@@ -389,7 +389,9 @@ def GetPartyPosition(context, trader, posFld):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if len(jsons["positions"]) > 0:
         if posFld in jsons["positions"][0]:
-            return jsons["positions"][0][posFld]
+            found_position = remove_position_precision(jsons["positions"][0]["marketId"],
+                                                        jsons["positions"][0][posFld])
+            return found_position
         else:
             assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
     else:
@@ -408,12 +410,12 @@ def CheckNetworkOrder(context, partyId=None, side=None):
             net_ords_cnt += 1
             assert jsons["orders"][i]["side"] == conftest.sideDict.get(side)["Name"]
             assert (
-                jsons["orders"][i]["status"]
-                == conftest.statusDict.get("Filled")["Name"]
+                    jsons["orders"][i]["status"]
+                    == conftest.statusDict.get("Filled")["Name"]
             ), "Network order not Filled"
             assert jsons["orders"][i]["reference"].startswith("distressed")
             assert (
-                jsons["orders"][i]["timeInForce"] == conftest.tifDict.get("FOK")["Name"]
+                    jsons["orders"][i]["timeInForce"] == conftest.tifDict.get("FOK")["Name"]
             ), ("Network order" "not set to FOK")
             assert jsons["orders"][i]["remaining"] == "0"
     return net_ords_cnt
@@ -428,8 +430,8 @@ def GetActiveNetworkOrder():
     for i in range(0, len(jsons["orders"])):
         if jsons["orders"][i]["type"] == conftest.orderTypeDict.get("Network")["Name"]:
             if (
-                jsons["orders"][i]["status"]
-                == conftest.statusDict.get("Active")["Name"]
+                    jsons["orders"][i]["status"]
+                    == conftest.statusDict.get("Active")["Name"]
             ):
                 return jsons["orders"][i]["id"]
     return None
@@ -491,13 +493,13 @@ def GetStatistics(grpc_stub_trd_data):
 
 
 def AssertPositions(
-    context,
-    stream=None,
-    partyId=None,
-    openVol=None,
-    avgEntryPrc=None,
-    realisedPnL=None,
-    unrealisedPnL=None,
+        context,
+        stream=None,
+        partyId=None,
+        openVol=None,
+        avgEntryPrc=None,
+        realisedPnL=None,
+        unrealisedPnL=None,
 ):
     for pos in stream:
         # print('Position is: ', pos)
@@ -518,10 +520,10 @@ def AssertPositions(
 def GetMarket(marketId=None):
     request = trd.MarketByIDRequest(market_id=marketId)
     response = grpc_stub_trd_data().MarketByID(request)
-    return json.loads(MessageToJson(response, including_default_value_fields=True))[
-        "market"
-    ]
-
+    try:
+        return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+    except KeyError:
+        return None
 
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
@@ -540,14 +542,19 @@ def GetMarketData(marketId=None, marketData=None):
             break
     assert response != "", f"Unable to retrieve market data {marketId}"
     if marketData is not None:
-        marketData = json.loads(
+        market_data_found = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"][marketData]
+        # if market price sought then remove market precision from market data before returning
+        if "PRICE" in marketData.upper():
+            market_data_found = remove_market_precision(marketId, int(market_data_found))
+        if "VOLUME" in marketData.upper():
+            market_data_found = remove_position_precision(marketId, int(market_data_found))
     else:
-        marketData = json.loads(
+        market_data_found = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"]
-    return marketData
+    return market_data_found
 
 
 def GetOrdersByMarket(marketId):
@@ -565,31 +572,32 @@ def GetOrdersByMarket(marketId):
             break
 
     assert (
-        response is not None
+            response is not None
     ), f"Unable to retrieve GetOrdersByMarket response for {marketId}"
     orders = json.loads(MessageToJson(response, including_default_value_fields=True))
     return orders
 
 
 def CheckMarketData(
-    marketId=None,
-    markPrice=None,
-    bestBid=None,
-    bestOffer=None,
-    mid=None,
-    bestStaticBid=None,
-    bestStaticOffer=None,
-    midStatic=None,
-    bestBidVolume=None,
-    bestOfferVolume=None,
-    openInterest=None,
-    state=None,
-    sstake=None,
-    tstake=None,
-    mvalproxy=None,
-    status=None,
-    wait=0,
+        marketId=None,
+        markPrice=None,
+        bestBid=None,
+        bestOffer=None,
+        mid=None,
+        bestStaticBid=None,
+        bestStaticOffer=None,
+        midStatic=None,
+        bestBidVolume=None,
+        bestOfferVolume=None,
+        openInterest=None,
+        state=None,
+        sstake=None,
+        tstake=None,
+        mvalproxy=None,
+        status=None,
+        wait=0,
 ):
+    assert marketId is not None, f"Cannot return market data without marketId"
     if wait != 0:
         until = time.time() + wait
         last_err = None
@@ -622,52 +630,53 @@ def CheckMarketData(
     logging.info(data)
     if data:
         if markPrice:
-            assert data["markPrice"] == str(markPrice)
+            assert remove_market_precision(marketId, data["markPrice"]) == markPrice
         if mid:
-            assert data["midPrice"] == str(mid)
+            assert remove_market_precision(marketId, data["midPrice"]) == mid
         if bestBid:
-            assert data["bestBidPrice"] == str(bestBid)
+            assert remove_market_precision(marketId, data["bestBidPrice"]) == bestBid
         if bestOffer:
-            assert data["bestOfferPrice"] == str(bestOffer)
+            assert remove_market_precision(marketId, data["bestOfferPrice"]) == bestOffer
         if bestBidVolume:
-            assert data["bestBidVolume"] == str(bestBidVolume)
+            assert remove_market_precision(marketId, data["bestBidVolume"]) == bestBidVolume
         if bestOfferVolume:
-            assert data["bestOfferVolume"] == str(bestOfferVolume)
+            assert remove_market_precision(marketId, data["bestOfferVolume"]) == bestOfferVolume
         if midStatic:
-            assert data["staticMidPrice"] == str(midStatic)
+            assert remove_market_precision(marketId, data["staticMidPrice"]) == midStatic
         if bestStaticBid:
-            assert data["bestStaticBidPrice"] == str(bestStaticBid)
+            assert remove_market_precision(marketId, data["bestStaticBidPrice"]) == bestStaticBid
         if bestStaticOffer:
-            assert data["bestStaticOfferPrice"] == str(bestStaticOffer)
+            assert remove_market_precision(marketId, data["bestStaticOfferPrice"]) == bestStaticOffer
         if openInterest:
-            assert data["openInterest"] == str(openInterest)
+            assert astsMod.remove_asset_precision(market=marketId, precision_amount=data["openInterest"]) == openInterest
+        if sstake:
+            assert remove_market_precision(market=marketId, precision_amount=data["suppliedStake"]) == sstake
+        if tstake:
+            assert remove_market_precision(market=marketId, precision_amount=data["targetStake"]) == tstake
+        if mvalproxy:
+            assert remove_market_precision(market=marketId, precision_amount=data["marketValueProxy"]) == mvalproxy
         if state:
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:
             assert data["status"] == tradingModeDict.get(state)["Name"]
-        if sstake:
-            assert data["suppliedStake"] == str(sstake)
-        if tstake:
-            assert data["targetStake"] == str(tstake)
-        if mvalproxy:
-            assert data["marketValueProxy"] == str(mvalproxy)
+
 
 
 def CheckMrktDataStream(
-    stream=None,
-    marketId=None,
-    markPrice=None,
-    bbPrice=None,
-    bbVol=None,
-    boPrice=None,
-    boVol=None,
-    auctStart=None,
-    auctEnd=None,
-    indPrice=None,
-    indVol=None,
-    mrktStatus=None,
-    openInt=None,
-    auctDur=None,
+        stream=None,
+        marketId=None,
+        markPrice=None,
+        bbPrice=None,
+        bbVol=None,
+        boPrice=None,
+        boVol=None,
+        auctStart=None,
+        auctEnd=None,
+        indPrice=None,
+        indVol=None,
+        mrktStatus=None,
+        openInt=None,
+        auctDur=None,
 ):
     try:
         for md in stream:
@@ -676,9 +685,9 @@ def CheckMrktDataStream(
             for event in events:
                 numchecks = checks = 0
                 if (
-                    event.market_data.market == marketId
-                    and event.market_data.market_trading_mode
-                    == tradingModeDict.get(mrktStatus)["Val"]
+                        event.market_data.market == marketId
+                        and event.market_data.market_trading_mode
+                        == tradingModeDict.get(mrktStatus)["Val"]
                 ):
                     if markPrice:
                         checks += 1
@@ -722,14 +731,14 @@ def CheckMrktDataStream(
                             numchecks += 1
                     if auctDur:
                         assert (
-                            int(
-                                (
-                                    event.market_data.auction_end
-                                    - event.market_data.auction_start
+                                int(
+                                    (
+                                            event.market_data.auction_end
+                                            - event.market_data.auction_start
+                                    )
+                                    / 1000000000
                                 )
-                                / 1000000000
-                            )
-                            == auctDur
+                                == auctDur
                         )
                     if numchecks == checks:
                         return True
@@ -742,9 +751,9 @@ def CheckMrktDataStream(
 
 def MarketDepthStreamCheck(actdepth, expdepth):
     if (
-        actdepth.price == expdepth["price"]
-        and actdepth.number_of_orders == expdepth["numberOfOrders"]
-        and actdepth.volume == expdepth["volume"]
+            actdepth.price == expdepth["price"]
+            and actdepth.number_of_orders == expdepth["numberOfOrders"]
+            and actdepth.volume == expdepth["volume"]
     ):
         return True
     return False
@@ -798,8 +807,8 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
                 return jsons
         except grpc.RpcError as e:
             if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                    e.code() == grpc.StatusCode.INTERNAL
+                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
             ):
                 exceptionHandler.get_status_metadata(e)
             else:
@@ -837,11 +846,11 @@ def GetFeeFactorForMarket(marketId=None):
 
 
 def GetAccBalListFromEBus(
-    eventsList=None,
-    marketId="!",
-    asset=None,
-    accType=None,
-    owner=None,
+        eventsList=None,
+        marketId="!",
+        asset=None,
+        accType=None,
+        owner=None,
 ):
     balList = []
     accEvtsList = [
@@ -861,8 +870,8 @@ def GetAccBalListFromEBus(
                     # print(conftest.accTypeDict.get(accType))
                     # print(accEvtsList[i].account.type)
                 if (
-                    accEvtsList[i].account.asset == asset
-                    and accEvtsList[i].account.type == accTypeDict.get(accType)["Val"]
+                        accEvtsList[i].account.asset == asset
+                        and accEvtsList[i].account.type == accTypeDict.get(accType)["Val"]
                 ):
                     balList.append(accEvtsList[i].account.balance)
         if balList:
@@ -920,8 +929,8 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
 
 
 def GetOrderslListFromEBus(
-    eventsList=None,
-    orderId=None,
+        eventsList=None,
+        orderId=None,
 ):
     ordList = []
     ordEvtsList = [
@@ -944,9 +953,9 @@ def GetOrderslListFromEBus(
 
 
 def GetMDatalListFromEBus(
-    eventsList=None,
-    marketId=None,
-    mdList=None,
+        eventsList=None,
+        marketId=None,
+        mdList=None,
 ):
     mdDict = {}
     if eventsList:
@@ -974,7 +983,7 @@ def EBusCheckAuctionExtension(evtstrm=None, marketId=None, reason=None):
                 if event.auction.market_id == marketId:
                     if reason is None:
                         assert (
-                            event.auction.extension_trigger not in unspec
+                                event.auction.extension_trigger not in unspec
                         ), "unspecified trigger auction event"
                     else:
                         trig = auctionTriggerDict[reason]["Val"]
@@ -993,8 +1002,8 @@ def EBusCheckAuctionEnd(evtstrm=None, marketId=None):
             for event in subEvents:
                 print(event)
                 if (
-                    hasattr(event.auction, "leave")
-                    and event.auction.market_id == marketId
+                        hasattr(event.auction, "leave")
+                        and event.auction.market_id == marketId
                 ):
                     if event.auction.leave:
                         return True
@@ -1005,7 +1014,7 @@ def EBusCheckAuctionEnd(evtstrm=None, marketId=None):
 
 
 def EBusMarketAccounts(
-    evtstrm=None, marketId=None, asset=None, accType=None, balance=None
+        evtstrm=None, marketId=None, asset=None, accType=None, balance=None
 ):
     try:
         for evts in evtstrm:
@@ -1013,9 +1022,9 @@ def EBusMarketAccounts(
             for event in subEvents:
                 # print(event)
                 if (
-                    event.account.asset == asset
-                    and event.account.market_id == marketId
-                    and event.account.type == accTypeDict.get(accType)["Name"]
+                        event.account.asset == asset
+                        and event.account.market_id == marketId
+                        and event.account.type == accTypeDict.get(accType)["Name"]
                 ):
                     assert event.account.balance == balance
                     return True
@@ -1025,20 +1034,20 @@ def EBusMarketAccounts(
 
 
 def EBusTrades(
-    context,
-    evtstrm=None,
-    bOrdId=None,
-    sOrdId=None,
-    buyer=None,
-    seller=None,
-    bmkrFee=None,
-    binfraFee=None,
-    bliqFee=None,
-    smkrFee=None,
-    sinfraFee=None,
-    sliqFee=None,
-    price=None,
-    size=None,
+        context,
+        evtstrm=None,
+        bOrdId=None,
+        sOrdId=None,
+        buyer=None,
+        seller=None,
+        bmkrFee=None,
+        binfraFee=None,
+        bliqFee=None,
+        smkrFee=None,
+        sinfraFee=None,
+        sliqFee=None,
+        price=None,
+        size=None,
 ):
     try:
         for evts in evtstrm:
@@ -1097,7 +1106,7 @@ def EBusGetAllEvents(evtstrm=None, party=None):
 
 
 def EBusGetMatchingEvents(
-    evtstrm=None, object=None, values=None, debug=False, towait=None
+        evtstrm=None, object=None, values=None, debug=False, towait=None
 ):
     eventsList = []
     found_event = False
@@ -1179,20 +1188,20 @@ def GetTradesForMarket(marketId):
 
 
 def FindTradeInEventBus(
-    context,
-    trdsList,
-    bOrdId=None,
-    sOrdId=None,
-    buyer=None,
-    seller=None,
-    bmkrFee=None,
-    binfraFee=None,
-    bliqFee=None,
-    smkrFee=None,
-    sinfraFee=None,
-    sliqFee=None,
-    price=None,
-    size=None,
+        context,
+        trdsList,
+        bOrdId=None,
+        sOrdId=None,
+        buyer=None,
+        seller=None,
+        bmkrFee=None,
+        binfraFee=None,
+        bliqFee=None,
+        smkrFee=None,
+        sinfraFee=None,
+        sliqFee=None,
+        price=None,
+        size=None,
 ):
     for trade_str in trdsList:
         trade = json.loads(trade_str, object_hook=lambda d: SimpleNamespace(**d))
@@ -1200,24 +1209,6 @@ def FindTradeInEventBus(
         if tr.buyOrder == bOrdId:
             if context["pubkeys"][seller] == tr.seller:
                 if TradeStreamCheck(
-                    context,
-                    tr,
-                    buyer,
-                    seller,
-                    price,
-                    size,
-                    bmkrFee,
-                    binfraFee,
-                    bliqFee,
-                    smkrFee,
-                    sinfraFee,
-                    sliqFee,
-                ):
-                    return True
-        elif sOrdId:
-            if tr.sellOrder == sOrdId:
-                if context["pubkeys"][buyer] == tr.buyer:
-                    if TradeStreamCheck(
                         context,
                         tr,
                         buyer,
@@ -1230,6 +1221,24 @@ def FindTradeInEventBus(
                         smkrFee,
                         sinfraFee,
                         sliqFee,
+                ):
+                    return True
+        elif sOrdId:
+            if tr.sellOrder == sOrdId:
+                if context["pubkeys"][buyer] == tr.buyer:
+                    if TradeStreamCheck(
+                            context,
+                            tr,
+                            buyer,
+                            seller,
+                            price,
+                            size,
+                            bmkrFee,
+                            binfraFee,
+                            bliqFee,
+                            smkrFee,
+                            sinfraFee,
+                            sliqFee,
                     ):
                         return True
     if sOrdId:
@@ -1315,7 +1324,7 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
             break
 
     assert (
-        response is not None
+            response is not None
     ), f"Unable to retrieve OrderByMarketAndID response for {market_Id} {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
@@ -1329,6 +1338,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10):
     state = None
     if "state" in market:
         state = market["state"]
+    logging.info(f"State is currently: {state}")
     while time.time() < start + timeout and state != expected_state:
         time.sleep(0.2)
         market = GetMarket(market_id)
@@ -1415,3 +1425,52 @@ def mdepth_sub(marketId):
 
 def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=90)
+
+
+def apply_market_precision(market=None, price=None, market_precision=None):
+    if price is not None:
+        if market_precision is None:
+            market_details = GetMarket(marketId=market)
+            if market_details is None: return price
+            market_precision = market_details['decimalPlaces']
+        precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
+        return int(precision_price)
+    else:
+        return None
+
+
+def apply_position_precision(market, size=None):
+    if size is not None:
+        market_details = GetMarket(marketId=market)
+        if market_details is None: return size
+        position_precision = market_details['positionDecimalPlaces']
+        precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
+        return int(precision_size)
+    else:
+        return None
+
+
+def remove_market_precision(market=None, precision_amount=None, override_market_precision=None):
+    if market is None:
+        market = prep_data.context["MarketID"]
+    if override_market_precision is None:
+        market_details = GetMarket(marketId=market)
+        market_precision = market_details['decimalPlaces']
+    else:
+        market_precision = override_market_precision
+    amount = utils.formatNumber(int(precision_amount) / (10 ** int(market_precision)))
+    rounded_float_to_int = int(math.ceil(amount))
+    return rounded_float_to_int
+
+
+def remove_position_precision(market=None, precision_amount=None, override_position_precision=None):
+    if market is None:
+        market = prep_data.context["MarketID"]
+    if override_position_precision is None:
+        market_details = GetMarket(marketId=market)
+        position_precision = market_details['positionDecimalPlaces']
+    else:
+        position_precision = override_position_precision
+    amount = utils.formatNumber(int(precision_amount) / (10 ** int(position_precision)))
+    rounded_float_to_int = int(math.ceil(amount))
+    return rounded_float_to_int

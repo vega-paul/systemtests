@@ -17,16 +17,17 @@ np = genesis.Genesis()
 
 
 class Prep_data:
+
     def traders(
-        self,
-        context,
-        count=1,
-        deposit=False,
-        update_balance=False,
-        asset_to_deposit="AssetID",
-        deposit_amount=100000000,
-        trader_type="traders",
-        new_trader_set=False,
+            self,
+            context,
+            count=1,
+            deposit=False,
+            update_balance=False,
+            asset_to_deposit="AssetID",
+            deposit_amount=100000000,
+            trader_type="traders",
+            new_trader_set=False,
     ):
         logging.info(f"Creating traders - {count} of type {trader_type}")
         if USE_CACHE:
@@ -39,7 +40,6 @@ class Prep_data:
         if new_trader_set:
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
-        build_list = []
         if not "pubkeys" in context:
             context["pubkeys"] = {}
         if trader_type in context:
@@ -57,12 +57,16 @@ class Prep_data:
             # asset_to_deposit.
             if asset_to_deposit:
                 deposit = True
-        for tr in range(count):
-            user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
-            context["pubkeys"][user] = pubKey
-            context[trader_type].append(user)
-            build_list.append((user, deposit_amount))
+        if len(context[trader_type]) < count:
+            logging.info("Didn't find enough traders. Adding more and topping up all traders.")
+            deposit = True
+            for tr in range(count - len(context[trader_type])):
+                user = utils.stringRand(10)
+                pubKey = walletsMod.wallet_create_auth(user, good_pass)
+                context["pubkeys"][user] = pubKey
+                context[trader_type].append(user)
+        users_to_top_up = context[trader_type][:count]
+        build_list = [(u, deposit_amount) for u in users_to_top_up]
         if deposit:
             logging.info(
                 f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}"
@@ -72,13 +76,11 @@ class Prep_data:
         return [trader[0] for trader in build_list]
 
     def create_asset(
-        self, context, state="Enacted", asset_name="AssetID", create_new=False
+        self, context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
     ):
         create_new = create_new and not USE_CACHE
         logging.info(f"Create asset - {asset_name} force create {create_new}")
-        if create_new:
-            context[asset_name] = []
-        if asset_name not in context:
+        if asset_name not in context or create_new:
             logging.info("Create asset - checking for stakeholders")
             stakeholder_type_to_use = "valid_proposer"
             stakeholders = context.get(stakeholder_type_to_use, [])
@@ -89,23 +91,23 @@ class Prep_data:
                     int(governMod.token_threshold(type="asset")),
                 )
                 stakeholders = self.stakeholders(
-                    context, stakeholder_type, force_new=False, deposit=True
+                    context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
                 )
             logging.info(
                 f"Create asset - {stakeholder_type_to_use} stakeholders available"
             )
             proposer = stakeholders[0][0]
-            voter = proposer
             if not asset_name in context:
                 logging.info("Create asset - in progress")
-                context[asset_name] = governMod.NewAsset(
-                    context, proposer=proposer, voter=voter, state=state
-                )
+                asset = governMod.Asset(context, **kwargs)
+                assetId = asset.propose(proposer, state=state)[0]
+                context[asset_name] = assetId
             found_asset = context[asset_name]
+
         else:
             logging.info(f"Create asset - found {context[asset_name]} skip create")
             found_asset = context[asset_name]
-
+        logging.info(f"Create asset - complete {found_asset}")
         return found_asset
 
     def deposit_assets(self, context, partys, asset="AssetID"):
@@ -122,7 +124,7 @@ class Prep_data:
                 logging.info(f"Deposit asset - deposit rejected - {p[0]} already has adequate balance")
         if len(reqd_partys) > 0:
             pool_instance = utils.return_pool(workers=len(reqd_partys))
-            logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]}")
+            logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
             deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
                                                          [(context, None, tuple[0],
                                                            context["pubkeys"][tuple[0]],
@@ -140,6 +142,7 @@ class Prep_data:
         stakeholder_type="valid_proposer",
         force_new=False,
         top_up_stake=False,
+        asset_to_deposit="AssetID",
         deposit=True,
         deposit_amount=100000000,
     ):
@@ -235,7 +238,7 @@ class Prep_data:
             pool_instance.close()
             pool_instance.join()
             self._process_stake_worker_tasks(
-                context, stake_worker_tasks, processing_list
+                context, stake_worker_tasks, processing_list, asset_to_deposit
             )
             logging.info(f"Process stakeholders - completed - {processing_list}")
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
@@ -243,7 +246,7 @@ class Prep_data:
             logging.info(f"Process stakeholders - found existing / nothing to process")
         return existing_stakeholders
 
-    def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list):
+    def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list, asset_to_deposit):
         parties_need_balances = []
         for idx, return_tuple in enumerate(stake_worker_tasks):
             processed = processing_list[idx]
@@ -265,7 +268,7 @@ class Prep_data:
             logging.info(
                 f"Process stakeholders - deposit balances for asset - {parties_need_balances}"
             )
-            deposit_balances = self.deposit_assets(context, parties_need_balances)
+            deposit_balances = self.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
 
     def market(self, context,
                state="Enacted",
@@ -285,7 +288,7 @@ class Prep_data:
                 # create proposer with threshold tokens (and reuse proposer for voting if necessary)
             stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
-                                                       force_new=False)
+                                                       force_new=False, asset_to_deposit=asset_to_use)
             proposer = available_stakeholders[0][0]
             self.top_up_stakeholders_if_needed([proposer], asset_to_use)
             if price_monitoring:
@@ -467,10 +470,6 @@ class Prep_data:
         logging.info(f"End {(time.time() - _now)}s")
         assert len(_worker_results) == len(profile_dict), f"Not all workers completed successfully"
         return _worker_results
-
-
-    def pool_limit_orders(self, profile_dict):
-        return self.submit_to_pool(self.context, ordersMod.limit_order_submit, profile_dict)
 
 
 def kwarg_map(f, *arg):

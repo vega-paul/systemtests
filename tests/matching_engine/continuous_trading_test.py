@@ -55,15 +55,15 @@ def test_FilledIOCMarketPartialOrder(
 
     ord_ref, ord_id = ordersMod.market_order_submit(context,
                                                     market=marketId,
-                                                    size=20000,
+                                                    size=2000,
                                                     side="Sell",
-                                                    trader=context["traders"][2],
+                                                    trader=context["whales"][0],
                                                     tforce="IOC")
 
     assert ordersMod.find_and_verify_order_event(context,
                                                  market=marketId,
-                                                 trader=context["traders"][2],
-                                                 size=20000,
+                                                 trader=context["whales"][0],
+                                                 size=2000,
                                                  price=0,
                                                  status="PartiallyFilled",
                                                  ordRef=ord_ref,
@@ -120,7 +120,7 @@ def test_FilledIOCMarketOrder(
                                                  ordtype="Market"
                                                  )
 
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.smoke
@@ -165,7 +165,7 @@ def test_IOCLimitOrderNoMatchLeftActive(
                                                  ordtype="Limit"
                                                  )
 
-    marketsTrading.AssertMarketData(marketId, 'markPrice', mprice)
+    marketsTrading.assert_market_price(marketId, 'markPrice', mprice)
 
 
 @pytest.mark.smoke
@@ -180,7 +180,7 @@ def test_IOCLimitOrderPartialMatchCancelled(
     If there is a partial match then the remaining will be cancelled
     """
     ordersMod.reset_market(context, market=marketId)
-    mprice = marketsTrading.GetMarketData(marketId)
+    mprice = marketsTrading.remove_market_precision(marketId, marketsTrading.GetMarketData(marketId, 'markPrice'))
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=950,
@@ -211,7 +211,7 @@ def test_IOCLimitOrderPartialMatchCancelled(
                                                  ordtype="Limit")
 
     logging.info("Step4. Check markPrice is updated")
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.full
@@ -262,7 +262,7 @@ def test_FilledIOCOrder(
                                                  )
 
     logging.info("Step4. Check markPrice is updated")
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.parametrize(
@@ -350,7 +350,7 @@ def test_FilledFOKMarketOrder(
                                                  ordtype="Market"
                                                  )
 
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.smoke
@@ -364,7 +364,9 @@ def test_UnFilledFOKMarketOrder(
     FOK order
     Incoming MARKET orders will be matched fully if the volume is available, otherwise the order is cancelled.
     """
-    mprice = marketsTrading.GetMarketData(marketId, 'markPrice')
+
+    mprice =marketsTrading.GetMarketData(marketId, 'markPrice')
+
     ordersMod.reset_market(context, market=marketId)
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=marketId,
@@ -402,7 +404,7 @@ def test_UnFilledFOKMarketOrder(
                                                  )
 
     logging.info("Step4. Check markPrice is updated")
-    marketsTrading.AssertMarketData(marketId, 'markPrice', mprice)
+    marketsTrading.assert_market_price(marketId, 'markPrice', mprice)
 
 
 @pytest.mark.smoke
@@ -456,7 +458,7 @@ def test_FilledFOKLimitOrder(
                                                  ordtype="Limit"
                                                  )
 
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.matching_engine
@@ -511,7 +513,7 @@ def test_UnFilledFOKLimitOrder(
                                                  )
 
     logging.info("Step4. Check markPrice is updated")
-    marketsTrading.AssertMarketData(marketId, 'markPrice', '950')
+    marketsTrading.assert_market_price(marketId, 'markPrice', '950')
 
 
 @pytest.mark.parametrize(

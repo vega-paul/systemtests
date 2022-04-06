@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [658](https://github.com/vegaprotocol/system-tests/pull/658) - Add test coverage for `0066-VALW-validator_tendermint_weights.md`
 - [629](https://github.com/vegaprotocol/system-tests/pull/629) - Add test coverage for `0002-STTL-settlement.md`
 - [618](https://github.com/vegaprotocol/system-tests/pull/618) - Add test coverage for `0022-AUTH-auth.md`
 - [621](https://github.com/vegaprotocol/system-tests/pull/621) - run approbation for develop/main/master only
@@ -39,7 +40,7 @@
 - [342](https://github.com/vegaprotocol/system-tests/issues/342) - Add test coverage for `0009-NP-SNAP-snapshots.md`
 - [631](https://github.com/vegaprotocol/system-tests/pull/631) - Deterministic network parameter resets on teardown
 - [641](https://github.com/vegaprotocol/system-tests/pull/641) - Streamline smoke run by untagging and adding concurrency
-
+- [651](https://github.com/vegaprotocol/system-tests/pull/651) - Refactoring to support market, asset and positional precision
 
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`

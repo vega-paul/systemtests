@@ -2,6 +2,7 @@ import json
 import time
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules import grpc_stub_trd_data
+from modules.assetsMod import astsMod
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -43,7 +44,7 @@ class Transfers:
             self.transfer_asset = transfer_asset
         else:
             self.transfer_asset = context["AssetID"]
-        self.transfer_amount = transfer_amount
+        self.transfer_amount = str(astsMod.add_asset_precision(self.transfer_asset, transfer_amount))
         self.transfer_reference = transfer_reference
         self.transfer_start_epoch = transfer_start_epoch
         self.transfer_end_epoch = transfer_end_epoch
@@ -72,6 +73,8 @@ class Transfers:
                            transfer_factor="1",
                            transfer_number_of_recurrences=None
                            ):
+
+
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = vega_pb2.Uint64Value(
