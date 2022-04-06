@@ -40,7 +40,6 @@ class Prep_data:
         if new_trader_set:
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
-        build_list = []
         if not "pubkeys" in context:
             context["pubkeys"] = {}
         if trader_type in context:
@@ -54,12 +53,16 @@ class Prep_data:
                     logging.info(f"Attempting trader balance top up of type {trader_type}")
         else:
             context[trader_type] = []
-        for tr in range(count):
-            user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
-            context["pubkeys"][user] = pubKey
-            context[trader_type].append(user)
-            build_list.append((user, deposit_amount))
+        if len(context[trader_type]) < count:
+            logging.info("Didn't find enough traders. Adding more and topping up all traders.")
+            deposit = True
+            for tr in range(count - len(context[trader_type])):
+                user = utils.stringRand(10)
+                pubKey = walletsMod.wallet_create_auth(user, good_pass)
+                context["pubkeys"][user] = pubKey
+                context[trader_type].append(user)
+        users_to_top_up = context[trader_type][:count]
+        build_list = [(u, deposit_amount) for u in users_to_top_up]
         if deposit:
             logging.info(
                 f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}"
