@@ -705,7 +705,6 @@ def test_transfer_recurring(context):
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 def test_transfer_recurring_decreasing_amount(context):
     """
     0057-TRAN-051, 0057-TRAN-007
@@ -756,7 +755,7 @@ def test_transfer_recurring_decreasing_amount(context):
 
     # Check if the Infra account of the asset is credited with the above fees
     asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert expected_fees == round(asset_infra_account_balance - initial_asset_infra_account_balance,2)
+    assert round(expected_fees,2) == round(asset_infra_account_balance - initial_asset_infra_account_balance,2)
 
     # Wait for the next epoch and the transfer amount should start decreasing
     utils.pause_until_new_epoch(no_epochs=1)
