@@ -1,5 +1,8 @@
+<<<<<<< HEAD
 import json
 
+=======
+>>>>>>> develop
 import pytest
 
 from modules.assetsMod import astsMod
@@ -76,6 +79,17 @@ def test_NoInstrumentCode(
     assert 'proposal_submission.terms.change.new_market.changes.instrument.code' in prop_id
 
 
+<<<<<<< HEAD
+=======
+def test_mkt_defaults(
+        context
+):
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer)
+    market.propose(proposer)
+
+
+>>>>>>> develop
 @pytest.mark.full
 @pytest.mark.markets
 def test_mkt_asset_diff_precision(
@@ -103,15 +117,22 @@ def test_mkt_ord_events_precision(context):
     are shown in events with prices in market precision (0070-MKTD-003)
     """
     proposer = context['valid_proposer_traders'][0]
+<<<<<<< HEAD
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context['asset_precision_18'])
+=======
+    market = Market(context, proposer, dec=3, pos_dec=3, assetId=context['asset_precision_18'])
+>>>>>>> develop
     marketId = market.propose(proposer)[0]
     ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_18')
     tr1 = context['traders'][0]
     tr2 = context['traders'][1]
+<<<<<<< HEAD
     size_array = [100000, 100000, 110000, 110000, 10000, 10000, 112390, 112390]
     prec_size_array = []
     for size in size_array:
         prec_size_array.append(marketsTrading.apply_position_precision(market=marketId, size=size))
+=======
+>>>>>>> develop
     order_profile_dict = [{"market": marketId, 'size':1, 'price':1, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
                           {"market": marketId, 'size':1, 'price':1, 'side':'Sell', 'trader':tr2, 'tforce':'GTC'},
                           {"market": marketId, 'size':1.1, 'price':1.00001, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
@@ -120,6 +141,7 @@ def test_mkt_ord_events_precision(context):
                           {"market": marketId, 'size': 0.1, 'price': 0.00001, 'side': 'Sell', 'trader': tr1,'tforce': 'GTC'},
                           {"market": marketId, 'size':1.1239, 'price':1.1239, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
                           {"market": marketId, 'size': 1.1239, 'price': 1.1239, 'side': 'Sell', 'trader': tr2,'tforce': 'GTC'}]
+<<<<<<< HEAD
     worker_logs = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],marketId=marketId, OnlyFirstOrder=False)
@@ -208,4 +230,5 @@ def test_user_offsets_precision(context):
     pegged_order = ordersMod.GetOrdersByParty(context['pubkeys'][tr1], expected=True)
     # asset pegged order offsets using market precision
     assert pegged_order['orders'][0]['peggedOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=peggedOffset))
+
 

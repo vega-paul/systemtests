@@ -64,19 +64,30 @@ def default_liq_profile(assetId):
     return liqProvDict
 
 
+<<<<<<< HEAD
 def get_margin_levels(market, pubkey):
     margin_lev_req = trd.MarginLevelsRequest(
         market_id=market,
         party_id=pubkey)
+=======
+def CheckMarginLevels(market, pubKey, asset, initMargin):
+    margin_lev_req = trd.MarginLevelsRequest(
+        marketID=market,
+        partyID=pubKey)
+
+>>>>>>> develop
     resp = grpc_stub_trd_data().MarginLevels(
         margin_lev_req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
+<<<<<<< HEAD
     return jsons
 
 
 def CheckMarginLevels(market, pubKey, asset, initMargin):
     jsons = get_margin_levels(market, pubKey)
+=======
+>>>>>>> develop
     checked = False
     for i in range(0, len(jsons['marginLevels'])):
         if jsons['marginLevels'][i]['asset'] == asset:
