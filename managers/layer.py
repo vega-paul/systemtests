@@ -22,7 +22,7 @@ class Prep_data:
             self,
             context,
             count=1,
-            deposit=False,
+            deposit=None,
             update_balance=False,
             asset_to_deposit="AssetID",
             deposit_amount=100000000,
@@ -36,7 +36,8 @@ class Prep_data:
             )
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set and not USE_CACHE
-        deposit = deposit and not USE_CACHE
+        if deposit is not None:
+            deposit = deposit and not USE_CACHE
         if new_trader_set:
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
@@ -54,8 +55,10 @@ class Prep_data:
         else:
             context[trader_type] = []
         if len(context[trader_type]) < count:
-            logging.info("Didn't find enough traders. Adding more and topping up all traders.")
-            deposit = True
+            # Unless we explicitly overrode the "deposit" field anyway, top up the new traders.
+            if deposit is None:
+                logging.info("Didn't find enough traders. Adding more and topping up all traders.")
+                deposit = True
             for tr in range(count - len(context[trader_type])):
                 user = utils.stringRand(10)
                 pubKey = walletsMod.wallet_create_auth(user, good_pass)
@@ -65,7 +68,7 @@ class Prep_data:
         build_list = [(u, deposit_amount) for u in users_to_top_up]
         if deposit:
             logging.info(
-                f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}"
+                f"Will deposit {deposit_amount} to asset {asset_to_deposit}"
             )
             self.deposit_assets(context, build_list, asset=asset_to_deposit)
         logging.info(f"Creating traders - complete {build_list}")
