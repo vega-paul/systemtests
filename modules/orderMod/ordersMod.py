@@ -86,7 +86,7 @@ def limit_order_submit(context,
                 context,
                 market=market,
                 trader=trader,
-                size=int(size),
+                size=size,
                 side=side,
                 price=price,
                 ordRef=ord_ref,
@@ -772,6 +772,7 @@ def find_and_verify_order_event(
         first=True,  # set to true for selecting 2nd order with same status i.e. order amendments
         expected_events=None,  # Override if you know exactly how many events to expect i.e: pegged repricing.
 ):
+    saved_args = locals()
     if ordRef is None:
         assert False, "Order ref must be supplied"
 
@@ -808,6 +809,9 @@ def find_and_verify_order_event(
             logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             return False
 
+        logging.info(f"Comparing order event(s) {ebus_evnts} with args")
+        logging.info(f"saved_args is {saved_args}")
+
         if not first:
             expected_events = 1 if expected_events is None else expected_events
             assert len(ebus_evnts) >= expected_events,\
@@ -826,7 +830,6 @@ def find_and_verify_order_event(
             elif status:
                 if order.get('status') != statusDict.get(status)['Name']:
                     continue
-
             try:
                 compare_order(order, ordtype, 'type', orderTypeDict)
                 compare_order(order, tforce, 'timeInForce', tifDict)

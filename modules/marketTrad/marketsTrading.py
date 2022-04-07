@@ -64,30 +64,19 @@ def default_liq_profile(assetId):
     return liqProvDict
 
 
-<<<<<<< HEAD
 def get_margin_levels(market, pubkey):
     margin_lev_req = trd.MarginLevelsRequest(
         market_id=market,
         party_id=pubkey)
-=======
-def CheckMarginLevels(market, pubKey, asset, initMargin):
-    margin_lev_req = trd.MarginLevelsRequest(
-        marketID=market,
-        partyID=pubKey)
-
->>>>>>> develop
     resp = grpc_stub_trd_data().MarginLevels(
         margin_lev_req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-<<<<<<< HEAD
     return jsons
 
 
 def CheckMarginLevels(market, pubKey, asset, initMargin):
     jsons = get_margin_levels(market, pubKey)
-=======
->>>>>>> develop
     checked = False
     for i in range(0, len(jsons['marginLevels'])):
         if jsons['marginLevels'][i]['asset'] == asset:
@@ -1210,7 +1199,7 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
             if expected:
                 if not jsons: continue
             return jsons["trades"]
-
+    raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
 
 def FindTradeInEventBus(
         context,
@@ -1353,6 +1342,21 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     ), f"Unable to retrieve OrderByMarketAndID response for {market_Id} {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
+
+
+def wait_for_market_update(market_id, param, exp_value, timeout=10):
+    start = time.time()
+    logging.info(market_id)
+    market_data = GetMarketData(market_id)
+    logging.info(market_data)
+    if market_data[param] == exp_value: return True
+    logging.info(f"Market param {param} is currently: {market_data[param]}")
+    while time.time() < start + timeout and {market_data[param]} != exp_value:
+        time.sleep(0.2)
+        market_data = GetMarketData(market_id)
+        if market_data[param] == exp_value: return True
+        logging.info(f"Market param {param} is currently: {market_data[param]}")
+    return False
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10):
