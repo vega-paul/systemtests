@@ -64,15 +64,19 @@ def default_liq_profile(assetId):
     return liqProvDict
 
 
-def CheckMarginLevels(market, pubKey, asset, initMargin):
+def get_margin_levels(market, pubkey):
     margin_lev_req = trd.MarginLevelsRequest(
-        marketID=market,
-        partyID=pubKey)
-
+        market_id=market,
+        party_id=pubkey)
     resp = grpc_stub_trd_data().MarginLevels(
         margin_lev_req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
+
+def CheckMarginLevels(market, pubKey, asset, initMargin):
+    jsons = get_margin_levels(market, pubKey)
     checked = False
     for i in range(0, len(jsons['marginLevels'])):
         if jsons['marginLevels'][i]['asset'] == asset:
@@ -1178,11 +1182,23 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
     return ts
 
 
-def GetTradesForMarket(marketId):
+def GetTradesForMarket(marketId, wait=5, expected=False):
     request = trd.TradesByMarketRequest(market_id=marketId)
-    response = grpc_stub_trd_data().TradesByMarket(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return jsons["trades"]
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = grpc_stub_trd_data().TradesByMarket(request)
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        except grpc.RpcError:
+            logging.info(
+                f"TradesByMarket response not ready yet {marketId}"
+            )
+            time.sleep(1)
+            continue
+        else:
+            if expected:
+                if not jsons: continue
+            return jsons["trades"]
 
 
 def FindTradeInEventBus(
@@ -1431,7 +1447,7 @@ def apply_market_precision(market=None, price=None, market_precision=None):
             market_details = GetMarket(marketId=market)
             if market_details is None: return price
             market_precision = market_details['decimalPlaces']
-        precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
+        precision_price = ('%.{0}f'.format(market_precision) % float(price)).replace('.', '')
         return int(precision_price)
     else:
         return None
@@ -1442,7 +1458,7 @@ def apply_position_precision(market, size=None):
         market_details = GetMarket(marketId=market)
         if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']
-        precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
+        precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
         return int(precision_size)
     else:
         return None

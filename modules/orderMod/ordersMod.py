@@ -39,6 +39,9 @@ def limit_order_submit(context,
                        ord_ref=None
                        ):
 
+    # check and convert price and size in case set to exponential
+
+
     pubkey = context["pubkeys"][trader]
     ord_id = None
     retry_order_count = 0
@@ -83,9 +86,9 @@ def limit_order_submit(context,
                 context,
                 market=market,
                 trader=trader,
-                size=int(size),
+                size=size,
                 side=side,
-                price=str(price),
+                price=price,
                 ordRef=ord_ref,
                 tforce=tforce,
                 ordtype="Limit",
@@ -757,7 +760,7 @@ def find_and_verify_order_event(
         ordtype=None,
         ordRef=None,
         price=None,
-        size=1,
+        size=None,
         side=None,
         remaining=None,
         reason=None,
@@ -1556,7 +1559,7 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
 
-def GetOrdersByParty(pubkey):
+def GetOrdersByParty(pubkey, expected=False):
     pagination = trd.Pagination(limit=0)
     request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
     response = None
@@ -1568,6 +1571,8 @@ def GetOrdersByParty(pubkey):
             logging.debug(f"OrdersByPartyRequest response not ready yet {pubkey}")
             continue
         else:
+            if expected:
+                if not response.orders: continue
             break
     logging.debug(f"orders by party are {response}")
     return to_json(response)
