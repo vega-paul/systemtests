@@ -1663,10 +1663,10 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
     while time.time() < start + timeout:
         orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
         if len(orders) == 0:
-            logging.info(f"No orders found for market")
-            assert False, f"no orders for market {market}"
+            logging.info(f"No orders found for market {market}")
+            continue
         for ord in orders:
             if ord['price'] == price and ord["side"] == side and ord['status'] in active_order_statuses:
                 logging.info(f"Order found at price {ord}")
                 return
-    assert False, "failed to observe orders at expected price"
+    assert False, f"failed to observe {market} orders at expected price: {price}"

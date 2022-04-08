@@ -577,12 +577,13 @@ def GetOrdersByMarket(marketId):
     return orders
 
 
-def CheckMarketOrdersCount(market, expected_count, timeout=0):
+def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
     while time.time() < now + timeout:
         try:
             market_orders = GetOrdersByMarket(market)["orders"]
             assert len(market_orders) == expected_count
+            return
         except AssertionError as e:
             if time.time() < now + timeout - 0.5:
                 time.sleep(0.5)
