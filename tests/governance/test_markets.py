@@ -257,10 +257,23 @@ def test_price_bounds_precision(context):
     # retrieve boundaries again as would have moved due to order above
     md = marketsTrading.GetMarketData(marketId=marketId)['priceMonitoringBounds'][0]
     minValidPrice_outside = marketsTrading.remove_market_precision(market=marketId, precision_amount=int(md['minValidPrice'])-1)
-    maxValidPrice_outside = marketsTrading.remove_market_precision(market=marketId, precision_amount=int(md['maxValidPrice'])+1)
     order_profile_dict = [
         {"market": marketId, 'price': minValidPrice_outside, 'side': 'Buy', 'size': 1, 'trader': tr1, 'tforce': 'GTC'},
         {"market": marketId, 'price': minValidPrice_outside, 'side': 'Sell', 'size': 1, 'trader': tr2, 'tforce': 'GTC'}]
+    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    order_dataBuy = ordersMod.Get_Order_ByRef(limit_results[0][0])
+    order_dataSell = ordersMod.Get_Order_ByRef(limit_results[1][0])
+    assert order_dataBuy['status'] == 'STATUS_ACTIVE'
+    assert order_dataSell['status'] == 'STATUS_ACTIVE'
+    assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION')
+
+    # lets trade outside maxValidPrice by least significant digit - we SHOULD fall into price mon auction
+    # retrieve boundaries again as would have moved due to order above
+    md = marketsTrading.GetMarketData(marketId=marketId)['priceMonitoringBounds'][0]
+    maxValidPrice_outside = marketsTrading.remove_market_precision(market=marketId, precision_amount=int(md['maxValidPrice'])+1)
+    order_profile_dict = [
+        {"market": marketId, 'price': maxValidPrice_outside, 'side': 'Buy', 'size': 1, 'trader': tr1, 'tforce': 'GTC'},
+        {"market": marketId, 'price': maxValidPrice_outside, 'side': 'Sell', 'size': 1, 'trader': tr2, 'tforce': 'GTC'}]
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_dataBuy = ordersMod.Get_Order_ByRef(limit_results[0][0])
     order_dataSell = ordersMod.Get_Order_ByRef(limit_results[1][0])
