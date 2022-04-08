@@ -74,9 +74,7 @@ def DepositAsset(context,
                  amount=None
                  ):
 
-    expected_final_bal = amount + int(
-        accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-        or 0)
+    expected_final_bal = amount + accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
     if tDict:
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
@@ -87,11 +85,8 @@ def DepositAsset(context,
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
-            while accBal != expected_final_bal and now + 30 > time.time():
-                accBal = int(
-                    accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-                    or 0
-                )
+            while accBal != expected_final_bal and now + 40 > time.time():
+                accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, partyId, "General", assetId))
             assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
