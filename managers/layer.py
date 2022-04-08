@@ -18,6 +18,9 @@ np = genesis.Genesis()
 
 class Prep_data:
 
+    def __init__(self):
+        self.cancel_traders = None
+
     def traders(
             self,
             context,
@@ -310,14 +313,14 @@ class Prep_data:
                 logging.info(f"Create market - {marketKey} - resetting market")
                 if 'traders' not in context:
                     context['traders'] = []
-                ordersMod.reset_market(context, market=context[marketKey])
+                ordersMod.reset_market(context, market=context[marketKey], cancel_traders=self.cancel_traders)
         else:
             logging.info(f"Create market - {marketKey} - found existing")
             found_market = context[marketKey]
             state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
             if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
                 logging.info(f"Create market - {marketKey} - resetting order book and price data")
-                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
+                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd, cancel_traders=self.cancel_traders)
             md = marketsTrading.GetMarketData(marketId=context[marketKey])
             assert md[
                        'marketTradingMode'] == state_reqd, \
