@@ -265,7 +265,7 @@ def test_price_bounds_precision(context):
     order_dataSell = ordersMod.Get_Order_ByRef(limit_results[1][0])
     assert order_dataBuy['status'] == 'STATUS_ACTIVE'
     assert order_dataSell['status'] == 'STATUS_ACTIVE'
-    assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION')
+    assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None
 
     # lets trade outside maxValidPrice by least significant digit - we SHOULD fall into price mon auction
     # retrieve boundaries again as would have moved due to order above
@@ -279,4 +279,4 @@ def test_price_bounds_precision(context):
     order_dataSell = ordersMod.Get_Order_ByRef(limit_results[1][0])
     assert order_dataBuy['status'] == 'STATUS_ACTIVE'
     assert order_dataSell['status'] == 'STATUS_ACTIVE'
-    assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION')
+    assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None
