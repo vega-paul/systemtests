@@ -196,7 +196,8 @@ def test_RepriceLPOrders(
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Fetch and display LP orders and LP response
-    ordersMod.WaitForOrdersAtPrice(market, "1405", "SIDE_SELL")
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
+
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
     lpdict = marketsTrading.GetLPResponseData(lp)
