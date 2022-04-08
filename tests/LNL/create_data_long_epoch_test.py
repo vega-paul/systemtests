@@ -85,7 +85,7 @@ def test_lnl_create_long_epoch(context):
          "valChange": "10m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
     ]
     governMod.param_change(context, 'validators.epoch.length', '10m', proposers[1], voter=None,  enactTimeOffset=16)
-    utils.wait_until_epoch_length_updated(apiMod.getEpochData, 10 * 60)
+    utils.wait_until_epoch_length_updated(10 * 60)
     # Make sure we have some money in the pool, so that we can expect rewards at the end of the loaded epoch.
     contractMod.setup_reward_pool(context, wait_for_balance=True)
 

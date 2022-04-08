@@ -231,7 +231,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
     try:
         req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
-        logging.info("Pubkey not setup for trader %s" % trader)
+        logging.info(f"Pubkey not setup for trader '{trader}'")
     logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]

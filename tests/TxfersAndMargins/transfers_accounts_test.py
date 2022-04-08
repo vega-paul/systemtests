@@ -6,6 +6,7 @@ import calendar
 
 import pytest
 
+from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.bankingMod import bankingMod
@@ -23,7 +24,12 @@ np = Genesis()
 prep_data = layer.Prep_data()
 
 
-def transfers_users_setup(context):
+def add_aprec(asset, amount):
+    return astsMod.add_asset_precision(asset=asset, amount=amount)
+
+
+@pytest.fixture(autouse=True)
+def transfers_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
     prep_data.stakeholders(context,force_new=True,
@@ -41,6 +47,7 @@ def transfers_users_setup(context):
     indirect=True,
 )
 @pytest.mark.smoke
+@pytest.mark.transfers
 def test_transfer_general_to_general_oneoff(context, order_param):
     """
     0057-TRAN-001
@@ -51,7 +58,6 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -78,6 +84,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
 
     # All set - perform the transfer
     transfers = bankingMod.transfers(context=context,
+                                     transfer_asset=context["AssetID"],
                                      transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
 
@@ -95,7 +102,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # TODO: Need to see what meaningful checks can be done here - update in the next commit
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
@@ -110,23 +117,23 @@ def test_transfer_general_to_general_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_oneoff_immediate(context):
     """
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to an other party's general account.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -148,13 +155,13 @@ def test_transfer_oneoff_immediate(context):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_oneoff_delayed(context):
     """
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to an other party's general account.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
@@ -185,6 +192,7 @@ def test_transfer_oneoff_delayed(context):
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_general_to_rewards_oneoff(context, order_param):
     """
     0057-TRAN-002
@@ -196,7 +204,6 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -234,7 +241,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
                                         )
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
@@ -246,7 +253,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
@@ -263,6 +270,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
     """
     0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
@@ -271,7 +279,6 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     The wallet service retrieves the pubkey from the transaction request and creates the signature if the key is valid for the JWT token
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -307,6 +314,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_margin_to_general_oneoff(context, order_param):
     """
     0057-TRAN-006, 0057-TRAN-008
@@ -314,7 +322,6 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     Immediate OR Delayed Transfer
     """
     # Set up the users
-    transfers_users_setup(context)
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True,
                       trader_type='traders')
 
@@ -394,11 +401,11 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]], type="ACCOUNT_TYPE_MARGIN")
+    balance = accountsMod.get_balances([context["trader"][0][0]], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_before_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_before_transfer_to_acc} found {balance[0]}"
 
@@ -412,6 +419,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_min_transfer_amount_oneoff(context, order_param):
     """
     0057-TRAN-additional-tests
@@ -423,7 +431,6 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -432,9 +439,6 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     # Retrieve the network param
     reset_network_param = False
     np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
-    if np_min_transfer_quantum_multiple != "100":
-        reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
 
     transfer_amount = 50
 
@@ -447,6 +451,10 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
                                                                 trader=context["no_balance_trader"][0],
                                                                 accType="General",
                                                                 asset=context["AssetID"])
+
+    if np_min_transfer_quantum_multiple != add_aprec(context["AssetID"], "100"):
+        reset_network_param = True
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple",add_aprec(context["AssetID"], "100"))
 
     # All set - perform the transfer
     transfers = bankingMod.transfers(context=context,
@@ -481,11 +489,11 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]])
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_before_transfer_from_acc} found {balance[0]}"
 
-    balance = accountsMod.get_balances([context["no_balance_trader"][0]])
+    balance = accountsMod.get_balances([context["no_balance_trader"][0]], asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_before_transfer_to_acc} found {balance[0]}"
 
@@ -502,6 +510,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_spam_protection_oneoff(context, order_param):
     """
     0057-TRAN-009
@@ -514,7 +523,6 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     transfer_delay_time = 10
 
     # Set up the users
-    transfers_users_setup(context)
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
@@ -574,7 +582,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
     # Check that the transfers are the ones that we submitted just above
     for i in range(len(transfers_list["transfers"])):
-        assert transfers_list["transfers"][i]["amount"] == str(transfer_amount)
+        assert transfers_list["transfers"][i]["amount"] == str(astsMod.add_asset_precision(asset=context["AssetID"], amount=transfer_amount))
         assert transfers_list["transfers"][i]["reference"] == "TestTransfer"
         assert transfers_list["transfers"][i]["to"] == transfer_to_account
 
@@ -585,13 +593,13 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_oneoff_delayed_cancelled(context):
     """
     0057-TRAN-010
     A delayed one-off transfer cannot be cancelled once set-up.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -635,13 +643,13 @@ def test_transfer_oneoff_delayed_cancelled(context):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_recurring(context):
     """
     0057-TRAN-050
     As a user I can create a recurring transfer which expires after a specified epoch
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -703,7 +711,6 @@ def test_transfer_recurring_decreasing_amount(context):
     As a user I can create a recurring transfer that decreases over time
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -748,7 +755,7 @@ def test_transfer_recurring_decreasing_amount(context):
 
     # Check if the Infra account of the asset is credited with the above fees
     asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert expected_fees == asset_infra_account_balance - initial_asset_infra_account_balance
+    assert round(expected_fees,2) == round(asset_infra_account_balance - initial_asset_infra_account_balance,2)
 
     # Wait for the next epoch and the transfer amount should start decreasing
     utils.pause_until_new_epoch(no_epochs=1)
@@ -757,10 +764,9 @@ def test_transfer_recurring_decreasing_amount(context):
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)
 
     # Calculate and assert the transfer fees for this epoch
-    expected_fees = int(np_transfer_fee_factor * transfer_factor * transfer_amount)
+    expected_fees = np_transfer_fee_factor * transfer_factor * transfer_amount
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert updated_asset_infra_account_balance == asset_infra_account_balance + expected_fees
-
+    assert abs(updated_asset_infra_account_balance - asset_infra_account_balance) == expected_fees
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
                                                                 party_id=context["pubkeys"][transfer_from_account],
@@ -789,18 +795,17 @@ def test_transfer_recurring_decreasing_amount(context):
                                                                 party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)
     logging.info(f"Transfer is {transfers_list}")
-    transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_transfer_recurring_indefinite(context):
     """
     0057-TRAN-052
     As a user I can create a recurring transfer that recurs forever, with the same balance transferred each time
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -861,6 +866,7 @@ def test_transfer_recurring_indefinite(context):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quantum_multiple_times_quantum(context):
     """
     0057-TRAN-053
@@ -868,7 +874,6 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     transfer.minTransferQuantumMultiple x quantum, with the amount transfer decreasing.
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -877,9 +882,9 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     # Retrieve the network param
     reset_network_param = False
     np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
-    if np_min_transfer_quantum_multiple != "100":
+    if np_min_transfer_quantum_multiple != add_aprec(context["AssetID"], "100"):
         reset_network_param = True
-        governMod.param_change(context, "transfer.minTransferQuantumMultiple", "100")
+        governMod.param_change(context, "transfer.minTransferQuantumMultiple", add_aprec(context["AssetID"], "100"))
 
     # Set the transfer amount
     # After a couple of transfers the transfer amount will drop below the transfer.minTransferQuantumMultiple x quantum
@@ -927,7 +932,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
 
     # The recurring transfer should get cancelled after 3 more epochs - the transfer factor has been set to 0.5
     # Transfer amount at end of 1st epoch = 500, next 250, then 125 and then 62 which is less than the
@@ -951,13 +956,13 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_cancel_recurring_transfer(context):
     """
     0057-TRAN-054
     As a user I can cancel a recurring transfer
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -998,7 +1003,7 @@ def test_cancel_recurring_transfer(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
 
     # Now cancel the transfer
     cancel_resp = transfers.transfer_cancel(transfer_id=transfer_id)
@@ -1026,13 +1031,13 @@ def test_cancel_recurring_transfer(context):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_cancel_recurring_transfer_before_start_epoch(context):
     """
     0057-TRAN-055
     As a user I can cancel a recurring transfer before any transfers have executed
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -1068,13 +1073,13 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
 
 
 @pytest.mark.full
+@pytest.mark.transfers
 def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     """
     0057-TRAN-056
     A user's recurring transfer is cancelled if any transfer fails due to insufficient funds
     """
     # Set up the users
-    transfers_users_setup(context)
 
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
@@ -1122,7 +1127,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
+    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
 
     # Now wait for another epoch
     utils.pause_until_new_epoch()

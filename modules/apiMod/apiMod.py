@@ -4,7 +4,7 @@ import logging
 import sys
 import time
 from modules.apiMod import apiMod
-
+from modules.assetsMod import astsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import contractMod
@@ -169,7 +169,8 @@ def get_api_asset_reward_pool(asset=None):
     accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
     assert len(accounts) == 1
     reward_balance = accounts[0].balance
-    return int(reward_balance)
+    no_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
+    return int(no_precision)
 
 
 def get_api_statistics():
@@ -240,22 +241,32 @@ def getEpochData(id=0):
     response = grpc_stub_trd_data().GetEpoch(req)
     return response
 
-def get_api_voting_power(tm_pub_key=None):
+
+def get_api_voting_power(tm_pub_key=None, expected_value=None):
     """
     Identify validators by tendermint public key and get voting power.
     Get voting power for all validators if no tendermint public key passed.
     Returns dict.
     """
     url = f"http://{ENV}:{PORT_BASE + 1}/validators"
-    response = get(url)
-    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
-    validators = response.json()['result']['validators']
-    if not tm_pub_key:
-        api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators}
-    else:
-        api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators if
-                            v['pub_key']['value'] == tm_pub_key}
-    return api_voting_power
+    now = time.time()
+    while time.time() < now + 90:
+        response = get(url)
+        assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+        validators = response.json()['result']['validators']
+        if not tm_pub_key:
+            api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators}
+        else:
+            api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators if
+                                v['pub_key']['value'] == tm_pub_key}
+        if expected_value is None:
+            return api_voting_power
+        elif int(api_voting_power[tm_pub_key]) == int(expected_value):
+            return api_voting_power
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find expected value for {tm_pub_key} voting power: {expected_value}")
 
 def get_rewards(party, asset=None):
     try:

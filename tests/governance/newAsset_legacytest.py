@@ -202,7 +202,6 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(context):
         partyId=ruser,
         pubKey=pubKey,
         assetId=context["AssetID"],
-        invalidDeposit=True,
         amount=100000001,
     )
     assert "amount request exceed maximal amount of" in response
@@ -225,7 +224,6 @@ def test_Deposit_NotEnactedAsset(context):
             partyId=ruser,
             pubKey=pubKey,
             assetId=assetid,
-            invalidDeposit=True,
             amount=100,
         )
         assert "asset was not found" in response
@@ -244,7 +242,6 @@ context
         partyId=ruser,
         pubKey=pubKey,
         assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
-        invalidDeposit=True,
         amount=100,
     )
     assert "asset was not found" in response
