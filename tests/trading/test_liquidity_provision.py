@@ -1,4 +1,3 @@
-import time
 import pytest
 from managers import layer
 from modules.acctsMod import accountsMod
@@ -122,6 +121,16 @@ def add_pprec(size, market=None):
     market = prep_data.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
 
+
+def depth_prec(depth, market):
+    result = []
+    for entry in depth:
+        if "price" in entry:
+            entry["price"] = str(add_mprec(entry["price"], market))
+        if "volume" in entry:
+            entry["volume"] = str(add_pprec(entry["volume"]))
+        result.append(entry)
+    return result
 
 @pytest.mark.liquidity
 @pytest.mark.full
@@ -279,17 +288,17 @@ def test_TradeLPOrder(
 
     traders = context["traders"]
 
-    expected_buys_pre_provision = [
+    expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    expected_sells_pre_provision = [
+    expected_sells_pre_provision =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -317,17 +326,17 @@ def test_TradeLPOrder(
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 8
 
-    expected_buys_pre_provision = [
+    expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    expected_sells_pre_provision = [
+    expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -347,19 +356,19 @@ def test_TradeLPOrder(
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
-    expected_buys_post_provision = [
+    expected_buys_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "898", "volume": "17"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    expected_sells_post_provision = [
+    expected_sells_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -385,24 +394,25 @@ def test_TradeLPOrder(
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     assert len(market_trades) == 1
-    assert market_trades[0]["price"] == "951"
+    assert market_trades[0]["price"] == str(add_mprec("951"))
 
     # Submit market order
     ord_ref, ord_id = ordersMod.market_order_submit(
         context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
     )
-    expected_buys_post_trade = [
+    expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
         {"numberOfOrders": "1", "price": "99", "volume": "15778"},
         {"numberOfOrders": "1", "price": "98", "volume": "152"},
-    ]
+    ], market)
 
-    expected_sells_post_trade = [
+    expected_sells_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
+
     marketsTrading.CheckMarketDepth(
         marketId=market,
         buydepth=expected_buys_post_trade,
@@ -420,7 +430,7 @@ def test_TradeLPOrder(
     assert top_trade[0]["sellOrder"] == order_data["id"]
 
     bottom_trade = list(
-        filter(lambda x: x["price"] == "899" and x["size"] == "8", market_trades)
+        filter(lambda x: x["price"] == str(add_mprec("899")) and x["size"] == str(add_pprec("8")), market_trades)
     )
     assert len(bottom_trade) == 1
     assert bottom_trade[0]["sellOrder"] == order_data["id"]
@@ -525,21 +535,21 @@ def test_CheckLPOrdersEffectOnOrderbook(
     ]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    buy_depth = [
+    buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
         {"numberOfOrders": "1", "price": "999", "volume": "1564"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "795", "volume": "3"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    sell_depth = [
+    sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1100", "volume": "2"},
         {"numberOfOrders": "1", "price": "1101", "volume": "1419"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -570,17 +580,18 @@ def test_CeaseLPBellowTargetStake(
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
 
-    buy_depth = [
+    buy_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1738"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    sell_depth = [
+    sell_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
+
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -599,19 +610,19 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    buy_depth = [
+    buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1045", "volume": "1"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "895", "volume": "1"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    sell_depth = [
+    sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1055", "volume": "1"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1205", "volume": "1"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
 
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
@@ -631,19 +642,19 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    buy_depth = [
+    buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1044", "volume": "1"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "894", "volume": "1"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ]
+    ], market)
 
-    sell_depth = [
+    sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1056", "volume": "1"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1206", "volume": "1"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ]
+    ], market)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
