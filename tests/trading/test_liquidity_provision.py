@@ -9,6 +9,7 @@ from modules.govMod import governMod
 
 prep_data = layer.Prep_data()
 
+context = {}
 
 @pytest.fixture(autouse=True, scope="function")
 def setup(context):
@@ -17,6 +18,7 @@ def setup(context):
     )
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
+    prep_data.context = context
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -28,7 +30,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape
     return liqProvDict
 
-
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_NewLargeShapesProportions(
     context,
@@ -80,19 +82,19 @@ def test_NewLargeShapesProportions(
 
     assert len(lp_ob_orders) == 4
     assert (
-        lp_ob_orders[0].get("price") == "895"
+        lp_ob_orders[0].get("price") == str(add_mprec("895"))
         and lp_ob_orders[0].get("side") == "SIDE_BUY"
     )
     assert (
-        lp_ob_orders[1].get("price") == "1047"
+        lp_ob_orders[1].get("price") == str(add_mprec("1047"))
         and lp_ob_orders[1].get("side") == "SIDE_BUY"
     )
     assert (
-        lp_ob_orders[2].get("price") == "1205"
+        lp_ob_orders[2].get("price") == str(add_mprec("1205"))
         and lp_ob_orders[2].get("side") == "SIDE_SELL"
     )
     assert (
-        lp_ob_orders[3].get("price") == "1057"
+        lp_ob_orders[3].get("price") == str(add_mprec("1057"))
         and lp_ob_orders[3].get("side") == "SIDE_SELL"
     )
 
@@ -111,6 +113,17 @@ def test_NewLargeShapesProportions(
     assert len(market_orders) == 12
 
 
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+
+
+def add_pprec(size, market=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_position_precision(market=market, size=size)
+
+
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_RepriceLPOrders(
     context,
@@ -180,7 +193,7 @@ def test_RepriceLPOrders(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(order_profile_dict)
+    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Fetch and display LP orders and LP response
     ordersMod.WaitForOrdersAtPrice(market, "1405", "SIDE_SELL")
@@ -245,7 +258,7 @@ def test_RepriceLPOrders(
     )
 
 
-
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
     context,
@@ -359,9 +372,7 @@ def test_TradeLPOrder(
 
     assert len(lp.get("liquidityProvisions")) == 2
 
-
     marketsTrading.CheckMarketOrdersCount(market, 10)
-
 
     # Fetch LP response data and test for sell/buy orders
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -402,7 +413,7 @@ def test_TradeLPOrder(
     assert len(market_trades) == 3
 
     top_trade = list(
-        filter(lambda x: x["price"] == "900" and x["size"] == "5", market_trades)
+        filter(lambda x: x["price"] == str(add_mprec("900")) and x["size"] == str(add_pprec("5")), market_trades)
     )
     assert len(top_trade) == 1
     assert top_trade[0]["sellOrder"] == order_data["id"]
@@ -435,7 +446,7 @@ def test_TradeLPOrder(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(order_profile_dict)
+    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 11
@@ -466,6 +477,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
@@ -510,7 +522,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders(order_profile_dict)
+    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     buy_depth = [
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
@@ -532,6 +544,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
+@pytest.mark.liquidity
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(
     context,

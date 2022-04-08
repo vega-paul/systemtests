@@ -1695,4 +1695,4 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
             if ord['price'] == price and ord["side"] == side and ord['status'] in active_order_statuses:
                 logging.info(f"Order found at price {ord}")
                 return
-    assert False, f"failed to observe {market} orders at expected price: {price}"
+    assert False, f"failed to observe {side} orders for {market} at expected price: {price}"
