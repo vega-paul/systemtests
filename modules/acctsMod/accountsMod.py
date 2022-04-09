@@ -258,6 +258,8 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     if not df_accounts.empty:
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
+        if marketId:
+            df_accounts_sel = df_accounts_sel.loc[(df_accounts['marketId'] == marketId)]
         if not df_accounts_sel.empty:
             bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
             return bal

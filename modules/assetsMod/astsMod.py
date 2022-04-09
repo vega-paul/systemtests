@@ -23,12 +23,13 @@ def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
     prec_amount = add_asset_precision(asset, amount)
     req = {"amount": str(prec_amount), "asset": asset, "party": key}
-    logging.info(f"Minting {amount} - with precision requesting {prec_amount}")
+    logging.info(f"Minting {amount} - party {key} requesting {prec_amount} of {asset}")
     now = time.time()
     response = ''
     c = 0
     while now + 30 > time.time():
         response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
+        logging.info(f"Faucet response {response.text}")
         if response.status_code != 200 and c % 5 == 0:
             logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
         else:
@@ -74,7 +75,10 @@ def DepositAsset(context,
                  amount=None
                  ):
 
-    expected_final_bal = amount + accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
+    pre_balance = accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
+    expected_final_bal = amount + pre_balance
+    logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
+    logging.info(f"type pre_balance={type(pre_balance)} type amount={type(amount)} type expected_final_bal={type(expected_final_bal)}")
     if tDict:
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
@@ -87,7 +91,7 @@ def DepositAsset(context,
             now = time.time()
             while accBal != expected_final_bal and now + 40 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, partyId, "General", assetId))
-            assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
+            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {assetId} failed {response.text}"
@@ -217,22 +221,22 @@ def add_asset_precision(asset=None, amount=None):
     return precision_amount
 
 
-def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=2):
+def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=8):
     """
     removes asset precision from supplied amount
     produces a float and defaults rounding to 2dps
     """
     if precision_amount is None: return
-    if asset is None:
-        market_details = marketTrad.marketsTrading.GetMarket(marketId=market)
-        asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    if override_asset_precision is None:
-        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
-    else:
+    if override_asset_precision is not None:
         asset_precision = override_asset_precision
+    else:
+        if asset is None:
+            market_details = marketTrad.marketsTrading.GetMarket(marketId=market)
+            asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     amount = int(precision_amount) / (10 ** asset_precision)
     if rounding:
         rnd_amount = round(amount, rounding)
     else:
         rnd_amount = amount
-    return rnd_amount
+    return utils.formatNumber(rnd_amount)
