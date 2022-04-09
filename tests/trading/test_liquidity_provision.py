@@ -143,7 +143,7 @@ def test_RepriceLPOrders(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="unique"
+        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=False
     )[0]
     pub_key = context["pubkeys"][ruser]
 
