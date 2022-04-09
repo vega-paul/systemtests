@@ -248,7 +248,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
 
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     assert asset is not None, f"Cannot search for balance and remove precision without asset"
-    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
+    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader], market_id=marketId)
     response = grpc_stub_trd_data().PartyAccounts(request)
     pk = context["pubkeys"][trader]
     jsons = json.loads(
@@ -296,7 +296,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
         assert False
 
 
-def GetInfraAccountBal(assetId, max_wait=5):
+def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     start = time.time()
     while time.time() - start < max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
@@ -314,8 +314,16 @@ def GetInfraAccountBal(assetId, max_wait=5):
                 ):
                     balance = astsMod.remove_asset_precision(asset=assetId,
                                                              precision_amount=int(jsons["accounts"][i]["balance"]))
-                    return balance
+        else:
+            balance = 0
+        if expected_bal is not None:
+            if expected_bal == balance:
+                return balance
+        else:
+            return balance
         time.sleep(0.2)
+    if expected_bal is not None:
+        raise AssertionError(f"Balance was not as expected in timeout: Found {balance}, expected {expected_bal}")
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
 

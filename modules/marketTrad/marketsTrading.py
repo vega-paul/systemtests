@@ -277,29 +277,35 @@ def CheckTrade(
 def CheckFeesForTrade(
         context,
         direction=None,
-        orderId=None,
+        order_id=None,
         buyer=None,
         seller=None,
         price=None,
         size=None,
+        wait=2
 ):
     """
     Checks for Fees on the Trade.
     """
-    request = trd.TradesByOrderRequest(order_id=orderId)
-    try:
-        response = grpc_stub_trd_data().TradesByOrder(request)
-    except grpc.RpcError as e:
-        assert False, str(e)
+    request = trd.TradesByOrderRequest(order_id=order_id)
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = grpc_stub_trd_data().TradesByOrder(request)
+            break
+        except grpc.RpcError as e:
+            assert False, str(e)
+            time.sleep(0.2)
+    assert response, f"Did not find trade for order {order_id}"
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
     if not jsons["trades"]:
         return None, "No trades for order"
     if direction:
         if direction.lower() == "sell":
-            assert jsons["trades"][0]["sell_order"] == orderId
+            assert jsons["trades"][0]["sell_order"] == order_id
         elif direction.lower() == "buy":
-            assert jsons["trades"][0]["buy_order"] == orderId
+            assert jsons["trades"][0]["buy_order"] == order_id
     if buyer:
         assert jsons["trades"][0]["buyer"] == context["pubkeys"][buyer]
     if seller:
