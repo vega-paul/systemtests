@@ -31,6 +31,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 @pytest.mark.liquidity
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewLargeShapesProportions(
     context,
 ):
@@ -134,6 +135,7 @@ def depth_prec(depth, market):
 
 @pytest.mark.liquidity
 @pytest.mark.full
+@pytest.mark.smoke
 def test_RepriceLPOrders(
     context,
 ):
@@ -270,6 +272,7 @@ def test_RepriceLPOrders(
 
 @pytest.mark.liquidity
 @pytest.mark.full
+@pytest.mark.smoke
 def test_TradeLPOrder(
     context,
 ):
@@ -490,6 +493,7 @@ def test_TradeLPOrder(
 
 @pytest.mark.liquidity
 @pytest.mark.full
+@pytest.mark.smoke
 def test_CheckLPOrdersEffectOnOrderbook(
     context,
 ):
@@ -557,6 +561,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
 @pytest.mark.liquidity
 @pytest.mark.full
+@pytest.mark.smoke
 def test_CeaseLPBellowTargetStake(
     context,
 ):
@@ -650,7 +655,7 @@ def test_CeaseLPBellowTargetStake(
     ], market)
 
     sell_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1056", "volume": "1"},
+        {"numberOfOrders": "1", "price": "1057", "volume": "1"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1206", "volume": "1"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
