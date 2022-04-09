@@ -18,11 +18,14 @@ np = genesis.Genesis()
 
 class Prep_data:
 
+    def __init__(self):
+        self.cancel_traders = None
+
     def traders(
             self,
             context,
             count=1,
-            deposit=False,
+            deposit=None,
             update_balance=False,
             asset_to_deposit="AssetID",
             deposit_amount=100000000,
@@ -36,7 +39,8 @@ class Prep_data:
             )
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set and not USE_CACHE
-        deposit = deposit and not USE_CACHE
+        if deposit is not None:
+            deposit = deposit and not USE_CACHE
         if new_trader_set:
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
@@ -54,8 +58,10 @@ class Prep_data:
         else:
             context[trader_type] = []
         if len(context[trader_type]) < count:
-            logging.info("Didn't find enough traders. Adding more and topping up all traders.")
-            deposit = True
+            # Unless we explicitly overrode the "deposit" field anyway, top up the new traders.
+            if deposit is None:
+                logging.info("Didn't find enough traders. Adding more and topping up all traders.")
+                deposit = True
             for tr in range(count - len(context[trader_type])):
                 user = utils.stringRand(10)
                 pubKey = walletsMod.wallet_create_auth(user, good_pass)
@@ -65,7 +71,7 @@ class Prep_data:
         build_list = [(u, deposit_amount) for u in users_to_top_up]
         if deposit:
             logging.info(
-                f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}"
+                f"Will deposit {deposit_amount} to asset {asset_to_deposit}"
             )
             self.deposit_assets(context, build_list, asset=asset_to_deposit)
         logging.info(f"Creating traders - complete {build_list}")
@@ -307,14 +313,14 @@ class Prep_data:
                 logging.info(f"Create market - {marketKey} - resetting market")
                 if 'traders' not in context:
                     context['traders'] = []
-                ordersMod.reset_market(context, market=context[marketKey])
+                ordersMod.reset_market(context, market=context[marketKey], cancel_traders=self.cancel_traders)
         else:
             logging.info(f"Create market - {marketKey} - found existing")
             found_market = context[marketKey]
             state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
             if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
                 logging.info(f"Create market - {marketKey} - resetting order book and price data")
-                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
+                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd, cancel_traders=self.cancel_traders)
             md = marketsTrading.GetMarketData(marketId=context[marketKey])
             assert md[
                        'marketTradingMode'] == state_reqd, \
