@@ -17,6 +17,13 @@ network_params = Genesis()
 context = None
 
 
+# num = 974858347
+# num2 = 977142641
+# minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
+# maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
+# print(minValidPrice, maxValidPrice)
+
+
 @pytest.fixture(scope="module", autouse=True)
 def setup_market_proposals(context):
     """
@@ -36,7 +43,6 @@ def setup_market_proposals(context):
 
 @pytest.mark.full
 @pytest.mark.markets
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5168')
 def test_missing_commitment(context):
     """
     New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
@@ -242,17 +248,23 @@ def test_price_bounds_precision(context):
     logging.info(f"0)price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     bounds = md['priceMonitoringBounds'][0]
-    minValidPrice = marketsTrading.remove_market_precision(market=marketId, precision_amount=bounds['minValidPrice'])
+    minValidPrice = marketsTrading.remove_market_precision(market=marketId, precision_amount=bounds['minValidPrice'], rounding=market.dec)
     assert marketsTrading.market_check(marketId = marketId) is None
 
     # lets trade exactly at minValidPrice - we should NOT fall into price mon auction
     order_profile_dict = [{"market": marketId,  'price':minValidPrice, 'side':'Buy', 'size': 1, 'trader':tr1, 'tforce':'GTC'},
                           {"market": marketId, 'price':minValidPrice, 'side':'Sell','size': 1,  'trader':tr2, 'tforce':'GTC'}]
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    for idx, order in enumerate(limit_results):
-        assert ordersMod.Get_Order_ByRef(limit_results[idx][0])['status'] == 'STATUS_FILLED'
-
-    assert marketsTrading.market_check(marketId = marketId) is None
+    found_filled = 0
+    now = time.time()
+    while found_filled != 2 and now + 20 > time.time():
+        found_filled = 0
+        for idx, order in enumerate(limit_results):
+            status = ordersMod.Get_Order_ByRef(limit_results[idx][0])['status']
+            if status == 'STATUS_FILLED':
+                found_filled += 1
+    assert found_filled == 2, f"Orders priced at price monintoring boundaries are not both filled"
+    assert marketsTrading.market_check(marketId = marketId) is None, f"Market is no continous after orders priced at price monintoring boundaries"
     # md = marketsTrading.GetMarketData(marketId=marketId)
     # logging.info(f"1)price mon bounds {md}")
     # assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"

@@ -767,9 +767,9 @@ def test_transfer_recurring_decreasing_amount(context):
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)
 
     # Calculate and assert the transfer fees for this epoch
-    expected_fees = np_transfer_fee_factor * transfer_factor * transfer_amount
+    expected_fees = round((np_transfer_fee_factor * transfer_factor) * transfer_amount, asset_rounding)
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert abs(updated_asset_infra_account_balance - asset_infra_account_balance) == expected_fees
+    assert round(updated_asset_infra_account_balance - asset_infra_account_balance, asset_rounding) == expected_fees
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
                                                                 party_id=context["pubkeys"][transfer_from_account],
