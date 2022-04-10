@@ -49,9 +49,9 @@ def test_missing_commitment(context):
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer=proposer)
-    market.liqProv['commitment'] = 0
+    market.submission.terms.new_market.liquidity_commitment.commitment_amount = '0'
     wallet_response = market.propose(proposer)
-    assert 'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]' in wallet_response
+    assert "{\'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount\': [\'must be positive\']}" in str(wallet_response)
 
 
 @pytest.mark.markets
