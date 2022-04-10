@@ -43,5 +43,6 @@
 - [641](https://github.com/vegaprotocol/system-tests/pull/641) - Streamline smoke run by untagging and adding concurrency
 - [651](https://github.com/vegaprotocol/system-tests/pull/651) - Refactoring to support market, asset and positional precision
 - [682](https://github.com/vegaprotocol/system-tests/pull/682) - Asset, market and positional precision tests
+- [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
