@@ -1486,7 +1486,7 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def remove_market_precision(market=None, precision_amount=None, override_market_precision=None):
+def remove_market_precision(market=None, precision_amount=None, override_market_precision=None, rounding=market_rounding):
     if override_market_precision is None:
         if market is None:
             market = prep_data.context["MarketID"]
@@ -1495,11 +1495,14 @@ def remove_market_precision(market=None, precision_amount=None, override_market_
     else:
         market_precision = override_market_precision
     float_amount = float(precision_amount) / (10 ** int(market_precision))
-    amount = utils.formatNumber(float_amount)
-    return amount
+    if rounding:
+        rnd_amount = round(float_amount, rounding)
+    else:
+        rnd_amount = float_amount
+    return utils.formatNumber(rnd_amount)
 
 
-def remove_position_precision(market=None, precision_amount=None, override_position_precision=None):
+def remove_position_precision(market=None, precision_amount=None, override_position_precision=None, rounding=volume_rounding):
     if override_position_precision is None:
         if market is None:
             market = prep_data.context["MarketID"]
@@ -1508,5 +1511,8 @@ def remove_position_precision(market=None, precision_amount=None, override_posit
     else:
         position_precision = override_position_precision
     float_amount = float(precision_amount) / (10 ** int(position_precision))
-    amount = utils.formatNumber(float_amount)
-    return amount
+    if rounding:
+        rnd_amount = round(float_amount, rounding)
+    else:
+        rnd_amount = float_amount
+    return utils.formatNumber(rnd_amount)

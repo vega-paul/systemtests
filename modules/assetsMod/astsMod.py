@@ -78,7 +78,6 @@ def DepositAsset(context,
     pre_balance = accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
     expected_final_bal = amount + pre_balance
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
-    logging.info(f"type pre_balance={type(pre_balance)} type amount={type(amount)} type expected_final_bal={type(expected_final_bal)}")
     if tDict:
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
@@ -221,10 +220,10 @@ def add_asset_precision(asset=None, amount=None):
     return precision_amount
 
 
-def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=8):
+def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=asset_rounding):
     """
     removes asset precision from supplied amount
-    produces a float and defaults rounding to 2dps
+    produces a float and defaults rounding to precision setting
     """
     if precision_amount is None: return
     if override_asset_precision is not None:

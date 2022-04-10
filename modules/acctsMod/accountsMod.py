@@ -32,9 +32,6 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
     ):
 
     for tsub in tstrm:
-        # print(tsub)
-        # print(dir(tsub))
-        # print(type(tsub))
         txfers = tsub.response.transfers
         for txfer in txfers:
             # print(txfer)
