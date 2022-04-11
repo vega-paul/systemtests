@@ -677,7 +677,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
          {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-         {'numberOfOrders': '1', 'price': '895', 'volume': '0.79655'},
+         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
          {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1055', 'volume': '0.49290'},
@@ -705,7 +705,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.49761'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-                            {'numberOfOrders': '1', 'price': '895', 'volume': '0.79655'},
+                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.79655'},
                             {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     dtp = marketsTrading.GetMarketDepth(market)
