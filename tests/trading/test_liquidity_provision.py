@@ -145,7 +145,7 @@ def test_RepriceLPOrders(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=False
+        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
     )[0]
     pub_key = context["pubkeys"][ruser]
 
@@ -293,13 +293,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1305"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -331,13 +331,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1305"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -361,14 +361,14 @@ def test_TradeLPOrder(
     assert result.get("txHash") != ""
     expected_buys_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
         {"numberOfOrders": "1", "price": "898", "volume": "17"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1305"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
@@ -541,7 +541,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-        {"numberOfOrders": "1", "price": "999", "volume": "1564"},
+        {"numberOfOrders": "1", "price": "999", "volume": "1655"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "795", "volume": "3"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -587,13 +587,13 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1738"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1828"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1301"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1305"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
