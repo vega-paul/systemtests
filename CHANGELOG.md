@@ -11,7 +11,7 @@
 ### 🛠  Improvements
 - [659](https://github.com/vegaprotocol/system-tests/pull/659) - Run nightly full system-tests with vegacapsule
 - [658](https://github.com/vegaprotocol/system-tests/pull/658) - Add test coverage for `0066-VALW-validator_tendermint_weights.md`
-- [665](https://github.com/vegaprotocol/system-tests/issues/665) - Fix liquidity tests expected values
+- [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
 - [629](https://github.com/vegaprotocol/system-tests/pull/629) - Add test coverage for `0002-STTL-settlement.md`
 - [618](https://github.com/vegaprotocol/system-tests/pull/618) - Add test coverage for `0022-AUTH-auth.md`
 - [621](https://github.com/vegaprotocol/system-tests/pull/621) - run approbation for develop/main/master only
