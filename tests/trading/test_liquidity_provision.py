@@ -419,12 +419,12 @@ def test_TradeLPOrder(
     expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
         {"numberOfOrders": "1", "price": "99", "volume": "16695.78622"},
-        {"numberOfOrders": "1", "price": "98", "volume": "152"},
+        {"numberOfOrders": "1", "price": "98", "volume": "169.64697"},
     ], market)
 
     expected_sells_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.20924"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
@@ -566,7 +566,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-        {"numberOfOrders": "1", "price": "1101", "volume": "1419"},
+        {"numberOfOrders": "1", "price": "1101", "volume": "1480.47984"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
@@ -609,7 +609,7 @@ def test_CeaseLPBellowTargetStake(
     buy_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
-        {"numberOfOrders": "1", "price": "100", "volume": "0.79655"},
+        {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth =  depth_prec([
@@ -642,14 +642,14 @@ def test_CeaseLPBellowTargetStake(
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "895", "volume": "1"},
+        {"numberOfOrders": "1", "price": "895", "volume": "0.79655"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1055", "volume": "1"},
+        {"numberOfOrders": "1", "price": "1055", "volume": "0.49290"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1205", "volume": "1"},
+        {"numberOfOrders": "1", "price": "1205", "volume": "0.54341"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -675,19 +675,15 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    buy_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1044", "volume": "1"},
-        {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "894", "volume": "1"},
-        {"numberOfOrders": "1", "price": "100", "volume": "1"},
-    ], market)
+    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
+         {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+         {'numberOfOrders': '1', 'price': '895', 'volume': '0.79655'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
-    sell_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1057", "volume": "1"},
-        {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1206", "volume": "1"},
-        {"numberOfOrders": "1", "price": "100000", "volume": "1"},
-    ], market)
+    sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1055', 'volume': '0.49290'},
+          {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+          {'numberOfOrders': '1', 'price': '1205', 'volume': '0.54341'},
+          {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}], market)
 
     dtp = marketsTrading.GetMarketDepth(market)
     print("actual depth is then ")
@@ -707,6 +703,14 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
+    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.49761'},
+                            {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+                            {'numberOfOrders': '1', 'price': '895', 'volume': '0.79655'},
+                            {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
+
+    dtp = marketsTrading.GetMarketDepth(market)
+    print("actual depth is finally: ")
+    pprint(dtp)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
