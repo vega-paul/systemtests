@@ -220,7 +220,7 @@ def add_asset_precision(asset=None, amount=None):
     return precision_amount
 
 
-def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None, rounding=asset_rounding):
+def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None):
     """
     removes asset precision from supplied amount
     produces a float and defaults rounding to precision setting
@@ -234,8 +234,4 @@ def remove_asset_precision(asset=None, market=None, precision_amount=None, overr
             asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
         asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     amount = int(precision_amount) / (10 ** asset_precision)
-    if rounding:
-        rnd_amount = round(amount, rounding)
-    else:
-        rnd_amount = amount
-    return utils.formatNumber(rnd_amount)
+    return utils.formatNumber(amount)

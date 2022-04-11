@@ -84,6 +84,7 @@ def get_balances(traders,
                  type="ACCOUNT_TYPE_GENERAL",
                  asset=None,
                  market=None,
+                 remove_precision=True
                  ):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
@@ -107,9 +108,11 @@ def get_balances(traders,
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            removed_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=balance)
-            logging.info(f"Retrieved balance for trader: {trader} : {removed_precision}")
-            balances.append(removed_precision)
+            # if required we remove precision and decimal places and return integer
+            if remove_precision:
+                balance = int(astsMod.remove_asset_precision(asset=asset, precision_amount=balance))
+            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
+            balances.append(balance)
         except KeyError:
             logging.info(f"Found no accounts of any type for trader {trader}.")
             balances.append(0)
@@ -148,9 +151,9 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None, tolerance=0):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, remove_precision=True):
     """Checks that the second balances have been modified by the list of diffs."""
-    new_balances = get_balances(traders, asset=asset)
+    new_balances = get_balances(traders, asset=asset, remove_precision=remove_precision)
     if diff is None:
         diff = [0]*len(start_balances)
     assert len(start_balances) == len(new_balances) == len(diff)
@@ -160,12 +163,8 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rou
     while time.time() < now + wait and expected_balances != new_balances:
         time.sleep(0.2)
         logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
-        new_balances = get_balances(traders, asset=asset)
-    if rounding is not None:
-        expected_balances = [round(b, rounding) for b in expected_balances]
-        new_balances = [round(b, rounding) for b in new_balances]
-    for idx, bal in enumerate(expected_balances):
-        assert math.isclose(bal, new_balances[idx], abs_tol=tolerance)
+        new_balances = get_balances(traders, asset=asset, remove_precision=remove_precision)
+    assert expected_balances == new_balances
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):

@@ -63,7 +63,7 @@ def test_settlement_with_simple_oracle(
     Open orders are settled when active market receives termination signal/price from oracle.
     """
     traders = traders[:2]  # Only need two traders for this test
-    starting_balances = get_balances(traders, asset=asset)
+    starting_balances = get_balances(traders, asset=asset, remove_precision=False)
     # Create a new oracle. Source is the proposer of the market. Add some random chars to the key names to avoid
     # interference with other oracles in other tests in this/other modules.
     oracle = governMod.Oracle(context,
@@ -102,7 +102,9 @@ def test_settlement_with_simple_oracle(
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    CheckAccBalances(traders, starting_balances, [-288.1922, -3056.7972], asset=asset, rounding=4)
+
+
+    CheckAccBalances(traders, starting_balances, [-28818932, -305676665], asset=asset, remove_precision=False),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
