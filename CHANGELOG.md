@@ -46,4 +46,4 @@
 - [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
-- [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add abs tolerance only on the int value
+- [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
