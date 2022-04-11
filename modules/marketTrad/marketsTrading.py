@@ -1494,7 +1494,7 @@ def remove_market_precision(market=None, precision_amount=None, override_market_
         market_precision = market_details['decimalPlaces']
     else:
         market_precision = override_market_precision
-    amount = precision_amount / (10 ** int(market_precision))
+    amount = int(precision_amount) / (10 ** int(market_precision))
     return utils.formatNumber(amount)
 
 
@@ -1506,5 +1506,5 @@ def remove_position_precision(market=None, precision_amount=None, override_posit
         position_precision = market_details['positionDecimalPlaces']
     else:
         position_precision = override_position_precision
-    amount = precision_amount / (10 ** int(position_precision))
+    amount = int(precision_amount) / (10 ** int(position_precision))
     return utils.formatNumber(amount)

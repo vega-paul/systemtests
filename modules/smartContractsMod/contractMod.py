@@ -167,7 +167,6 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
         no_of_tokens_to_mint_override=deposit_amt
     )
     wallet_balance = deposit_logs['vega_wallet_balance']
-    wallet_balance_without_precision = astsMod.remove_asset_precision(asset=ERC20_asset_id, precision_amount=wallet_balance)
     assert isinstance(deposit_logs['txn_hash'], str)
     if confirm_event:
         logging.info("Locating EEF deposit event in core events...")
@@ -194,7 +193,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
             else:
                 time.sleep(0.2)
                 logging.info(f"vega wallet balance not yet updated for party {pubkey}")
-        assert int(bal) == wallet_balance_without_precision, f"Expecting wallet balance to be {wallet_balance_without_precision} but its {bal}"
+        assert int(bal) == wallet_balance, f"Expecting wallet balance to be {wallet_balance} but its {bal}"
         logging.info(f"Vega wallet deposit confirmed for party {pubkey} new balance is {bal}")
     logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     return deposit_logs
