@@ -2235,7 +2235,7 @@ def test_Fill_GFN_To_IOC_FOK(
                                           market=context["MarketID"],
                                           trader=context["traders"][0],
                                           size=10,
-                                          price=int(mprice),
+                                          price=mprice,
                                           status="Filled",
                                           ordRef=ord_ref_1,
                                           tforce=param_req,

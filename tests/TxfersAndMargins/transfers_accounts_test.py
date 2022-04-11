@@ -53,7 +53,10 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to another party's general account
     Immediate or Delayed Transfer
+
+    The transfers and margin requirements are in asset precision. ( 0070-MKTD-008)
     """
+
     # Immediate OR Delayed One Off Transfer
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10

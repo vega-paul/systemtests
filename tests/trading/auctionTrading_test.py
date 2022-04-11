@@ -749,7 +749,7 @@ def test_Amend_Size_Pegged_InAuction(
                                          trader=order_param[2],
                                          side=order_param[1],
                                          price=0,
-                                         size=int(order_param[0]) + 15,
+                                         size=order_param[0] + 15,
                                          status="Parked",
                                          ordRef=oref,
                                          tforce=order_param[3],

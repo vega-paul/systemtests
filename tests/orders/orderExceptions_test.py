@@ -1650,6 +1650,7 @@ def test_Submit_Pegged_InsuffBal_Active(
 def test_Amend_Pegged_InvalidTForce_Active(
         context,
         order_param,
+        market,
 ):
     """
     Pegged orders is Active.
@@ -1657,31 +1658,11 @@ def test_Amend_Pegged_InvalidTForce_Active(
     """
     if order_param["tif"] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param["m_ref"]))
-    if ref < 20:
-        if order_param["ref"] == "midPrice" or order_param["ref"] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
-                                         market=context["MarketID"],
-                                         size=20,
-                                         price=1000 + order_param["price_delta"],
-                                         side=order_param["side"],
-                                         trader=context["traders"][order_param["trader"]],
-                                         tforce="GTC",
-                                         )
-            ordersMod.limit_order_submit(context,
-                                         market=context["MarketID"],
-                                         size=20,
-                                         price=1000 - order_param["price_delta"],
-                                         side="Sell",
-                                         trader=context["traders"][order_param["trader"]],
-                                         tforce="GTC",
-                                         )
-        time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param["m_ref"]))
+    ref = int(marketsTrading.GetMarketData(market, marketData=order_param["m_ref"]))
     expectedPrice = ref + order_param["price_delta"] if order_param["side"] == "Sell" \
         else ref - order_param["price_delta"]
     oref, oid = ordersMod.pegged_order_submit(context,
-                                         market=context["MarketID"],
+                                         market=market,
                                          size=order_param["size"],
                                          side=order_param["side"],
                                          trader=context["traders"][order_param["trader"]],
@@ -1691,7 +1672,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                          expireInSecs=expireAt,
                                          )
     ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
+                                          market=market,
                                           trader=context["traders"][order_param["trader"]],
                                           size=order_param["size"],
                                           side=order_param["side"],
@@ -1702,7 +1683,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                           ordtype="Limit",
                                           )
     ordersMod.amend_order(context,
-                          market=context["MarketID"],
+                          market=market,
                           trader=context["traders"][order_param["trader"]],
                           orderId=ord_id,
                           timeInForce=order_param["amnd_tif"],
@@ -1711,7 +1692,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
-                           marketId=context["MarketID"],
+                           marketId=market,
                            partyId=context["traders"][order_param["trader"]],
                            size=order_param["size"],
                            side=order_param["side"],

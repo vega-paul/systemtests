@@ -1356,3 +1356,52 @@ def test_PosCloseNoCollateral(
     #time.sleep(2)
     ov = int(marketsTrading.GetPartyPosition(context,trader=ruser, posFld="openVolume"))
     assert ov == 0, f"Expected Open Vol: {ov}"
+
+
+@pytest.mark.full
+def test_margin_fees_change(context, market, traders):
+    """
+    Checks that the margin account of one trader is affected by changing price on a market.
+    A future improvement of this test would check that the values are updated appropriately.
+    """
+    asset = asset=context['AssetID']
+    start_balances = accountsMod.get_balances([traders[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    logging.info(f"Balance is {start_balances}")
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=10,
+                                                   price=960,
+                                                   side="Buy",
+                                                   trader=traders[0],
+                                                   tforce="GTC",
+                                                   )
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=10,
+                                                   price=960,
+                                                   side="Sell",
+                                                   trader=traders[1],
+                                                   tforce="GTC",
+                                                   )
+
+    new_balance = accountsMod.wait_for_balance_not(start_balances[0], trader=traders[0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    logging.info(f"Balance is {new_balance}")
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market,
+                                                           size=10,
+                                                           price=930,
+                                                           side="Buy",
+                                                           trader=traders[3],
+                                                           tforce="GTC",
+                                                           )
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=10,
+                                                   price=930,
+                                                   side="Sell",
+                                                   trader=traders[4],
+                                                   tforce="GTC",
+                                                   )
+    new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="ACCOUNT_TYPE_MARGIN",
+                                                   asset=asset, market=market)
+    logging.info(f"Balance is {new_balance}")

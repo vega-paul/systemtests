@@ -64,15 +64,19 @@ def default_liq_profile(assetId):
     return liqProvDict
 
 
-def CheckMarginLevels(market, pubKey, asset, initMargin):
+def get_margin_levels(market, pubkey):
     margin_lev_req = trd.MarginLevelsRequest(
-        marketID=market,
-        partyID=pubKey)
-
+        market_id=market,
+        party_id=pubkey)
     resp = grpc_stub_trd_data().MarginLevels(
         margin_lev_req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
+
+def CheckMarginLevels(market, pubKey, asset, initMargin):
+    jsons = get_margin_levels(market, pubKey)
     checked = False
     for i in range(0, len(jsons['marginLevels'])):
         if jsons['marginLevels'][i]['asset'] == asset:
@@ -273,29 +277,35 @@ def CheckTrade(
 def CheckFeesForTrade(
         context,
         direction=None,
-        orderId=None,
+        order_id=None,
         buyer=None,
         seller=None,
         price=None,
         size=None,
+        wait=2
 ):
     """
     Checks for Fees on the Trade.
     """
-    request = trd.TradesByOrderRequest(order_id=orderId)
-    try:
-        response = grpc_stub_trd_data().TradesByOrder(request)
-    except grpc.RpcError as e:
-        assert False, str(e)
+    request = trd.TradesByOrderRequest(order_id=order_id)
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = grpc_stub_trd_data().TradesByOrder(request)
+            break
+        except grpc.RpcError as e:
+            assert False, str(e)
+            time.sleep(0.2)
+    assert response, f"Did not find trade for order {order_id}"
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
     if not jsons["trades"]:
         return None, "No trades for order"
     if direction:
         if direction.lower() == "sell":
-            assert jsons["trades"][0]["sell_order"] == orderId
+            assert jsons["trades"][0]["sell_order"] == order_id
         elif direction.lower() == "buy":
-            assert jsons["trades"][0]["buy_order"] == orderId
+            assert jsons["trades"][0]["buy_order"] == order_id
     if buyer:
         assert jsons["trades"][0]["buyer"] == context["pubkeys"][buyer]
     if seller:
@@ -1199,12 +1209,24 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
     return ts
 
 
-def GetTradesForMarket(marketId):
+def GetTradesForMarket(marketId, wait=5, expected=False):
     request = trd.TradesByMarketRequest(market_id=marketId)
-    response = grpc_stub_trd_data().TradesByMarket(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return jsons["trades"]
-
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = grpc_stub_trd_data().TradesByMarket(request)
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        except grpc.RpcError:
+            logging.info(
+                f"TradesByMarket response not ready yet {marketId}"
+            )
+            time.sleep(1)
+            continue
+        else:
+            if expected:
+                if not jsons: continue
+            return jsons["trades"]
+    raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
 
 def FindTradeInEventBus(
         context,
@@ -1349,6 +1371,21 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     return order
 
 
+def wait_for_market_update(market_id, param, exp_value, timeout=10):
+    start = time.time()
+    logging.info(market_id)
+    market_data = GetMarketData(market_id)
+    logging.info(market_data)
+    if market_data[param] == exp_value: return True
+    logging.info(f"Market param {param} is currently: {market_data[param]}")
+    while time.time() < start + timeout and {market_data[param]} != exp_value:
+        time.sleep(0.2)
+        market_data = GetMarketData(market_id)
+        if market_data[param] == exp_value: return True
+        logging.info(f"Market param {param} is currently: {market_data[param]}")
+    return False
+
+
 def wait_for_market_state(market_id, expected_state, timeout=10):
     start = time.time()
     logging.info(market_id)
@@ -1452,7 +1489,7 @@ def apply_market_precision(market=None, price=None, market_precision=None):
             market_details = GetMarket(marketId=market)
             if market_details is None: return price
             market_precision = market_details['decimalPlaces']
-        precision_price = ('%.{0}f'.format(market_precision) % int(price)).replace('.', '')
+        precision_price = ('%.{0}f'.format(market_precision) % float(price)).replace('.', '')
         return int(precision_price)
     else:
         return None
@@ -1463,7 +1500,7 @@ def apply_position_precision(market, size=None):
         market_details = GetMarket(marketId=market)
         if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']
-        precision_size = ('%.{0}f'.format(position_precision) % int(size)).replace('.', '')
+        precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
         return int(precision_size)
     else:
         return None
