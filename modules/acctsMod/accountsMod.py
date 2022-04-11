@@ -32,9 +32,6 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
     ):
 
     for tsub in tstrm:
-        # print(tsub)
-        # print(dir(tsub))
-        # print(type(tsub))
         txfers = tsub.response.transfers
         for txfer in txfers:
             # print(txfer)
@@ -150,7 +147,7 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset)
     if diff is None:
@@ -163,7 +160,12 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
         time.sleep(0.2)
         logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
         new_balances = get_balances(traders, asset=asset)
-    assert expected_balances == new_balances
+    if rounding is not None:
+        rounded_expected_balances = [round(b, rounding) for b in expected_balances]
+        rounded_new_balances = [round(b, rounding) for b in new_balances]
+        assert rounded_expected_balances == rounded_new_balances
+    else:
+        assert expected_balances == new_balances
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
@@ -258,6 +260,8 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     if not df_accounts.empty:
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
+        if marketId:
+            df_accounts_sel = df_accounts_sel.loc[(df_accounts['marketId'] == marketId)]
         if not df_accounts_sel.empty:
             bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
             return bal

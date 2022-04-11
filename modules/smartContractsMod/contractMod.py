@@ -1027,8 +1027,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
     logging.info(f"Confirming {pubkey} network stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
-    found = False
-
+    old_stake_object = None
     while True:
         c += 1
         if c == 300:
@@ -1043,8 +1042,9 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
             else:
                 sl_status = None
                 sl_amt = None
-            if c % 5 == 0:
-                logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
+            if c % 20 == 0:
+                if old_stake_object != stake_object.stake_linkings:
+                    logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:
@@ -1052,6 +1052,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
                 logging.info(f"PartyStake error {err}")
             pass
         else:
+            old_stake_object = stake_object.stake_linkings
             if int(stake_object.current_stake_available) == exp_bal and \
                     sl_status == status:
                 found = True
