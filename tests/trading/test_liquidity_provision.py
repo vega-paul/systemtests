@@ -5,7 +5,6 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from tests import conftest
 from modules.govMod import governMod
-from pprint import pprint
 
 prep_data = layer.Prep_data()
 
@@ -304,10 +303,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is trade one")
-    pprint(dtp)
-
     marketsTrading.CheckMarketDepth(
         marketId=market,
         buydepth=expected_buys_pre_provision,
@@ -346,10 +341,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is trade two")
-    pprint(dtp)
-
     marketsTrading.CheckMarketDepth(
         marketId=market,
         buydepth=expected_buys_pre_provision,
@@ -381,10 +372,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
-
-    dtep = marketsTrading.GetMarketDepth(market)
-    print("actual depth is trade three")
-    pprint(dtep)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -428,10 +415,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
-
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is trade four")
-    pprint(dtp)
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -571,9 +554,6 @@ def test_CheckLPOrdersEffectOnOrderbook(
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is effect")
-    pprint(dtp)
 
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
@@ -618,9 +598,6 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is zero")
-
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -653,10 +630,6 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is first")
-    pprint(dtp)
-
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -680,14 +653,11 @@ def test_CeaseLPBellowTargetStake(
          {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
          {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
-    sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1055', 'volume': '0.49290'},
+    sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1056', 'volume': '0.32635'},
           {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
-          {'numberOfOrders': '1', 'price': '1205', 'volume': '0.54341'},
+          {'numberOfOrders': '1', 'price': '1206', 'volume': '0.32471'},
           {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is then ")
-    pprint(dtp)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -703,14 +673,11 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
-    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.49761'},
+    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.79655'},
+                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
                             {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
-    dtp = marketsTrading.GetMarketDepth(market)
-    print("actual depth is finally: ")
-    pprint(dtp)
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
