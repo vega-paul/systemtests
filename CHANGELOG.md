@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [685](https://github.com/vegaprotocol/system-tests/pull/685) - Use `vegacapsule ethereum multisig init` instead of the JS script in system tests
 - [659](https://github.com/vegaprotocol/system-tests/pull/659) - Run nightly full system-tests with vegacapsule
 - [658](https://github.com/vegaprotocol/system-tests/pull/658) - Add test coverage for `0066-VALW-validator_tendermint_weights.md`
 - [629](https://github.com/vegaprotocol/system-tests/pull/629) - Add test coverage for `0002-STTL-settlement.md`
@@ -47,3 +48,4 @@
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
+- [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test
