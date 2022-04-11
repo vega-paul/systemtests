@@ -270,14 +270,8 @@ vegacapsule-start-network: vegacapsule-check
 
 	@cd ${TESTS_DIR} && ./vegacapsule nodes ls-validators --home-path "${TESTS_DIR}/testnet/" > "${TESTS_DIR}/testnet/validators.json";
 
-	docker run \
-		--rm \
-		--network=host \
-		-v ${SYSTEM_TEST_DIR}/vegacapsule/multisig-setup/:/multisig-setup \
-		-v ${TESTS_DIR}/testnet:/testnet \
-		-w "/multisig-setup" \
-		node:16.0.0 \
-		/bin/sh -c "npm install > /dev/null && node /multisig-setup/main.js '/testnet/smartcontracts/addresses.json' '/testnet/validators.json'"
+	@cd "${TESTS_DIR}" &&  ./vegacapsule ethereum wait && ./vegacapsule ethereum multisig init --home-path "${TESTS_DIR}/testnet/"
+	
 
 .PHONE: vegacapsule-stop-network
 vegacapsule-stop-network: vegacapsule-check
