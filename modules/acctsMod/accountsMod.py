@@ -1,4 +1,5 @@
 import json
+import math
 import time
 
 import grpc
@@ -147,7 +148,7 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None, tolerance=0):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset)
     if diff is None:
@@ -161,11 +162,10 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rou
         logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
         new_balances = get_balances(traders, asset=asset)
     if rounding is not None:
-        rounded_expected_balances = [round(b, rounding) for b in expected_balances]
-        rounded_new_balances = [round(b, rounding) for b in new_balances]
-        assert rounded_expected_balances == rounded_new_balances
-    else:
-        assert expected_balances == new_balances
+        expected_balances = [round(b, rounding) for b in expected_balances]
+        new_balances = [round(b, rounding) for b in new_balances]
+    for idx, bal in enumerate(expected_balances):
+        assert math.isclose(bal, new_balances[idx], abs_tol=tolerance)
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
