@@ -42,7 +42,7 @@ def test_NewLargeShapesProportions(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="unique"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
 
@@ -285,7 +285,7 @@ def test_TradeLPOrder(
 
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="unique"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
 
