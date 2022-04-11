@@ -144,7 +144,7 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
 
     bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
     logging.info(f"Vega Account Balance after withdrawal {bal}")
-    assert pre_bal - amount == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - amount}"
+    assert pre_bal - asset_amount == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - asset_amount}"
     return withdrawal_logs
 
 
