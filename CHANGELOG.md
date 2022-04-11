@@ -47,3 +47,4 @@
 - [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
 ### 🐛 Fixes
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
+- [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test)
