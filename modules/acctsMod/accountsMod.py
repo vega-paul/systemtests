@@ -84,7 +84,7 @@ def get_balances(traders,
                  type="ACCOUNT_TYPE_GENERAL",
                  asset=None,
                  market=None,
-                 remove_precision=True
+                 full_precision=False
                  ):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
@@ -109,7 +109,7 @@ def get_balances(traders,
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
             # if required we remove precision and decimal places and return integer
-            if remove_precision:
+            if not full_precision:
                 balance = int(astsMod.remove_asset_precision(asset=asset, precision_amount=balance))
             logging.info(f"Retrieved balance for trader: {trader} : {balance}")
             balances.append(balance)
@@ -151,19 +151,22 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, remove_precision=True):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, full_precision=False):
     """Checks that the second balances have been modified by the list of diffs."""
-    new_balances = get_balances(traders, asset=asset, remove_precision=remove_precision)
+    new_balances = get_balances(traders, asset=asset, full_precision=full_precision)
     if diff is None:
         diff = [0]*len(start_balances)
     assert len(start_balances) == len(new_balances) == len(diff)
     expected_balances = [b + d for b, d in zip(start_balances, diff)]
     logging.info(f"Expecting {expected_balances} to equal {new_balances}")
     now = time.time()
+    c = 0
     while time.time() < now + wait and expected_balances != new_balances:
         time.sleep(0.2)
-        logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
-        new_balances = get_balances(traders, asset=asset, remove_precision=remove_precision)
+        c += 1
+        if c % 10 == 0:
+            logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
+        new_balances = get_balances(traders, asset=asset, full_precision=full_precision)
     assert expected_balances == new_balances
 
 
