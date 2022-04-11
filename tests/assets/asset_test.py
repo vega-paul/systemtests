@@ -38,9 +38,10 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]))
 
     i = 0
-    while accbal != 100:
+    expbal = astsMod.add_asset_precision(asset=context["AssetID"], amount=100)
+    while accbal != expbal:
         time.sleep(1)
         i += 1
         accbal = int((accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])))
         if i > 30:
-            assert False, f"General acc bal: {accbal}, Exp: 100"
+            assert False, f"General acc bal: {accbal}, Exp: {expbal}"

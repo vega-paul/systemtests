@@ -63,7 +63,7 @@ def test_settlement_with_simple_oracle(
     Open orders are settled when active market receives termination signal/price from oracle.
     """
     traders = traders[:2]  # Only need two traders for this test
-    starting_balances = get_balances(traders, asset=asset, full_precision=True)
+    starting_balances = get_balances(traders, asset=asset)
     # Create a new oracle. Source is the proposer of the market. Add some random chars to the key names to avoid
     # interference with other oracles in other tests in this/other modules.
     oracle = governMod.Oracle(context,
@@ -104,7 +104,7 @@ def test_settlement_with_simple_oracle(
     # algo wants in margin in a default market for this trade
 
 
-    CheckAccBalances(traders, starting_balances, [-28819220, -305679721], asset=asset, full_precision=True),
+    CheckAccBalances(traders, starting_balances, [-28819220, -305679721], asset=asset),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
@@ -118,7 +118,7 @@ def test_settlement_with_simple_oracle(
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
-    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], wait=5, asset=asset, full_precision=True)
+    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], wait=5, asset=asset)
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
@@ -134,4 +134,4 @@ def test_settlement_with_simple_oracle(
             confirm_order=True,
             max_retries=0,
         )
-    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], asset=asset, full_precision=True)
+    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], asset=asset)

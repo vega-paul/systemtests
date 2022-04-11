@@ -65,7 +65,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
-    transfer_amount = 1200
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1200)
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
@@ -105,7 +105,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # TODO: Need to see what meaningful checks can be done here - update in the next commit
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
+    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
@@ -113,7 +113,8 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     # Check for Balances after Transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"],
-                                          expbal=bal_expected_after_transfer_to_acc)
+                                          expbal=bal_expected_after_transfer_to_acc,
+                                          )
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["trader"][0][0], accType="General",
                                           assetId=context["AssetID"],
                                           expbal=bal_expected_after_transfer_from_acc)
@@ -141,7 +142,7 @@ def test_transfer_oneoff_immediate(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 2456
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=2456)
 
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
@@ -168,7 +169,7 @@ def test_transfer_oneoff_delayed(context):
 
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 1346
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1346)
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=0)
@@ -211,7 +212,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["AssetID"]
-    transfer_amount = 1200
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1200)
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
@@ -286,7 +287,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 1886
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1886)
 
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
@@ -355,7 +356,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     # transfer_to_account = context["no_balance_trader"][0]
-    transfer_amount = 1200
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1200)
 
     # Wait for a fresh epoch to start the test
     utils.pause_until_new_epoch()
@@ -443,7 +444,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     reset_network_param = False
     np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
 
-    transfer_amount = 50
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=50)
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
@@ -540,7 +541,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
         reset_network_param = True
         governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", spam_max_user_transfers_per_epoch)
 
-    transfer_amount = 1832
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1832)
 
     # Store the balances before transfer
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
@@ -657,7 +658,7 @@ def test_transfer_recurring(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 1000
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1000)
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=0)
@@ -718,7 +719,7 @@ def test_transfer_recurring_decreasing_amount(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 2000
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=2000)
     transfer_factor = 0.7
     transfer_number_of_recurrences = 5
 
@@ -813,7 +814,7 @@ def test_transfer_recurring_indefinite(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 1000
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1000)
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=0)
@@ -892,7 +893,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     # Set the transfer amount
     # After a couple of transfers the transfer amount will drop below the transfer.minTransferQuantumMultiple x quantum
     # And the recurring transfer will be cancelled by the system
-    transfer_amount = 500
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=500)
     transfer_factor = 0.5
 
     # Check balance before making the transfer
@@ -970,7 +971,7 @@ def test_cancel_recurring_transfer(context):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
-    transfer_amount = 1000
+    transfer_amount = astsMod.add_asset_precision(asset=context["AssetID"], amount=1000)
     # Check balance before making the transfer
     # accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
     #                                       assetId=context["AssetID"], expbal=0)

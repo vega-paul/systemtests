@@ -1017,7 +1017,3 @@ oracleSpecStatus = {
 }
 
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
-
-asset_rounding=6
-volume_rounding=6
-market_rounding=6

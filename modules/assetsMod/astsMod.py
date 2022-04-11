@@ -76,7 +76,7 @@ def DepositAsset(context,
                  ):
 
     pre_balance = accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-    expected_final_bal = round(amount + pre_balance, volume_rounding)
+    expected_final_bal = add_asset_precision(asset=assetId, amount=amount) + pre_balance
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
     if tDict:
         for trdr, pkey in tDict.items():
