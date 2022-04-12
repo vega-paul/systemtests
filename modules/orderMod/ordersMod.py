@@ -671,7 +671,6 @@ def amend_order_request(
     if expireInSecs:
         amendment.expires_at.value = int(expireInSecs)
     if pOff:
-        pOff = marketsTrading.apply_market_precision(market, pOff)
         amendment.pegged_offset = str(pOff)
     if pRef:
         amendment.pegged_reference = peggOrdRef.get(pRef)["Val"]
