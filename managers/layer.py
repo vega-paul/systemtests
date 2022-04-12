@@ -32,36 +32,28 @@ class Prep_data:
             trader_type="traders",
             new_trader_set=False,
     ):
-        logging.info(f"Creating traders - {count} of type {trader_type}")
         if USE_CACHE:
             logging.warning(
                 "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
             )
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set and not USE_CACHE
-        if deposit is not None:
-            deposit = deposit and not USE_CACHE
-        if new_trader_set:
-            logging.info(f"Creating traders - new set required")
+        deposit = deposit and not USE_CACHE
+        if new_trader_set or trader_type not in context:
+            logging.info(f"Trader processing - {count} new {trader_type} entities required")
             context[trader_type] = []
-        if not "pubkeys" in context:
-            context["pubkeys"] = {}
-        if trader_type in context:
-            if count <= len(context[trader_type]):
-                if not update_balance:
-                    logging.info(
-                        f"Creating traders - returning {count} found {trader_type} list"
-                    )
-                    return context[trader_type][:count]
-                else:
-                    logging.info(f"Attempting trader balance top up of type {trader_type}")
+
+        if count <= len(context[trader_type]):
+            if not update_balance:
+                logging.info(
+                    f"Trader processing - returning {count} found {trader_type} list"
+                )
+                return context[trader_type][:count]
+            else:
+                logging.info(f"Trader processing - attempting trader balance top up {deposit_amount} for type {trader_type}")
         else:
-            context[trader_type] = []
-        if len(context[trader_type]) < count:
-            # Unless we explicitly overrode the "deposit" field anyway, top up the new traders.
-            if deposit is None:
-                logging.info("Didn't find enough traders. Adding more and topping up all traders.")
-                deposit = True
+            logging.info("Trader processing - didn't find enough traders. Adding more and topping up all traders.")
+            deposit = True
             for tr in range(count - len(context[trader_type])):
                 user = utils.stringRand(10)
                 pubKey = walletsMod.wallet_create_auth(user, good_pass)
@@ -71,10 +63,10 @@ class Prep_data:
         build_list = [(u, deposit_amount) for u in users_to_top_up]
         if deposit:
             logging.info(
-                f"Will deposit {deposit_amount} to asset {asset_to_deposit}"
+                f"Trader processing - will deposit {deposit_amount} to asset {asset_to_deposit} for {users_to_top_up}"
             )
             self.deposit_assets(context, build_list, asset=asset_to_deposit)
-        logging.info(f"Creating traders - complete {build_list}")
+        logging.info(f"Trader processing - complete {build_list}")
         return [trader[0] for trader in build_list]
 
     def create_asset(

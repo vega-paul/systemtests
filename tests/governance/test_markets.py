@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 
 import pytest
@@ -14,6 +15,13 @@ from settings import busEventTypeDict
 prep_data = layer.Prep_data()
 network_params = Genesis()
 context = None
+
+
+# num = 974858347
+# num2 = 977142641
+# minValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num, override_market_precision=6)
+# maxValidPrice = marketsTrading.remove_market_precision(market=None, precision_amount=num2, override_market_precision=6)
+# print(minValidPrice, maxValidPrice)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -35,16 +43,15 @@ def setup_market_proposals(context):
 
 @pytest.mark.full
 @pytest.mark.markets
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5168')
 def test_missing_commitment(context):
     """
     New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer=proposer)
-    market.liqProv['commitment'] = 0
+    market.submission.terms.new_market.liquidity_commitment.commitment_amount = '0'
     wallet_response = market.propose(proposer)
-    assert 'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]' in wallet_response
+    assert "{\'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount\': [\'must be positive\']}" in str(wallet_response)
 
 
 @pytest.mark.markets
@@ -166,7 +173,7 @@ def test_user_precision_prices(context):
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_data = ordersMod.Get_Order_ByRef(limit_results[1][0])
     market_trades = marketsTrading.GetTradesForMarket(marketId=marketId, expected=True)
-    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id'] or t['buyorder'] == order_data['id']), None)
     assert test_trade is not None, f"Couldnt find trade using sell order id {order_data['id']}"
     assert test_trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
     assert test_trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
@@ -215,3 +222,79 @@ def test_user_offsets_precision(context):
     for pg in pegged_orders['orders']:
         if pg['id'] == pegged_results[0][1]:
             assert pg['peggedOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=peggedOffset))
+
+
+@pytest.mark.full
+@pytest.mark.markets
+def test_price_bounds_precision(context):
+    """
+    Price bounds are calculated in asset precision, but enforced rounded to the closest value in market precision in range (0070-MKTD-006)
+    """
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer,
+                    dec=6,
+                    pos_dec=6,
+                    assetId=context['asset_precision_12'],
+                    horizon=[5],
+                    auctExt=[10],
+                    probability=['0.95'])
+
+    marketId = market.propose(proposer)[0]
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12')
+    assert marketsTrading.market_check(marketId = marketId) is None
+    tr1 = context['traders'][0]
+    tr2 = context['traders'][1]
+    md = marketsTrading.GetMarketData(marketId=marketId)
+    logging.info(f"0)price mon bounds {md}")
+    assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
+    bounds = md['priceMonitoringBounds'][0]
+    minValidPrice = marketsTrading.remove_market_precision(market=marketId, precision_amount=bounds['minValidPrice'], rounding=market.dec)
+    assert marketsTrading.market_check(marketId = marketId) is None
+
+    # lets trade exactly at minValidPrice - we should NOT fall into price mon auction
+    order_profile_dict = [{"market": marketId,  'price':minValidPrice, 'side':'Buy', 'size': 1, 'trader':tr1, 'tforce':'GTC'},
+                          {"market": marketId, 'price':minValidPrice, 'side':'Sell','size': 1,  'trader':tr2, 'tforce':'GTC'}]
+    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    found_filled = 0
+    now = time.time()
+    while found_filled != 2 and now + 20 > time.time():
+        found_filled = 0
+        for idx, order in enumerate(limit_results):
+            status = ordersMod.Get_Order_ByRef(limit_results[idx][0])['status']
+            if status == 'STATUS_FILLED':
+                found_filled += 1
+    assert found_filled == 2, f"Orders priced at price monintoring boundaries are not both filled"
+    assert marketsTrading.market_check(marketId = marketId) is None, f"Market is no continous after orders priced at price monintoring boundaries"
+    # md = marketsTrading.GetMarketData(marketId=marketId)
+    # logging.info(f"1)price mon bounds {md}")
+    # assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
+    # bounds = md['priceMonitoringBounds'][0]
+    # maxValidPrice = marketsTrading.remove_market_precision(market=marketId, precision_amount=bounds['maxValidPrice'])
+    # # ensure market state still continuous
+    # assert marketsTrading.market_check(marketId = marketId) is None
+    #
+    # # lets trade exactly at maxValidPrice - we should NOT fall into price mon auction
+    # order_profile_dict = [{"market": marketId, 'price': maxValidPrice, 'side': 'Buy', 'size': 1, 'trader': tr1,
+    #                    'tforce': 'GTC'},
+    #                   {"market": marketId, 'price': maxValidPrice, 'side': 'Sell', 'size': 1, 'trader': tr2,
+    #                    'tforce': 'GTC'}]
+    # limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    #
+    # for idx, order in enumerate(limit_results):
+    #     assert ordersMod.Get_Order_ByRef(limit_results[idx][0])['status'] == 'STATUS_FILLED'
+    # assert marketsTrading.market_check(marketId = marketId) is None
+    # lets trade outside minValidPrice by least significant digit - we SHOULD fall into price mon auction
+    # retrieve boundaries again as would have moved due to order above
+    # md = marketsTrading.GetMarketData(marketId=marketId)
+    # logging.info(f"2)price mon bounds {md}")
+    # bounds = md['priceMonitoringBounds'][0]
+    # minValidPrice_outside = marketsTrading.remove_market_precision(market=marketId, precision_amount=int(bounds['minValidPrice'])-1)
+    # order_profile_dict = [
+    #     {"market": marketId, 'price': minValidPrice_outside, 'side': 'Buy', 'size': 1, 'trader': tr1, 'tforce': 'GTC'},
+    #     {"market": marketId, 'price': minValidPrice_outside, 'side': 'Sell', 'size': 1, 'trader': tr2, 'tforce': 'GTC'}]
+    # limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # order_dataBuy = ordersMod.Get_Order_ByRef(limit_results[0][0])
+    # order_dataSell = ordersMod.Get_Order_ByRef(limit_results[1][0])
+    # assert order_dataBuy['status'] == 'STATUS_ACTIVE'
+    # assert order_dataSell['status'] == 'STATUS_ACTIVE'
+    # assert marketsTrading.market_check(marketId = marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None

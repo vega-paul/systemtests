@@ -809,9 +809,6 @@ def find_and_verify_order_event(
             logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             return False
 
-        logging.info(f"Comparing order event(s) {ebus_evnts} with args")
-        logging.info(f"saved_args is {saved_args}")
-
         if not first:
             expected_events = 1 if expected_events is None else expected_events
             assert len(ebus_evnts) >= expected_events,\
@@ -1562,12 +1559,11 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
 
-def GetOrdersByParty(pubkey, expected=False):
+def GetOrdersByParty(pubkey, expected=False, wait=20):
     pagination = trd.Pagination(limit=0)
     request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
-    response = None
     now = time.time()
-    while time.time() < now + 20:
+    while time.time() < now + wait:
         try:
             response = grpc_stub_trd_data().OrdersByParty(request)
         except grpc.RpcError:
@@ -1576,9 +1572,13 @@ def GetOrdersByParty(pubkey, expected=False):
         else:
             if expected:
                 if not response.orders: continue
-            break
-    logging.debug(f"orders by party are {response}")
-    return to_json(response)
+            return to_json(response)
+    if expected:
+        raise AssertionError(
+            f"Timeout reached when expecting to receive order response content"
+        )
+    else:
+        return None
 
 
 @timefunc

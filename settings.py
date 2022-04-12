@@ -37,10 +37,11 @@ VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
-def check_network(net_host):
-   s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+def check_network(net_host, port=3028):
+   s = socket.socket(socket.AF_INET, 
+           socket.SOCK_STREAM)
    try:
-      s.connect((net_host, int(3028)))
+      s.connect((net_host, int(port)))
       s.shutdown(2)
       return True
    except:
@@ -52,13 +53,19 @@ def get_base_urls(use_vegacapsule):
         network_addr = '127.0.0.1'
         if (len(VEGACAPSULE_NET_ADDR) > 0):
             print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
-            network_addr = VEGACAPSULE_NET_ADDR
+            network_addr = VEGACAPSULE_NET_ADDR.strip()
+            # Patch for WSL2. This is required because ganache is working in different 
+            # network than rest of the vega network because of docker.
+            ganache_addr = '127.0.0.1' if check_network('127.0.0.1', 8545) else network_addr
+
         elif check_network('127.0.0.1'):
             print("INFO: Detected network running on address 127.0.0.1")
             network_addr = '127.0.0.1'
+            ganache_addr = network_addr
         elif check_network('host.docker.internal'):
             print("INFO: Detected network running on address host.docker.internal")
             network_addr = 'host.docker.internal'
+            ganache_addr = network_addr
 
         return {
             "data_grpc_node": f"{network_addr}:3027",
@@ -70,7 +77,7 @@ def get_base_urls(use_vegacapsule):
             "tendermint_node": f"http://{network_addr}:26607",
             "walletserver": f"http://{network_addr}:1789",
             "faucetserver": f"http://{network_addr}:1790",
-            "ganache_url": f"http://{network_addr}:8545",
+            "ganache_url": f"http://{ganache_addr}:8545",
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
             "local_vegatools": f"{network_addr}:3027",
@@ -1017,3 +1024,7 @@ oracleSpecStatus = {
 }
 
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
+
+asset_rounding=6
+volume_rounding=6
+market_rounding=6

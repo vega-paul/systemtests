@@ -540,6 +540,7 @@ def GetMarket(marketId=None):
     except KeyError:
         return None
 
+
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = None
@@ -1506,27 +1507,33 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def remove_market_precision(market=None, precision_amount=None, override_market_precision=None):
-    if market is None:
-        market = prep_data.context["MarketID"]
+def remove_market_precision(market=None, precision_amount=None, override_market_precision=None, rounding=market_rounding):
     if override_market_precision is None:
+        if market is None:
+            market = prep_data.context["MarketID"]
         market_details = GetMarket(marketId=market)
         market_precision = market_details['decimalPlaces']
     else:
         market_precision = override_market_precision
-    amount = utils.formatNumber(int(precision_amount) / (10 ** int(market_precision)))
-    rounded_float_to_int = int(math.ceil(amount))
-    return rounded_float_to_int
+    float_amount = float(precision_amount) / (10 ** int(market_precision))
+    if rounding:
+        rnd_amount = round(float_amount, rounding)
+    else:
+        rnd_amount = float_amount
+    return utils.formatNumber(rnd_amount)
 
 
-def remove_position_precision(market=None, precision_amount=None, override_position_precision=None):
-    if market is None:
-        market = prep_data.context["MarketID"]
+def remove_position_precision(market=None, precision_amount=None, override_position_precision=None, rounding=volume_rounding):
     if override_position_precision is None:
+        if market is None:
+            market = prep_data.context["MarketID"]
         market_details = GetMarket(marketId=market)
         position_precision = market_details['positionDecimalPlaces']
     else:
         position_precision = override_position_precision
-    amount = utils.formatNumber(int(precision_amount) / (10 ** int(position_precision)))
-    rounded_float_to_int = int(math.ceil(amount))
-    return rounded_float_to_int
+    float_amount = float(precision_amount) / (10 ** int(position_precision))
+    if rounding:
+        rnd_amount = round(float_amount, rounding)
+    else:
+        rnd_amount = float_amount
+    return utils.formatNumber(rnd_amount)
