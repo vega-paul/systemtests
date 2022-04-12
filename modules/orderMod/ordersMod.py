@@ -616,7 +616,7 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        new_size = int(order_to_amend['size'])
+        new_size = int(order_to_amend['size']) + precision_sizeDelta
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 
