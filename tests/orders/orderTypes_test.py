@@ -358,8 +358,8 @@ def test_gtc_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(150)
-    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(25)
+    assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=150))
+    assert int(order_details["order"]["remaining"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=25))
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
@@ -419,8 +419,8 @@ def test_gtt_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(350)
-    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(50)
+    assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=350))
+    assert int(order_details["order"]["remaining"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=50))
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 

@@ -134,7 +134,6 @@ def trader(traders):
 def market(context):
     return prep_data.market(context, reset=True)
 
-
 @pytest.fixture(scope='function')
 def auction_market(context):
     return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)

@@ -608,8 +608,7 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        order_size_without_precision = marketsTrading.remove_position_precision(market, order_to_amend['size'])
-        new_size = int(order_size_without_precision) + int(sizeDelta) if sizeDelta else None
+        new_size = int(order_to_amend['size']) + int(marketsTrading.apply_position_precision(market=market, size=sizeDelta)) if sizeDelta else None
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 
@@ -1410,7 +1409,7 @@ def ProvideLiquidity(
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     market_details = marketsTrading.GetMarket(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
+    commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionSubmission(
         context,
         marketId=marketId,
@@ -1437,7 +1436,7 @@ def AmendLiquidity(
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     market_details = marketsTrading.GetMarket(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
+    commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionAmendment(
         context,
         marketId=marketId,

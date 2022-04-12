@@ -151,7 +151,7 @@ class Market(Proposal):
         if self.liqProv is None:
             logging.info(f"No liquidity profile submitted (will use default)")
             liqProvDict = dict()
-            liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
+            liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, 3905000)
             liqProvDict["fee"] = "0.3"
             liqProvDict["bshape"] = [
                 [2, "bestBidPrice", 1],

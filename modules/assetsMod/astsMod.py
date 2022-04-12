@@ -21,7 +21,7 @@ from decimal import Decimal
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
-    prec_amount = add_asset_precision(asset, amount)
+    prec_amount = scale_to_asset_decimal_places(asset, amount)
     req = {"amount": str(prec_amount), "asset": asset, "party": key}
     logging.info(f"Minting {amount} - party {key} requesting {prec_amount} of {asset}")
     now = time.time()
@@ -76,7 +76,7 @@ def DepositAsset(context,
                  ):
 
     pre_balance = accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-    expected_final_bal = add_asset_precision(asset=assetId, amount=amount) + pre_balance
+    expected_final_bal = scale_to_asset_decimal_places(asset=assetId, amount=amount) + pre_balance
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
     if tDict:
         for trdr, pkey in tDict.items():
@@ -110,7 +110,7 @@ def WithdrawAsset(
     if assetId:
         withdraw.asset = assetId
     if amount:
-        withdraw.amount = str(add_asset_precision(assetId, amount))
+        withdraw.amount = str(scale_to_asset_decimal_places(assetId, amount))
     withdraw.ext.erc20.receiver_address = erc20_address
     req = {
         "withdrawSubmission": MessageToDict(
@@ -212,7 +212,7 @@ def get_asset_by_id(asset):
             continue
 
 
-def add_asset_precision(asset=None, amount=None, override_asset_precision=None):
+def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precision=None):
     if amount is None: return
     amount = Decimal(amount)
     if asset is None: return amount

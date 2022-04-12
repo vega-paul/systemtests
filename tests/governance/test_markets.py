@@ -191,10 +191,10 @@ def test_user_precision_prices(context):
     assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
     assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1050))
     assert marketsTrading.wait_for_market_update(marketId,'openInterest', str(marketsTrading.apply_position_precision(market=marketId, size=15)))
-    assert md['targetStake'] == str(astsMod.add_asset_precision(asset=context['asset_precision_12'], amount = 4047.228))
-    assert md['suppliedStake'] == str(astsMod.add_asset_precision(asset=context['asset_precision_12'], amount = 3905000))
-    assert md['marketValueProxy'] == str(astsMod.add_asset_precision(asset=context['asset_precision_12'], amount = 3905000))
-    assert md['liquidityProviderFeeShare'][0]['averageEntryValuation'] == str(astsMod.add_asset_precision(asset=context['asset_precision_12'], amount = 3905000))
+    assert md['targetStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 4047.228))
+    assert md['suppliedStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
+    assert md['marketValueProxy'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
+    assert md['liquidityProviderFeeShare'][0]['averageEntryValuation'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
 
 
 @pytest.mark.full

@@ -53,7 +53,7 @@ def CheckSubMarginLevels(
 
 def default_liq_profile(assetId):
     liqProvDict = dict()
-    liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
+    liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
@@ -397,8 +397,6 @@ def GetPartyPosition(context, trader, posFld):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if len(jsons["positions"]) > 0:
         if posFld in jsons["positions"][0]:
-            found_position = remove_position_precision(jsons["positions"][0]["marketId"],
-                                                        jsons["positions"][0][posFld])
             return found_position
         else:
             assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
@@ -551,19 +549,14 @@ def GetMarketData(marketId=None, marketData=None):
             break
     assert response != "", f"Unable to retrieve market data {marketId}"
     if marketData is not None:
-        market_data_found = json.loads(
+        marketData = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"][marketData]
-        # if market price sought then remove market precision from market data before returning
-        if "PRICE" in marketData.upper():
-            market_data_found = remove_market_precision(marketId, int(market_data_found))
-        if "VOLUME" in marketData.upper():
-            market_data_found = remove_position_precision(marketId, int(market_data_found))
     else:
-        market_data_found = json.loads(
+        marketData = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )["marketData"]
-    return market_data_found
+    return marketData
 
 
 def GetOrdersByMarket(marketId):
@@ -1463,12 +1456,15 @@ def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=90)
 
 
-def apply_market_precision(market=None, price=None, market_precision=None):
+def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
-        if market_precision is None:
-            market_details = GetMarket(marketId=market)
-            if market_details is None: return price
-            market_precision = market_details['decimalPlaces']
+        if override_market_precision is None:
+            if market_precision is None:
+                market_details = GetMarket(marketId=market)
+                if market_details is None: return price
+                market_precision = market_details['decimalPlaces']
+        else:
+            market_precision = override_market_precision
         precision_price = ('%.{0}f'.format(market_precision) % float(price)).replace('.', '')
         return int(precision_price)
     else:
@@ -1484,27 +1480,3 @@ def apply_position_precision(market, size=None):
         return int(precision_size)
     else:
         return None
-
-
-def remove_market_precision(market=None, precision_amount=None, override_market_precision=None):
-    if override_market_precision is None:
-        if market is None:
-            market = prep_data.context["MarketID"]
-        market_details = GetMarket(marketId=market)
-        market_precision = market_details['decimalPlaces']
-    else:
-        market_precision = override_market_precision
-    amount = int(precision_amount) / (10 ** int(market_precision))
-    return utils.formatNumber(amount)
-
-
-def remove_position_precision(market=None, precision_amount=None, override_position_precision=None):
-    if override_position_precision is None:
-        if market is None:
-            market = prep_data.context["MarketID"]
-        market_details = GetMarket(marketId=market)
-        position_precision = market_details['positionDecimalPlaces']
-    else:
-        position_precision = override_position_precision
-    amount = int(precision_amount) / (10 ** int(position_precision))
-    return utils.formatNumber(amount)

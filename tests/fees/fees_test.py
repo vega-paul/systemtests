@@ -1,6 +1,5 @@
 import logging
 import time
-from decimal import Decimal
 
 import pytest
 
@@ -12,7 +11,7 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
-
+from modules.apiMod import apiMod
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 
@@ -21,22 +20,41 @@ np = genesis.Genesis()
 context = {}
 layer.Prep_data.context = context
 
-
 @pytest.fixture(scope='module', autouse=True)
 def fees_setup(context):
+
+    #reset fees
+    if not governMod.CheckNetworkParam('market.fee.factors.makerFee', '0.004'):
+        governMod.param_change(context, 'market.fee.factors.makerFee', '0.004')
+    if not governMod.CheckNetworkParam('market.fee.factors.infrastructureFee', '0.001'):
+        governMod.param_change(context, 'market.fee.factors.infrastructureFee', '0.001')
+    if not governMod.CheckNetworkParam('market.liquidity.maximumLiquidityFeeFactorLevel', '0.3'):
+        governMod.param_change(context, 'market.liquidity.maximumLiquidityFeeFactorLevel', '0.3')
+
+    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
+                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
+                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
+    context['fee_factors'] = fee_factors
+
+    prep_data.market(context, create_new=True)
     t0 = prep_data.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)
     t1 = prep_data.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)
     t2 = prep_data.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)
     t3 = prep_data.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)
     # Have to set on class currently, since Prep_data isn't a shared instance. Instances shadow the class variable
     layer.Prep_data.cancel_traders = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
-    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
-                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
-                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
-    context['fee_factors'] = fee_factors
+
+    # get precisions
+
+    asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
+    market_precision = int(marketsTrading.GetMarket(marketId=context['MarketID'])['decimalPlaces'])
+    position_precision = int(marketsTrading.GetMarket(marketId=context['MarketID'])['positionDecimalPlaces'])
+    context['precisions'] = {'asset':asset_precision,
+                             'market': market_precision,
+                             'position': position_precision}
     # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
     # infra account are as expected. Tests will still need to make sure
-    from modules.apiMod import apiMod
+
     e_length = apiMod.return_network_param('validators.epoch.length')
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.wait_until_epoch_length_updated(30)
@@ -71,6 +89,9 @@ def fees_test_setup(context):
     governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
     ordersMod.cancel_traders_orders(context, traders=context['fees_trader_50000'] + context['fees_trader_40000'] + context['fees_trader_30000'] + context['fees_trader_1'])
 
+@pytest.fixture()
+def market(context):
+    return context['MarketID']
 
 @pytest.mark.full
 @pytest.mark.fees
@@ -132,7 +153,6 @@ def test_fee_collection(context,
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     logging.info(f"List of trades for market {market}: \n{market_trades}")
     test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
-    assert len(test_trade) == 1
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did not execute (?)"
 
@@ -175,11 +195,6 @@ def aprec(amount, asset=None, ovr=None):
 def mprec(amount, market=None, ovr=None):
     market = prep_data.context['MarketID'] if market is None else market
     return marketsTrading.remove_market_precision(market=market, precision_amount=amount, override_market_precision=ovr)
-
-
-def pprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
-    return marketsTrading.remove_position_precision(market=market, precision_amount=amount, override_position_precision=ovr)
 
 
 @pytest.mark.skip("Looks like this test never worked as intended. Claims to try to trade in auction, but orders never succeed, since they don't uncross. Presumably the AC doesn't want uncrossing anyway, but rather scheduled auctions? Formerly, the test incorrectly passed because it accidentally grabbed data from a previous test.")
@@ -644,14 +659,14 @@ def test_change_network_params(context, order_param, market):
     trade_value = int(test_trade['price']) * int(test_trade['size'])
     ffactors = marketsTrading.GetFeeFactorForMarket(market)
 
-    mfee = int(trade_value * ffactors[0])
+    mfee = scale_up(context, int(trade_value * ffactors[0]))
     assert int(seller_fees['makerFee']) == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
 
-    ifee = int(trade_value * ffactors[2])
-    assert seller_fees['infrastructureFee'] == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
+    ifee = scale_up(context, int(trade_value * ffactors[2]))
+    assert int(seller_fees['infrastructureFee']) == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
 
-    lfee = int(trade_value * ffactors[1])
-    assert seller_fees['liquidityFee'] == lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+    lfee = scale_up(context, int(trade_value * ffactors[1]))
+    assert int(seller_fees['liquidityFee']) == lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
 
     # reset params
     governMod.param_change(context, "market.fee.factors.makerFee", fee_factors['maker_fee'], proposer, voter,  enactTimeOffset=16)
@@ -679,9 +694,14 @@ def check_buy_sell_fees(context, market, test_trade):
     ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
     lfee = int(trade_value * marketsTrading.GetFeeFactorForMarket(market)[1])
 
-    assert int(seller_fees['makerFee']) == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
-    assert int(seller_fees['infrastructureFee']) == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
-    assert int(seller_fees['liquidityFee']) ==  lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
+    adjust_mfee = marketsTrading.apply_market_precision(price=mfee, override_market_precision=(diff_precision))
+    adjust_ifee = marketsTrading.apply_market_precision(price=ifee, override_market_precision=(diff_precision))
+    adjust_lfee = marketsTrading.apply_market_precision(price=lfee, override_market_precision=(diff_precision))
+
+    assert int(seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
+    assert int(seller_fees['infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
+    assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
 @pytest.mark.full
@@ -702,3 +722,11 @@ def test_fee_factors(context,
     assert mfee == context['fee_factors']['maker_fee']
     assert ifee == context['fee_factors']['infrastructure_fee']
     assert lfee == context['fee_factors']['liquidity_fee']
+
+
+def scale_up(context, amount):
+    """
+    apply precision to already scaled amount to scaled up to asset decimal precision
+    """
+    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
+    return amount * (10 ** diff_precision)
