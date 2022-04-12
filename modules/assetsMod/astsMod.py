@@ -64,7 +64,7 @@ def GetWithdrawalsForParty(context, partyId=None):
         # print(jsons)
         return jsons
     else:
-        assert False, "Unable to submit Withdrawals request for the party"
+        assert False, "Unable to submit Withdrawals request for setthe party"
 
 
 def DepositAsset(context,

@@ -85,10 +85,14 @@ def CheckMarginLevels(market, pubKey, asset, initMargin):
     assert checked, "Margin levels not found"
 
 
-def assert_market_price(marketId, marketData, val):
+def assert_market_price(marketId, marketData, val, scaled=False):
     time.sleep(3)  # allow datanode to update
+    if not scaled:
+        scaled_val = marketsTrading.apply_market_precision(price=val, market=marketId)
+    else:
+        scaled_val = val
     curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
-    assert str(val) == str(
+    assert str(scaled_val) == str(
         curr_marketData_price
     ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData_price}"
 

@@ -14,11 +14,15 @@ prep_data = layer.Prep_data()
 
 context = {}
 
+
+
+
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context['MarketID']
+    prep_data.context = context
     return
 
 
