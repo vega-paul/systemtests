@@ -143,6 +143,22 @@ def get_parties_stake_linkings(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
+def get_global_rewards_account(partyId):
+    try:
+        request = trd.GlobalRewardPoolAccountsRequest(party_id=partyId)
+        response = grpc_stub_trd_data().GlobalRewardPoolAccounts(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+
 def get_api_rewards(partyId=None):
     try:
         request = trd.GetRewardsRequest(party_id=partyId)

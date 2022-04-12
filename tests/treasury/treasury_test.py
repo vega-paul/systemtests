@@ -3,10 +3,11 @@ import time
 import pytest
 from managers import layer
 import logging
-
+from modules.assetsMod import astsMod
 from modules.acctsMod.accountsMod import get_balances
+from modules.apiMod import apiMod
 prep_data = layer.Prep_data()
-
+from settings import VEGA_POOL_ADDR
 
 
 def test_sweetwater_deposit():
@@ -17,33 +18,19 @@ def test_sweetwater_deposit():
 
 @pytest.mark.tre
 def test_deposit_via_erc20_for_new_account(context):
-    """
-    0055-TREA-002 - ...."""
+    """0055-TREA-002 - momentarily we will use an internal VEGA asset which behaves exactly like an ERC20 one"""
 
     # Deposit funds via the ERC20 bridge to the Network Treasury account (i.e. zero address) when there is no Network Treasury account for the asset being deposited:
     # todo: Creates a Network Treasury account for that asset (0055-TREA-002)
-    #  isn't this DONE AUTOMATICALLY on test setup by the next line of code?
     #  how do I point to the zero address?
-    # logging.info(f'\ncontext: \n{context["asset_id"]}')
 
-    new_asset = prep_data.create_asset(context, asset_name='settlement_asset_for_treasury', decimals=5, create_new=True)
+    new_asset = prep_data.create_asset(context, asset_name='romanpool', maxDeposit=50_000_000)
+
     logging.info(f'\ncontext: \n{context}')
 
     logging.info("*"*50+"\n\n")
-    top_up1 = [(context["valid_proposer"][0][0], 100000000)]
-    prep_data.deposit_assets(context, partys=top_up1, asset=context["settlement_asset_for_treasury"])
-    logging.info("*" * 50 + "\n\n")
-    logging.info("topup again:\n")
-
-    prep_data.deposit_assets(context, partys=top_up1, asset=context["settlement_asset_for_treasury"])
-    logging.info("*" * 50 + "\n\n")
-
-
-    time.sleep(5)
-    logging.info(f'\ncontext: \n{context}')
-    balance_trader1 = get_balances(traders=[context["valid_proposer"][0][0], ], asset=context["settlement_asset_for_treasury"])
-
-    logging.info(f"\n balance trader 1: \n {balance_trader1}")
+    top_up1 = [(context["valid_proposer"][0][0], 12345678)]
+    astsMod.DepositAsset(context, pubKey=VEGA_POOL_ADDR, assetId=context["romanpool"], partyId=top_up1[0][0], amount=5000)
 
     # Results in the balance of the Network Treasury account for the asset being equal to the amount of the asset that was deposited (0055-TREA-003)
     # todo: how do I query this via API?
@@ -51,6 +38,7 @@ def test_deposit_via_erc20_for_new_account(context):
     # The Network Treasury accounts API includes the new account (0055-TREA-004)
     # todo: this needs to be queried BEFORE and AFTER the new account creation to show the difference
     #  HOW, if the account creation is automatic?
+    apiMod.get_global_rewards_account()
 
     # The Network Treasury accounts API returns the correct balance for the new account (0055-TREA-005)
     # todo: is this not the same with 0055-TREA-003 above?

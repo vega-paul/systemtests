@@ -95,7 +95,7 @@ def get_balances(traders,
     balances = []
     assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
-        assert len(trader) == 9 and isinstance(trader, str), f"trader value: {trader}"
+        assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
     for trader in traders:
         trader_accounts = apiMod.get_api_accounts(party_id=managers.layer.Prep_data.context['pubkeys'][trader])
         try:
