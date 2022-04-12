@@ -6,6 +6,7 @@ SHELL := /usr/bin/env bash
 # Note: repos can be checked out to sub-sub-sub directories of WORK_DIR
 #       this limitation is caused by docker volume mapping
 WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
+WSL2_DETECTED=$(shell uname -a | grep WSL)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
@@ -18,7 +19,14 @@ VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 TESTS_DIR ?= "$(WORK_DIR)/tests"
-VEGACAPSULE_NET_ADDR ?= ""
+
+# patch for wsl2. If the WSL2_DETECTED variable is not 
+# empty export hostname as VEGACAPSULE_NET_ADDR
+ifeq ($(strip $(WSL2_DETECTED)),)
+	VEGACAPSULE_NET_ADDR ?= ""
+else
+	VEGACAPSULE_NET_ADDR ?= $(shell hostname -I | awk '{print $1}')
+endif
 
 UID=$(shell id -u)
 GID=$(shell id -g)
