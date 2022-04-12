@@ -53,7 +53,10 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     0057-TRAN-001
     As a user I can transfer funds from a general account I control to another party's general account
     Immediate or Delayed Transfer
+
+    The transfers and margin requirements are in asset precision. ( 0070-MKTD-008)
     """
+
     # Immediate OR Delayed One Off Transfer
     logging.info(f"Type of One Off Transfer - {order_param[0]}")
     transfer_delay_time = 10
@@ -759,9 +762,9 @@ def test_transfer_recurring_decreasing_amount(context):
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)
 
     # Calculate and assert the transfer fees for this epoch
-    expected_fees = np_transfer_fee_factor * transfer_factor * transfer_amount
+    expected_fees = round((np_transfer_fee_factor * transfer_factor) * transfer_amount, asset_rounding)
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert abs(updated_asset_infra_account_balance - asset_infra_account_balance) == expected_fees
+    assert round(updated_asset_infra_account_balance - asset_infra_account_balance, asset_rounding) == expected_fees
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)

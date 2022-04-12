@@ -32,9 +32,6 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
     ):
 
     for tsub in tstrm:
-        # print(tsub)
-        # print(dir(tsub))
-        # print(type(tsub))
         txfers = tsub.response.Transfers
         for txfer in txfers:
             # print(txfer)
@@ -150,7 +147,7 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset)
     if diff is None:
@@ -163,7 +160,12 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
         time.sleep(0.2)
         logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
         new_balances = get_balances(traders, asset=asset)
-    assert expected_balances == new_balances
+    if rounding is not None:
+        rounded_expected_balances = [round(b, rounding) for b in expected_balances]
+        rounded_new_balances = [round(b, rounding) for b in new_balances]
+        assert rounded_expected_balances == rounded_new_balances
+    else:
+        assert expected_balances == new_balances
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
@@ -248,7 +250,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
 
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     assert asset is not None, f"Cannot search for balance and remove precision without asset"
-    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
+    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader], market_id=marketId)
     response = grpc_stub_trd_data().PartyAccounts(request)
     pk = context["pubkeys"][trader]
     jsons = json.loads(
@@ -258,6 +260,8 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     if not df_accounts.empty:
         df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
                                           (df_accounts['type'] == accTypeDict.get(accType)["Name"])]
+        if marketId:
+            df_accounts_sel = df_accounts_sel.loc[(df_accounts['marketId'] == marketId)]
         if not df_accounts_sel.empty:
             bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
             return bal
@@ -294,7 +298,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
         assert False
 
 
-def GetInfraAccountBal(assetId, max_wait=5):
+def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     start = time.time()
     while time.time() - start < max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
@@ -312,8 +316,16 @@ def GetInfraAccountBal(assetId, max_wait=5):
                 ):
                     balance = astsMod.remove_asset_precision(asset=assetId,
                                                              precision_amount=int(jsons["accounts"][i]["balance"]))
-                    return balance
+        else:
+            balance = 0
+        if expected_bal is not None:
+            if expected_bal == balance:
+                return balance
+        else:
+            return balance
         time.sleep(0.2)
+    if expected_bal is not None:
+        raise AssertionError(f"Balance was not as expected in timeout: Found {balance}, expected {expected_bal}")
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
 

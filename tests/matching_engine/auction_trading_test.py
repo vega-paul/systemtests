@@ -40,6 +40,7 @@ def auction_trading_setup(context):
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
         context, order_param
 
@@ -79,6 +80,7 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
         context, order_param
 
@@ -110,6 +112,7 @@ def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
         context, order_param
 
@@ -155,6 +158,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
         context, order_param
 
@@ -214,6 +218,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     indirect=True,
 )
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
         context, order_param
 
@@ -252,6 +257,7 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_PeggedParkedIntoAuction(
         context
 
@@ -298,6 +304,7 @@ def test_PeggedParkedIntoAuction(
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_GFN_OrdersCancelledIntoAuction(
         context
 
@@ -333,6 +340,7 @@ def test_GFN_OrdersCancelledIntoAuction(
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_GTC_GTT_OrdersActiveIntoAuction(
         context
 
@@ -384,7 +392,7 @@ def test_GTC_GTT_OrdersActiveIntoAuction(
 
 @pytest.mark.full
 @pytest.mark.smoke
-@pytest.mark.matching_engine_x
+@pytest.mark.matching_engine
 def test_cancelActiveAndParkedOrdersInAuction(
         context
 
@@ -452,6 +460,7 @@ def test_cancelActiveAndParkedOrdersInAuction(
 
 @pytest.mark.full
 @pytest.mark.smoke
+@pytest.mark.matching_engine
 def test_amend_price_persistent_orders_in_auction(
         context
 
@@ -495,6 +504,7 @@ def test_amend_price_persistent_orders_in_auction(
 
 
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_amend_size_persistent_orders_in_auction(
         context
 
@@ -538,6 +548,7 @@ def test_amend_size_persistent_orders_in_auction(
 
 
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_amend_tif_persistent_orders_in_auction(
         context
 
@@ -583,6 +594,7 @@ def test_amend_tif_persistent_orders_in_auction(
 
 
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_update_cancelled_orders_rejected_auction(
         context, marketId
 
@@ -673,6 +685,7 @@ def test_update_cancelled_orders_rejected_auction(
     
 
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_create_new_market_opening_auction(context):
     """
     0026-AUCT-001
@@ -703,6 +716,7 @@ def test_create_new_market_opening_auction(context):
 
 
 @pytest.mark.full
+@pytest.mark.matching_engine
 def test_create_new_market_rejected(context):
     """
     0026-AUCT-002

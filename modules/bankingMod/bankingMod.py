@@ -15,6 +15,9 @@ prep_data = layer.Prep_data()
 
 class Transfers:
 
+    """
+    As a user all transfers (margin top-up, release, MTM settlement) are calculated and communicated (via events) in asset precision (0070-MKTD-004)
+    """
     def __init__(self,
                  context,
                  transfer_from_account=None,

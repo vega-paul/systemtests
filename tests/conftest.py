@@ -1,13 +1,13 @@
 import modules.smartContractsMod.contractMod
-from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
+import logging
+
+import pytest
+
+import modules.smartContractsMod.contractMod
+from managers import layer
 from modules.utils import utils
 from settings import *
-import logging
-import pytest
-from managers import layer
-
 
 prep_data = layer.Prep_data()
 
@@ -119,6 +119,12 @@ def fix_token_instance(context):
 def traders(context,
             ):
     return prep_data.traders(context, count=5)
+
+
+@pytest.fixture(scope='function')
+def new_traders(context,
+                ):
+    return prep_data.traders(context, count=5, new_trader_set=True)
 
 
 @pytest.fixture(scope='function')
