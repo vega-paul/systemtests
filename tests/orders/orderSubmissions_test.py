@@ -484,7 +484,7 @@ def test_pegged_orders_round_mid_price(
                                                     confirm_status="Active"
                                                     )
     # Check that the pegged orders didn't change any of the market data prices.
-    marketsTrading.CheckMarketData(market, bestBid=1002, mid=1004, bestOffer=1006,
+    marketsTrading.CheckMarketData(market, bestBid=1001.5, mid=1003.5, bestOffer=1005.5,
                                    bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
 
 

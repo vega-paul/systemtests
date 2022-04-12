@@ -1,3 +1,4 @@
+from decimal import Decimal
 import cmd
 import logging
 import time
@@ -245,7 +246,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
                                         )
 
     # Calculate expected Balances after Transfer
-    transfer_fees_calculated = np_transfer_fee_factor * transfer_amount
+    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
             transfer_amount + transfer_fees_calculated)
     bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
@@ -586,7 +587,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
     # Check that the transfers are the ones that we submitted just above
     for i in range(len(transfers_list["transfers"])):
-        assert transfers_list["transfers"][i]["amount"] == str(astsMod.add_asset_precision(asset=context["AssetID"], amount=transfer_amount))
+        assert transfers_list["transfers"][i]["amount"] == transfer_amount
         assert transfers_list["transfers"][i]["reference"] == "TestTransfer"
         assert transfers_list["transfers"][i]["to"] == transfer_to_account
 
@@ -691,13 +692,14 @@ def test_transfer_recurring(context):
     # Wait for the remaining epochs for all of the recurring transfers to complete
     utils.pause_until_new_epoch(no_epochs=5)
 
+    exp_bal = astsMod.add_asset_precision(asset=context["AssetID"], amount=6000)
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
-                                          assetId=context["AssetID"], expbal=6000)
+                                          assetId=context["AssetID"], expbal=exp_bal)
 
     # Once again wait for the next epoch and then check if balance is the same
     utils.pause_until_new_epoch()
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
-                                          assetId=context["AssetID"], expbal=6000)
+                                          assetId=context["AssetID"], expbal=exp_bal)
 
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
@@ -755,7 +757,7 @@ def test_transfer_recurring_decreasing_amount(context):
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=transfer_amount)
     # Calculate the expected fees based on the starting amount
-    expected_fees = np_transfer_fee_factor * transfer_amount
+    expected_fees = int(np_transfer_fee_factor * transfer_amount)
 
     # Check if the Infra account of the asset is credited with the above fees
     asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
@@ -851,8 +853,9 @@ def test_transfer_recurring_indefinite(context):
     # Wait for the remaining epochs for all of the recurring transfers to complete
     utils.pause_until_new_epoch(no_epochs=3)
 
+    exp_bal = astsMod.add_asset_precision(asset=context["AssetID"], amount=4000)
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
-                                          assetId=context["AssetID"], expbal=4000)
+                                          assetId=context["AssetID"], expbal=exp_bal)
 
     # Wait for a couple of epochs and check that the transfer is still ongoing
     utils.pause_until_new_epoch(no_epochs=4)
@@ -936,7 +939,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
+    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
 
     # The recurring transfer should get cancelled after 3 more epochs - the transfer factor has been set to 0.5
     # Transfer amount at end of 1st epoch = 500, next 250, then 125 and then 62 which is less than the
@@ -1007,7 +1010,7 @@ def test_cancel_recurring_transfer(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
+    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
 
     # Now cancel the transfer
     cancel_resp = transfers.transfer_cancel(transfer_id=transfer_id)
@@ -1098,7 +1101,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
 
     # Set the transfer amount to half the starting balance
     # This means the first transfer will go through and the next transfer will fail due to insufficient funds
-    transfer_amount = int(bal_before_transfer_from_acc / 2)
+    transfer_amount = Decimal(bal_before_transfer_from_acc) / 2
 
     bal_before_transfer_to_acc = accountsMod.GetPartyAccountBal(context=context,
                                                                 trader=context["no_balance_trader"][0],
@@ -1131,7 +1134,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
 
     transfer_id = transfers_list["transfers"][0]["id"]
     assert transfers_list["transfers"][0]["status"] == "STATUS_PENDING"
-    assert transfers_list["transfers"][0]["amount"] == str(add_aprec(context["AssetID"], transfer_amount))
+    assert transfers_list["transfers"][0]["amount"] == str(transfer_amount)
 
     # Now wait for another epoch
     utils.pause_until_new_epoch()

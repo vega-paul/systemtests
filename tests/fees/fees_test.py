@@ -1,5 +1,6 @@
 import logging
 import time
+from decimal import Decimal
 
 import pytest
 
@@ -14,6 +15,8 @@ from modules.utils import utils
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
+
+
 
 context = {}
 layer.Prep_data.context = context
@@ -90,24 +93,24 @@ def test_fee_collection(context,
                                                    )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
-
+    assetId = context['AssetID']
     trader0_orders = ordersMod.GetOrdersByParty(pubkey=context['pubkeys'][context['fees_trader_50000'][0]])['orders']
     logging.info(f"{len(trader0_orders)} order by trader 0 ({context['fees_trader_50000'][0]}): {trader0_orders}")
     trader1_orders = ordersMod.GetOrdersByParty(pubkey=context['pubkeys'][context['fees_trader_40000'][0]])['orders']
     logging.info(f"{len(trader1_orders)} order by trader 1 ({context['fees_trader_40000'][0]}) orders: {trader1_orders}")
 
     t0_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='General',
-                                           asset=context['AssetID'])
+                                           asset=assetId)
     t1_bg = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                           asset=context['AssetID'])
+                                           asset=assetId)
     t0_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                           asset=context['AssetID'])
+                                           asset=assetId)
     t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                           asset=context['AssetID'])
+                                           asset=assetId)
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
 
-    infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
+    infra_balance = accountsMod.GetInfraAccountBal(assetId=assetId)
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
     ord_ref, ord_id = ordersMod.market_order_submit(context,
@@ -129,38 +132,37 @@ def test_fee_collection(context,
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     logging.info(f"List of trades for market {market}: \n{market_trades}")
     test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
-
+    assert len(test_trade) == 1
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did not execute (?)"
 
-    t0_bg_post_trade = accountsMod.wait_for_balance_not(t0_bg, context['fees_trader_50000'][0], asset=context['AssetID'])
+    t0_bg_post_trade = accountsMod.wait_for_balance_not(t0_bg, context['fees_trader_50000'][0], asset=assetId)
     t0_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_50000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
+                                                      asset=assetId)
     t1_bg_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='General',
-                                                      asset=context['AssetID'])
+                                                      asset=assetId)
     t1_bm_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
-                                                      asset=context['AssetID'])
+                                                      asset=assetId)
 
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
     # Check infrastructure fee reaches the infrastructure account
-    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
+    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=assetId)
     logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
 
-    test_trade['buyerFee'] = {k:aprec(v) for k,v in test_trade['buyerFee'].items()}
-    test_trade['sellerFee'] = {k:aprec(v) for k,v in test_trade['sellerFee'].items()}
+
 
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {test_trade['buyerFee']}; seller = {test_trade['sellerFee']}")
 
     # Check the passive/price maker does not pay fees
     for val in test_trade['buyerFee'].values():
-        assert val == 0.0
+        assert int(val) == 0
 
     # Check maker fee reaches the passive/price maker
-    assert t0_bg_post_trade + t0_bm_post_trade == t0_balance + float(test_trade['sellerFee']['makerFee']), "Price maker balance"
+    assert t0_bg_post_trade + t0_bm_post_trade == t0_balance + int(test_trade['sellerFee']['makerFee']), "Price maker balance"
 
     seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
-    assert infra_balance_latest == infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
+    assert infra_balance_latest == infra_balance + int(seller_infrastructure_fee), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"
     # Another legacy test simply requires another test to have run, so run it at the end of this one.
     check_buy_sell_fees(context, market, test_trade)
 
@@ -255,7 +257,7 @@ def test_fees_auction(context,
 
     # Check the passive/price maker does not pay fees
     for val in buyer_fees.values():
-        assert val == '0'
+        assert int(val) == 0
 
     assert t0_bg_post_trade + t0_bm_post_trade == t0_balance, f"Balance for asset {context['AssetID']} mismatch"
     infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
@@ -384,10 +386,10 @@ def test_fees_pegged_order(context,
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     for val in seller_fees.values():
-        assert val == '0'
+        assert int(val) == 0
 
     for val in buyer_fees.values():
-        assert val != '0'
+        assert int(val) != 0
 
 
 @pytest.mark.full
@@ -462,17 +464,17 @@ def test_fees_amend_price(context,
     infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
 
-    buyer_fees = {k: aprec(v) for k, v in test_trade['buyerFee'].items()}
-    seller_fees = {k: aprec(v) for k, v in test_trade['sellerFee'].items()}
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
 
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
     for val in buyer_fees.values():
-        assert val == 0.0
+        assert int(val) == 0
 
-    assert round(t0_bg_post_trade + t0_bm_post_trade, 2) == t0_pre_balance + seller_fees['makerFee'], "Price maker balance"
+    assert round(t0_bg_post_trade + t0_bm_post_trade, 2) == t0_pre_balance + int(seller_fees['makerFee']), "Price maker balance"
     seller_infrastructure_fee = seller_fees['infrastructureFee']
-    assert infra_balance_latest == infra_balance + seller_infrastructure_fee, f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
+    assert infra_balance_latest == infra_balance + int(seller_infrastructure_fee), f"Infrastructure balance for asset {context['AssetID']} does not include the fee from trade {test_trade['id']}"
 
 
 @pytest.mark.full
@@ -634,21 +636,21 @@ def test_change_network_params(context, order_param, market):
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
-    buyer_fees = {k:aprec(v) for k,v in test_trade['buyerFee'].items()}
-    seller_fees = {k:aprec(v) for k,v in test_trade['sellerFee'].items()}
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
 
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = mprec(test_trade['price']) * pprec(test_trade['size'])
+    trade_value = int(test_trade['price']) * int(test_trade['size'])
     ffactors = marketsTrading.GetFeeFactorForMarket(market)
 
-    mfee = trade_value * ffactors[0]
-    assert seller_fees['makerFee'] == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
+    mfee = int(trade_value * ffactors[0])
+    assert int(seller_fees['makerFee']) == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
 
-    ifee = trade_value * ffactors[2]
+    ifee = int(trade_value * ffactors[2])
     assert seller_fees['infrastructureFee'] == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
 
-    lfee = trade_value * ffactors[1]
+    lfee = int(trade_value * ffactors[1])
     assert seller_fees['liquidityFee'] == lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
 
     # reset params
@@ -668,18 +670,18 @@ def check_buy_sell_fees(context, market, test_trade):
     seller_fees = test_trade['sellerFee']
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = mprec(test_trade['price']) * pprec(test_trade['size'])
+    trade_value = int(test_trade['price']) * int(test_trade['size'])
 
     # Check the passive/price maker does not pay fees
-    all(value == 0 for value in buyer_fees.values())
+    all(int(value) == 0 for value in buyer_fees.values())
 
-    mfee = round(trade_value * context['fee_factors']['maker_fee'],2)
-    ifee = round(trade_value * context['fee_factors']['infrastructure_fee'],2)
-    lfee = round(trade_value * marketsTrading.GetFeeFactorForMarket(market)[1],2)
+    mfee = int(trade_value * context['fee_factors']['maker_fee'])
+    ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
+    lfee = int(trade_value * marketsTrading.GetFeeFactorForMarket(market)[1])
 
-    assert seller_fees['makerFee'] == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
-    assert seller_fees['infrastructureFee'] == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
-    assert seller_fees['liquidityFee'] ==  lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
+    assert int(seller_fees['makerFee']) == mfee, f"Maker fee - expected {mfee}, got {seller_fees['makerFee']}"
+    assert int(seller_fees['infrastructureFee']) == ifee, f"Infrastructure fee - expected {ifee}, got {seller_fees['infrastructureFee']}"
+    assert int(seller_fees['liquidityFee']) ==  lfee, f"Liquidity fee - expected {lfee}, got {seller_fees['liquidityFee']}"
 
 
 @pytest.mark.full

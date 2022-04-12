@@ -17,7 +17,7 @@ from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-
+from decimal import Decimal
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
@@ -212,11 +212,15 @@ def get_asset_by_id(asset):
             continue
 
 
-def add_asset_precision(asset=None, amount=None):
+def add_asset_precision(asset=None, amount=None, override_asset_precision=None):
     if amount is None: return
+    amount = Decimal(amount)
     if asset is None: return amount
-    asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
-    precision_amount = int(('%.{0}f'.format(asset_precision) % float(amount)).replace('.', ''))
+    if override_asset_precision is None:
+        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+    else:
+        asset_precision = override_asset_precision
+    precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
     return precision_amount
 
 
