@@ -397,7 +397,7 @@ def GetPartyPosition(context, trader, posFld):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if len(jsons["positions"]) > 0:
         if posFld in jsons["positions"][0]:
-            return found_position
+            return jsons["positions"][0]
         else:
             assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
     else:
@@ -632,31 +632,31 @@ def CheckMarketData(
     logging.info(data)
     if data:
         if markPrice:
-            assert remove_market_precision(marketId, data["markPrice"]) == markPrice
+            assert int(data["markPrice"]) == int(markPrice)
         if mid:
-            assert remove_market_precision(marketId, data["midPrice"]) == mid
+            assert int(data["midPrice"]) == int(mid)
         if bestBid:
-            assert remove_market_precision(marketId, data["bestBidPrice"]) == bestBid
+            assert int(data["bestBidPrice"]) == int(bestBid)
         if bestOffer:
-            assert remove_market_precision(marketId, data["bestOfferPrice"]) == bestOffer
+            assert int(data["bestOfferPrice"]) == int(bestOffer)
         if bestBidVolume:
-            assert remove_market_precision(marketId, data["bestBidVolume"]) == bestBidVolume
+            assert int(data["bestBidVolume"]) == int(bestBidVolume)
         if bestOfferVolume:
-            assert remove_market_precision(marketId, data["bestOfferVolume"]) == bestOfferVolume
+            assert int(data["bestOfferVolume"]) == int(bestOfferVolume)
         if midStatic:
-            assert remove_market_precision(marketId, data["staticMidPrice"]) == midStatic
+            assert int(data["staticMidPrice"]) == int(midStatic)
         if bestStaticBid:
-            assert remove_market_precision(marketId, data["bestStaticBidPrice"]) == bestStaticBid
+            assert int(data["bestStaticBidPrice"]) == int(bestStaticBid)
         if bestStaticOffer:
-            assert remove_market_precision(marketId, data["bestStaticOfferPrice"]) == bestStaticOffer
+            assert int(data["bestStaticOfferPrice"]) == int(bestStaticOffer)
         if openInterest:
-            assert astsMod.remove_asset_precision(market=marketId, precision_amount=data["openInterest"]) == openInterest
+            assert int(data["openInterest"]) == int(openInterest)
         if sstake:
-            assert remove_market_precision(market=marketId, precision_amount=data["suppliedStake"]) == sstake
+            assert int(data["suppliedStake"]) == int(sstake)
         if tstake:
-            assert remove_market_precision(market=marketId, precision_amount=data["targetStake"]) == tstake
+            assert int(data["targetStake"]) == int(tstake)
         if mvalproxy:
-            assert remove_market_precision(market=marketId, precision_amount=data["marketValueProxy"]) == mvalproxy
+            assert int(data["marketValueProxy"]) == int(mvalproxy)
         if state:
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:

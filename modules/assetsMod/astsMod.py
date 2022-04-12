@@ -223,19 +223,3 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
     precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
     return precision_amount
 
-
-def remove_asset_precision(asset=None, market=None, precision_amount=None, override_asset_precision=None):
-    """
-    removes asset precision from supplied amount
-    produces a float and defaults rounding to precision setting
-    """
-    if precision_amount is None: return
-    if override_asset_precision is not None:
-        asset_precision = override_asset_precision
-    else:
-        if asset is None:
-            market_details = marketTrad.marketsTrading.GetMarket(marketId=market)
-            asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
-    amount = int(precision_amount) / (10 ** asset_precision)
-    return utils.formatNumber(amount)
