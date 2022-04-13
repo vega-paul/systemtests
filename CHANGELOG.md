@@ -46,5 +46,7 @@
 - [682](https://github.com/vegaprotocol/system-tests/pull/682) - Asset, market and positional precision tests
 - [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
 ### 🐛 Fixes
+- [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
 - [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test)
+

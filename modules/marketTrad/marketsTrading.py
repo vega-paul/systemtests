@@ -460,24 +460,31 @@ def MarketDepthLoop():
     return _MarketDepthLoop
 
 
-def CheckMarketDepth(marketId, buydepth=None, selldepth=None):
+def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
     request = trd.MarketDepthRequest(
         market_id=marketId,
     )
-    response = grpc_stub_trd_data().MarketDepth(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    if jsons:
-        assert jsons["marketId"] == marketId
-        if buydepth:
-            MarketDepthLoop()(jsons, buydepth, "buy")
-        else:
-            assert jsons["buy"] == []
-        if selldepth:
-            MarketDepthLoop()(jsons, selldepth, "sell")
-        else:
-            assert jsons["sell"] == []
-    else:
-        assert False, "Couldn't get MarketDepth for market: %s" % marketId
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            response = grpc_stub_trd_data().MarketDepth(request)
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+            if jsons:
+                assert jsons["marketId"] == marketId
+                if buydepth:
+                    MarketDepthLoop()(jsons, buydepth, "buy")
+                else:
+                    assert jsons["buy"] == []
+                if selldepth:
+                    MarketDepthLoop()(jsons, selldepth, "sell")
+                else:
+                    assert jsons["sell"] == []
+                return
+        except AssertionError as e:
+            if time.time() < now + timeout-0.5:
+                time.sleep(0.5)
+            else:
+                raise e
 
 
 def GetMarketDepth(marketId):
@@ -587,6 +594,20 @@ def GetOrdersByMarket(marketId):
     ), f"Unable to retrieve GetOrdersByMarket response for {marketId}"
     orders = json.loads(MessageToJson(response, including_default_value_fields=True))
     return orders
+
+
+def CheckMarketOrdersCount(market, expected_count, timeout=10):
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            market_orders = GetOrdersByMarket(market)["orders"]
+            assert len(market_orders) == expected_count
+            return
+        except AssertionError as e:
+            if time.time() < now + timeout - 0.5:
+                time.sleep(0.5)
+            else:
+                raise e
 
 
 def CheckMarketData(
