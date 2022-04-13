@@ -1,7 +1,6 @@
 import pytest
 from managers import layer
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from tests import conftest
@@ -11,10 +10,8 @@ prep_data = layer.Prep_data()
 
 context = {}
 
-
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="function")
 def setup(context):
-    prep_data.traders(context, count=2, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context
 
@@ -38,10 +35,17 @@ def test_NewLargeShapesProportions(
     LP Submission is accepted.
     A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
     """
+    # Setup trader
+    ruser = prep_data.traders(
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
+    )[0]
+    pub_key = context["pubkeys"][ruser]
+
     market = context["MarketID"]
-    ordersMod.reset_market(context, market)
-    trader = context['traders'][0]
-    pub_key = context['pubkeys'][trader]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
     # Check that market only has one order before submitting LP
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 8
@@ -58,7 +62,7 @@ def test_NewLargeShapesProportions(
     result = ordersMod.ProvideLiquidity(
         context,
         marketId=market,
-        trader=context['traders'][0],
+        trader=ruser,
         commitment=200000,
         fee="0.2",
         buyshape=buy_shape,
@@ -91,10 +95,10 @@ def test_NewLargeShapesProportions(
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=trader, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
     lpdict = marketsTrading.GetLPResponseData(lp)
     while lp_ob_orders[3].get("id") not in lpdict.get("sells"):
-        lp = marketsTrading.GetLiqProvOrders(context, partyId=trader, marketId=market)
+        lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
         lpdict = marketsTrading.GetLPResponseData(lp)
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
@@ -112,11 +116,6 @@ def add_mprec(amount, market=None, ovr=None):
 def add_pprec(size, market=None):
     market = prep_data.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
-
-
-def add_aprec(bal, asset=None):
-    asset = prep_data.context['AssetID'] if asset is None else asset
-    return astsMod.scale_to_asset_decimal_places(asset=asset, amount=bal)
 
 
 def depth_prec(depth, market):
@@ -139,11 +138,13 @@ def test_RepriceLPOrders(
     All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
     """
     # Setup trader
-    trader = context['traders'][1]
-    pub_key = context['pubkeys'][trader]
+    ruser = prep_data.traders(
+        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
+    )[0]
+    pub_key = context["pubkeys"][ruser]
 
     market = context["MarketID"]
-    ordersMod.reset_market(context, market)
+    traders = context["traders"]
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
@@ -151,7 +152,7 @@ def test_RepriceLPOrders(
     # Check that market only has one order before submitting LP
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
 
-    assert len(market_orders) == 12
+    assert len(market_orders) == 8
 
     buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
         [13, "bestOfferPrice", 5],
@@ -160,7 +161,7 @@ def test_RepriceLPOrders(
     result = ordersMod.ProvideLiquidity(
         context,
         marketId=market,
-        trader=trader,
+        trader=ruser,
         commitment=200000,
         fee="0.2",
         buyshape=buy_shape,
@@ -176,7 +177,7 @@ def test_RepriceLPOrders(
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
 
-    assert len(orders) == 0
+    assert len(orders) == 4
 
     # Now submit a limit order on each side
     order_profile_dict = [
@@ -185,7 +186,7 @@ def test_RepriceLPOrders(
             "size": 200,
             "price": 1400,
             "side": "Sell",
-            "trader": trader[0],
+            "trader": traders[0],
             "tforce": "GTC",
         },
         {
@@ -193,7 +194,7 @@ def test_RepriceLPOrders(
             "size": 200,
             "price": 1300,
             "side": "Buy",
-            "trader": trader[1],
+            "trader": traders[1],
             "tforce": "GTC",
         },
     ]
@@ -202,7 +203,7 @@ def test_RepriceLPOrders(
     # Fetch and display LP orders and LP response
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=trader, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
     lpdict = marketsTrading.GetLPResponseData(lp)
 
@@ -215,7 +216,7 @@ def test_RepriceLPOrders(
         context,
         order,
         marketId=market,
-        partyId=trader,
+        partyId=ruser,
         price="1405",
         tif="GTC",
         status="Active",
@@ -228,7 +229,7 @@ def test_RepriceLPOrders(
         context,
         order,
         marketId=market,
-        partyId=trader,
+        partyId=ruser,
         price="1155",
         tif="GTC",
         status="Active",
@@ -241,7 +242,7 @@ def test_RepriceLPOrders(
         context,
         order,
         marketId=market,
-        partyId=trader,
+        partyId=ruser,
         price="895",
         tif="GTC",
         status="Active",
@@ -254,7 +255,7 @@ def test_RepriceLPOrders(
         context,
         order,
         marketId=market,
-        partyId=trader,
+        partyId=ruser,
         price="1145",
         tif="GTC",
         status="Active",
@@ -274,20 +275,24 @@ def test_TradeLPOrder(
     """
 
     market = context["MarketID"]
-    ordersMod.reset_market(context, market)
+
     # Setup trader
-    trader = context['traders'][1]
-    pub_key = context['pubkeys'][trader]
+    ruser = prep_data.traders(
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
+    )[0]
+    pub_key = context["pubkeys"][ruser]
+
+    traders = context["traders"]
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828.00000"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373.00000"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -319,13 +324,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828.00000"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373.00000"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -339,7 +344,7 @@ def test_TradeLPOrder(
     result = ordersMod.ProvideLiquidity(
         context,
         marketId=market,
-        trader=trader,
+        trader=ruser,
         commitment=37000,
         fee="0.2",
         buyshape=buy_shape,
@@ -376,7 +381,7 @@ def test_TradeLPOrder(
     marketsTrading.CheckMarketOrdersCount(market, 10)
 
     # Fetch LP response data and test for sell/buy orders
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=trader, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
     lpdict_post = marketsTrading.GetLPResponseData(lp)
 
     assert "" not in lpdict_post.get("sells")
@@ -389,7 +394,7 @@ def test_TradeLPOrder(
 
     # Submit market order
     ord_ref, ord_id = ordersMod.market_order_submit(
-        context, market=market, size=13, side="Sell", trader=context['traders'][1], tforce="FOK"
+        context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
     )
     expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -436,7 +441,7 @@ def test_TradeLPOrder(
             "size": 1,
             "price": 1060,
             "side": "Sell",
-            "trader": trader,
+            "trader": traders[1],
             "tforce": "GTC",
         },
         {
@@ -444,7 +449,7 @@ def test_TradeLPOrder(
             "size": 1,
             "price": 1050,
             "side": "Sell",
-            "trader": context['traders'][1],
+            "trader": traders[0],
             "tforce": "GTC",
         },
     ]
@@ -459,13 +464,13 @@ def test_TradeLPOrder(
     # Check account balance
     assert (
         accountsMod.GetPartyAccountBal(
-            context, trader, "Bond", context["AssetID"], marketId=market
+            context, ruser, "Bond", context["AssetID"], marketId=market
         )
-        == add_aprec(37000)
+        == 37000
     )
 
     # Fetch liquidity provision orders and test they exist and are active
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=trader, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
     assert len(lp.get("liquidityProvisions")[0].get("buys")) == 1
     assert len(lp.get("liquidityProvisions")[0].get("sells")) == 1
 
@@ -489,9 +494,6 @@ def test_CheckLPOrdersEffectOnOrderbook(
     are correctly cumulated in order book's total size (0034-PROB-001)
     """
     market = context["MarketID"]
-    ordersMod.reset_market(context, market)
-    trader = context['traders'][0]
-    pub_key = context['pubkeys'][trader]
 
     order_profile_dict = [
         {
@@ -499,7 +501,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "size": 2,
             "price": 1000,
             "side": "Buy",
-            "trader": trader,
+            "trader": context["traders"][0],
             "tforce": "GTC",
         },
         {
@@ -507,7 +509,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "size": 3,
             "price": 795,
             "side": "Buy",
-            "trader": trader,
+            "trader": context["traders"][0],
             "tforce": "GTC",
         },
         {
@@ -531,7 +533,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-        {"numberOfOrders": "1", "price": "999", "volume": "1655.0000"},
+        {"numberOfOrders": "1", "price": "999", "volume": "1654.53738"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "795", "volume": "3"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -539,7 +541,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-        {"numberOfOrders": "1", "price": "1101", "volume": "1481.00000"},
+        {"numberOfOrders": "1", "price": "1101", "volume": "1480.47984"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
@@ -562,7 +564,7 @@ def test_CeaseLPBellowTargetStake(
     """
     # Setup trader
     market = context["MarketID"]
-    ordersMod.reset_market(context, market)
+
     # Get initial LP orders and check ruser does not have LP orders
     stakeholder_type = (
         "valid_proposer",
@@ -577,13 +579,13 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1828.00000"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth =  depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1373.00000"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -598,7 +600,7 @@ def test_CeaseLPBellowTargetStake(
         context,
         marketId=market,
         fee=0.02,
-        trader=available_stakeholders[0][0],\
+        trader=available_stakeholders[0][0],
         commitment=2600,
         buyshape=buy_shape,
         sellshape=sell_shape,
@@ -606,7 +608,7 @@ def test_CeaseLPBellowTargetStake(
     assert result.get("txHash") != ""
 
     buy_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1045", "volume": "1.00000"},
+        {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "895", "volume": "0.79655"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -670,3 +672,19 @@ def test_CeaseLPBellowTargetStake(
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
+
+
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+
+
+def add_pprec(size, market=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_position_precision(market=market, size=size)
+
+
+def add_aprec(bal, asset=None):
+    asset = prep_data.context['AssetID'] if asset is None else asset
+    return astsMod.scale_to_asset_decimal_places(asset=asset, amount=bal)
+
