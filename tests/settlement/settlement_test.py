@@ -33,11 +33,6 @@ def proposer(context,
     return prop
 
 
-@pytest.fixture(scope='module')
-def voter(available_stakeholders):
-    return available_stakeholders[1][0]
-
-
 @pytest.fixture(scope='function')
 def traders(context):
     return prep_data.traders(context, count=2, deposit=True, trader_type='traders', asset_to_deposit='settlement_asset', new_trader_set=True)
