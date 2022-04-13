@@ -223,3 +223,4 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
     precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
     return precision_amount
 
+

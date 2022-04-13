@@ -173,7 +173,7 @@ def test_user_precision_prices(context):
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_data = ordersMod.Get_Order_ByRef(limit_results[1][0])
     market_trades = marketsTrading.GetTradesForMarket(marketId=marketId, expected=True)
-    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id'] or t['buyorder'] == order_data['id']), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id'] or t['buyOrder'] == order_data['id']), None)
     assert test_trade is not None, f"Couldnt find trade using sell order id {order_data['id']}"
     assert test_trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
     assert test_trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
@@ -248,13 +248,13 @@ def test_price_bounds_precision(context):
     logging.info(f"0)price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     bounds = md['priceMonitoringBounds'][0]
-    minValidPrice = marketsTrading.remove_market_precision(market=marketId, precision_amount=bounds['minValidPrice'], rounding=market.dec)
+    minValidPrice = bounds['minValidPrice']
     assert marketsTrading.market_check(marketId = marketId) is None
 
     # lets trade exactly at minValidPrice - we should NOT fall into price mon auction
-    order_profile_dict = [{"market": marketId,  'price':minValidPrice, 'side':'Buy', 'size': 1, 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'price':minValidPrice, 'side':'Sell','size': 1,  'trader':tr2, 'tforce':'GTC'}]
-    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    order_profile_dict = [{"market": marketId,  'price':minValidPrice, 'side':'Buy', 'size': 1, 'trader':tr1, 'tforce':'GTC', 'already_scaled':True},
+                          {"market": marketId, 'price':minValidPrice, 'side':'Sell','size': 1,  'trader':tr2, 'tforce':'GTC', 'already_scaled':True}]
+    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict, already_scaled=True)
     found_filled = 0
     now = time.time()
     while found_filled != 2 and now + 20 > time.time():

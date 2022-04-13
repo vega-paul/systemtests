@@ -39,6 +39,8 @@ class Prep_data:
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set and not USE_CACHE
         deposit = deposit and not USE_CACHE
+        if not deposit:
+            deposit_amount = 0
         if new_trader_set or trader_type not in context:
             logging.info(f"Trader processing - {count} new {trader_type} entities required")
             context[trader_type] = []
@@ -53,7 +55,7 @@ class Prep_data:
                 logging.info(f"Trader processing - attempting trader balance top up {deposit_amount} for type {trader_type}")
         else:
             logging.info("Trader processing - didn't find enough traders. Adding more and topping up all traders.")
-            deposit = True
+            deposit = True if deposit is None else deposit
             for tr in range(count - len(context[trader_type])):
                 user = utils.stringRand(10)
                 pubKey = walletsMod.wallet_create_auth(user, good_pass)
@@ -449,7 +451,7 @@ class Prep_data:
         )
         return _contract_logs
 
-    def submit_to_pool(self, context, func, profile_dict, a_sync=False):
+    def submit_to_pool(self, context, func, profile_dict, a_sync=False, **kwargs):
         logging.info(f"Start - {profile_dict}")
         _now = time.time()
         _pool_instance = utils.return_pool(workers=len(profile_dict))

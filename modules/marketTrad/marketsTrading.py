@@ -635,6 +635,10 @@ def CheckMarketData(
                     markPrice,
                     bestBid,
                     bestOffer,
+                    mid,
+                    bestStaticBid,
+                    bestStaticOffer,
+                    midStatic,
                     bestBidVolume,
                     bestOfferVolume,
                     openInterest,
@@ -1505,3 +1509,5 @@ def apply_position_precision(market, size=None):
         return int(precision_size)
     else:
         return None
+
+

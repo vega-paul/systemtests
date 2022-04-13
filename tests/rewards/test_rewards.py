@@ -22,13 +22,13 @@ genesis = Genesis()
 
 @pytest.mark.delegator_rewards
 def test_epoch_main_loop(context):
-    # main_eth_account = contractMod.get_eth_accounts()[0]
-    # test_eth_account1 = contractMod.get_eth_accounts()[1]
-    # test_eth_account2 = contractMod.get_eth_accounts()[2]
-    # context['test_eth_account1'] = test_eth_account1
-    # context['test_eth_account2'] = test_eth_account2
-    # context['main_eth_account'] = main_eth_account
-    # token_instance = contractMod.contract_info()['token'][0]
+    main_eth_account = contractMod.get_eth_accounts()[0]
+    test_eth_account1 = contractMod.get_eth_accounts()[1]
+    test_eth_account2 = contractMod.get_eth_accounts()[2]
+    context['test_eth_account1'] = test_eth_account1
+    context['test_eth_account2'] = test_eth_account2
+    context['main_eth_account'] = main_eth_account
+    token_instance = contractMod.contract_info()['token'][0]
     validators_epoch_length = genesis.validators_epoch_length
     if validators_epoch_length != "1m":
         reset_epoch_length = True
@@ -37,18 +37,18 @@ def test_epoch_main_loop(context):
     contractMod.setup_reward_pool(context, wait_for_balance=True)
 
     context['mismatches'] = 0
-    # rewards_eth_wallet = main_eth_account
-    # tokens = 100
-    # vega_pool = '0' * 64
-    # deposit_logs = contractMod.ERC20Deposit(
-    #     bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-    #     token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-    #     wallet_public_key=vega_pool,
-    #     test_eth_account=rewards_eth_wallet,
-    #     main_eth_account=context['main_eth_account'],
-    #     no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
-    # )
-    # context["rewards_eth_wallet"] = rewards_eth_wallet
+    rewards_eth_wallet = main_eth_account
+    tokens = 100
+    vega_pool = '0' * 64
+    deposit_logs = contractMod.ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=vega_pool,
+        test_eth_account=rewards_eth_wallet,
+        main_eth_account=context['main_eth_account'],
+        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+    )
+    context["rewards_eth_wallet"] = rewards_eth_wallet
 
     # Flags to reset network params after tests
     reset_epoch_length = False

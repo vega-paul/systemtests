@@ -36,6 +36,7 @@ def trade(context, marketId, size=5, party=None, counter_party=None):
 
 @pytest.mark.full
 @pytest.mark.positions
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/495')
 def test_open_position_size(context, marketId, tr, market):
     """
     Update the open position size (check new open position size is as expected given the rules and the old open position size)
@@ -75,6 +76,7 @@ def test_open_position_size(context, marketId, tr, market):
 
 @pytest.mark.full
 @pytest.mark.positions
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/495')
 def test_short_long_update_position_size_to_zero(context, marketId, tr):
     """
     Active buy orders, a new buy order is added to the order book (0006-POSI-017)

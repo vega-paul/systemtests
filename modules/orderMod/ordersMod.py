@@ -36,7 +36,8 @@ def limit_order_submit(context,
                        confirm_order=True,
                        max_retries=2,
                        confirm_datanode=False,
-                       ord_ref=None
+                       ord_ref=None,
+                       already_scaled=False
                        ):
 
     # check and convert price and size in case set to exponential
@@ -58,8 +59,12 @@ def limit_order_submit(context,
             else:
                 expiresAt = int(expireInSecs)
 
-        precision_size = marketsTrading.apply_position_precision(market, size)
-        precision_price = marketsTrading.apply_market_precision(market, price)
+        if not already_scaled:
+            precision_size = marketsTrading.apply_position_precision(market, size)
+            precision_price = marketsTrading.apply_market_precision(market, price)
+        else:
+            precision_price = price
+            precision_size = size
 
         req = {
             "orderSubmission": {
@@ -572,13 +577,12 @@ def amend_order(
         expires_at = None
 
     precision_price = marketsTrading.apply_market_precision(market, price)
-    precision_sizeDelta = marketsTrading.apply_position_precision(market, sizeDelta)
+    precision_sizeDelta = marketsTrading.apply_position_precision(market, sizeDelta) or 0
     precision_pegOff = marketsTrading.apply_market_precision(market, pegOff)
 
     # find latest version of order to amend
     order_to_amend = get_latest_order_version(orderId)
     assert order_to_amend is not None, f"cant find order {orderId} to amend"
-
 
     logging.info(f"Building order amendment request - amending order {orderId}")
     amend = amend_order_request(
@@ -616,7 +620,7 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        new_size = int(order_to_amend['size']) + precision_sizeDelta
+        new_size = int(order_to_amend['size']) + (precision_sizeDelta if not None else 0)
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 

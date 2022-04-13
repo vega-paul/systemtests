@@ -15,6 +15,9 @@ prep_data = layer.Prep_data()
 context = {}
 
 
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -179,9 +182,9 @@ def test_gtt_limit_order_expiry(
         market_trades) == no_of_market_trades, f"Expected {no_of_market_trades} trades but received {len(market_trades)} trades"
 
     # Check that the Bid Price is updated based on the above order placed
-    new_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice="955")
+    new_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice=add_mprec(955))
     # Assert that the Bid Price is updated to the price matching the Order we placed above
-    assert new_best_bid_price == str(955)
+    assert new_best_bid_price == str(add_mprec(955))
 
     # Check that the Order status is Expired
     assert ordersMod.find_and_verify_order_event(context,
