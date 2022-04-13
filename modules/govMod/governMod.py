@@ -744,7 +744,7 @@ class Oracle():
     def send_settlement_price(self, price, precision=None):
         if precision is None:
             precision = self.market_precision
-        price = int(float(price) * (10 ** precision))
+        price = (price * (10 ** precision))
         self.send_message({self.settlement_key_name: str(price)})
 
 
