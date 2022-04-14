@@ -53,7 +53,9 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId):
+def default_liq_profile(assetId=None):
+    if assetId is None:
+        assetId = prep_data.context["AssetID"]
     liqProvDict = dict()
     liqProvDict["commitment"] = astsMod.add_asset_precision(assetId, 3905000)
     liqProvDict["fee"] = "0.3"

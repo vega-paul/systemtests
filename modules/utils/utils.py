@@ -1,3 +1,4 @@
+import multiprocessing
 import json
 import time
 import uuid
@@ -5,6 +6,7 @@ import logging.handlers
 from logging.handlers import QueueHandler, QueueListener
 import logging.handlers
 from google.protobuf.empty_pb2 import Empty
+import modules
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.walletMod import walletsMod
@@ -17,6 +19,7 @@ prep_data = Prep_data()
 
 logger = logging.getLogger()
 queue_listener = None
+worker_init_lock = multiprocessing.Lock()
 
 
 def return_queue_listener():
@@ -84,10 +87,20 @@ def setup_quick_user(context):
 
 
 def worker_init(q):
-    handler = QueueHandler(q)
-    logger.handlers.clear()
-    logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
+    """Used to initialise workers in the pool. Sets up logging and the connections to the vega network."""
+    worker_init_lock.acquire()
+    # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
+    # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
+    # can do nothing.
+    if modules.data_channel is None:
+        handler = QueueHandler(q)
+        logger.handlers.clear()
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        # In the new context, one thread needs to open a connection to the nodes.
+        # A future improvement might have each worker manager their own connection, but that's a bigger rework.
+        modules.refresh_channels()
+    worker_init_lock.release()
 
 
 def logger_init(context):
