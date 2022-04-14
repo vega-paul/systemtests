@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from managers import layer
 from modules.acctsMod import accountsMod
@@ -444,8 +446,7 @@ def test_TradeLPOrder(
         },
     ]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-
-    ordersMod.WaitForOrdersCount(market, 11)
+    ordersMod.WaitForOrdersCount(market, 13)
 
     ordersMod.WaitForMarketTradesCount(market, 3)
 
