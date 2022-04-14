@@ -51,8 +51,7 @@ def test_NewLargeShapesProportions(
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
-    market_orders = ordersMod.WaitForOrdersCount(market, 8)
-    assert len(market_orders) == 8
+    ordersMod.WaitForOrdersCount(market, 8)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -105,11 +104,9 @@ def test_NewLargeShapesProportions(
         lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
         lpdict = marketsTrading.GetLPResponseData(lp)
 
-    orders = ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-    assert len(orders) == 4
+    ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
-    market_orders = ordersMod.WaitForOrdersCount(market, 12)
-    assert len(market_orders) == 12
+    ordersMod.WaitForOrdersCount(market, 12)
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -154,9 +151,7 @@ def test_RepriceLPOrders(
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
-    market_orders = ordersMod.WaitForOrdersCount(market, 8)
-
-    assert len(market_orders) == 8
+    ordersMod.WaitForOrdersCount(market, 8)
 
     buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
         [13, "bestOfferPrice", 5],
@@ -175,13 +170,9 @@ def test_RepriceLPOrders(
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
 
-    market_orders = ordersMod.WaitForOrdersCount(market, 12)
+    ordersMod.WaitForOrdersCount(market, 12)
 
-    assert len(market_orders) == 12
-
-    orders = ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-
-    assert len(orders) == 4
+    ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Now submit a limit order on each side
     order_profile_dict = [
@@ -306,8 +297,7 @@ def test_TradeLPOrder(
         selldepth=expected_sells_pre_provision,
     )
 
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 1)
-    assert len(market_trades) == 1
+    ordersMod.WaitForMarketTradesCount(market, 1)
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
@@ -323,8 +313,7 @@ def test_TradeLPOrder(
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
-    market_orders = ordersMod.WaitForOrdersCount(market, 8)
-    assert len(market_orders) == 8
+    ordersMod.WaitForOrdersCount(market, 8)
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
@@ -393,7 +382,6 @@ def test_TradeLPOrder(
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_post.get("status")
 
     market_trades = ordersMod.WaitForMarketTradesCount(market, 1)
-    assert len(market_trades) == 1
     assert market_trades[0]["price"] == str(add_mprec("951"))
 
     # Submit market order
@@ -421,7 +409,6 @@ def test_TradeLPOrder(
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     market_trades = ordersMod.WaitForMarketTradesCount(market, 3)
-    assert len(market_trades) == 3
 
     top_trade = list(
         filter(lambda x: x["price"] == str(add_mprec("900")) and x["size"] == str(add_pprec("5")), market_trades)
@@ -435,8 +422,7 @@ def test_TradeLPOrder(
     assert len(bottom_trade) == 1
     assert bottom_trade[0]["sellOrder"] == order_data["id"]
 
-    market_orders = ordersMod.WaitForOrdersCount(market, 11)
-    assert len(market_orders) == 11
+    ordersMod.WaitForOrdersCount(market, 11)
 
     # Submit limit order on each side
     order_profile_dict = [
@@ -459,11 +445,9 @@ def test_TradeLPOrder(
     ]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    market_orders = ordersMod.WaitForOrdersCount(market, 11)
-    assert len(market_orders) == 11
+    ordersMod.WaitForOrdersCount(market, 11)
 
-    market_trades = ordersMod.WaitForMarketTradesCount(market, 3)
-    assert len(market_trades) == 3
+    ordersMod.WaitForMarketTradesCount(market, 3)
 
     # Check account balance
     assert (
