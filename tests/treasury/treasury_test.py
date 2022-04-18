@@ -16,7 +16,9 @@ from modules.govMod.governMod import Genesis
 genesis = Genesis()
 
 
-@pytest.mark.skip(reason="duplicate. remove this test when test_rewards is fixed")
+@pytest.mark.skip(reason="duplicate for test_rewards, currently failing. remove this marker when test is fixed")
+@pytest.mark.full
+@pytest.mark.treasury
 def test_treasury_topup_via_erc_20_transfer(context):
     """
     This test uses VEGA asset created by the network and charged with governance
@@ -50,17 +52,15 @@ def test_treasury_topup_via_deposit(context):
     0055-TREA-008 - SKIPPED as per business decision
     0055-TREA-009 - SKIPPED as per business decision
     """
-    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup")
+    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup", create_new=True)
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
     initial_rewards_account_balance = apiMod.get_global_rewards_account(context["test_reward_topup"])["balance"]
     assert initial_rewards_account_balance == '0'
     top_up = 5
-    astsMod.TreasuryDepositAsset(context,
-                                 pubKey=VEGA_POOL_ADDR,
+    astsMod.TreasuryDepositAsset(pubKey=VEGA_POOL_ADDR,
                                  assetId=context["test_reward_topup"],
-                                 partyId=context["valid_proposer"][0][0],
                                  amount=top_up)
     # 0055-TREA-003
     # 0055-TREA-006
