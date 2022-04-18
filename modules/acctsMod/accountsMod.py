@@ -89,8 +89,8 @@ def get_balances(traders,
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work.
 
-    traders: list of 9 character long alfanumeric strings
-    asset: asset id, 64 character long alfanumeric string, as returned by the context dictionary,
+    traders: list of 10 character long alphanumeric strings
+    asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
     assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"

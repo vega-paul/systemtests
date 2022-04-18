@@ -105,7 +105,7 @@ def TreasuryDepositAsset(context: dict,
                  assetId: str,
                  amount: int
                  ):
-    """Deposit funds on a given asset
+    """Deposit funds on a given asset's relevant treasury account
 
     Params:
         context: global test context object
