@@ -13,11 +13,15 @@ prep_data = layer.Prep_data()
 @pytest.fixture(autouse=True, scope='module')
 def freeform_setup(context):
     # Change the spam protection max votes network param and reset it back at the end of the tests
-    old_value = apiMod.return_network_param("spam.protection.max.votes")
+    old_value_max_votes = apiMod.return_network_param("spam.protection.max.votes")
+    old_value_max_proposals = apiMod.return_network_param("spam.protection.max.proposals")
+
     governMod.param_change(context=context, keyChange="spam.protection.max.votes", valChange="10")
+    governMod.param_change(context=context, keyChange="spam.protection.max.proposals", valChange="10")
     context["param_changes"] = []
     yield
-    governMod.param_change(context=context, keyChange="spam.protection.max.votes", valChange=old_value)
+    governMod.param_change(context=context, keyChange="spam.protection.max.votes", valChange=old_value_max_votes)
+    governMod.param_change(context=context, keyChange="spam.protection.max.proposals", valChange=old_value_max_proposals)
 
 
 @pytest.mark.freeformproposals
