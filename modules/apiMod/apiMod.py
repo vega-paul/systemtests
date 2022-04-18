@@ -143,9 +143,10 @@ def get_parties_stake_linkings(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_global_rewards_account(partyId):
+def get_global_rewards_accounts():
+    """Retrieve all global rewards accounts existing on the network"""
     try:
-        request = trd.GlobalRewardPoolAccountsRequest(party_id=partyId)
+        request = trd.GlobalRewardPoolAccountsRequest()
         response = grpc_stub_trd_data().GlobalRewardPoolAccounts(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
@@ -157,6 +158,17 @@ def get_global_rewards_account(partyId):
     assert response is not None
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
+def get_global_rewards_account(asset_id: str):
+    """Select one global reward account from the api returned list
+    Params:
+        asset_id: 64 character string
+    Returns:
+        dict
+    """
+    accounts = get_global_rewards_accounts()["accounts"]
+    for acct_id, account in enumerate(accounts):
+        if account["asset"] == asset_id:
+            return accounts[acct_id]
 
 
 def get_api_rewards(partyId=None):

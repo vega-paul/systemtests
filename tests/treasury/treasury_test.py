@@ -24,13 +24,22 @@ def test_deposit_via_erc20_for_new_account(context):
     # todo: Creates a Network Treasury account for that asset (0055-TREA-002)
     #  how do I point to the zero address?
 
-    new_asset = prep_data.create_asset(context, asset_name='romanpool', maxDeposit=50_000_000)
+    new_asset = prep_data.create_asset(context, asset_name="romanpool")
 
+    logging.info("*" * 50 + "\n\n")
     logging.info(f'\ncontext: \n{context}')
 
-    logging.info("*"*50+"\n\n")
-    top_up1 = [(context["valid_proposer"][0][0], 12345678)]
-    astsMod.DepositAsset(context, pubKey=VEGA_POOL_ADDR, assetId=context["romanpool"], partyId=top_up1[0][0], amount=5000)
+    global_rewards_account = apiMod.get_global_rewards_account(context["romanpool"])
+    assert global_rewards_account["balance"] == '0'
+    top_up = 5000
+    astsMod.DepositAsset(context,
+                         pubKey=VEGA_POOL_ADDR,
+                         assetId=context["romanpool"],
+                         partyId=context["valid_proposer"][0][0],
+                         amount=top_up,
+                         acct_type="Reward")
+    assert global_rewards_account["balance"] == top_up
+
 
     # Results in the balance of the Network Treasury account for the asset being equal to the amount of the asset that was deposited (0055-TREA-003)
     # todo: how do I query this via API?
@@ -38,7 +47,7 @@ def test_deposit_via_erc20_for_new_account(context):
     # The Network Treasury accounts API includes the new account (0055-TREA-004)
     # todo: this needs to be queried BEFORE and AFTER the new account creation to show the difference
     #  HOW, if the account creation is automatic?
-    apiMod.get_global_rewards_account()
+
 
     # The Network Treasury accounts API returns the correct balance for the new account (0055-TREA-005)
     # todo: is this not the same with 0055-TREA-003 above?
