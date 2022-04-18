@@ -8,6 +8,42 @@ from modules.acctsMod.accountsMod import get_balances
 from modules.apiMod import apiMod
 prep_data = layer.Prep_data()
 from settings import VEGA_POOL_ADDR
+from modules.smartContractsMod import contractMod
+from modules.utils import utils
+from modules.govMod.governMod import Genesis
+
+
+genesis = Genesis()
+
+
+def test_treasury_topup_via_erc_20_transfer(context):
+    eth_accounts = contractMod.get_eth_accounts()
+    main_eth_account, test_eth_account1, test_eth_account2 = eth_accounts[0], eth_accounts[1], eth_accounts[2]
+    context['test_eth_account1'] = test_eth_account1
+    context['test_eth_account2'] = test_eth_account2
+    context['main_eth_account'] = main_eth_account
+    token_instance = contractMod.contract_info()['token'][0]
+    validators_epoch_length = genesis.validators_epoch_length
+    if validators_epoch_length != "1m":
+        reset_epoch_length = True
+        utils.reset_epoch(context, epoch_len='1m')
+        validators_epoch_length = '1m'
+    contractMod.setup_reward_pool(context, wait_for_balance=True)
+
+    context['mismatches'] = 0
+    rewards_eth_wallet = main_eth_account
+    tokens = 100
+    vega_pool = '0' * 64
+    deposit_logs = contractMod.ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=vega_pool,
+        test_eth_account=rewards_eth_wallet,
+        main_eth_account=context['main_eth_account'],
+        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+    )
+    context["rewards_eth_wallet"] = rewards_eth_wallet
+    logging.info(f'\n context:\n{context}')
 
 
 def test_sweetwater_deposit():
@@ -17,7 +53,7 @@ def test_sweetwater_deposit():
 
 
 @pytest.mark.tre
-def test_deposit_via_erc20_for_new_account(context):
+def test_treasury_topup_via_deposit(context):
     """0055-TREA-002 - momentarily we will use an internal VEGA asset which behaves exactly like an ERC20 one"""
 
     # Deposit funds via the ERC20 bridge to the Network Treasury account (i.e. zero address) when there is no Network Treasury account for the asset being deposited:
@@ -29,16 +65,21 @@ def test_deposit_via_erc20_for_new_account(context):
     logging.info("*" * 50 + "\n\n")
     logging.info(f'\ncontext: \n{context}')
 
+
     global_rewards_account = apiMod.get_global_rewards_account(context["romanpool"])
     assert global_rewards_account["balance"] == '0'
-    top_up = 5000
+    top_up = 5
     astsMod.DepositAsset(context,
                          pubKey=VEGA_POOL_ADDR,
                          assetId=context["romanpool"],
                          partyId=context["valid_proposer"][0][0],
                          amount=top_up,
                          acct_type="Reward")
-    assert global_rewards_account["balance"] == top_up
+    all_globals = apiMod.get_global_rewards_accounts()
+    logging.info(f"asset id: {context['romanpool']}")
+    logging.info(f"all reward accounts: {all_globals}")
+
+    assert global_rewards_account["balance"] == '5000000000000000000'
 
 
     # Results in the balance of the Network Treasury account for the asset being equal to the amount of the asset that was deposited (0055-TREA-003)
