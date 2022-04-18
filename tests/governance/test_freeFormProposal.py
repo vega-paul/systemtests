@@ -1,6 +1,7 @@
 import pytest
 from managers import layer
 from modules.govMod import governMod
+from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.genMod import genesis
 import logging
@@ -11,7 +12,12 @@ prep_data = layer.Prep_data()
 
 @pytest.fixture(autouse=True, scope='module')
 def freeform_setup(context):
-    return
+    # Change the spam protection max votes network param and reset at back at the end of the tests
+    old_value = apiMod.return_network_param("spam.protection.max.votes")
+    governMod.param_change(context=context, keyChange="spam.protection.max.votes", valChange="10")
+    context["param_changes"] = []
+    yield
+    governMod.param_change(context=context, keyChange="spam.protection.max.votes", valChange=old_value)
 
 
 @pytest.mark.freeformproposals
@@ -44,6 +50,7 @@ def test_NewFreeFormProposal_Enacted(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Declined(context):
     """
     Create a new Free Form Proposal and proposal is in status Declined
@@ -71,6 +78,7 @@ def test_NewFreeFormProposal_Declined(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Open(context):
     """
     Create a new Free Form Proposal and proposal is in status Open
@@ -97,6 +105,7 @@ def test_NewFreeFormProposal_Open(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Null_Description(context):
     """
     Create a new Free Form Proposal with Null decsription
@@ -126,6 +135,7 @@ def test_NewFreeFormProposal_Null_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Empty_Description(context):
     """
     Create a new Free Form Proposal with Empty decsription
@@ -155,6 +165,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_255Char_Description(context):
     """
     Create a new Free Form Proposal with 255 Character decsription
@@ -185,6 +196,7 @@ def test_NewFreeFormProposal_255Char_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_256Char_Description(context):
     """
     Create a new Free Form Proposal with 256 Character decsription
@@ -210,6 +222,7 @@ def test_NewFreeFormProposal_256Char_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Invalid_Hash(context):
     """
     Create a new Free Form Proposal with NO value for Hash
@@ -234,6 +247,7 @@ def test_NewFreeFormProposal_Invalid_Hash(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_Invalid_Link(context):
     """
     Create a new Free Form Proposal with NO value for URL
@@ -258,6 +272,7 @@ def test_NewFreeFormProposal_Invalid_Link(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.smoke
 def test_NewFreeFormProposal_With_EnactedTime(context):
     """
     Create a new Free Form Proposal by providing an Enacted time
