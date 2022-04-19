@@ -1721,3 +1721,45 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
                 return
 
     assert False, f"failed to observe {side} orders for {market} at expected price: {price}"
+
+
+def WaitForOrdersCount(market, count, timeout=10):
+    start = time.time()
+
+    while time.time() < start + timeout:
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        if len(orders) != count:
+            logging.info(f"No valid orders count found for market {market}...")
+            continue
+        else:
+            return orders
+
+    assert False, f"failed to observe {count} orders for {market}"
+
+
+def WaitForOrdersCountByParty(party, count, timeout=10):
+    start = time.time()
+
+    while time.time() < start + timeout:
+        orders = GetOrdersByParty(party)["orders"]
+        if len(orders) != count:
+            logging.info(f"No valid orders count found for party {party}...")
+            continue
+        else:
+            return orders
+
+    assert False, f"failed to observe {count} orders for party {party}"
+
+
+def WaitForMarketTradesCount(market, count, timeout=10):
+    start = time.time()
+
+    while time.time() < start + timeout:
+        market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+        if len(market_trades) != count:
+            logging.info(f"No valid trades count found for market {market}...")
+            continue
+        else:
+            return market_trades
+
+    assert False, f"failed to observe {count} trades for {market}"

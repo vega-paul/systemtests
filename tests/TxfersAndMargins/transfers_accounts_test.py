@@ -29,6 +29,15 @@ def add_aprec(asset, amount):
     return astsMod.scale_to_asset_decimal_places(asset=asset, amount=amount)
 
 
+@pytest.fixture(scope='module', autouse=True)
+def transfers_asset_setup(context):
+    # Create a new Asset for the transfers tests to use
+    if 'AssetID' in context:
+        logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
+        context.pop('AssetID')
+    prep_data.create_asset(context=context, create_new=True)
+
+
 @pytest.fixture(autouse=True)
 def transfers_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
@@ -131,6 +140,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
                0] == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_oneoff_immediate(context):
@@ -159,6 +169,7 @@ def test_transfer_oneoff_immediate(context):
                                           expbal=transfer_amount)
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_oneoff_delayed(context):
@@ -196,6 +207,7 @@ def test_transfer_oneoff_delayed(context):
     ),
     indirect=True,
 )
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_general_to_rewards_oneoff(context, order_param):
@@ -274,6 +286,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     ),
     indirect=True,
 )
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
@@ -318,6 +331,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     ),
     indirect=True,
 )
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_margin_to_general_oneoff(context, order_param):
@@ -423,6 +437,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     ),
     indirect=True,
 )
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_min_transfer_amount_oneoff(context, order_param):
@@ -514,6 +529,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     ),
     indirect=True,
 )
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_spam_protection_oneoff(context, order_param):
@@ -597,6 +613,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
                                np_spam_max_user_transfers_per_epoch)
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_oneoff_delayed_cancelled(context):
@@ -647,6 +664,7 @@ def test_transfer_oneoff_delayed_cancelled(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_recurring(context):
@@ -710,6 +728,7 @@ def test_transfer_recurring(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 def test_transfer_recurring_decreasing_amount(context):
     """
@@ -804,6 +823,7 @@ def test_transfer_recurring_decreasing_amount(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_DONE"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_transfer_recurring_indefinite(context):
@@ -872,6 +892,7 @@ def test_transfer_recurring_indefinite(context):
     # Until the transfer is Cancelled
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quantum_multiple_times_quantum(context):
@@ -962,6 +983,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
         governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_cancel_recurring_transfer(context):
@@ -1037,6 +1059,7 @@ def test_cancel_recurring_transfer(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_CANCELLED"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_cancel_recurring_transfer_before_start_epoch(context):
@@ -1079,6 +1102,7 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_CANCELLED"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.transfers
 def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
