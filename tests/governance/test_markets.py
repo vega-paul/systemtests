@@ -172,11 +172,20 @@ def test_user_precision_prices(context):
 
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_data = ordersMod.Get_Order_ByRef(limit_results[1][0])
-    market_trades = marketsTrading.GetTradesForMarket(marketId=marketId, expected=True)
-    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id'] or t['buyOrder'] == order_data['id']), None)
-    assert test_trade is not None, f"Couldnt find trade using sell order id {order_data['id']}"
-    assert test_trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
-    assert test_trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
+
+    pubkey_1 = context['pubkeys'][tr1]
+    pubkey_2 = context['pubkeys'][tr2]
+    evtBusTypeList = [busEventTypeDict.get("Trade")["Name"]]
+    events = utils.scan_events(evts=evtBusTypeList,
+                               tmout=time.time() + 10,
+                               marketId=marketId,
+                               search_list=[pubkey_1, pubkey_2],
+                               )
+
+    assert events is not None, f"Couldnt find trade using market {marketId} pubkey {pubkey}"
+    trade = events['trade']
+    assert trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
+    assert trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
 
     # wait for certianty that market data has been updated before checking all prices/sizes
     assert marketsTrading.wait_for_market_update(marketId, 'markPrice', str(marketsTrading.apply_market_precision(market=marketId, price=price)))
