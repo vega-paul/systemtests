@@ -54,7 +54,6 @@ def test_NewFreeFormProposal_Enacted(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Declined(context):
     """
     Create a new Free Form Proposal and proposal is in status Declined
@@ -82,7 +81,6 @@ def test_NewFreeFormProposal_Declined(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Open(context):
     """
     Create a new Free Form Proposal and proposal is in status Open
@@ -109,7 +107,6 @@ def test_NewFreeFormProposal_Open(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Null_Description(context):
     """
     Create a new Free Form Proposal with Null decsription
@@ -139,7 +136,6 @@ def test_NewFreeFormProposal_Null_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Empty_Description(context):
     """
     Create a new Free Form Proposal with Empty decsription
@@ -169,7 +165,6 @@ def test_NewFreeFormProposal_Empty_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_255Char_Description(context):
     """
     Create a new Free Form Proposal with 255 Character decsription
@@ -200,7 +195,6 @@ def test_NewFreeFormProposal_255Char_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_256Char_Description(context):
     """
     Create a new Free Form Proposal with 256 Character decsription
@@ -226,7 +220,6 @@ def test_NewFreeFormProposal_256Char_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Invalid_Hash(context):
     """
     Create a new Free Form Proposal with NO value for Hash
@@ -251,7 +244,6 @@ def test_NewFreeFormProposal_Invalid_Hash(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_Invalid_Link(context):
     """
     Create a new Free Form Proposal with NO value for URL
@@ -276,7 +268,6 @@ def test_NewFreeFormProposal_Invalid_Link(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.smoke
 def test_NewFreeFormProposal_With_EnactedTime(context):
     """
     Create a new Free Form Proposal by providing an Enacted time
