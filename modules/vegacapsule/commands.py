@@ -8,6 +8,7 @@ import time
 
 import conftest
 from settings import *
+from modules.lnlMod import lnlMod
 
 def list_validators():
     """
@@ -121,3 +122,27 @@ def stop_network():
         encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
+
+def restart_network_from_checkpoint(checkpoint_file=None):
+    """
+    Restarts the vegacapsule network from checkpoint.
+    parameters:
+        checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
+                                 checkpoint and use that.
+    """
+    if checkpoint_file is None:
+        lnlMod.wait_for_new_checkpoint()
+        checkpoint_file = lnlMod.get_latest_checkpoint()
+
+    logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
+    exit(1)
+    command = [ VEGACAPSULE_BIN, "network", "restart", "--checkpoint-path", str(NETWORK_HOME_PATH), "--checkpoint-file", f"{checkpoint_file}",
+                checkpoint_file]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    conftest.restart_scanners()

@@ -1071,26 +1071,16 @@ def setup_reward_pool(context, wait_for_balance=False):
     assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \
         "Probably not safe to call this function when epoch end is so close."
     logging.info("Deposit rewards pool- start")
-    pool_start = get_time()
-    main_eth_account = get_eth_accounts()[0]
-    token_instance = contract_info()['token'][0]
-    tokens = 100
     vega_pool = '0' * 64
-    deposit_logs = ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=vega_pool,
-        test_eth_account=main_eth_account,
-        main_eth_account=main_eth_account,
-        no_of_tokens_to_mint_override=erc20_token_formatter(token_instance, fixed=tokens)
-    )
+    tokens = 100
+    deposit_vega_in_pubkey(vega_pool, tokens=tokens, wait_for_balance=False)
     logging.info("Deposit rewards pool- end %s secs" % (get_time() - pool_start))
     if wait_for_balance:
         timeout = 60
         c = 0
         start = time.time()
         balance = int(apiMod.get_api_asset_reward_pool())
-        expected_balance = tokens*10**18
+        expected_balance = tokens * 10 ** 18
         while (time.time() - start < timeout) and balance != expected_balance:
             time.sleep(0.2)
             balance = int(apiMod.get_api_asset_reward_pool())
@@ -1098,3 +1088,17 @@ def setup_reward_pool(context, wait_for_balance=False):
             if c % 5 == 0:
                 logging.info(f"Global reward balance is: {balance}")
         assert balance == expected_balance
+
+
+def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
+    pool_start = get_time()
+    main_eth_account = get_eth_accounts()[0]
+    token_instance = contract_info()['token'][0]
+    deposit_logs = ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=pubkey,
+        test_eth_account=main_eth_account,
+        main_eth_account=main_eth_account,
+        no_of_tokens_to_mint_override=erc20_token_formatter(token_instance, fixed=tokens)
+    )

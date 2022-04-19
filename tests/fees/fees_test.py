@@ -4,6 +4,7 @@ import time
 import pytest
 
 from managers import layer
+from modules.apiMod import apiMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.genMod import genesis
@@ -33,7 +34,6 @@ def fees_setup(context):
     context['fee_factors'] = fee_factors
     # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
     # infra account are as expected. Tests will still need to make sure
-    from modules.apiMod import apiMod
     e_length = apiMod.return_network_param('validators.epoch.length')
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.wait_until_epoch_length_updated(30)

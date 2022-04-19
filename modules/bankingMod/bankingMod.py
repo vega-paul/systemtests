@@ -19,7 +19,7 @@ class Transfers:
     As a user all transfers (margin top-up, release, MTM settlement) are calculated and communicated (via events) in asset precision (0070-MKTD-004)
     """
     def __init__(self,
-                 context,
+                 context = None,
                  transfer_from_account=None,
                  transfer_from_account_type="General",
                  transfer_to_account=None,
@@ -32,10 +32,12 @@ class Transfers:
                  transfer_end_epoch=None,
                  transfer_fee_factor=None,
                  # transfer_factor=None,
-                 transfer_type="SINGLE",
                  ):
         self.context = context
+        if self.context is None:
+            self.context = prep_data.context
         if transfer_from_account is not None:
+            assert transfer_from_account in self.context['pubkeys'], "Will not be able to set up this transfer. Don't have pubkey associated with this account."
             self.transfer_from_account = transfer_from_account
         else:
             self.transfer_from_account = self.context['trader'][0][0]
@@ -52,7 +54,6 @@ class Transfers:
         self.transfer_start_epoch = transfer_start_epoch
         self.transfer_end_epoch = transfer_end_epoch
         self.transfer_fee_factor = transfer_fee_factor
-        self.transfer_type = transfer_type
 
     def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False):
         transfer_req = cmd.Transfer(

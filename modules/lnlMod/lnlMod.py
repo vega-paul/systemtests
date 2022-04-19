@@ -561,13 +561,25 @@ def get_latest_checkpoint(resume_cp_dir=False):
     # Makes it easier to rerun a test without taking later checkpoints made by vega.
     # Once you've created the checkpoint once, edit the caller to send "True" here and
     # we'll update the checkpoint originally selected instead.
+    logging.info(f"Looking for checkpoints at: {CHECKPOINT_DIR}")
     if resume_cp_dir:
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
+    logging.info(f"Found files {files}")
     return files[-1]
 
 
-def restart_from_checkpoint(wait_for_new=True):
-    """Restarts the current network from checkpoint. Will wait for a new checkpoint to be created first if wait_for_new
-    is True."""
-    logging.warning("Currently skipping restarting from checkpoint, due to missing VC functionality. (Basically skipping the whole test! Just allowing the bulk of the tests to be written)")
+def wait_for_new_checkpoint():
+    """Waits for the next new checkpoint after the function is called, thereby ensuring all changes up until this point
+    can be expected to be present."""
+    checkpoint = get_latest_checkpoint()
+    timeout = 65  # Slightly longer than how often we take checkpoints
+    now = time.time()
+    logging.info(f"Waiting up to {timeout} seconds for new checkpoint")
+    new_checkpoint = checkpoint
+    while new_checkpoint == checkpoint and now + timeout > time.time():
+        time.sleep(0.2)
+        new_checkpoint = get_latest_checkpoint()
+    assert checkpoint != new_checkpoint, "Didn't find a new checkpoint"
+    logging.info(f"Found new checkpoint at: {new_checkpoint}")
+    return new_checkpoint

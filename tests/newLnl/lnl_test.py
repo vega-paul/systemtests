@@ -1,14 +1,29 @@
+import logging
 import pytest
 
 from managers import layer
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
+from modules.bankingMod import bankingMod
+from modules.smartContractsMod import contractMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.utils import utils
+from modules.vegacapsule import commands
 
 prep_data = layer.Prep_data()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def lnl_module_setup(context):
+    # logging.info("Stopping network")
+    # commands.stop_network()
+    # logging.info("Starting network")
+    # commands.start_network()
+    contractMod.all_nodes_self_delegate(context)
+    pass
 
 
 @pytest.mark.smoke
@@ -42,7 +57,7 @@ def test_accepted_non_enacted_market_restored(context,
     assert market_before
 
     # Now restart the network from checkpoint.
-    lnlMod.restart_from_checkpoint(wait_for_new=True)
+    commands.restart_network_from_checkpoint()
 
     # Proposer accounts should be untouched. Trader account should
     accounts_after = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
@@ -108,3 +123,50 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         },
     ]
     prep_data.pool_limit_orders()
+
+def test_recurring_rewards_transfer(context):
+    """
+    Checks that recurring rewards transfers are persisted after checkpoint save/load.
+    """
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="10s")
+    utils.wait_until_epoch_length_updated(10)
+    # Make sure each test doesn't attempt to reset this setting.
+    context['param_changes'] = []
+
+    # Set up a user which delegates stake to a node.
+    traders = prep_data.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
+
+    trader0_pubkey = context["pubkeys"][traders[0]]
+    logging.info(trader0_pubkey)
+
+    # Set up an account which does a recurring transfer to the global reward account
+    contractMod.deposit_vega_in_pubkey(trader0_pubkey, wait_for_balance=True)
+    epoch = apiMod.getEpochData()
+    logging.info(f"Current Epoch is {epoch.epoch.seq}")
+    import time
+    time.sleep(20)
+    start_epoch = epoch.epoch.seq + 2
+    b = accountsMod.get_balances([traders[0]], asset=contractMod.return_erc20_asset_id()[1]),  # Vega pubkey
+    logging.info(f"Found {b} balance for trader")
+    t = bankingMod.Transfers(
+        transfer_from_account=traders[0],
+        transfer_to_account=contractMod.return_erc20_asset_id()[1],  # Vega pubkey
+        transfer_to_account_type="Reward",
+        transfer_asset=contractMod.return_erc20_asset_id()[1],
+        transfer_amount="1",
+    )
+    t.transfer_oneoff(None)
+    # t.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
+    time.sleep(20)
+    # t.transfer_oneoff(start_epoch)
+    b = accountsMod.get_balances([traders[0]], asset=contractMod.return_erc20_asset_id()[1]),  # Vega pubkey
+    logging.info(f"Found {b} balance for trader")
+    t.transfer_oneoff(None)
+    # t.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
+    import pdb; pdb.set_trace()
+
+    # Check that rewards are being distributed.
+
+    # Restart from checkpoint.
+
+    # Check that rewards are still being distributed.
