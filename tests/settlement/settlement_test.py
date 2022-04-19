@@ -40,12 +40,12 @@ def traders(context):
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=5)
+    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=6)
     return new_asset
 
 
-# @pytest.mark.full
-# @pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.smoke
 @pytest.mark.settlement
 def test_settlement_with_simple_oracle(
         context,
@@ -99,7 +99,7 @@ def test_settlement_with_simple_oracle(
     # algo wants in margin in a default market for this trade
 
 
-    CheckAccBalances(traders, starting_balances, [-28819220, -305679721], asset=asset),
+    CheckAccBalances(traders, starting_balances, [-288192208, -3056797216], asset=asset),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(marketId)
@@ -113,7 +113,7 @@ def test_settlement_with_simple_oracle(
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
-    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], wait=5, asset=asset)
+    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
@@ -129,4 +129,4 @@ def test_settlement_with_simple_oracle(
             confirm_order=True,
             max_retries=0,
         )
-    CheckAccBalances(traders, starting_balances, [-248000000, +97500000], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
