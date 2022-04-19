@@ -15,7 +15,7 @@ from settings import *
 from tests import conftest
 from decorators import timefunc
 prep_data = layer.Prep_data()
-
+context = {}
 
 @pytest.fixture(autouse=True, scope='module')
 @timefunc
@@ -23,6 +23,7 @@ def setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
+    prep_data.context = context
     return
 
 
@@ -387,7 +388,9 @@ def test_pegged_order_position_maintained_when_other_refs_change(
                                                  tforce="GTC",
                                                  confirm_order=True,
                                                  )
-    marketsTrading.CheckMarketData(market, bestBid=1000, bestBidVolume=3, bestOffer=1200, wait=5)
+    marketsTrading.CheckMarketData(market, bestBid=add_mprec(market=market, price=1000),
+                                   bestBidVolume=add_pprec(market=market, size=3),
+                                   bestOffer=add_mprec(market=market, price=1200), wait=5)
     # Now place an order which will move both mid
     o3_ref, o3_id = ordersMod.limit_order_submit(context,
                                                  market=market,
@@ -398,7 +401,9 @@ def test_pegged_order_position_maintained_when_other_refs_change(
                                                  tforce="GTC",
                                                  confirm_order=True,
                                                  )
-    marketsTrading.CheckMarketData(market, bestBid=1000, bestBidVolume=3, bestOffer=1100, wait=5)
+    marketsTrading.CheckMarketData(market, bestBid=add_mprec(market=market, price=1000),
+                                   bestBidVolume=add_pprec(market=market, size=3),
+                                   bestOffer=add_mprec(market=market, price=1100), wait=5)
     o4_ref, o4_id = ordersMod.limit_order_submit(context,
                                                  market=market,
                                                  size=2,
@@ -460,7 +465,9 @@ def test_pegged_orders_round_mid_price(
                                                  confirm_order=True,
                                                  )
     # Mid is always reported as rounded down.
-    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1005, bestOffer=1009, wait=5)
+    marketsTrading.CheckMarketData(market, bestBid=add_mprec(market=market, price=1000),
+                                   mid=add_mprec(market=market, price=1005),
+                                   bestOffer=add_mprec(market=market, price=1009), wait=5)
     peg1_ref, peg1_id = ordersMod.pegged_order_submit(context,
                                                     market=market,
                                                     size=1,
@@ -484,8 +491,16 @@ def test_pegged_orders_round_mid_price(
                                                     confirm_status="Active"
                                                     )
     # Check that the pegged orders didn't change any of the market data prices.
-    marketsTrading.CheckMarketData(market, bestBid=1001.5, mid=1003.5, bestOffer=1005.5,
-                                   bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
+    marketsTrading.CheckMarketData(market,
+                                   bestBid=add_mprec(market=market, price=1001.5),
+                                   mid=add_mprec(market=market, price=1003.5),
+                                   bestOffer=add_mprec(market=market, price=1005.5),
+                                   bestStaticBid=add_mprec(market=market, price=1000),
+                                   midStatic=add_mprec(market=market, price=1004),
+                                   bestStaticOffer=add_mprec(market=market, price=1009), wait=5)
+
+    # marketsTrading.CheckMarketData(market, bestBid=1001.5, mid=1003.5, bestOffer=1005.5,
+    #                                bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
 
 
 
@@ -3499,3 +3514,12 @@ def test_PeggedOrdersFeesEstimate(
     assert fees["fee"]["infrastructureFee"] == "0"
     assert fees["fee"]["liquidityFee"] == "0"
     assert fees["fee"]["makerFee"] == "0"
+
+
+def add_mprec(price, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=price, market_precision=ovr)
+
+def add_pprec(size, market=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_position_precision(market=market, size=size)

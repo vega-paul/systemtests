@@ -35,8 +35,8 @@ def setup_market_proposals(context):
     prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')))
     asset = Asset(context, decimals=12)
     context["asset_precision_12"] = asset.propose(context['valid_proposer'][0][0])[0]
-    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12')
-    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')), asset_to_deposit="asset_precision_12", force_new=True )
+    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
+    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     return
 
@@ -112,9 +112,9 @@ def test_mkt_ord_events_precision(context):
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context['asset_precision_12'])
     marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12')
-    tr1 = context['traders'][0]
-    tr2 = context['traders'][1]
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12',  traders = context['market_traders'])
+    tr1 = context['market_traders'][0]
+    tr2 = context['market_traders'][1]
     size_array = [100000, 100000, 110000, 110000, 10000, 10000, 112390, 112390]
     prec_size_array = []
     for size in size_array:
@@ -161,9 +161,9 @@ def test_user_precision_prices(context):
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context['asset_precision_12'])
     marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12')
-    tr1 = context['traders'][0]
-    tr2 = context['traders'][1]
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
+    tr1 = context['market_traders'][0]
+    tr2 = context['market_traders'][1]
 
     price = 976
     size = 10
@@ -182,8 +182,8 @@ def test_user_precision_prices(context):
                                search_list=[pubkey_1, pubkey_2],
                                )
 
-    assert events is not None, f"Couldnt find trade using market {marketId} pubkey {pubkey}"
-    trade = events['trade']
+    assert events is not None, f"Couldnt find trade using market {marketId} pubkey {pubkey_1} or {pubkey_2}"
+    trade = json.loads(events[0])['trade']
     assert trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
     assert trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
 
@@ -215,8 +215,8 @@ def test_user_offsets_precision(context):
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context['asset_precision_12'])
     marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12')
-    tr1 = context['traders'][0]
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
+    tr1 = context['market_traders'][0]
     md = marketsTrading.GetMarketData(marketId=marketId)
     lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=marketId)['liquidityProvisions']
     # assert buy and sell shape offsets using market precision
@@ -249,10 +249,10 @@ def test_price_bounds_precision(context):
                     probability=['0.95'])
 
     marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12')
+    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
     assert marketsTrading.market_check(marketId = marketId) is None
-    tr1 = context['traders'][0]
-    tr2 = context['traders'][1]
+    tr1 = context['market_traders'][0]
+    tr2 = context['market_traders'][1]
     md = marketsTrading.GetMarketData(marketId=marketId)
     logging.info(f"0)price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"

@@ -1078,12 +1078,17 @@ def Verify_Order(
     kind=None,
     reason=None,
     version=None,
+    already_scaled=False
 ):
     assert marketId is not None, f"To verify order, market must be supplied"
-    precision_size = marketsTrading.apply_position_precision(marketId, size)
-    precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
-    precision_price = marketsTrading.apply_market_precision(marketId, price)
-
+    if not already_scaled:
+        precision_size = marketsTrading.apply_position_precision(marketId, size)
+        precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
+        precision_price = marketsTrading.apply_market_precision(marketId, price)
+    else:
+        precision_size = size
+        precision_remaining = remaining
+        precision_price = price
     if "order" in order:
         order = order["order"]
     if id:
@@ -1598,8 +1603,11 @@ def reset_market(context,
                  submit_liquidity=False,
                  keep_orders=False,
                  recursive=False,
-                 asset_to_use='AssetID'):
+                 asset_to_use='AssetID',
+                 traders=None):
 
+    if traders is None:
+        traders = context['traders']
     if cancel_traders is None:
         cancel_traders = []
     original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
@@ -1641,7 +1649,7 @@ def reset_market(context,
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
             logging.info("Reset - Cancelling 'traders' orders....")
-            cancel_traders_orders(context, context['traders'])
+            cancel_traders_orders(context, traders)
         logging.info("Reset - Resubmitting liquidity....")
         submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
