@@ -28,6 +28,15 @@ def add_aprec(asset, amount):
     return astsMod.add_asset_precision(asset=asset, amount=amount)
 
 
+@pytest.fixture(scope='module', autouse=True)
+def transfers_asset_setup(context):
+    # Create a new Asset for the transfers tests to use
+    if 'AssetID' in context:
+        logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
+        context.pop('AssetID')
+    prep_data.create_asset(context=context, create_new=True)
+
+
 @pytest.fixture(autouse=True)
 def transfers_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
