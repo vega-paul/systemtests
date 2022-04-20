@@ -10,7 +10,12 @@ from web3 import Web3
 
 # Override addresses.json environment variable before we import settings.py, to force using the stagnet contracts
 current_dir = pathlib.Path(__file__).resolve().parent
-os.environ["SMART_CONTRACTS_ADDRESSES"] = str(pathlib.Path(f"{current_dir}/addresses.json"))
+if __name__ == "__main__":
+    # We have to do this next step ahead of loading other modules, but we also need to make sure the file is actually
+    # being deliberately run to avoid causing problems for other actors.
+    # Sadly pytest inspects this file at some point, and imports it in such a way that we would otherwise break all
+    # tests by attempting to point them at stagnet.
+    os.environ["SMART_CONTRACTS_ADDRESSES"] = str(pathlib.Path(f"{current_dir}/addresses.json"))
 
 logging.getLogger().setLevel(logging.INFO)
 
