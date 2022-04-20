@@ -144,7 +144,7 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
 
     bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
     logging.info(f"Vega Account Balance after withdrawal {bal}")
-    assert pre_bal - amount == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - amount}"
+    assert pre_bal - asset_amount == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - asset_amount}"
     return withdrawal_logs
 
 
@@ -167,7 +167,6 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
         no_of_tokens_to_mint_override=deposit_amt
     )
     wallet_balance = deposit_logs['vega_wallet_balance']
-    wallet_balance_without_precision = astsMod.remove_asset_precision(asset=ERC20_asset_id, precision_amount=wallet_balance)
     assert isinstance(deposit_logs['txn_hash'], str)
     if confirm_event:
         logging.info("Locating EEF deposit event in core events...")
@@ -194,7 +193,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
             else:
                 time.sleep(0.2)
                 logging.info(f"vega wallet balance not yet updated for party {pubkey}")
-        assert int(bal) == wallet_balance_without_precision, f"Expecting wallet balance to be {wallet_balance_without_precision} but its {bal}"
+        assert int(bal) == wallet_balance, f"Expecting wallet balance to be {wallet_balance} but its {bal}"
         logging.info(f"Vega wallet deposit confirmed for party {pubkey} new balance is {bal}")
     logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     return deposit_logs

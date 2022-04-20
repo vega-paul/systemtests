@@ -1,4 +1,5 @@
 import json
+import math
 import time
 
 import grpc
@@ -82,7 +83,7 @@ def GetAccBalances(context, traders, market=None, asset=None, type="General"):
 def get_balances(traders,
                  type="ACCOUNT_TYPE_GENERAL",
                  asset=None,
-                 market=None,
+                 market=None
                  ):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
@@ -106,9 +107,8 @@ def get_balances(traders,
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            removed_precision = astsMod.remove_asset_precision(asset=asset, precision_amount=balance)
-            logging.info(f"Retrieved balance for trader: {trader} : {removed_precision}")
-            balances.append(removed_precision)
+            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
+            balances.append(balance)
         except KeyError:
             logging.info(f"Found no accounts of any type for trader {trader}.")
             balances.append(0)
@@ -147,7 +147,7 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rounding=None):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset)
     if diff is None:
@@ -156,16 +156,14 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, rou
     expected_balances = [b + d for b, d in zip(start_balances, diff)]
     logging.info(f"Expecting {expected_balances} to equal {new_balances}")
     now = time.time()
+    c = 0
     while time.time() < now + wait and expected_balances != new_balances:
         time.sleep(0.2)
-        logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
+        c += 1
+        if c % 10 == 0:
+            logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
         new_balances = get_balances(traders, asset=asset)
-    if rounding is not None:
-        rounded_expected_balances = [round(b, rounding) for b in expected_balances]
-        rounded_new_balances = [round(b, rounding) for b in new_balances]
-        assert rounded_expected_balances == rounded_new_balances
-    else:
-        assert expected_balances == new_balances
+    assert expected_balances == new_balances
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
@@ -263,7 +261,7 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
         if marketId:
             df_accounts_sel = df_accounts_sel.loc[(df_accounts['marketId'] == marketId)]
         if not df_accounts_sel.empty:
-            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=df_accounts_sel.balance.iloc[0])
+            bal = int(df_accounts_sel.balance.iloc[0])
             return bal
     return 0
 
@@ -300,6 +298,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
 
 def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     start = time.time()
+    balance = 0
     while time.time() - start < max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
         response = grpc_stub_trd_data().FeeInfrastructureAccounts(request)
@@ -314,15 +313,14 @@ def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
                         and jsons["accounts"][i]["type"]
                         == accTypeDict.get("Infra")["Name"]
                 ):
-                    balance = astsMod.remove_asset_precision(asset=assetId,
-                                                             precision_amount=int(jsons["accounts"][i]["balance"]))
+                    balance = jsons["accounts"][i]["balance"]
         else:
             balance = 0
         if expected_bal is not None:
-            if expected_bal == balance:
-                return balance
+            if int(expected_bal) == int(balance):
+                return int(balance)
         else:
-            return balance
+            return int(balance)
         time.sleep(0.2)
     if expected_bal is not None:
         raise AssertionError(f"Balance was not as expected in timeout: Found {balance}, expected {expected_bal}")
@@ -333,7 +331,8 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     i = 0
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
     while accbal != expbal:
-        logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
+        if i % 10 == 0:
+            logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
         time.sleep(0.2)
         i += 1
         accbal = (GetPartyAccountBal(context, party, accType, assetId))

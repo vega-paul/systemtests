@@ -14,11 +14,18 @@ prep_data = layer.Prep_data()
 
 context = {}
 
+
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+
+
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context['MarketID']
+    prep_data.context = context
     return
 
 
@@ -175,9 +182,9 @@ def test_gtt_limit_order_expiry(
         market_trades) == no_of_market_trades, f"Expected {no_of_market_trades} trades but received {len(market_trades)} trades"
 
     # Check that the Bid Price is updated based on the above order placed
-    new_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice="955")
+    new_best_bid_price = get_best_bid__price(marketId=context["MarketID"], expectedPrice=add_mprec(955))
     # Assert that the Bid Price is updated to the price matching the Order we placed above
-    assert new_best_bid_price == str(955)
+    assert new_best_bid_price == str(add_mprec(955))
 
     # Check that the Order status is Expired
     assert ordersMod.find_and_verify_order_event(context,
@@ -358,8 +365,8 @@ def test_gtc_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(150)
-    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(25)
+    assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=150))
+    assert int(order_details["order"]["remaining"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=25))
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
@@ -419,8 +426,8 @@ def test_gtt_limit_order_partial_fill(
     order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
-    assert str(marketsTrading.remove_market_precision(precision_amount=order_details["order"]["size"])) == str(350)
-    assert str(marketsTrading.remove_position_precision(precision_amount=order_details["order"]["remaining"])) == str(50)
+    assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=350))
+    assert int(order_details["order"]["remaining"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=50))
     assert order_details["order"]["status"] == "STATUS_ACTIVE"
 
 
