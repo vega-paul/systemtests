@@ -603,7 +603,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
     # Check that the transfers are the ones that we submitted just above
     for i in range(len(transfers_list["transfers"])):
-        assert transfers_list["transfers"][i]["amount"] == transfer_amount
+        assert transfers_list["transfers"][i]["amount"] == str(transfer_amount)
         assert transfers_list["transfers"][i]["reference"] == "TestTransfer"
         assert transfers_list["transfers"][i]["to"] == transfer_to_account
 
@@ -729,6 +729,7 @@ def test_transfer_recurring(context):
 
 
 @pytest.mark.smoke
+@pytest.mark.skip("needs rework for infra")
 @pytest.mark.full
 def test_transfer_recurring_decreasing_amount(context):
     """
@@ -789,9 +790,9 @@ def test_transfer_recurring_decreasing_amount(context):
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)
 
     # Calculate and assert the transfer fees for this epoch
-    expected_fees = round((np_transfer_fee_factor * transfer_factor) * transfer_amount, asset_rounding)
+    expected_fees = (np_transfer_fee_factor * transfer_factor) * transfer_amount
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert round(updated_asset_infra_account_balance - asset_infra_account_balance, asset_rounding) == expected_fees
+    assert updated_asset_infra_account_balance - asset_infra_account_balance == expected_fees
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
                                                                 party_id=context["pubkeys"][transfer_from_account],
