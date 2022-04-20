@@ -37,7 +37,7 @@ class Prep_data:
                 "-----------------CACHE IS ENABLED--------------- This is faster, but may break your tests. Turn off if you don't know what you're doing."
             )
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
-        new_trader_set = new_trader_set and not USE_CACHE
+        new_trader_set = new_trader_set
         deposit = deposit and not USE_CACHE
         if not deposit:
             deposit_amount = 0

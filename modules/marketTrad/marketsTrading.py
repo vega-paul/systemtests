@@ -1532,3 +1532,24 @@ def apply_position_precision(market, size=None):
         return None
 
 
+def wait_for_trade(marketId, ord1, ord2):
+    trade = []
+    now = time.time()
+    logging.info(f"Waiting for orders to produce trade....")
+    wait_time = 30
+    while now + wait_time > time.time():
+        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
+                                  search_list=[ord1, ord2],
+                                  rows_reqd=1)
+        if len(trade) > 0:
+            secs = time.time() - now
+            logging.info(f"Trade found in {secs}s")
+            break
+    if len(trade) == 0:
+        logging.info('dump all orders for analysis as was unable to find trade')
+        orders = marketsTrading.GetOrdersByMarket(marketId)
+        for ord in orders:
+            logging.info(ord)
+    assert len(
+        trade) > 0, f"Core did not match orders {ord1} {ord2} in {wait_time}s- trade missing"
+    logging.info(f"Trade confirmed for {ord1} {ord2}")

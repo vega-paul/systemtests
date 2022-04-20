@@ -669,7 +669,3 @@ def add_pprec(size, market=None):
     return marketsTrading.apply_position_precision(market=market, size=size)
 
 
-def add_aprec(bal, asset=None):
-    asset = prep_data.context['AssetID'] if asset is None else asset
-    return astsMod.scale_to_asset_decimal_places(asset=asset, amount=bal)
-

@@ -1714,6 +1714,24 @@ def WaitOrderFilled(order_ref, timeout=10):
     assert order_status == "STATUS_FILLED"
 
 
+def wait_for_order_status(order_ref, status, timeout=10):
+    order_status = False
+    start = time.time()
+    order = Get_Order_ByRef(order_ref)
+    if "status" in order:
+        order_status = order["status"]
+    logging.info(order)
+    c = 1
+    while time.time() < start + timeout and order_status != status:
+        c += 1
+        time.sleep(0.2)
+        order = Get_Order_ByRef(order_ref)
+        if "status" in order:
+            order_status = order["status"]
+        if c % 5 == 0:
+            logging.info(f"Waiting for order to be {status}... {order}")
+    assert order_status == status
+
 def WaitForOrdersAtPrice(market, price, side, timeout=10):
     start = time.time()
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
