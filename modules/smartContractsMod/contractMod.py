@@ -367,22 +367,31 @@ def issueToken(tokens,
     logging.info(f"Contract receipt received")
 
 
-def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
+def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account, signer_key=None, timeout=10):
     logging.info(
         f"Contract function to approve moving {new_balance} tokens to bridge {bridge_contract_address} from eth_account {target_account}")
     try:
-        approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
-            {'from': target_account})
+        fnc = token_instance.functions.approve(bridge_contract_address, new_balance)
+        if signer_key is None:  # Ganache, or hosted key case.
+            txn_hash = fnc.transact(
+                {'from': target_account})
+        else:
+            txn = fnc.buildTransaction({'from': target_account,
+                                        'nonce': w3.eth.get_transaction_count(target_account),
+                                        'gas': 75000,  # Apparently a reasonable upper limit for this transaction
+                                        })
+            signed_txn = w3.eth.account.signTransaction(txn, signer_key)
+            txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
     except exceptions.SolidityError as error:
         print(error)
 
     approve_receipt = None
     count = 0
-    while approve_receipt is None and (count < 10):
+    while approve_receipt is None and (count < timeout):
         logging.debug("No receipt")
         try:
             count += 1
-            approve_receipt = w3.eth.getTransactionReceipt(approve_hash)
+            approve_receipt = w3.eth.getTransactionReceipt(txn_hash)
             break
         except:
             pass
@@ -400,6 +409,8 @@ def stakeAssetToStakingBridge(bridge_instance,
                               staking_amt,
                               wallet_public_key,
                               target_account,
+                              signer_key=None,
+                              timeout=10,
                               ):
     """
           function stake(uint256 amount, bytes32 vega_public_key) public {
@@ -407,6 +418,7 @@ def stakeAssetToStakingBridge(bridge_instance,
         stakes[msg.sender][vega_public_key] += amount;
         emit Stake_Deposited(msg.sender, amount, vega_public_key);
       }
+
     """
 
     logging.info(f"Contract function to stake {staking_amt} from vega wallet {wallet_public_key} to the staking bridge")
@@ -414,12 +426,21 @@ def stakeAssetToStakingBridge(bridge_instance,
     c = 0
     while True:
         c += 1
-        if c > 100:
+        if c > timeout * 5:
             break
         try:
-            txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
-                {'from': target_account})
-            # logging.info("txn_hash %s" % txn_hash)
+            fnc = bridge_instance.functions.stake(staking_amt, wallet_public_key)
+            if signer_key is None:  # Ganache, or hosted key case.
+                txn_hash = fnc.transact(
+                    {'from': target_account})
+            else:
+                txn = fnc.buildTransaction({'from': target_account,
+                                            'nonce': w3.eth.get_transaction_count(target_account),
+                                            'gas': 75000,  # Apparently a reasonable upper limit for this transaction
+                                            })
+                signed_txn = w3.eth.account.signTransaction(txn, signer_key)
+                txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+            logging.info("txn_hash %s" % txn_hash)
             if isinstance(txn_hash, bytes):
                 # logging.info("bytes txn_hash %s" % txn_hash)
                 break
@@ -430,7 +451,7 @@ def stakeAssetToStakingBridge(bridge_instance,
     stake_receipt_status = 0
     stake_receipt = None
 
-    while c < 10:
+    while c < timeout*5:
         c += 1
         try:
             stake_receipt = w3.eth.getTransactionReceipt(txn_hash)

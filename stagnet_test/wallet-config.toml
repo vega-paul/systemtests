@@ -1,0 +1,18 @@
+Name = "stagnet"
+Level = "info"
+TokenExpiry = "168h0m0s"
+Port = 9101
+Host = "127.0.0.1"
+
+[API]
+  [API.GRPC]
+    Hosts = ["n03.s.vega.xyz:3002"]
+    Retries = 5
+  [API.REST]
+    Hosts = ["https://n03.s.vega.xyz"]
+  [API.GraphQL]
+    Hosts = ["https://n03.s.vega.xyz/query"]
+
+[Console]
+  URL = "staging.vega.trading"
+  LocalPort = 1847
