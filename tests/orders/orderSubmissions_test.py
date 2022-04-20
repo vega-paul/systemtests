@@ -499,8 +499,6 @@ def test_pegged_orders_round_mid_price(
                                    midStatic=add_mprec(market=market, price=1004),
                                    bestStaticOffer=add_mprec(market=market, price=1009), wait=5)
 
-    # marketsTrading.CheckMarketData(market, bestBid=1001.5, mid=1003.5, bestOffer=1005.5,
-    #                                bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
 
 
 

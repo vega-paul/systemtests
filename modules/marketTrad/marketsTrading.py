@@ -360,6 +360,22 @@ def CheckTradesForParty(context, partyId, direction, nettradeType):
     return net_ords_cnt
 
 
+def get_positions(party, timeout=10):
+    request = trd.PositionsByPartyRequest(
+        party_id=party,
+    )
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            response = grpc_stub_trd_data().PositionsByParty(request)
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+            if jsons:
+                return jsons
+        except grpc.RpcError:
+            continue
+    raise AssertionError(f"Timed out getting positions for party {party}")
+
+
 def CheckPositionsForParty(
         context,
         trader,
@@ -368,42 +384,45 @@ def CheckPositionsForParty(
         realisedPNL=None,
         averageEntryPrice=None,
 ):
-    party = context["pubkeys"][trader]
-    request = trd.PositionsByPartyRequest(party_id=party)
-    response = grpc_stub_trd_data().PositionsByParty(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    jsons = GetPartyPosition(context, trader)
+    party = context['pubkeys'][trader]
     try:
         marketId = jsons["positions"][0]["marketId"]
     except KeyError:
         marketId = None
-    if openVolume:
-        prec_openVolume = apply_position_precision(marketId, openVolume)
-        assert str(prec_openVolume) == jsons["positions"][0]["openVolume"], "OpenVolume not matching"
-        logging.info(f"Verified openVolume {prec_openVolume} for party {party}")
-    if unrealisedPNL:
-        prec_unrealisedPNL = apply_position_precision(marketId, unrealisedPNL)
-        assert int(prec_unrealisedPNL) == jsons["positions"][0]["unrealisedPnl"], "Unrealised PNL not matching"
-        logging.info(f"Verified unrealisedPNL {prec_unrealisedPNL} for party {party}")
-    if realisedPNL:
-        prec_realisedPNL = apply_position_precision(marketId, realisedPNL)
-        assert int(prec_realisedPNL) == jsons["positions"][0]["realisedPnl"], "Realised PNL not matching"
-        logging.info(f"Verified realisedPNL {prec_realisedPNL} for party {party}")
-    if averageEntryPrice:
-        prec_averageEntryPrice = apply_position_precision(marketId, averageEntryPrice)
-        assert int(prec_averageEntryPrice) == jsons["positions"][0]["averageEntryPrice"]
-        logging.info(f"Verified averageEntryPrice {prec_averageEntryPrice} for party {party}")
+    except TypeError:
+        jsons = 0
+        marketId = None
+    if openVolume is not None:
+        if jsons != 0 or str(openVolume) != '0':
+            assert str(openVolume) == jsons["openVolume"], "OpenVolume not matching"
+        logging.info(f"Verified openVolume {openVolume} for party {party}")
+    if unrealisedPNL is not None:
+        if jsons != 0 or str(unrealisedPNL) != '0':
+            assert int(unrealisedPNL) == jsons["unrealisedPnl"], "Unrealised PNL not matching"
+        logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
+    if realisedPNL is not None:
+        if jsons != 0 or str(realisedPNL) != '0':
+            assert int(realisedPNL) == jsons["realisedPnl"], "Realised PNL not matching"
+        logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
+    if averageEntryPrice is not None:
+        if jsons != 0 or str(averageEntryPrice) != '0':
+            assert int(averageEntryPrice) == jsons["averageEntryPrice"]
+        logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
 
 
-def GetPartyPosition(context, trader, posFld):
+def GetPartyPosition(context, trader, posFld=None):
     party = context["pubkeys"][trader]
     request = trd.PositionsByPartyRequest(party_id=party)
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if len(jsons["positions"]) > 0:
-        if posFld in jsons["positions"][0]:
-            return jsons["positions"][0]
-        else:
-            assert False, " {} not found in {}".format(posFld, jsons["positions"][0])
+        if posFld is not None:
+            try:
+                return jsons["positions"][0][posFld]
+            except KeyError:
+                return 0
+        return jsons["positions"][0]
     else:
         logging.info(f"{party} has no positions")
         return 0
@@ -1502,6 +1521,8 @@ def apply_market_precision(market=None, price=None, market_precision=None, overr
 
 def apply_position_precision(market, size=None):
     if size is not None:
+        if market is None:
+            return size
         market_details = GetMarket(marketId=market)
         if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']

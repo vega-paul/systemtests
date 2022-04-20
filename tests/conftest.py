@@ -132,6 +132,7 @@ def trader(traders):
 
 @pytest.fixture(scope='function')
 def market(context):
+    logging.info('Called prep market fixture...')
     return prep_data.market(context, reset=True)
 
 @pytest.fixture(scope='function')

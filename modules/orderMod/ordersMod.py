@@ -565,7 +565,7 @@ def amend_order(
         error_msg=None,
         expected_events=None,
         wallet_error_msg=None,
-        use_precision=True
+        already_scaled=False
         # Override how many events we expect to have seen on the stream, i.e: Parked > Active
 ):
     if expireInSecs:
@@ -576,9 +576,15 @@ def amend_order(
     else:
         expires_at = None
 
-    precision_price = marketsTrading.apply_market_precision(market, price)
-    precision_sizeDelta = marketsTrading.apply_position_precision(market, sizeDelta) or 0
-    precision_pegOff = marketsTrading.apply_market_precision(market, pegOff)
+    if not already_scaled:
+        precision_sizeDelta = marketsTrading.apply_position_precision(market, sizeDelta) or 0
+        precision_price = marketsTrading.apply_market_precision(market, price)
+        precision_pegOff = marketsTrading.apply_market_precision(market, pegOff)
+    else:
+        precision_sizeDelta = sizeDelta
+        precision_price = price
+        precision_pegOff = pegOff
+
 
     # find latest version of order to amend
     order_to_amend = get_latest_order_version(orderId)
@@ -620,7 +626,9 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        new_size = int(order_to_amend['size']) + (precision_sizeDelta if not None else 0)
+        new_size = int(order_to_amend['size'])
+        if precision_sizeDelta is not None:
+            new_size = new_size + int(precision_sizeDelta)
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 
