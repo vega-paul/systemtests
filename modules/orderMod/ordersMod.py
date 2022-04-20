@@ -36,7 +36,8 @@ def limit_order_submit(context,
                        confirm_order=True,
                        max_retries=2,
                        confirm_datanode=False,
-                       ord_ref=None
+                       ord_ref=None,
+                       already_scaled=False
                        ):
 
     # check and convert price and size in case set to exponential
@@ -58,8 +59,12 @@ def limit_order_submit(context,
             else:
                 expiresAt = int(expireInSecs)
 
-        precision_size = marketsTrading.apply_position_precision(market, size)
-        precision_price = marketsTrading.apply_market_precision(market, price)
+        if not already_scaled:
+            precision_size = marketsTrading.apply_position_precision(market, size)
+            precision_price = marketsTrading.apply_market_precision(market, price)
+        else:
+            precision_price = price
+            precision_size = size
 
         req = {
             "orderSubmission": {
@@ -86,12 +91,13 @@ def limit_order_submit(context,
                 context,
                 market=market,
                 trader=trader,
-                size=size,
+                size=precision_size,
                 side=side,
-                price=price,
+                price=precision_price,
                 ordRef=ord_ref,
                 tforce=tforce,
                 ordtype="Limit",
+                already_scaled=True
             )
             if ord_id not in [None, False]:
                 break
@@ -175,11 +181,12 @@ def market_order_submit(context,
             context,
             market=market,
             trader=trader,
-            size=size,
+            size=precision_size,
             side=side,
             ordRef=ord_ref,
             tforce=tforce,
             ordtype="Market",
+            already_scaled=True
         )
         if ord_id in [None, False]:
             trace_missing_order(ord_ref, pubkey, txHash)
@@ -265,13 +272,14 @@ def pegged_order_submit(
                 context,
                 market=market,
                 trader=trader,
-                size=size,
+                size=precision_size,
                 pegOrdRef=pegRef,
-                pegOrdOff=pegOffset,
+                pegOrdOff=precision_offset_price,
                 ordRef=ord_ref,
                 tforce=tforce,
                 ordtype="Limit",
                 status=confirm_status,
+                already_scaled=True
             )
             if ord_id is not None:
                 break
@@ -556,7 +564,8 @@ def amend_order(
         confirm_amendment=True,
         error_msg=None,
         expected_events=None,
-        wallet_error_msg=None
+        wallet_error_msg=None,
+        already_scaled=False
         # Override how many events we expect to have seen on the stream, i.e: Parked > Active
 ):
     if expireInSecs:
@@ -567,6 +576,16 @@ def amend_order(
     else:
         expires_at = None
 
+    if not already_scaled:
+        precision_sizeDelta = marketsTrading.apply_position_precision(market, sizeDelta) or 0
+        precision_price = marketsTrading.apply_market_precision(market, price)
+        precision_pegOff = marketsTrading.apply_market_precision(market, pegOff)
+    else:
+        precision_sizeDelta = sizeDelta
+        precision_price = price
+        precision_pegOff = pegOff
+
+
     # find latest version of order to amend
     order_to_amend = get_latest_order_version(orderId)
     assert order_to_amend is not None, f"cant find order {orderId} to amend"
@@ -574,13 +593,12 @@ def amend_order(
     logging.info(f"Building order amendment request - amending order {orderId}")
     amend = amend_order_request(
         market=market,
-        trader=trader,
         orderId=orderId,
-        price=price,
-        sizeDelta=sizeDelta,
+        price=precision_price,
+        sizeDelta=precision_sizeDelta,
         expireInSecs=expires_at,
         timeInForce=timeInForce,
-        pOff=pegOff,
+        pOff=precision_pegOff,
         pRef=pegRef,
     )
     req = {
@@ -608,8 +626,9 @@ def amend_order(
         if not confirm_amendment: return orderId
 
     if confirm_amendment:
-        order_size_without_precision = marketsTrading.remove_position_precision(market, order_to_amend['size'])
-        new_size = int(order_size_without_precision) + int(sizeDelta) if sizeDelta else None
+        new_size = int(order_to_amend['size'])
+        if precision_sizeDelta is not None:
+            new_size = new_size + int(precision_sizeDelta)
         new_version = int(order_to_amend['version']) + 1
         found_ref = order_to_amend['reference']
 
@@ -618,17 +637,18 @@ def amend_order(
             ordRef=found_ref,
             market=market,
             trader=trader,
-            price=price,
+            price=precision_price,
             size=new_size,
             expiresAt=expires_at,
             tforce=timeInForce,
             pegOrdRef=pegRef,
-            pegOrdOff=pegOff,
+            pegOrdOff=precision_pegOff,
             amendVer=new_version,
             status=status,
             reason=reason,
             first=not bool(expected_events),
             expected_events=expected_events,
+            already_scaled=True
         )
         assert ord_id is not None, f"Cannot confirm order amendment {orderId}"
 
@@ -637,7 +657,6 @@ def amend_order(
 
 def amend_order_request(
         market,
-        trader,
         orderId,
         price=None,
         sizeDelta=None,
@@ -655,24 +674,18 @@ def amend_order_request(
     )
 
     if price:
-        try:
-            price_precision = marketsTrading.apply_market_precision(market, price)
-            amendment.price.value = str(price_precision)
-        except ValueError as e:
-            return str(e)
+        amendment.price.value = str(price)
     if sizeDelta:
-        sizeDelta = marketsTrading.apply_market_precision(market, sizeDelta)
+        sizeDelta = sizeDelta
         amendment.size_delta = sizeDelta
     if timeInForce:
         amendment.time_in_force = tifDict.get(timeInForce)["Val"]
     if expireInSecs:
         amendment.expires_at.value = int(expireInSecs)
     if pOff:
-        pOff = marketsTrading.apply_market_precision(market, pOff)
         amendment.pegged_offset = str(pOff)
     if pRef:
         amendment.pegged_reference = peggOrdRef.get(pRef)["Val"]
-
     return amendment
 
 
@@ -692,7 +705,6 @@ def Exception_Amend_Order(
 ):
     amend = amend_order_request(
         market=market,
-        trader=trader,
         orderId=orderId,
         price=price,
         sizeDelta=sizeDelta,
@@ -771,15 +783,18 @@ def find_and_verify_order_event(
         ebusOrdList=None,
         first=True,  # set to true for selecting 2nd order with same status i.e. order amendments
         expected_events=None,  # Override if you know exactly how many events to expect i.e: pegged repricing.
+        already_scaled=False
+
 ):
     saved_args = locals()
     if ordRef is None:
         assert False, "Order ref must be supplied"
 
-    precision_size = marketsTrading.apply_position_precision(market, size)
-    precision_remaining = marketsTrading.apply_position_precision(market, remaining)
-    precision_price = marketsTrading.apply_market_precision(market, price)
-    precision_pegOrdOff = marketsTrading.apply_market_precision(market, pegOrdOff)
+    if not already_scaled:
+        size = marketsTrading.apply_position_precision(market, size)
+        remaining = marketsTrading.apply_position_precision(market, remaining)
+        price = marketsTrading.apply_market_precision(market, price)
+        pegOrdOff = marketsTrading.apply_market_precision(market, pegOrdOff)
 
     if ebusOrdList is None:
 
@@ -831,13 +846,13 @@ def find_and_verify_order_event(
                 compare_order(order, ordtype, 'type', orderTypeDict)
                 compare_order(order, tforce, 'timeInForce', tifDict)
                 compare_order(order, side, 'side', sideDict)
-                compare_order(order, precision_price, 'price')
-                compare_order(order, precision_size, 'size')
-                compare_order(order, precision_remaining, 'remaining')
+                compare_order(order, price, 'price')
+                compare_order(order, size, 'size')
+                compare_order(order, remaining, 'remaining')
                 compare_order(order, reason, 'reason')
                 compare_order(order, expiresAt, 'expiresAt')
                 compare_order(order.get("peggedOrder"), pegOrdRef, 'reference', peggOrdRef)
-                compare_order(order.get("peggedOrder"), precision_pegOrdOff, 'offset')
+                compare_order(order.get("peggedOrder"), pegOrdOff, 'offset')
                 found = True
             except AssertionError as e:
                 exception = e
@@ -894,8 +909,8 @@ def find_and_verify_order_event(
                     status,
                     tforce,
                     ordtype,
-                    precision_price,
-                    precision_size,
+                    price,
+                    size,
                     side,
                     remaining,
                     reason,
@@ -1071,12 +1086,17 @@ def Verify_Order(
     kind=None,
     reason=None,
     version=None,
+    already_scaled=False
 ):
     assert marketId is not None, f"To verify order, market must be supplied"
-    precision_size = marketsTrading.apply_position_precision(marketId, size)
-    precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
-    precision_price = marketsTrading.apply_market_precision(marketId, price)
-
+    if not already_scaled:
+        precision_size = marketsTrading.apply_position_precision(marketId, size)
+        precision_remaining = marketsTrading.apply_position_precision(marketId, remaining)
+        precision_price = marketsTrading.apply_market_precision(marketId, price)
+    else:
+        precision_size = size
+        precision_remaining = remaining
+        precision_price = price
     if "order" in order:
         order = order["order"]
     if id:
@@ -1410,7 +1430,7 @@ def ProvideLiquidity(
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     market_details = marketsTrading.GetMarket(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
+    commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionSubmission(
         context,
         marketId=marketId,
@@ -1437,7 +1457,7 @@ def AmendLiquidity(
     sshp = LiqProOrderShapes(sellshape, market=marketId)
     market_details = marketsTrading.GetMarket(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    commitment_prec = astsMod.add_asset_precision(asset=asset, amount=commitment)
+    commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionAmendment(
         context,
         marketId=marketId,
@@ -1591,8 +1611,11 @@ def reset_market(context,
                  submit_liquidity=False,
                  keep_orders=False,
                  recursive=False,
-                 asset_to_use='AssetID'):
+                 asset_to_use='AssetID',
+                 traders=None):
 
+    if traders is None:
+        traders = context['traders']
     if cancel_traders is None:
         cancel_traders = []
     original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
@@ -1634,7 +1657,7 @@ def reset_market(context,
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
             logging.info("Reset - Cancelling 'traders' orders....")
-            cancel_traders_orders(context, context['traders'])
+            cancel_traders_orders(context, traders)
         logging.info("Reset - Resubmitting liquidity....")
         submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
@@ -1690,6 +1713,24 @@ def WaitOrderFilled(order_ref, timeout=10):
         logging.info(f"Waiting for order to be filled... {order}")
     assert order_status == "STATUS_FILLED"
 
+
+def wait_for_order_status(order_ref, status, timeout=10):
+    order_status = False
+    start = time.time()
+    order = Get_Order_ByRef(order_ref)
+    if "status" in order:
+        order_status = order["status"]
+    logging.info(order)
+    c = 1
+    while time.time() < start + timeout and order_status != status:
+        c += 1
+        time.sleep(0.2)
+        order = Get_Order_ByRef(order_ref)
+        if "status" in order:
+            order_status = order["status"]
+        if c % 5 == 0:
+            logging.info(f"Waiting for order to be {status}... {order}")
+    assert order_status == status
 
 def WaitForOrdersAtPrice(market, price, side, timeout=10):
     start = time.time()

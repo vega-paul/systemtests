@@ -10,11 +10,28 @@ from modules.govMod import governMod
 from modules.utils import utils
 from modules.apiMod import apiMod
 from managers import layer
+from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 from modules.govMod.governMod import Market, NetworkParam, Genesis
 from settings import *
 np = Genesis()
 
 prep_data = layer.Prep_data()
+context = {}
+
+
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+
+
+def add_pprec(size, market=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_position_precision(market=market, size=size)
+
+
+def add_aprec(bal, asset=None):
+    asset = prep_data.context['AssetID'] if asset is None else asset
+    return scale_to_asset_decimal_places(asset=asset, amount=bal)
 
 
 @pytest.fixture()
@@ -26,7 +43,7 @@ def marketId(context):
 def auction_trading_setup(context):
     prep_data.traders(context, count=2, deposit=True)
     prep_data.market(context)
-
+    prep_data.context = context
     return
 
 
@@ -199,11 +216,11 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
                                            tforce=order_param[0],
                                            expireInSecs=expireInSecs)
 
-    _ipa = get_updated_market_data(market_id=context["MarketID"], market_data='indicativePrice', expected_data="1000")
-    _iva = get_updated_market_data(market_id=context["MarketID"], market_data='indicativeVolume', expected_data="1")
+    _ipa = get_updated_market_data(market_id=context["MarketID"], market_data='indicativePrice', expected_data=add_mprec("1000"))
+    _iva = get_updated_market_data(market_id=context["MarketID"], market_data='indicativeVolume', expected_data=add_pprec("1"))
 
-    assert int(_ipa) == 1000
-    assert int(_iva) == 1
+    assert int(_ipa) == add_mprec(1000)
+    assert int(_iva) == add_mprec(1)
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
@@ -827,3 +844,6 @@ def get_updated_market_data(market_id=None, market_data=None, expected_data=None
         else:
             break
     return updated_data
+
+
+

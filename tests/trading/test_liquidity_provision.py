@@ -14,10 +14,6 @@ context = {}
 
 @pytest.fixture(autouse=True, scope="function")
 def setup(context):
-    prep_data.traders(
-        context, count=1, deposit=True, new_trader_set=True, trader_type="whales"
-    )
-    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context
 
@@ -661,3 +657,15 @@ def test_CeaseLPBellowTargetStake(
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
+
+
+def add_mprec(amount, market=None, ovr=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
+
+
+def add_pprec(size, market=None):
+    market = prep_data.context['MarketID'] if market is None else market
+    return marketsTrading.apply_position_precision(market=market, size=size)
+
+

@@ -1503,6 +1503,7 @@ def test_SubmitMarketInsuffAssets(
     Submit Market orders where the trader has no sufficient funds.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
+    prep_data.market(context) # reset market
     oref, oid = ordersMod.market_order_submit(context,
                                          market=context["MarketID"],
                                          size=order_param[0],
@@ -1656,11 +1657,11 @@ def test_Amend_Pegged_InvalidTForce_Active(
     Pegged orders is Active.
     User Amends the timeInForce from GTT to an invalid TiF.
     """
+
     if order_param["tif"] == "GTT":
-        expireAt = 60
-    ref = int(marketsTrading.GetMarketData(market, marketData=order_param["m_ref"]))
-    expectedPrice = ref + order_param["price_delta"] if order_param["side"] == "Sell" \
-        else ref - order_param["price_delta"]
+        expireAt = 120
+    scaled_ref = int(marketsTrading.GetMarketData(market, marketData=order_param["m_ref"]))
+
     oref, oid = ordersMod.pegged_order_submit(context,
                                          market=market,
                                          size=order_param["size"],
@@ -1671,17 +1672,21 @@ def test_Amend_Pegged_InvalidTForce_Active(
                                          pegOffset=order_param["price_delta"],
                                          expireInSecs=expireAt,
                                          )
+
+    expectedPrice = scaled_ref + marketsTrading.apply_position_precision(market, order_param["price_delta"]) if order_param["side"] == "Sell" \
+        else scaled_ref - marketsTrading.apply_position_precision(market, order_param["price_delta"])
+    scaled_size = marketsTrading.apply_position_precision(market, order_param["size"])
     ord_id = ordersMod.find_and_verify_order_event(context,
                                           market=market,
                                           trader=context["traders"][order_param["trader"]],
-                                          size=order_param["size"],
+                                          size=scaled_size,
                                           side=order_param["side"],
                                           price=expectedPrice,
                                           status="Active",
                                           ordRef=oref,
                                           tforce=order_param["tif"],
                                           ordtype="Limit",
-                                          )
+                                          already_scaled=True)
     ordersMod.amend_order(context,
                           market=market,
                           trader=context["traders"][order_param["trader"]],
@@ -1694,13 +1699,13 @@ def test_Amend_Pegged_InvalidTForce_Active(
                            order,
                            marketId=market,
                            partyId=context["traders"][order_param["trader"]],
-                           size=order_param["size"],
+                           size=scaled_size,
                            side=order_param["side"],
                            price=expectedPrice,
                            status="Active",
                            tif=order_param["tif"],
                            kind="Limit",
-                           )
+                           already_scaled=True)
 
 
 @pytest.mark.parametrize(
