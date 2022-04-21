@@ -556,7 +556,7 @@ def vegatools(args):
     return str(output)
 
 
-def get_latest_checkpoint(resume_cp_dir=False):
+def get_latest_checkpoint(resume_cp_dir=False, disable_log=False):
     files = CHECKPOINT_DIR.glob("*")
     # Makes it easier to rerun a test without taking later checkpoints made by vega.
     # Once you've created the checkpoint once, edit the caller to send "True" here and
@@ -565,7 +565,8 @@ def get_latest_checkpoint(resume_cp_dir=False):
     if resume_cp_dir:
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
-    logging.info(f"Found files {files}")
+    if not disable_log:
+        logging.info(f"Found files {files}")
     return files[-1]
 
 
@@ -579,7 +580,7 @@ def wait_for_new_checkpoint():
     new_checkpoint = checkpoint
     while new_checkpoint == checkpoint and now + timeout > time.time():
         time.sleep(0.2)
-        new_checkpoint = get_latest_checkpoint()
+        new_checkpoint = get_latest_checkpoint(disable_log=True)
     assert checkpoint != new_checkpoint, "Didn't find a new checkpoint"
     logging.info(f"Found new checkpoint at: {new_checkpoint}")
     return new_checkpoint
