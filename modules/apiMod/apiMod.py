@@ -158,22 +158,30 @@ def get_api_accounts(partyId, epoch_safe=False):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_asset_reward_pool(asset=None, full_precision=True):
-    assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
-    assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
-    if len(assetPoolResp.accounts) == 0:
-        return 0
-    if asset is None:
-        # Assume caller wants the Vega reward pool if unspecified
-        asset = contractMod.return_erc20_asset_id()[1]
-    accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
-    assert len(accounts) == 1
-    reward_balance = accounts[0].balance
-    if not full_precision:
-        bal = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
-    else:
-        bal = reward_balance
-    return int(bal)
+def get_api_asset_reward_pool(asset=None, full_precision=True, expected_value=None):
+    now = time.time()
+    while time.time() < now + 10:
+        assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
+        assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
+        if len(assetPoolResp.accounts) == 0:
+            return 0
+        if asset is None:
+            # Assume caller wants the Vega reward pool if unspecified
+            asset = contractMod.return_erc20_asset_id()[1]
+        accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
+        assert len(accounts) == 1
+        reward_balance = accounts[0].balance
+        if not full_precision:
+            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
+        else:
+            bal = reward_balance
+        if expected_value is None or expected_value == int(bal):
+            return int(bal)
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {bal}")
+
 
 
 def get_api_statistics():

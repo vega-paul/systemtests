@@ -122,7 +122,7 @@ def traders(context,
 @pytest.fixture(scope='function')
 def new_traders(context,
                 ):
-    return prep_data.traders(context, count=5, new_trader_set=True)
+    return prep_data.traders(context, count=5, new_trader_set=True, deposit=True)
 
 
 @pytest.fixture(scope='function')
