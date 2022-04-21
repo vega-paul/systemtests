@@ -16,6 +16,7 @@ from modules.govMod import governMod
 from modules.utils import utils
 from modules.apiMod import apiMod
 from modules.walletMod import walletsMod
+from modules.smartContractsMod import contractMod
 from managers import layer
 from modules.govMod.governMod import Market, NetworkParam, Genesis
 from settings import *
@@ -776,7 +777,8 @@ def test_transfer_recurring_decreasing_amount(context):
     # Calculate and assert the transfer fees for this epoch
     expected_fees = (np_transfer_fee_factor * transfer_factor) * transfer_amount
     updated_asset_infra_account_balance = accountsMod.GetInfraAccountBal(assetId=context["AssetID"])
-    assert updated_asset_infra_account_balance - asset_infra_account_balance == expected_fees
+    logging.info(f"Difference between Infra fees {updated_asset_infra_account_balance} and expected value {expected_fees} is {updated_asset_infra_account_balance - expected_fees}")
+    assert updated_asset_infra_account_balance == expected_fees
     # Retrieve the transfer and asert the data
     transfers_list = bankingMod.get_transfer_requests_for_party(party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)
@@ -1155,9 +1157,98 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
 
 
+@pytest.mark.parametrize(
+    "order_param",
+    (
+            ["Immediate"]
+    ),
+    indirect=True,
+)
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
+    """
+    0057-TRAN-002
+    As a user I can transfer funds from a general account I control to reward account.
+    Immediate OR Delayed Transfer
+    """
+    # Immediate OR Delayed One Off Transfer
+    logging.info(f"Type of One Off Transfer - {order_param[0]}")
+    transfer_delay_time = 10
+
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+
+    # Identify the accounts for the from and to accounts
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    transfer_from_account = context["trader"][0][0]
+    deposit_vega_tokens = 100000
+    contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens, True, True)
+    transfer_to_account = contractMod.return_erc20_asset_id()[1]
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=1200)
+
+    # Check for Balances after Deposit
+    accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["trader"][0][0], accType="General",
+                                          assetId=vega_asset_id,
+                                          expbal=astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=deposit_vega_tokens))
+
+    # Store the balances before transfer
+    bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
+                                                                  accType="General",
+                                                                  asset=vega_asset_id)
+
+    bal_before_transfer_to_acc = apiMod.get_api_asset_reward_pool(asset=vega_asset_id)
+
+    # Retrieve the Network Params of Interest and store
+    np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
+
+    # Wait for a fresh epoch to start before starting the tests
+    utils.pause_until_new_epoch()
+
+    # All set - perform the transfer
+    transfers = bankingMod.transfers(context=context,
+                                     transfer_to_account=transfer_to_account,
+                                     transfer_asset=vega_asset_id,
+                                     transfer_to_account_type="Reward",
+                                     transfer_amount=str(transfer_amount))
+    if order_param[0] == "Delayed":
+        deliver_on = calendar.timegm(time.gmtime()) + transfer_delay_time
+    else:
+        deliver_on = None
+    transfers.transfer_oneoff(deliver_on)
+
+    if order_param[0] == "Delayed":
+        time.sleep(transfer_delay_time)
+    # Check for the Transfer Events
+    transfer_events = utils.scan_events(busEventTypeDict.get("Txfer")["Name"],
+                                        search_list=[]
+                                        )
+
+    # Calculate expected Balances after Transfer
+    transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
+    bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (
+            transfer_amount + transfer_fees_calculated)
+    bal_expected_after_transfer_to_acc = bal_before_transfer_to_acc + transfer_amount
+
+    # Check for Balances after Transfer
+    accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["trader"][0][0], accType="General",
+                                          assetId=vega_asset_id,
+                                          expbal=bal_expected_after_transfer_from_acc)
+
+    # Check the data node for the transfer and assert the balances
+    # Check the balance of the from account
+    balance = accountsMod.get_balances([context["trader"][0][0]], asset=vega_asset_id)
+    assert balance[
+               0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
+
+    balance = apiMod.get_api_asset_reward_pool(asset=vega_asset_id, full_precision=True, expected_value=bal_expected_after_transfer_to_acc)
+    assert balance == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
+
+
 def calculate_total_expected_transfer_amount(start_amount, transfer_factor, start_epoch, no_of_transfers):
-    total_transfer_amount = 0
-    for i in range(no_of_transfers + 1):
-        logging.info(f"Transfer amounts is {int(start_amount * (transfer_factor ** i))}")
-        total_transfer_amount = total_transfer_amount + round(start_amount * (transfer_factor ** i))
+    total_transfer_amount = start_amount
+    transfer_amount = start_amount
+    for i in range(no_of_transfers):
+        transfer_amount = int(transfer_amount * transfer_factor)
+        logging.info(f"Transfer amounts is {transfer_amount}")
+        total_transfer_amount = total_transfer_amount + transfer_amount
     return total_transfer_amount

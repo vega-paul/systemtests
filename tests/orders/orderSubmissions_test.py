@@ -466,7 +466,7 @@ def test_pegged_orders_round_mid_price(
                                                  )
     # Mid is always reported as rounded down.
     marketsTrading.CheckMarketData(market, bestBid=add_mprec(market=market, price=1000),
-                                   mid=add_mprec(market=market, price=1005),
+                                   mid=add_mprec(market=market, price=1004.5),
                                    bestOffer=add_mprec(market=market, price=1009), wait=5)
     peg1_ref, peg1_id = ordersMod.pegged_order_submit(context,
                                                     market=market,
@@ -496,7 +496,7 @@ def test_pegged_orders_round_mid_price(
                                    mid=add_mprec(market=market, price=1003.5),
                                    bestOffer=add_mprec(market=market, price=1005.5),
                                    bestStaticBid=add_mprec(market=market, price=1000),
-                                   midStatic=add_mprec(market=market, price=1004),
+                                   midStatic=add_mprec(market=market, price=1004.5),
                                    bestStaticOffer=add_mprec(market=market, price=1009), wait=5)
 
 

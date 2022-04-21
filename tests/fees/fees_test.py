@@ -23,6 +23,11 @@ layer.Prep_data.context = context
 
 @pytest.fixture(scope='module', autouse=True)
 def fees_setup(context):
+    # Create a new Asset for the fees tests to use
+    if 'AssetID' in context:
+        logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
+        context.pop('AssetID')
+    prep_data.create_asset(context=context, create_new=True)
 
     #reset fees
     if not governMod.CheckNetworkParam('market.fee.factors.makerFee', '0.004'):
@@ -477,7 +482,7 @@ def test_fees_amend_price(context,
     logging.info(f"t1_bg_post_trade: {t1_bg_post_trade}, t1_bm_post_trade {t1_bm_post_trade}")
 
     # Check infrastructure fee reaches the infrastructure account
-    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
+    infra_balance_latest = accountsMod.GetInfraAccountBal(assetId=context['AssetID'], expected_bal=test_trade['sellerFee']['infrastructureFee'])
     logging.info(f"Infrastructure account balance after trade: {infra_balance_latest}")
 
     buyer_fees = test_trade['buyerFee']
