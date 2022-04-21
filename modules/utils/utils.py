@@ -1,18 +1,16 @@
-import multiprocessing
-import json
+import logging.handlers
 import time
 import uuid
-import logging.handlers
 from logging.handlers import QueueHandler, QueueListener
-import logging.handlers
+
 from google.protobuf.empty_pb2 import Empty
+
 import modules
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data
 from settings import *
-from itertools import repeat
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
@@ -342,7 +340,18 @@ def scan_events(
                                 lets_return = True
 
                         if "TRANSFER" in event_type:
+                            if len(search_list) > 0 and not any(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
                             add_row = True
+                            if len(search_list) > 0:
+                                # TODO: Always provide a search list in this case. Currently these tests effectively
+                                #  sleep a default 10 seconds and then move on...
+                                lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
                             if row_check(row, marketId) and row_check(

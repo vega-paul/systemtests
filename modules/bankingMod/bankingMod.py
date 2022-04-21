@@ -2,6 +2,7 @@ import json
 import time
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules import grpc_stub_trd_data
+from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -22,7 +23,6 @@ class Transfers:
                  transfer_from_account=None,
                  transfer_from_account_type="General",
                  transfer_to_account=None,
-                 # transfer_to_account_type="Reward",
                  transfer_to_account_type="General",
                  transfer_asset=None,
                  transfer_amount="1000",
@@ -97,6 +97,17 @@ class Transfers:
             )
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
+        transfer_events = utils.scan_events(busEventTypeDict.get("Transfer")["Name"],
+                                            search_list=[
+                                                f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
+                                                f'"to":"{self.transfer_to_account}',
+                                                f'"toAccountType":{self.transfer_to_account_type}',
+                                                f'"asset":"{self.transfer_asset}'
+                                                f'"status":"STATUS_PENDING',
+                                                f'"amount":"{self.transfer_amount}',
+                                                '"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}',
+                                            ])
+        assert len(transfer_events) == 1
         return resp
 
     def transfer_cancel(self, transfer_id=None):

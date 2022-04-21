@@ -95,7 +95,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
 
         trader = proposers[dep[0]]
         pubKey = context["pubkeys"][trader]
-        accounts_json = apiMod.get_api_accounts(partyId=pubKey, epoch_safe=True)
+        accounts_json = apiMod.get_api_accounts(party_id=pubKey, epoch_safe=True)
 
         data.append(accounts_json)
         with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
@@ -215,7 +215,7 @@ def check_account_balances(data_save_epoch):
         pre_check_accounts = party["accounts"]
         # Grab the current accounts from the network.
         pubkey = pre_check_accounts[0]["owner"]
-        new_accounts_json = apiMod.get_api_accounts(partyId=pubkey, epoch_safe=True)["accounts"]
+        new_accounts_json = apiMod.get_api_accounts(party_id=pubkey, epoch_safe=True)["accounts"]
         newaccounts.append(new_accounts_json)
 
         for pre_check_account in pre_check_accounts:

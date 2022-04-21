@@ -304,7 +304,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=0)
 
-    transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
+    transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
     if order_param[0] == "SameTrader":
         transfer_resp = transfers.transfer_oneoff(different_keys=True)
@@ -921,7 +921,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     start_epoch = epoch.epoch.seq + 1
 
     # Submit the recurring transfer
-    transfers = bankingMod.transfers(context=context, transfer_to_account=transfer_to_account,
+    transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
     transfers.transfer_recurring(transfer_start_epoch=start_epoch,
                                  transfer_factor=str(transfer_factor),
@@ -1205,7 +1205,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     utils.pause_until_new_epoch()
 
     # All set - perform the transfer
-    transfers = bankingMod.transfers(context=context,
+    transfers = bankingMod.Transfers(context=context,
                                      transfer_to_account=transfer_to_account,
                                      transfer_asset=vega_asset_id,
                                      transfer_to_account_type="Reward",
@@ -1222,7 +1222,6 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     transfer_events = utils.scan_events(busEventTypeDict.get("Txfer")["Name"],
                                         search_list=[]
                                         )
-
     # Calculate expected Balances after Transfer
     transfer_fees_calculated = int(np_transfer_fee_factor * transfer_amount)
     bal_expected_after_transfer_from_acc = bal_before_transfer_from_acc - (

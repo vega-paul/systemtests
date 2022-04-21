@@ -1111,6 +1111,8 @@ def setup_reward_pool(context, wait_for_balance=False):
 
 
 def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
+    """Handles depositing vega into a vegawallet, taking some default values for the source of that vega. Optionally
+    waits for vega to be deposited."""
     pool_start = get_time()
     main_eth_account = get_eth_accounts()[0]
     token_instance = contract_info()['token'][0]
@@ -1122,3 +1124,24 @@ def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
         main_eth_account=main_eth_account,
         no_of_tokens_to_mint_override=erc20_token_formatter(token_instance, fixed=tokens)
     )
+    if wait_for_balance:
+        timeout = 60
+        c = 0
+        start = time.time()
+        def get_vega_balance():
+            accts = apiMod.get_api_accounts(pubkey, asset=return_erc20_asset_id()[1])["accounts"]
+            balance = 0 if len(accts) == 0 else int(accts[0]['balance'])
+            if balance != 0:
+                assert len(accts) == 1
+            return balance
+
+        balance = get_vega_balance()
+        expected_balance = tokens * 10 ** 18
+        while (time.time() - start < timeout) and balance != expected_balance:
+            time.sleep(0.2)
+            balance = get_vega_balance()
+            c += 1
+            if c % 5 == 0:
+                logging.info(f"{pubkey} VEGA balance is: {balance}")
+        logging.info(f"{pubkey} VEGA balance is: {balance}")
+        assert balance == expected_balance

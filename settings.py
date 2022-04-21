@@ -811,6 +811,12 @@ busEventTypeDict = {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRADE,
         "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_TRADE),
     },
+    "Transfer": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_TRANSFER
+        ),
+    },
     "Txfer": {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
         "Name": events.events.BusEventType.Name(

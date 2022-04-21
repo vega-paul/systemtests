@@ -124,45 +124,41 @@ def test_recurring_rewards_transfer(context):
     """
     Checks that recurring rewards transfers are persisted after checkpoint save/load.
     """
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="10s")
-    utils.wait_until_epoch_length_updated(10)
-    # Make sure each test doesn't attempt to reset this setting.
-    context['param_changes'] = []
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    transfer_amount = 1*10**18
+    transfer_cost = 1001*10**15  # 0.001 fee on top of trade.
 
     # Set up a user which delegates stake to a node.
     traders = prep_data.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
-
     trader0_pubkey = context["pubkeys"][traders[0]]
-    logging.info(trader0_pubkey)
 
     # Set up an account which does a recurring transfer to the global reward account
     contractMod.deposit_vega_in_pubkey(trader0_pubkey, wait_for_balance=True)
     epoch = apiMod.getEpochData()
-    logging.info(f"Current Epoch is {epoch.epoch.seq}")
-    import time
-    time.sleep(20)
-    start_epoch = epoch.epoch.seq + 2
-    b = accountsMod.get_balances([traders[0]], asset=contractMod.return_erc20_asset_id()[1]),  # Vega pubkey
-    logging.info(f"Found {b} balance for trader")
+    start_epoch = epoch.epoch.seq + 1
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], asset=vega_asset_id)
     t = bankingMod.Transfers(
         transfer_from_account=traders[0],
-        transfer_to_account=contractMod.return_erc20_asset_id()[1],  # Vega pubkey
+        transfer_to_account=vega_asset_id,
         transfer_to_account_type="Reward",
-        transfer_asset=contractMod.return_erc20_asset_id()[1],
-        transfer_amount="1",
+        transfer_asset=vega_asset_id,
+        transfer_amount=str(transfer_amount),
     )
-    t.transfer_oneoff(None)
-    # t.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
-    time.sleep(20)
-    # t.transfer_oneoff(start_epoch)
-    b = accountsMod.get_balances([traders[0]], asset=contractMod.return_erc20_asset_id()[1]),  # Vega pubkey
-    logging.info(f"Found {b} balance for trader")
-    t.transfer_oneoff(None)
-    # t.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
-    import pdb; pdb.set_trace()
-
-    # Check that rewards are being distributed.
-
-    # Restart from checkpoint.
-
-    # Check that rewards are still being distributed.
+    t.transfer_recurring(transfer_start_epoch=start_epoch)
+    # Wait for at least one transfer to be paid.
+    # The end of "next epoch" could be up to 2 * epoch length away, plus some time for data node to notice.
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost], asset=vega_asset_id,
+                                 wait=20)
+    # Now restart from checkpoint
+    commands.restart_network_from_checkpoint()
+    # Confirm that transfer is still happening.
+    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    b_after_checkpoint = accountsMod.get_balances([traders[0]], asset=vega_asset_id)
+    # Check that a few more chunks are transferred (at some point, 5 epochs will have passed)
+    # First check we didn't reach it already
+    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost*5
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost*5],
+                                 asset=vega_asset_id,
+                                 wait=30)
+    # Check the state one last time to be really sure.
+    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
