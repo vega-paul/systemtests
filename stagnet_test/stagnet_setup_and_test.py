@@ -63,7 +63,9 @@ def main():
     # ensure_wallets_delegated(wallet_dict)
     # stake_to_validators()
     # validators_self_delegate()
+    # stake_to_transfer_wallet()
     # set_recurring_vega_transfer()
+    check_rewards(wallet_dict)
     # save_wallet_ids(wallet_dict)
 
 
@@ -158,10 +160,7 @@ def ensure_wallets_delegated(wallet_dict):
     # Vary the delegations too
     all_nodes = apiMod.get_node_details()
     for id, pubkey in wallet_dict.items():
-        if pubkey in ["b8170e5e0e005830d5d9bc304bbcc54df1627d17c9e9871af23994a092f3918b",
-                      "30fe2ffba9620bbf6c33aaf8b7dfba29280c97e984464dce7c0459fc851159e0",
-                      "27bc60d33cc9f508682a2995fd213a42a79a267ad6fbc54e761eae79b404c243",
-                      ]:
+        if pubkey in []: # Can provide a list of pubkeys to skip if desired.
             continue
         nodes = random.choices(all_nodes, k=2)  # Delegate between two nodes.
         n1_tokens = random.randint(0, 10) * 10**17
@@ -232,13 +231,20 @@ def stake_to_validators(stake=3000):
         stake_vega_to_wallet(key, stake*10**18)
 
 
+def stake_to_transfer_wallet(stake=1):
+    pubkey = reward_transfer_wallet['stagnet_transfer_wallet2']
+    logging.info(f"Approving tokens for validators")
+    approve_tokens(no_tokens=stake*10**18)
+    stake_vega_to_wallet(pubkey, stake*10**18)
+
+
 def set_recurring_vega_transfer():
     context = {
         "pubkeys": reward_transfer_wallet
     }
     transfer_to_account = return_stagnet_erc20_asset_id()[1]
     vega_asset_id = transfer_to_account
-    transfer_amount = 2
+    transfer_amount = 2*10**18
     transfers = bankingMod.Transfers(context=context,
                                      transfer_from_account="stagnet_transfer_wallet2",
                                      transfer_to_account=transfer_to_account,
@@ -247,8 +253,28 @@ def set_recurring_vega_transfer():
                                      transfer_amount=str(transfer_amount))
     epoch = apiMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
-    start_epoch = epoch.epoch.seq + 2
+    start_epoch = epoch.epoch.seq + 1
     transfers.transfer_recurring(transfer_start_epoch=start_epoch)
+
+
+def check_rewards(wallet_dict):
+    # Library modules want a context object.
+    context = {
+        "pubkeys": wallet_dict
+    }
+    for id, pubkey in wallet_dict.items():
+        rd = apiMod.get_rewards(pubkey)
+        found = 0
+        if rd is not None:
+            for epoch_reward in rd:
+                if int(epoch_reward.get('epoch')) == 239:
+                    logging.info(epoch_reward)
+                    found +=1
+            if found != 2:
+                logging.info(f"Party had {found} rewards for this epoch. {pubkey}")
+
+        else:
+            logging.info(f"Party did not have reward: {pubkey}")
 
 
 def return_stagnet_erc20_asset_id():
