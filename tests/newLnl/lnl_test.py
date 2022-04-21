@@ -18,11 +18,7 @@ prep_data = layer.Prep_data()
 
 @pytest.fixture(scope="module", autouse=True)
 def lnl_module_setup(context):
-    # logging.info("Stopping network")
-    # commands.stop_network()
-    # logging.info("Starting network")
-    # commands.start_network()
-    contractMod.all_nodes_self_delegate(context)
+    # contractMod.all_nodes_self_delegate(context)
     pass
 
 

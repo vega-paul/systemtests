@@ -3,6 +3,7 @@ Utilities for calling into vegacapsule to enquire about, or change the running n
 """
 import json
 import logging
+import shutil
 import subprocess
 import time
 
@@ -110,6 +111,19 @@ def start_network():
     logging.info(output.stderr)
     conftest.restart_scanners()
 
+def unsafe_reset_all():
+    """
+    Resets a stopped network, so that it may be started 'clean'.
+    """
+    command = [ VEGACAPSULE_BIN, "nodes", "unsafe-reset-all", "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
 def stop_network():
     """
     Stops a vegacapsule network
@@ -133,16 +147,27 @@ def restart_network_from_checkpoint(checkpoint_file=None):
     if checkpoint_file is None:
         lnlMod.wait_for_new_checkpoint()
         checkpoint_file = lnlMod.get_latest_checkpoint()
+        # The restart commands wipe the directory, so have to copy this cp somewhere safe.
+        new_cp_file = f"{ROOT_DIR}/{checkpoint_file.name}"
+        import pdb; pdb.set_trace()
+        shutil.copy(checkpoint_file, new_cp_file)
+        checkpoint_file = new_cp_file
 
     logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
-    exit(1)
-    command = [ VEGACAPSULE_BIN, "network", "restart", "--checkpoint-path", str(NETWORK_HOME_PATH), "--checkpoint-file", f"{checkpoint_file}",
-                checkpoint_file]
+    # Stop the network, reset all nodes, then instruct to load checkpoint.
+    stop_network()
+    unsafe_reset_all()
+    command = [ VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
+                "--home-path", str(NETWORK_HOME_PATH) ]
     logging.info(" ".join(command))
     output = subprocess.run(command,
         capture_output=True,
         universal_newlines=True,
         encoding='UTF-8')
+
     logging.info(output.stdout)
     logging.info(output.stderr)
+
+    # Finally, start the network again.
+    start_network()
     conftest.restart_scanners()
