@@ -396,7 +396,7 @@ build-test-proto:
 		-v "${PROTOS_DIR}:/workspace/protos" \
 		-w "/workspace/system-tests" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "make preproto && make proto"
+			bash -c "git config --global --add safe.directory /workspace/protos && make preproto && make proto"
 	@echo "Build test proto: End"
 
 
