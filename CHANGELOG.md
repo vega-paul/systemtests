@@ -45,6 +45,7 @@
 - [651](https://github.com/vegaprotocol/system-tests/pull/651) - Refactoring to support market, asset and positional precision
 - [682](https://github.com/vegaprotocol/system-tests/pull/682) - Asset, market and positional precision tests
 - [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
+- [716](https://github.com/vegaprotocol/system-tests/pull/716) - Add rationale to proposals
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
@@ -52,4 +53,3 @@
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
 - [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test
 - [691](https://github.com/vegaprotocol/system-tests/pull/691) - Revert rounding fixes, move scaling to tests where appropriate
->>>>>>> develop
