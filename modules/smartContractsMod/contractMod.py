@@ -809,7 +809,8 @@ def set_stake_holder(context,
 def contract_info():
     web3_instances = {
         'token': web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-        'bridge': web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+        'bridge': web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI'),
+        'multisig': web3_instance('MultisigControl', 'MultisigControl_ABI')
     }
     return web3_instances
 
@@ -1097,3 +1098,137 @@ def setup_reward_pool(context, wait_for_balance=False):
             if c % 5 == 0:
                 logging.info(f"Global reward balance is: {balance}")
         assert balance == expected_balance
+
+
+
+def ensure_eth_account_is_imported(eth_priv_key, eth_address):
+    """
+    Given a key-pair imports eth_priv_key into ganache so that an account exists on
+    the blockchain. The account is also then given enough ether to perform at transactions
+    Note: as far as I can see there is no way to check that an account exists, but there is
+    also no harm in importing it twice
+    """
+    
+    logging.info(f"adding account for eth-address: {eth_priv_key}")
+    account = w3.eth.account.from_key(eth_priv_key)
+
+    # sanity check: ganache will derive the public-key/address from the private-key
+    # if it mismatches it means the underlying cryptography has changed in eth but not in
+    # vega. Its unlikely to happen, but if it does it would be nice to know
+    assert account.address == eth_address, f"address mismatch {account.address} {eth_address}" 
+
+    # check we have enough balance for at least one transaction (1000000 is the max block gas)
+    if w3.eth.get_balance(eth_address) > 1000000:
+        logging.info(f"account already exists with enough balance: {w3.eth.get_balance(eth_address)}")
+        return account
+
+    # find builtin account with the most balance to spare
+    builtin_account = max(get_eth_accounts(), key=w3.eth.get_balance)
+    value = w3.toWei(1, "ether")
+    txn = {
+        "from": builtin_account,
+        "to": eth_address,
+        "value": value,
+        "gas": 21000,
+        "gasPrice": 0
+    }
+    txn_hash = w3.eth.send_transaction(txn)
+    receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+    assert receipt['status'] == 1, f"failed to transfer ether to new account"
+    
+    logging.info(f"balance of newly imported address: {w3.eth.get_balance(eth_address)}")
+    return account
+
+
+class MultiSigControlContract:
+    """
+    Class that allows interactions with the multisig control contract
+    """
+
+    def __init__(self, eth_private_key, eth_address):
+        """
+        Instantiates an instance of the multisig control contract with the details of the
+        of an ethereum account that will be the submitter for add/remove signer calls
+        """
+        instance, _ = web3_instance('MultisigControl', 'MultisigControl_ABI')
+        self._multisig = instance
+
+        self._priv_key = eth_private_key
+        self._eth_address = self.sanitise_address(eth_address)
+
+
+    @staticmethod
+    def sanitise_address(address):
+        assert w3.isAddress(address), f"is not a valid eth address {address}"
+        return w3.toChecksumAddress(address)
+
+
+    @staticmethod
+    def _send_raw_transaction(account, txn):
+        """
+        Sign and send the given transaction, waiting for it to be minted.
+        """
+        signed_txn = account.signTransaction(txn)
+        w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+        txn_hash = w3.toHex(w3.keccak(signed_txn.rawTransaction))
+
+        logging.info("waiting for eth-transaction receipt...")
+        receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+
+        assert receipt["status"] == 1, f"ethereum transaction failed {receipt}"
+
+
+    def add_signer(self, new_signer, nonce, signatures):
+        """
+        Call add_signer on the contract to add new_signer using the given signature bundle
+        """
+        new_signer = self.sanitise_address(new_signer)
+        assert not self._multisig.functions.is_valid_signer(new_signer).call(), f"trying to add signer that is already on the contract {new_signer}"
+        
+        if signatures.startswith("0x"):
+            signatures = signatures[2:]
+
+        # make sure the submitter's account exists and has some balance
+        account = ensure_eth_account_is_imported(self._priv_key, self._eth_address)
+
+        transaction = self._multisig.functions.add_signer(
+            new_signer,
+            int(nonce),
+            bytes.fromhex(signatures)).buildTransaction({
+            'gas': 1000000,
+            'gasPrice': 0,
+            'from': account.address,
+            'nonce': w3.eth.getTransactionCount(account.address)
+            }) 
+        self._send_raw_transaction(account, transaction)
+
+        assert self._multisig.functions.is_valid_signer(new_signer).call(), f"new_signer {new_signer} is not listed on multisig contract"
+
+
+    def remove_signer(self, old_signer, nonce, signatures):
+        """
+        Call remove_signer on the contract to remove old_signer using the given signature bundle
+        """
+
+        # sanitise inputs
+        old_signer = self.sanitise_address(old_signer)
+        assert self._multisig.functions.is_valid_signer(old_signer).call(), f"trying to remove signer that is not on the contract {old_signer}"
+
+        if signatures.startswith("0x"):
+            signatures = signatures[2:]
+
+        # make sure the submitter's account exists and has some balance
+        account = ensure_eth_account_is_imported(self._priv_key, self._eth_address)
+        
+        transaction = self._multisig.functions.remove_signer(
+            old_signer,
+            int(nonce),
+            bytes.fromhex(signatures)).buildTransaction({
+            'gas': 1000000,
+            'gasPrice': 0,
+            'from': account.address,
+            'nonce': w3.eth.getTransactionCount(account.address)
+            }) 
+        self._send_raw_transaction(account, transaction)
+
+        assert not self._multisig.functions.is_valid_signer(old_signer).call(), f"old_signer {old_signer} is still listed on multisig contract"
