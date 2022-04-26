@@ -98,6 +98,9 @@ class NetworkParam(Proposal):
                 update_network_parameter=gov.UpdateNetworkParameter(
                     changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
                 ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="Update network parameter"
             )
         )
 
@@ -200,6 +203,9 @@ class Market(Proposal):
                         reference=utils.stringRand(10),
                     ),
                 ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="New market"
             )
         )
 
@@ -242,6 +248,9 @@ class Asset(Proposal):
                         )
                     )
                 ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="New asset"
             )
         )
         self.submission.reference = self.ref
@@ -695,6 +704,9 @@ def new_market_submission(
                     reference=ref,
                 ),
             ),
+        ),
+        rationale=gov.ProposalRationale(
+            description="New market"
         )
     )
 
@@ -852,6 +864,9 @@ def UpdateNetworkParam_Chain_Submission(
             update_network_parameter=gov.UpdateNetworkParameter(
                 changes=vega.NetworkParameter(key=key, value=val)
             ),
+        ),
+        rationale=gov.ProposalRationale(
+            description="Update network parameter"
         )
     )
 
@@ -1107,6 +1122,9 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
                     )
                 )
             ),
+        ),
+        rationale=gov.ProposalRationale(
+            description="New asset"
         )
     )
 
@@ -1153,6 +1171,9 @@ def NewERC20Asset_Proposal_Chain_Submission(
                 new_asset=gov.NewAsset(
                     changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
                 ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="New asset"
             )
         )
 
@@ -1195,6 +1216,9 @@ def Exception_NewBuiltInAsset_Proposal(
             new_asset=gov.NewAsset(
                 changes=assets.AssetDetails(builtin_asset=assets.BuiltinAsset())
             ),
+        ),
+        rationale=gov.ProposalRationale(
+            description="New asset"
         )
     )
 
@@ -1402,9 +1426,12 @@ def NewFreeFormProposal_Chain_Submission(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 validation_timestamp=calendar.timegm(time.gmtime())
                                      + validTimeOffSec,
-                new_freeform=gov.NewFreeform(
-                    changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
-                ),
+                new_freeform=gov.NewFreeform(),
+            ),
+            rationale=gov.ProposalRationale(
+                description=description,
+                url=url,
+                hash=hash
             )
         )
     else:
@@ -1415,9 +1442,12 @@ def NewFreeFormProposal_Chain_Submission(
                                      + validTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
                                     + enactTimeOffSec,
-                new_freeform=gov.NewFreeform(
-                    changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
-                ),
+                new_freeform=gov.NewFreeform(),
+            ),
+            rationale=gov.ProposalRationale(
+                description=description,
+                url=url,
+                hash=hash
             )
         )
 
