@@ -46,6 +46,7 @@
 - [682](https://github.com/vegaprotocol/system-tests/pull/682) - Asset, market and positional precision tests
 - [684](https://github.com/vegaprotocol/system-tests/pull/684) - Price bounds precision tests and rounding fixes
 - [716](https://github.com/vegaprotocol/system-tests/pull/716) - Add rationale to proposals
+- [724](https://github.com/vegaprotocol/system-tests/pull/724) - Check mainnet pipeline network parameters against genesis.
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
