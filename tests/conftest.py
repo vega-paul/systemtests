@@ -86,7 +86,7 @@ def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"pubkeys": {}}
     if USE_CACHE:
-        c = request.config.cache.get("context", None)
+        c = request.config.cache.get("context", c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)

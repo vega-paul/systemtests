@@ -190,3 +190,4 @@ def restart_network_from_checkpoint(checkpoint_file=None):
     # Finally, start the network again.
     start_network()
     conftest.restart_scanners()
+    return lnlMod.convert_to_json(checkpoint_file)

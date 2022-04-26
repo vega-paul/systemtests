@@ -103,7 +103,13 @@ def worker_init(q):
 
 def logger_init(context):
     global queue_listener
-    if type(logging.getLogger().handlers[0]) is QueueHandler:
+    logger = logging.getLogger()
+    if type(logger.handlers[0]) is QueueHandler:
+        # We already set up logging, so just need to return the queue reference.
+        #  However, Pytest sometimes adds extra logging handlers. Clear and keep the ones we already set up.
+        handler = logger.handlers[0]
+        logger.handlers.clear()
+        logger.handlers.append(handler)
         return queue_listener.queue
 
     assert queue_listener is None, "Logging handlers not as expected. Someone/something has interfered with them."
@@ -439,7 +445,8 @@ def reset_epoch(context, epoch_len="5s"):
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
-        pause_until_new_epoch()
+        assert epoch_len[-1] == "s", "Please update this function to cope with other units of time."
+        wait_until_epoch_length_updated(int(epoch_len[:-1]))
         assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
 
 

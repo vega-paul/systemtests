@@ -39,7 +39,7 @@ eth_account = "0xB27475c7A1CB01840ED106096c52743609CFBCB1"
 with open(f"{current_dir}/eth_pr_key.txt", 'r') as pr_key_file:
     eth_pr_key = pr_key_file.read().strip()
 
-reward_transfer_wallet = {"stagnet_transfer_wallet2": "e2098a6975c50bfe67a52bcfef4e552c8318d61ceac506211bf82258a89f9335"}
+reward_transfer_wallet = {"stagnet_transfer_wallet": "e2098a6975c50bfe67a52bcfef4e552c8318d61ceac506211bf82258a89f9335"}
 validator_wallets = {
     "n01": "399abb77e1dafb8304d3866618cb53bc00b2d578bb643630b9a8b08eefe63291",
     "n02": "68bd4d9ee8f918ad434491d56a3e0a1359e016b020bcbeac38bf384b10c87c8a",
@@ -67,10 +67,7 @@ def main():
     # set_recurring_vega_transfer()
     check_rewards(wallet_dict)
     # save_wallet_ids(wallet_dict)
-
-
-def check_rewards_are_paid():
-    pass
+    # cancel_transfer(id="ADD ID AND UNCOMMENT IF YOU WANT TO CANCEL EXISTING TRANSFER")
 
 
 def generate_extra_wallets(wallet_dict):
@@ -253,7 +250,7 @@ def set_recurring_vega_transfer():
                                      transfer_amount=str(transfer_amount))
     epoch = apiMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
-    start_epoch = epoch.epoch.seq + 1
+    start_epoch = epoch.epoch.seq
     transfers.transfer_recurring(transfer_start_epoch=start_epoch)
 
 
@@ -262,19 +259,40 @@ def check_rewards(wallet_dict):
     context = {
         "pubkeys": wallet_dict
     }
+    results = []
+    epoch = apiMod.getEpochData().epoch.seq - 1  # Check last epoch. Current one won't have rewards yet.
     for id, pubkey in wallet_dict.items():
         rd = apiMod.get_rewards(pubkey)
         found = 0
         if rd is not None:
             for epoch_reward in rd:
-                if int(epoch_reward.get('epoch')) == 239:
+                if int(epoch_reward.get('epoch')) == epoch:
                     logging.info(epoch_reward)
-                    found +=1
+                    found += 1
             if found != 2:
                 logging.info(f"Party had {found} rewards for this epoch. {pubkey}")
 
         else:
             logging.info(f"Party did not have reward: {pubkey}")
+        results.append(found == 2)
+    assert all(results), "Did not find expected number of rewards for all parties for epoch {}. Check logs for details."
+
+
+def cancel_transfer(id):
+    context = {
+        "pubkeys": reward_transfer_wallet
+    }
+    # Cancel is currently an instance method. Create a dummy object to make the call.
+    transfer_to_account = return_stagnet_erc20_asset_id()[1]
+    vega_asset_id = transfer_to_account
+    transfer_amount = 2 * 10 ** 18
+    t = bankingMod.Transfers(context=context,
+                                     transfer_from_account="stagnet_transfer_wallet2",
+                                     transfer_to_account=transfer_to_account,
+                                     transfer_asset=vega_asset_id,
+                                     transfer_to_account_type="Reward",
+                                     transfer_amount=str(transfer_amount))
+    t.transfer_cancel(transfer_id=id)
 
 
 def return_stagnet_erc20_asset_id():
