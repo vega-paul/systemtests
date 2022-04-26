@@ -331,6 +331,10 @@ def scan_events(
                         if "TRANSFER" in event_type:
                             add_row = True
 
+                        if event_type == "BUS_EVENT_TYPE_ACCOUNT":
+                            if row_check(row, search_list[0]):
+                                add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
                             if row_check(row, marketId) and row_check(
                                     row, search_list[0]
