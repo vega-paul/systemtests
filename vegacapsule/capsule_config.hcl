@@ -43,7 +43,7 @@ EOT
 
   pre_start {
     docker_service "ganache-1" {
-      image = "ghcr.io/vegaprotocol/devops-infra/ganache:latest"
+      image = "ghcr.io/vegaprotocol/devops-infra/ganache:erc20-bridge-logic-restricted"
       cmd = "ganache-cli"
       args = [
         "--blockTime", "1",
