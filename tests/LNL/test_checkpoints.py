@@ -3,6 +3,7 @@
 from modules.marketTrad.marketsTrading import *
 from modules.apiMod.apiMod import *
 from modules.apiMod import apiMod
+from modules.genMod import genesis
 from modules.lnlMod.lnlMod import json_compare
 import logging
 
@@ -11,7 +12,7 @@ current_dir = pathlib.Path(__file__).parent
 mainnet_genesis_path = pathlib.Path(f"{current_dir}/mainnet/genesis.json")
 mainnet_checkpoint_path = pathlib.Path(f"{current_dir}/checkpoint-resume.json")
 new_checkpoint_path = pathlib.Path(f"{current_dir}/after_checkpoint_load.json")
-
+mnnt_genesis = genesis.Genesis(genesis_path=mainnet_genesis_path)
 
 # Running these tests:
 # Make sure there is a mainnet private network available
@@ -23,7 +24,6 @@ new_checkpoint_path = pathlib.Path(f"{current_dir}/after_checkpoint_load.json")
 # (Test will wait up to 6 minutes for the first to appear, to allow time for CI to copy the new checkpoint to the correct place.)
 # Run the test:
 # pytest test_checkpoints.py
-
 
 def test_checkpoint_loaded():
     logging.info("Running mainnet checkpoint test.")
@@ -81,7 +81,6 @@ def check_network_params(network_params):
     logging.info(f"Network Params in checkpoint: {len(network_params)}")
     logging.info(f"Network Params found on network: {len(live_params)}")
     # Different network params might be OK, since genesis overrides. For now, just print differences.
-    # TODO: Compare to the genesis file and make sensible decisions.
     lost_params = []
     differing_params = []
     # Dictionaries are useful... but the list of params is a list of key/value pairs. Convert the live params into a
@@ -92,16 +91,17 @@ def check_network_params(network_params):
     assert len(live_params_d.keys()) == len(live_params), "Some network parameters appear to be set twice on the network."
 
     # We also need to know which checkpoint parameters will have been overriden by genesis:
-    overrides = get_genesis_overrides()
+    overrides = mnnt_genesis.override_params
 
     # With that done, we can compare, and keep a list of the different params
     for param in network_params:
         key = param["key"]
         value = param["value"]
+        # First, update expectations based on gensis overrides.
         if key in overrides:
             value = overrides[key]
             logging.info(f"Param {key} in genesis overrides. Expecting {value}")
-
+        # Now check.
         if key not in live_params_d:
             logging.info("Didn't find {param} : {key} in live network params")
             lost_params.append(param)
@@ -113,20 +113,23 @@ def check_network_params(network_params):
             # We found it, and it's the same. Pop it so that we can see if anything was left in the end...
             logging.info(f"{key} Matched")
             live_params_d.pop(key)
+    # For any remaining new params, check if they were set in the genesis.
+    unexplained_params = {}
+    for key, value in live_params_d.items():
+        genesis_value = None
+        try:
+            genesis_value = mnnt_genesis[key]
+            if genesis_value == value:
+                logging.info(f"{key} is  new, and found in genesis: {value}")
+                continue
+        except KeyError:
+            pass
+        logging.info(f"{key} is new, but not taken from genesis. Currently set to: {value}. Genesis value: {genesis_value}")
+        unexplained_params[key] = value
     logging.info("Didn't find the following network parameters from the checkpoint active in the network:\n%s" % "\n".join(lost_params))
     logging.info("The following network parameters were different between checkpoint and live network: (key, checkpoint_val, live_val)\n%s" % "\n".join([str(i) for i in differing_params]))
-    logging.info("The following network parameters are set despite not featuring in the checkpoint:\n%s" % "\n".join([str(i) for i in live_params_d.items()]))
-    assert not any([lost_params, differing_params, live_params_d]), "Found network param mismatches. Please check above!"
-
-
-def get_genesis_overrides():
-    with open(mainnet_genesis_path, 'r') as genesis_file:
-        genesis_json = json.load(genesis_file)
-    override_params = genesis_json["app_state"]["network_parameters_checkpoint_overwrite"]
-    override_dict = {}
-    for param in override_params:
-        override_dict[param] = genesis_json["app_state"]["network_parameters"][param]
-    return override_dict
+    logging.info("The following network parameters are set despite not featuring in the checkpoint or genesis:\n%s" % "\n".join([str(i) for i in unexplained_params.items()]))
+    assert not any([lost_params, differing_params, unexplained_params]), "Found network param mismatches. Please check above!"
 
 
 def check_active_delegates(delegates):
