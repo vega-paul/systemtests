@@ -164,7 +164,8 @@ def get_transfer_requests_for_party(party_id=None, is_to=None, is_from=None, exp
                 return jsons
             elif expected_no_of_transfers is not None and len(jsons["transfers"]) == expected_no_of_transfers:
                 return jsons
-            elif expected_status is not None and jsons["transfers"][0]["status"] == expected_status:
+            elif expected_status is not None and len(jsons["transfers"]) > 0 and \
+                    jsons["transfers"][0]["status"] == expected_status:
                 return jsons
         time.sleep(0.2)
     return jsons

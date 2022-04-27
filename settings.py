@@ -31,6 +31,8 @@ VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
 checkpoint_path = "/vega/node0/%sstate/%snode/checkpoints/" % ("", "") if USE_VEGACAPSULE else (".local/", "vega/")
 CHECKPOINT_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}{checkpoint_path}")
+# Need to save checkpoints somewhere between resets, since all network data is deleted.
+CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR).parent}/checkpoints")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")

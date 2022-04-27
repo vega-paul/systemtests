@@ -13,7 +13,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
-from modules.vegacapsule import commands
+from modules.vegacapsule import network
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
@@ -57,7 +57,7 @@ def test_accepted_non_enacted_market_restored(context,
     assert market_before
 
     # Now restart the network from checkpoint.
-    commands.restart_network_from_checkpoint()
+    network.Network.restart_network_from_checkpoint()
 
     # Proposer accounts should be untouched. Trader account should
     accounts_after = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
@@ -157,7 +157,7 @@ def test_recurring_rewards_transfer(context):
     accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost], asset=vega_asset_id,
                                  wait=25)
     # Now restart from checkpoint
-    cp_json = commands.restart_network_from_checkpoint()
+    cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
     # Confirm that transfer is still happening.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
@@ -165,12 +165,14 @@ def test_recurring_rewards_transfer(context):
     # checkpoint. Choose a time point a few epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
     epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
-    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
+    accountsMod.wait_for_balances_greater([traders[0]], asset=vega_asset_id, wait=20)
+    assert accountsMod.get_balances([traders[0]], [0], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
                                  wait=25)
     # Check the state one last time to be really sure.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
+                                               expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
 

@@ -1,19 +1,10 @@
 """
 Utilities for calling into vegacapsule to enquire about, or change the running network
 """
-import json
-import logging
-import os
-import shutil
 import subprocess
-import time
 
-import conftest
 from settings import *
-from modules.lnlMod import lnlMod
 
-# Need to save checkpoints somewhere between resets, since all network data is deleted.
-CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR).parent}/checkpoints")
 
 def list_validators():
     """
@@ -85,6 +76,7 @@ def start_node(to_start):
     logging.info(" ".join(command))
     subprocess.check_call(command)
 
+
 def stop_node(to_stop):
     """
     Stop the given node
@@ -101,6 +93,7 @@ def stop_node(to_stop):
     logging.info(output.stdout)
     logging.info(output.stderr)
 
+
 def start_network():
     """
     Starts a vegacapsule network
@@ -113,7 +106,7 @@ def start_network():
         encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
-    conftest.restart_scanners()
+
 
 def unsafe_reset_all():
     """
@@ -127,6 +120,7 @@ def unsafe_reset_all():
         encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
+
 
 def stop_network():
     """
@@ -146,7 +140,7 @@ def stop_nodes():
     """
     Stops all nodes on a vegacapsule network.
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "stop", "--home-path", str(NETWORK_HOME_PATH), "--all"]
+    command = [ VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH), "--nodes-only"]
     logging.info(" ".join(command))
     output = subprocess.run(command,
         capture_output=True,
@@ -156,27 +150,13 @@ def stop_nodes():
     logging.info(output.stderr)
 
 
-def restart_network_from_checkpoint(checkpoint_file=None):
+def restore_checkpoint(checkpoint_file=None):
     """
-    Restarts the vegacapsule network from checkpoint.
+    Instructs vega to restore nodes in the network to the specified checkpoint.
     parameters:
         checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
                                  checkpoint and use that.
     """
-    if checkpoint_file is None:
-        lnlMod.wait_for_new_checkpoint()
-        checkpoint_file = lnlMod.get_latest_checkpoint()
-        # The restart commands wipe the directory, so have to copy this cp somewhere safe.
-        if not CHECKPOINT_SAVE_DIR.exists():
-            os.mkdir(CHECKPOINT_SAVE_DIR)
-        new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
-        shutil.copy(checkpoint_file, new_cp_file)
-        checkpoint_file = new_cp_file
-
-    logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
-    # Stop the network, reset all nodes, then instruct to load checkpoint.
-    stop_nodes()  # Stop the nodes, but leave ganache running.
-    unsafe_reset_all()
     command = [ VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
                 "--home-path", str(NETWORK_HOME_PATH) ]
     logging.info(" ".join(command))
@@ -187,7 +167,3 @@ def restart_network_from_checkpoint(checkpoint_file=None):
 
     logging.info(output.stdout)
     logging.info(output.stderr)
-    # Finally, start the network again.
-    start_network()
-    conftest.restart_scanners()
-    return lnlMod.convert_to_json(checkpoint_file)
