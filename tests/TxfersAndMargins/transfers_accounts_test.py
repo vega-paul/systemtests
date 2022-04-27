@@ -730,6 +730,7 @@ def test_transfer_recurring_decreasing_amount(context):
     transfer_factor = 0.7
     transfer_number_of_recurrences = 5
 
+
     # Retrieve the Network Params of Interest and store
     np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
 

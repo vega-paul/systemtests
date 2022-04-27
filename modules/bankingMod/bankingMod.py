@@ -25,6 +25,7 @@ class Transfers:
                  transfer_to_account=None,
                  transfer_to_account_type="General",
                  transfer_asset=None,
+                 transfer_market=None,
                  transfer_amount="1000",
                  transfer_reference="TestTransfer",
                  transfer_start_epoch=None,
@@ -48,6 +49,10 @@ class Transfers:
             self.transfer_asset = transfer_asset
         else:
             self.transfer_asset = context["AssetID"]
+        if transfer_market is not None:
+            self.transfer_market = transfer_market
+        else:
+            self.transfer_market = None
         self.transfer_amount = transfer_amount
         self.transfer_reference = transfer_reference
         self.transfer_start_epoch = transfer_start_epoch
@@ -60,6 +65,7 @@ class Transfers:
             to_account_type=self.transfer_to_account_type,
             to=self.transfer_to_account,
             asset=self.transfer_asset,
+            market=self.transfer_market,
             amount=self.transfer_amount,
             reference=self.transfer_reference,
             one_off=cmd.OneOffTransfer(
@@ -88,6 +94,7 @@ class Transfers:
             to_account_type=self.transfer_to_account_type,
             to=self.transfer_to_account,
             asset=self.transfer_asset,
+            market=self.transfer_market,
             amount=self.transfer_amount,
             reference=self.transfer_reference,
             recurring=cmd.RecurringTransfer(
