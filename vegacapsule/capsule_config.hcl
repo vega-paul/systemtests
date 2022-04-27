@@ -68,9 +68,10 @@ EOT
         POSTGRES_DB="vega"
       }
       static_port {
-           value = 5232
-           to = 5432
-    }
+        value = 5232
+        to = 5432
+      }
+      auth_soft_fail = true
     }
   }
 

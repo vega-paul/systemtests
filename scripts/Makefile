@@ -272,13 +272,13 @@ vegacapsule-start-network: vegacapsule-check
 			--home-path ${TESTS_DIR}/testnet || rm -rf "${TESTS_DIR}/testnet"; \
 	fi;
 
-	@mkdir -p ${TESTS_DIR}/testnet/smartcontracts;
-	@cd ${TESTS_DIR} && ./vegacapsule state get-smartcontracts-addresses --home-path "${TESTS_DIR}/testnet/" \
-		> "${TESTS_DIR}/testnet/smartcontracts/addresses.json";
-
-	@cd ${TESTS_DIR} && ./vegacapsule nodes ls-validators --home-path "${TESTS_DIR}/testnet/" > "${TESTS_DIR}/testnet/validators.json";
-
-	@cd "${TESTS_DIR}" &&  ./vegacapsule ethereum wait && ./vegacapsule ethereum multisig init --home-path "${TESTS_DIR}/testnet/"
+	@cd "${TESTS_DIR}" && ./vegacapsule ethereum wait \
+		&& mkdir -p ${TESTS_DIR}/testnet/smartcontracts \
+		&& ./vegacapsule state get-smartcontracts-addresses --home-path "${TESTS_DIR}/testnet/" \
+			> "${TESTS_DIR}/testnet/smartcontracts/addresses.json" \
+		&& ./vegacapsule nodes ls-validators --home-path "${TESTS_DIR}/testnet/" > "${TESTS_DIR}/testnet/validators.json" \
+	\
+	&& ./vegacapsule ethereum multisig init --home-path "${TESTS_DIR}/testnet/"
 	
 
 .PHONE: vegacapsule-stop-network
