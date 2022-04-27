@@ -92,7 +92,7 @@ def CheckMarginLevels(market, pubKey, asset, initMargin):
 def assert_market_price(marketId, marketData, val, scaled=False):
     time.sleep(3)  # allow datanode to update
     if not scaled:
-        scaled_val = marketsTrading.apply_market_precision(price=val, market=marketId)
+        scaled_val = apply_market_precision(price=val, market=marketId)
     else:
         scaled_val = val
     curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
@@ -1551,7 +1551,7 @@ def wait_for_trade(marketId, ord1, ord2):
             break
     if len(trade) == 0:
         logging.info('dump all orders for analysis as was unable to find trade')
-        orders = marketsTrading.GetOrdersByMarket(marketId)
+        orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
     assert len(

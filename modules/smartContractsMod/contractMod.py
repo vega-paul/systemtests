@@ -1084,6 +1084,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
 
 def setup_reward_pool(context, wait_for_balance=False):
     """Puts tokens in the global reward pool. Optionally waits for the balance to appear."""
+    pool_start = get_time()
     epoch_data = apiMod.getEpochData()
     starting_balance = int(apiMod.get_api_asset_reward_pool())
     reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -1113,7 +1114,6 @@ def setup_reward_pool(context, wait_for_balance=False):
 def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
     """Handles depositing vega into a vegawallet, taking some default values for the source of that vega. Optionally
     waits for vega to be deposited."""
-    pool_start = get_time()
     main_eth_account = get_eth_accounts()[0]
     token_instance = contract_info()['token'][0]
     deposit_logs = ERC20Deposit(

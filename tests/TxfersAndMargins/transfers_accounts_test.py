@@ -935,8 +935,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
                                           assetId=context["AssetID"], expbal=transfer_amount)
 
     # Now retrieve the transfer and assert the data
-    transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
-                                                                party_id=context["pubkeys"][transfer_from_account],
+    transfers_list = bankingMod.get_transfer_requests_for_party(party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False, expected_no_of_transfers=1)
 
     transfer_id = transfers_list["transfers"][0]["id"]
@@ -950,8 +949,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     utils.pause_until_new_epoch(no_epochs=3)
 
     # Get the list of transfers and check that the transfer has been STOPPED
-    transfers_list = bankingMod.get_transfer_requests_for_party(context=context,
-                                                                party_id=context["pubkeys"][transfer_from_account],
+    transfers_list = bankingMod.get_transfer_requests_for_party(party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)
 
     logging.info(
