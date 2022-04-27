@@ -31,22 +31,20 @@ def add_aprec(asset, amount):
 
 
 @pytest.fixture(scope='module', autouse=True)
-def transfers_asset_setup(context):
+def rewards_asset_setup(context):
     # Create a new Asset for the transfers tests to use
     if 'AssetID' in context:
         logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
         context.pop('AssetID')
     prep_data.create_asset(context=context, create_new=True)
-
-
-@pytest.fixture(autouse=True)
-def transfers_setup(context):
-    prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
-                      trader_type='no_balance_trader')
+    # Create the Market
+    prep_data.market(context=context)
     prep_data.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
-
-    return
+    # Deposit Vega tokens for the trader to be used for the rewards transfer
+    deposit_vega_tokens = 100000
+    contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
+                               True, True)
 
 
 @pytest.mark.parametrize(
@@ -78,17 +76,6 @@ def test_funding_reward_accounts(context, order_param):
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="15s")
     utils.pause_until_new_epoch()
 
-    # Create the Market
-    prep_data.market(context=context)
-
-    # governMod.param_change(context, keyChange='market.liquidityProvision.minLpStakeQuantumMultiple', valChange="100000000000000000")
-
-    # Deposit Vega tokens for the trader to be used for the transfer
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
-    deposit_vega_tokens = 100000
-    contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
-                               True, True)
-
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["AssetID"]
@@ -98,37 +85,21 @@ def test_funding_reward_accounts(context, order_param):
     # The transfer is in the same asset as the actual asset
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
-    transfers = bankingMod.transfers(context=context,
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_market=context["MarketID"],
-                                     transfer_to_account_type=order_param[0],
-                                     transfer_amount=str(transfer_amount))
-
-    transfers.transfer_oneoff()
-
-    check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
-                                      account_type=reward_account_type, balance=str(transfer_amount),
-                                      asset_id=context["AssetID"])
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+                               asset_id=context["AssetID"], account_type=order_param[0], transfer_amount=transfer_amount)
 
     # All set - perform the transfer - VEGA tokens
     # The below transfer is a transfer to VEGA tokens from a user's general account to an asset's/market Reward account
     # The transfer is in VEGA tokens for the asset/market
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=1524)
-    transfers = bankingMod.transfers(context=context,
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_asset=vega_asset_id,
-                                     transfer_market=context["MarketID"],
-                                     transfer_to_account_type=order_param[0],
-                                     transfer_amount=str(transfer_amount))
-
-    transfers.transfer_oneoff()
-
-    check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
-                                      account_type=reward_account_type, balance=str(transfer_amount),
-                                      asset_id=vega_asset_id)
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+                               asset_id=vega_asset_id, account_type=order_param[0], transfer_amount=transfer_amount)
 
 
+@pytest.mark.full
+@pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_one_market(context):
     """
     0056-REWA-004
@@ -151,17 +122,8 @@ def test_distribute_market_proposer_rewards_one_market(context):
     # All set - perform the transfer
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
-    transfers = bankingMod.transfers(context=context,
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_market=context["MarketID"],
-                                     transfer_to_account_type="Reward_MarketProposer",
-                                     transfer_amount=str(transfer_amount))
-
-    transfers.transfer_oneoff()
-
-    check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
-                                      account_type=reward_account_type, balance=str(transfer_amount),
-                                      asset_id=context["AssetID"])
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+                               account_type=reward_account_type, transfer_amount=transfer_amount)
 
     # Wait for an epoch to pass
     utils.pause_until_new_epoch()
@@ -173,7 +135,7 @@ def test_distribute_market_proposer_rewards_one_market(context):
 
     # Make another transfer
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1765)
-    transfer_to_reward_account(context=context, transfer_to_account=transfer_to_account,
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
                                account_type=reward_account_type, transfer_amount=transfer_amount)
     # Wait for another epoch
     utils.pause_until_new_epoch()
@@ -183,6 +145,8 @@ def test_distribute_market_proposer_rewards_one_market(context):
                                      amount=str(transfer_amount), asset_id=context["AssetID"])
 
 
+@pytest.mark.full
+@pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_two_markets(context):
     """
     0056-REWA-004
@@ -214,7 +178,8 @@ def test_distribute_market_proposer_rewards_two_markets(context):
     # All set - perform the transfers
 
     transfer_amount1 = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1765)
-    transfer_to_reward_account(context=context, market_id=context["Rewards_Market1"], transfer_to_account=transfer_to_account,
+    transfer_to_reward_account(context=context, market_id=context["Rewards_Market1"],
+                               transfer_to_account=transfer_to_account,
                                account_type=reward_account_type, transfer_amount=transfer_amount1)
 
     transfer_amount2 = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1329)
@@ -235,6 +200,8 @@ def test_distribute_market_proposer_rewards_two_markets(context):
                                      percentage_reward="100")
 
 
+@pytest.mark.full
+@pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_missed_opportunity(context):
     """
     0056-REWA-004
@@ -249,7 +216,7 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
     prep_data.market(context=context, create_new=True)
 
     # Wait for the epoch to pass , so that the reward opportunity is missed
-    utils.pause_until_new_epoch(no_epochs=2)
+    utils.pause_until_new_epoch(no_epochs=5)
 
     # Create the Transfer
     reward_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
@@ -317,9 +284,11 @@ def check_reward_payouts_from_events(event_type=None, max_wait=10, party_id=None
             assert reward_payout["rewardPayout"]["percentOfTotalReward"] == percentage_reward
 
 
-def transfer_to_reward_account(context=None, market_id=None, transfer_to_account=None, account_type=None, transfer_amount=None):
+def transfer_to_reward_account(context=None, market_id=None, transfer_to_account=None, account_type=None,
+                               asset_id=None, transfer_amount=None):
     transfers = bankingMod.transfers(context=context,
                                      transfer_to_account=transfer_to_account,
+                                     transfer_asset=asset_id,
                                      transfer_market=market_id,
                                      transfer_to_account_type="Reward_MarketProposer",
                                      transfer_amount=str(transfer_amount))
@@ -329,4 +298,3 @@ def transfer_to_reward_account(context=None, market_id=None, transfer_to_account
     check_account_balance_from_events(event_type="Account", market_id=market_id,
                                       account_type=account_type, balance=str(transfer_amount),
                                       asset_id=context["AssetID"])
-
