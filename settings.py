@@ -487,7 +487,7 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES),
     },
-    "Reward_MakerFess": {
+    "Reward_MakerFees": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES),
     },
