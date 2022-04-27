@@ -316,10 +316,12 @@ class Prep_data:
                 logging.info(f"Create market - {marketKey} - resetting order book and price data")
                 ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd, cancel_traders=self.cancel_traders)
             md = marketsTrading.GetMarketData(marketId=context[marketKey])
-            assert md[
-                       'marketTradingMode'] == state_reqd, \
-                f"Create market - {marketKey} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
+            current_state = md['marketTradingMode']
             logging.info(md)
+            if current_state != state_reqd and not reset:
+                logging.info(f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
+                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd, cancel_traders=self.cancel_traders)
+            marketsTrading.market_check(found_market, reqd_state=state_reqd)
         return context[marketKey]
 
     def top_up_stakeholders_if_needed(
