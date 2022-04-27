@@ -1,4 +1,5 @@
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
+from vegaapiclient.generated.data_node.api.v2 import trading_data as trd_v2, trading_data_grpc as trading_data_grpc_v2 
 from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc, corestate_grpc as crs_grpc
 from settings import BASE_URL
 import grpc
@@ -46,8 +47,18 @@ def refresh_channels():
     open_core_channel()
 
 
+data_channel_v2 = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+try:
+    grpc.channel_ready_future(data_channel_v2).result(timeout=10)
+except grpc.FutureTimeoutError as future_error:
+    logging.exception(f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
+    sys.exit(1)
+
 def grpc_stub_trd_data():
     return trading_data_grpc.TradingDataServiceStub(data_channel)
+
+def grpc_stub_trd_data_v2():
+    return trading_data_grpc_v2.TradingDataServiceStub(data_channel_v2)
 
 
 def grpc_stub_trd_core():

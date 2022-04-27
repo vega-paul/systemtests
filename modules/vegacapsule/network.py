@@ -130,7 +130,15 @@ class Node:
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
 
-    
+
+    def get_ethereum_address(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
+
+
+    def get_ethereum_private_key(self):
+        # for all the use-cases for needing the private-key (smart contract fiddling) it will expect the key to start with 0x
+        return "0x" + self._payload["Vega"]["NodeWalletInfo"]["EthereumPrivateKey"]
+
     def get_mode(self):
         return self._payload["Mode"]
 

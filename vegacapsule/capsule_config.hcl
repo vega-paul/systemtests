@@ -15,9 +15,9 @@ network "testnet" {
   }
   
   faucet "faucet-1" {
-	  wallet_pass = "f4uc3tw4ll3t-v3g4-p4ssphr4e3"
+      wallet_pass = "f4uc3tw4ll3t-v3g4-p4ssphr4e3"
 
-	  template = <<-EOT
+      template = <<-EOT
 [Node]
   Port = 3002
   IP = "127.0.0.1"
@@ -54,7 +54,23 @@ EOT
         "-m", "cherry manage trip absorb logic half number test shed logic purpose rifle",
         "--db", "/app/ganache-db",
       ]
-      static_port = 8545
+      static_port {
+           value  =  8545
+      }
+    }
+    docker_service "postgres-1" {
+      image = "timescale/timescaledb:2.6.0-pg14"
+      cmd = "postgres"
+      args = []
+      env = {
+        POSTGRES_USER="vega"
+        POSTGRES_PASSWORD="vega"
+        POSTGRES_DB="vega"
+      }
+      static_port {
+           value = 5232
+           to = 5432
+    }
     }
   }
 
@@ -500,8 +516,11 @@ EOT
       data_node = <<-EOT
 
 GatewayEnabled = true
-[SqlStore]
-  Port = 5{{.NodeNumber}}32
+[SQLStore]
+  Enabled = true
+  [SQLStore.ConnectionConfig]
+    Port = 5{{.NodeNumber}}32
+    UseTransactions = false
 
 [API]
   Level = "Info"
@@ -531,6 +550,7 @@ GatewayEnabled = true
 [Broker]
   Level = "Info"
   UseEventFile = false
+  PanicOnError = false
   [Broker.SocketConfig]
     Port = 30{{.NodeNumber}}5
 
