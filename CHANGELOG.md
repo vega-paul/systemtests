@@ -9,7 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
-- [685](https://github.com/vegaprotocol/system-tests/issues/720) - Add utilities to be able to interact with the `multisigcontrol` contract
+- [720](https://github.com/vegaprotocol/system-tests/issues/720) - Add utilities to be able to interact with the `multisigcontrol` contract
 - [685](https://github.com/vegaprotocol/system-tests/pull/685) - Use `vegacapsule ethereum multisig init` instead of the JS script in system tests
 - [659](https://github.com/vegaprotocol/system-tests/pull/659) - Run nightly full system-tests with vegacapsule
 - [658](https://github.com/vegaprotocol/system-tests/pull/658) - Add test coverage for `0066-VALW-validator_tendermint_weights.md`
@@ -51,6 +51,7 @@
 - [724](https://github.com/vegaprotocol/system-tests/pull/724) - Check mainnet pipeline network parameters against genesis.
 
 ### 🐛 Fixes
+- [732](https://github.com/vegaprotocol/system-tests/pull/732) - Fix pulling public images for VC system-tests
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
