@@ -331,6 +331,35 @@ def scan_events(
                         if "TRANSFER" in event_type:
                             add_row = True
 
+                        if event_type == "BUS_EVENT_TYPE_ACCOUNT":
+                            if row_check(row, marketId):
+                                if len(search_list) > 0:
+                                    if all(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        add_row = True
+                                    else:
+                                        continue
+                                else:
+                                    add_row = True
+
+                        if event_type == "BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT":
+                            if len(search_list) > 0:
+                                if all(
+                                        [
+                                            search_string in row
+                                            for search_string in search_list
+                                        ]
+                                ):
+                                    add_row = True
+                                else:
+                                    continue
+                            else:
+                                add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
                             if row_check(row, marketId) and row_check(
                                     row, search_list[0]
