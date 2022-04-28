@@ -193,8 +193,7 @@ pipeline {
                                     vegawallet: params.VEGAWALLET_BRANCH,
                                     protos: params.PROTOS_BRANCH,
                                     vegatools: params.VEGATOOLS_BRANCH,
-                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                    ignoreFailure: true
+                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG
 
                             }
                         }
