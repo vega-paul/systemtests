@@ -50,6 +50,9 @@
 - [727](https://github.com/vegaprotocol/system-tests/issues/727) - Use `SQL` store for capsule system tests
 - [724](https://github.com/vegaprotocol/system-tests/pull/724) - Check mainnet pipeline network parameters against genesis.
 
+### 🔨 Chores
+- [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
+
 ### 🐛 Fixes
 - [732](https://github.com/vegaprotocol/system-tests/pull/732) - Fix pulling public images for VC system-tests
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios

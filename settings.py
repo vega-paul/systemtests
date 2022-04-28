@@ -51,6 +51,7 @@ def get_base_urls(use_vegacapsule):
     # Mostly for linux and macos local testing
     if (use_vegacapsule):
         network_addr = '127.0.0.1'
+        ganache_addr = '127.0.0.1'
         if (len(VEGACAPSULE_NET_ADDR) > 0):
             print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
             network_addr = VEGACAPSULE_NET_ADDR.strip()
