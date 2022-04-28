@@ -16,6 +16,8 @@ if __name__ == "__main__":
     # Sadly pytest inspects this file at some point, and imports it in such a way that we would otherwise break all
     # tests by attempting to point them at stagnet.
     os.environ["SMART_CONTRACTS_ADDRESSES"] = str(pathlib.Path(f"{current_dir}/addresses.json"))
+    with open(f"{current_dir}/eth_pr_key.txt", 'r') as pr_key_file:
+        eth_pr_key = pr_key_file.read().strip()
 
 logging.getLogger().setLevel(logging.INFO)
 
@@ -36,8 +38,6 @@ import settings
 WALLETS_PATH = pathlib.Path(f"{settings.ROOT_DIR}/stagnet_test/wallet_ids.json")
 
 eth_account = "0xB27475c7A1CB01840ED106096c52743609CFBCB1"
-with open(f"{current_dir}/eth_pr_key.txt", 'r') as pr_key_file:
-    eth_pr_key = pr_key_file.read().strip()
 
 reward_transfer_wallet = {"stagnet_transfer_wallet": "e2098a6975c50bfe67a52bcfef4e552c8318d61ceac506211bf82258a89f9335"}
 validator_wallets = {
