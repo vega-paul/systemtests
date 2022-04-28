@@ -96,9 +96,19 @@ def test_lnl_create(context):
     governMod.param_change(context, 'validators.epoch.length', '15s', proposers[1], voter=None,  enactTimeOffset=16)
 
     utils.wait_until_epoch_length_updated(15)
+    pre_checkpoint_rewards_check()
 
     logging.info("\n" * 3)
 
     lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile,
                              proposers)
+
+
+def pre_checkpoint_rewards_check():
+    """
+    Check that rewards are being paid. We'll check that they're being paid the correct rate post checkpoint.
+    """
+    r_balance = apiMod.get_api_asset_reward_pool()
+    assert r_balance < 100000000000000000000, "Rewards not being paid out pre-checkpoint."
+    assert r_balance > 99999999999999000000, "Expected more tokens to be available in the pool at this point."
 

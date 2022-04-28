@@ -4,6 +4,7 @@ import time
 import pytest
 
 from managers import layer
+from modules.apiMod import apiMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.genMod import genesis

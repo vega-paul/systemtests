@@ -125,7 +125,7 @@ def get_api_rewards(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_accounts(partyId, epoch_safe=False):
+def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
         # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
         epoch_data = getEpochData()
@@ -145,7 +145,7 @@ def get_api_accounts(partyId, epoch_safe=False):
         logging.info(f"Time since epoch start: {vegatime - epoch_start}")
         assert vegatime - epoch_start > 2, "Possibly not still making blocks?"
     try:
-        request = trd.PartyAccountsRequest(party_id=partyId)
+        request = trd.PartyAccountsRequest(party_id=party_id, type=type, asset=asset, market_id=market)
         response = grpc_stub_trd_data().PartyAccounts(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:

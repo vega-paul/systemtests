@@ -8,6 +8,7 @@ import time
 from time import sleep
 import sys
 from settings import *
+import managers
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
 from modules.acctsMod import accountsMod
@@ -24,6 +25,7 @@ input_folder = Path(
 )
 INTERMEDIATE_JSON = "checkpoint-resume.json"
 
+prep_data = managers.layer.Prep_data()
 
 ##############################################################
 # Helper functions for create_test
@@ -95,7 +97,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
 
         trader = proposers[dep[0]]
         pubKey = context["pubkeys"][trader]
-        accounts_json = apiMod.get_api_accounts(partyId=pubKey, epoch_safe=True)
+        accounts_json = apiMod.get_api_accounts(party_id=pubKey, epoch_safe=True)
 
         data.append(accounts_json)
         with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
@@ -215,7 +217,7 @@ def check_account_balances(data_save_epoch):
         pre_check_accounts = party["accounts"]
         # Grab the current accounts from the network.
         pubkey = pre_check_accounts[0]["owner"]
-        new_accounts_json = apiMod.get_api_accounts(partyId=pubkey, epoch_safe=True)["accounts"]
+        new_accounts_json = apiMod.get_api_accounts(party_id=pubkey, epoch_safe=True)["accounts"]
         newaccounts.append(new_accounts_json)
 
         for pre_check_account in pre_check_accounts:
@@ -283,7 +285,6 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
         else:
             assert int(reward_balance) == global_reward_balance, err_msg
         logging.info(f"Reward balance has been restored {reward_balance}")
-
     current_epoch = apiMod.getEpochData().epoch.seq
     # Check all the delegations in the checkpoint file are there
     # Check that any additional epochs are also present, if we missed those.
@@ -307,6 +308,25 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
                 check_the_rewards_success = False
                 logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
     return check_the_rewards_success
+
+
+def check_rewards_new_lnl(checkpoint_json, traders):
+    """Checks that the supplied traders appear somewhere in the delegations of the checkpoint, that those delegations
+    still exist, and that rewards have been paid in every epoch since the checkpoint."""
+    active_delegations = checkpoint_json['delegate']['active']
+    restart_epoch = int(checkpoint_json['epoch']['seq'])
+    current_epoch = apiMod.getEpochData().epoch.seq
+    for trader in traders:
+        party_id = prep_data.context["pubkeys"][trader]
+        t_dels = [d for d in active_delegations if d['party'] == party_id]
+        rewards = apiMod.get_api_rewards(partyId=party_id)["rewards"]
+        # For each epoch, check we have a reward of each type.
+        for e_num in range(restart_epoch, current_epoch):
+            logging.info(f"Checking rewards for epoch: {e_num}")
+            rewards_in_epoch = [r for r in rewards if int(r.get('epoch')) == e_num]
+            assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch}"
+            for d in rewards_in_epoch:
+                assert int(d.get('amount')) > 0
 
 
 def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):
@@ -535,6 +555,8 @@ def convert_to_json(checkpoint_file):
         "-o",
         INTERMEDIATE_JSON,
     ])
+    with open(INTERMEDIATE_JSON, 'r') as cpjsonfile:
+        return json.load(cpjsonfile)
 
 
 def vegatools(args):
@@ -556,12 +578,31 @@ def vegatools(args):
     return str(output)
 
 
-def get_latest_checkpoint(resume_cp_dir=False):
+def get_latest_checkpoint(resume_cp_dir=False, disable_log=False):
     files = CHECKPOINT_DIR.glob("*")
     # Makes it easier to rerun a test without taking later checkpoints made by vega.
     # Once you've created the checkpoint once, edit the caller to send "True" here and
     # we'll update the checkpoint originally selected instead.
+    logging.info(f"Looking for checkpoints at: {CHECKPOINT_DIR}")
     if resume_cp_dir:
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
+    if not disable_log:
+        logging.info(f"Found files {files}")
     return files[-1]
+
+
+def wait_for_new_checkpoint():
+    """Waits for the next new checkpoint after the function is called, thereby ensuring all changes up until this point
+    can be expected to be present."""
+    checkpoint = get_latest_checkpoint()
+    timeout = 65  # Slightly longer than how often we take checkpoints
+    now = time.time()
+    logging.info(f"Waiting up to {timeout} seconds for new checkpoint")
+    new_checkpoint = checkpoint
+    while new_checkpoint == checkpoint and now + timeout > time.time():
+        time.sleep(0.2)
+        new_checkpoint = get_latest_checkpoint(disable_log=True)
+    assert checkpoint != new_checkpoint, "Didn't find a new checkpoint"
+    logging.info(f"Found new checkpoint at: {new_checkpoint}")
+    return new_checkpoint

@@ -198,14 +198,13 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
 
 def wallet_create_auth(wname, wpass):
     wallet = WalletClient(BASE_URL["walletserver"])
-
     # attempt login
     r = wallet.login(wname, wpass)
     if r.status_code != 200:
         # failed. try creating a wallet
         r = wallet.create(wname, wpass)
         if r.status_code != 200:
-            sys.exit("Failed to login or create a wallet")
+            sys.exit(f"Failed to login or create a wallet: {r}")
 
     # get list of keypairs
     r = wallet.listkeys()

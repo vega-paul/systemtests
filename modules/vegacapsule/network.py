@@ -12,6 +12,8 @@ import modules.vegacapsule.commands as vegacapsule
 
 from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 from modules.apiMod import apiMod
+import conftest
+from modules.lnlMod import lnlMod
 from settings import *
 
 
@@ -46,6 +48,33 @@ class Network:
         """
         vegacapsule.remove_validator(node.get_name())
 
+    @staticmethod
+    def restart_network_from_checkpoint(checkpoint_file=None):
+        """
+        Restarts the vegacapsule network from checkpoint, including resetting test processes/env if/as necessary.
+        parameters:
+            checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
+                                     checkpoint and use that.
+        """
+        if checkpoint_file is None:
+            lnlMod.wait_for_new_checkpoint()
+            checkpoint_file = lnlMod.get_latest_checkpoint()
+            # The restart commands wipe the directory, so have to copy this cp somewhere safe.
+            if not CHECKPOINT_SAVE_DIR.exists():
+                os.mkdir(CHECKPOINT_SAVE_DIR)
+            new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
+            shutil.copy(checkpoint_file, new_cp_file)
+            checkpoint_file = new_cp_file
+
+        logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
+        # Stop the network, reset all nodes, then instruct to load checkpoint.
+        vegacapsule.stop_nodes()  # Stop the nodes, but leave ganache running.
+        vegacapsule.unsafe_reset_all()
+        vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
+        # Finally, start the network again.
+        vegacapsule.start_network()
+        conftest.restart_scanners()
+        return lnlMod.convert_to_json(checkpoint_file)
 
 
 class Node:

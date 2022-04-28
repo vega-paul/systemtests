@@ -2,9 +2,9 @@
 Utilities for calling into vegacapsule to enquire about, or change the running network
 """
 import subprocess
-import json
-import logging
+
 from settings import *
+
 
 def list_validators():
     """
@@ -76,14 +76,89 @@ def start_node(to_start):
     logging.info(" ".join(command))
     subprocess.check_call(command)
 
+
 def stop_node(to_stop):
     """
     Stop the given node
     parameters:
         to_stop(Node): node to stop
     """
-
     command = [ VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop, "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def start_network():
+    """
+    Starts a vegacapsule network
+    """
+    command = [ VEGACAPSULE_BIN, "network", "start", "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def unsafe_reset_all():
+    """
+    Resets a stopped network, so that it may be started 'clean'.
+    """
+    command = [ VEGACAPSULE_BIN, "nodes", "unsafe-reset-all", "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def stop_network():
+    """
+    Stops a vegacapsule network.
+    """
+    command = [ VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH) ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def stop_nodes():
+    """
+    Stops all nodes on a vegacapsule network.
+    """
+    command = [ VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH), "--nodes-only"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def restore_checkpoint(checkpoint_file=None):
+    """
+    Instructs vega to restore nodes in the network to the specified checkpoint.
+    parameters:
+        checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
+                                 checkpoint and use that.
+    """
+    command = [ VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
+                "--home-path", str(NETWORK_HOME_PATH) ]
     logging.info(" ".join(command))
     output = subprocess.run(command,
         capture_output=True,

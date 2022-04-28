@@ -39,7 +39,7 @@ from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 
-from modules.utils.utils import reset_network_params, return_queue_listener
+import modules.utils.utils
 
 
 
@@ -47,6 +47,7 @@ from modules.utils.utils import reset_network_params, return_queue_listener
 collect_ignore_glob = [
     "*_bdd.py"
 ]
+event_scanner_list = []
 
 
 #   conftest hooks
@@ -85,6 +86,21 @@ def clean_eventscanner_dir():
     files = glob.glob(eventscanner_path + '/*')
     for f in files:
         os.remove(f)
+
+
+def start_scanners():
+    python_command = sys.executable
+    scanners_list = get_scanners()
+    global event_scanner_list
+    event_scanner_list = [subprocess.Popen([python_command, s],
+                                           start_new_session=True,
+                                           stdout=subprocess.PIPE,
+                                           stderr=subprocess.STDOUT,
+                                           shell=False)
+                          for s in scanners_list]
+    pids = [popen.pid for popen in event_scanner_list]
+    logging.info(f"Scanners starting {pids}")
+    check_scanners_for_errors(event_scanner_list)
 
 
 def get_scanners():
@@ -130,32 +146,24 @@ def check_scanners_for_errors(popens):
 
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request):
+    # Open the connection to vega.
+    modules.refresh_channels()
     logging.info(f"Scanner cleanup")
     assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
     logging.info(f"Using vegatools found at: {VEGATOOLS}")
     kill_vegatools()
-    clean_eventscanner_dir() # Can only do this once existing processes have been killed
+    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
     # Use the same python binary we're using to run the tests.
-    python_command = sys.executable
-    scanners_list = get_scanners()
-    popens = [subprocess.Popen([python_command, s],
-                             start_new_session=True,
-                             stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT,
-                             shell=False)
-            for s in scanners_list]
-    pids = [popen.pid for popen in popens]
-    logging.info(f"Scanners starting {pids}")
-    check_scanners_for_errors(popens)
+    start_scanners()
     yield
-    kill_scanners(popens)
+    kill_scanners()
     flush_logging()
 
 
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
-    queue_listener = return_queue_listener()
+    queue_listener = modules.utils.utils.return_queue_listener()
     if queue_listener is not None:
         logging.info("Closing the logger thread.")
         try:
@@ -164,10 +172,11 @@ def flush_logging():
             pass
 
 
-def kill_scanners(popens):
-    pids = [popen.pid for popen in popens]
+def kill_scanners():
+    global event_scanner_list
+    pids = [popen.pid for popen in event_scanner_list]
     logging.info(f"Killing Scanners {pids}")
-    for popen in popens:
+    for popen in event_scanner_list:
         # Only do it if it hasn't already terminated, i.e: If in error.
         if popen.poll() is None:
             # We have to kill both the parent, and the children (since the scanner process launches another subprocess.
@@ -183,6 +192,14 @@ def kill_scanners(popens):
         else:
             out, err = popen.communicate()
             logging.info(f"Event scanner had reported errors:\n Out:\n{out}\nErr:\n{err}")
+    event_scanner_list = []
+
+
+def restart_scanners():
+    kill_scanners()
+    kill_vegatools()
+    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+    start_scanners()
 
 
 def get_caller_doc():
@@ -202,7 +219,7 @@ def get_caller_doc():
 def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
-    queue_listener = return_queue_listener()
+    queue_listener = modules.utils.utils.return_queue_listener()
     if queue_listener:
         try:
             queue_listener.stop()
@@ -229,7 +246,7 @@ def all_test_setup_teardown(request, context):
         logging.info("Saving logs for failed test")
     save_logs(request, last_log_lines)
     if request.node.get_closest_marker("lnl_create") is None:
-        reset_network_params(context)
+        modules.utils.utils.reset_network_params(context)
 
 
 def get_last_log_lines():

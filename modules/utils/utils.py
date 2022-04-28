@@ -1,22 +1,23 @@
-import json
+import logging.handlers
 import time
 import uuid
-import logging.handlers
 from logging.handlers import QueueHandler, QueueListener
-import logging.handlers
+
 from google.protobuf.empty_pb2 import Empty
+
+import modules
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data
 from settings import *
-from itertools import repeat
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
 logger = logging.getLogger()
 queue_listener = None
+worker_init_lock = multiprocessing.Lock()
 
 
 def return_queue_listener():
@@ -84,15 +85,31 @@ def setup_quick_user(context):
 
 
 def worker_init(q):
-    handler = QueueHandler(q)
-    logger.handlers.clear()
-    logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
+    """Used to initialise workers in the pool. Sets up logging and the connections to the vega network."""
+    worker_init_lock.acquire()
+    # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
+    # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
+    # can do nothing.
+    if modules.data_channel is None:
+        handler = QueueHandler(q)
+        logger.handlers.clear()
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        # In the new context, one thread needs to open a connection to the nodes.
+        # A future improvement might have each worker manager their own connection, but that's a bigger rework.
+        modules.refresh_channels()
+    worker_init_lock.release()
 
 
 def logger_init(context):
     global queue_listener
-    if type(logging.getLogger().handlers[0]) is QueueHandler:
+    logger = logging.getLogger()
+    if type(logger.handlers[0]) is QueueHandler:
+        # We already set up logging, so just need to return the queue reference.
+        #  However, Pytest sometimes adds extra logging handlers. Clear and keep the ones we already set up.
+        handler = logger.handlers[0]
+        logger.handlers.clear()
+        logger.handlers.append(handler)
         return queue_listener.queue
 
     assert queue_listener is None, "Logging handlers not as expected. Someone/something has interfered with them."
@@ -187,7 +204,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
+            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
         )
         if type(event_type) is str:
             try:
@@ -329,7 +346,18 @@ def scan_events(
                                 lets_return = True
 
                         if "TRANSFER" in event_type:
+                            if len(search_list) > 0 and not any(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
                             add_row = True
+                            if len(search_list) > 0:
+                                # TODO: Always provide a search list in this case. Currently these tests effectively
+                                #  sleep a default 10 seconds and then move on...
+                                lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
                             if row_check(row, marketId):
@@ -446,7 +474,8 @@ def reset_epoch(context, epoch_len="5s"):
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
-        pause_until_new_epoch()
+        assert epoch_len[-1] == "s", "Please update this function to cope with other units of time."
+        wait_until_epoch_length_updated(int(epoch_len[:-1]))
         assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
 
 

@@ -1,24 +1,26 @@
+import logging
+import math
+import time
+from types import SimpleNamespace
+
 import grpc
 import pytest
-import math
-from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
 
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from tests import conftest
-import time
 from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import managers
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.apiMod import apiMod
-from modules.marketTrad import marketsTrading
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
 from managers.layer import Prep_data
-import logging
+
 
 prep_data = Prep_data()
 
@@ -51,7 +53,9 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId):
+def default_liq_profile(assetId=None):
+    if assetId is None:
+        assetId = prep_data.context["AssetID"]
     liqProvDict = dict()
     liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, 3905000)
     liqProvDict["fee"] = "0.3"
@@ -88,7 +92,7 @@ def CheckMarginLevels(market, pubKey, asset, initMargin):
 def assert_market_price(marketId, marketData, val, scaled=False):
     time.sleep(3)  # allow datanode to update
     if not scaled:
-        scaled_val = marketsTrading.apply_market_precision(price=val, market=marketId)
+        scaled_val = apply_market_precision(price=val, market=marketId)
     else:
         scaled_val = val
     curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
@@ -942,31 +946,31 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
             for j in range(len(txfrEvtsList[i].transfer_responses.responses)):
                 for m in range(
                         0,
-                        len(txfrEvtsList[i].transfer_responses.responses[j].transfers),
+                        len(txfrEvtsList[i].transfer_responses.responses[j].Transfers),
                 ):
                     if (
                             fromAcct is not None
                             and fromAcct
                             in txfrEvtsList[i]
                             .transfer_responses.responses[j]
-                            .transfers[m]
+                            .Transfers[m]
                             .from_account
                             or toAcct is not None
                             and toAcct
                             in txfrEvtsList[i]
                             .transfer_responses.responses[j]
-                            .transfers[m]
+                            .Transfers[m]
                             .to_account
                     ):
                         balList.append(
                             (
                                 txfrEvtsList[i]
                                     .transfer_responses.responses[j]
-                                    .transfers[m]
+                                    .Transfers[m]
                                     .reference,
                                 txfrEvtsList[i]
                                     .transfer_responses.responses[j]
-                                    .transfers[m]
+                                    .Transfers[m]
                                     .amount,
                             )
                         )
@@ -1547,7 +1551,7 @@ def wait_for_trade(marketId, ord1, ord2):
             break
     if len(trade) == 0:
         logging.info('dump all orders for analysis as was unable to find trade')
-        orders = marketsTrading.GetOrdersByMarket(marketId)
+        orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
     assert len(

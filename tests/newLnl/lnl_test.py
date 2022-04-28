@@ -1,0 +1,187 @@
+import logging
+
+import pytest
+
+from managers import layer
+from modules.acctsMod import accountsMod
+from modules.apiMod import apiMod
+from modules.bankingMod import bankingMod
+from modules.genMod import genesis
+from modules.govMod import governMod
+from modules.lnlMod import lnlMod
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.smartContractsMod import contractMod
+from modules.utils import utils
+from modules.vegacapsule import network
+
+prep_data = layer.Prep_data()
+np = genesis.Genesis()
+# Mark all tests in this module as being network tests.
+pytestmark = pytest.mark.network
+
+
+@pytest.fixture(scope="module", autouse=True)
+def lnl_module_setup(context):
+    # contractMod.all_nodes_self_delegate(context)
+    pass
+
+
+@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
+def test_accepted_non_enacted_market_restored(context,
+                                              asset,
+                                              proposer,
+                                              liq_prov,
+                                              trader,
+                                              traders,
+                                              ):
+    """
+    Market is proposed, accepted, restored (0005-NP-LIMN-009)
+    """
+    # Note the stakeholder being used, and what their balance is.
+    # Propose a market, which will be enacted in 1 year.
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, enactTimeOffset=3 * 24 * 60 * 60)
+    market, end_state = _market.propose(proposer, state="Passed")
+    # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
+    ordersMod.limit_order_submit(context, market=market, side="Buy", price="950", trader=trader, tforce="GTC",
+                                 confirm_datanode=True)
+    ordersMod.limit_order_submit(context, market=market, side="Sell", price="950", trader=traders[1], tforce="GTC",
+                                 confirm_datanode=True)
+    ordersMod.limit_order_submit(context, market=market, side="Sell", price="950", trader=traders[2], tforce="GTC",
+                                 confirm_datanode=True)
+
+    accounts_before = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    market_before = marketsTrading.GetMarket(marketId=market)
+    orders_before = marketsTrading.GetOrdersByMarket(marketId=market)
+    trader_accounts_before = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
+    assert market_before
+
+    # Now restart the network from checkpoint.
+    network.Network.restart_network_from_checkpoint()
+
+    # Proposer accounts should be untouched. Trader account should
+    accounts_after = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    market_after = marketsTrading.GetMarket(marketId=market)
+    assert market_after
+    assert market_after["state"] == "STATE_PENDING"
+    lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
+    orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market)
+    trader_accounts_after = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
+    check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
+    assert len(orders_after_checkpoint) == 0
+
+
+def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoint_accounts):
+    """Checks that the accounts post checkpoint are correct, by adding any asset margin accounts to the general account,
+    then confirming they are equal."""
+    modified_post_list = [a for a in post_checkpoint_accounts if a['type'] == "ACCOUNT_TYPE_GENERAL"]
+    for post_account in post_checkpoint_accounts:
+        # Check the new general account for each asset matches the sum of margin and general before.
+        # Margin accounts are swallowed by the general account.
+        assert int(post_account['balance']) == sum(
+            [int(a['balance']) for a in pre_checkpoint_accounts if a['asset'] == post_account['asset']]
+        )
+
+
+@pytest.mark.skip("WIP")
+def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
+    """
+    Orders and positions are not maintained across resets, balances are (0005-NP-LIMN-008)
+    """
+    start_balances = accountsMod.get_balances(traders)
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 2,
+            "price": 1000,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 3,
+            "price": 795,
+            "side": "Buy",
+            "trader": traders[2],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": context["traders"][4],
+            "tforce": "GTC",
+        },
+    ]
+    prep_data.pool_limit_orders()
+
+def test_recurring_rewards_transfer(context):
+    """
+    Checks that recurring rewards transfers are persisted after checkpoint save/load. (0005-NP-LIMN-022)
+    """
+    utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    transfer_amount = 1*10**18
+    transfer_cost = 1001*10**15  # 0.001 fee on top of trade.
+
+    # Set up a user which can fund the transfer.
+    traders = prep_data.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
+    trader0_pubkey = context["pubkeys"][traders[0]]
+    # And some users which have stake delegated, so that they can earn rewards.
+    delegators = delegate_stake_for_default_proposers()
+
+    # Set up an account which does a recurring transfer to the global reward account
+    contractMod.deposit_vega_in_pubkey(trader0_pubkey, wait_for_balance=True)
+    start_epoch = apiMod.getEpochData().epoch.seq + 1
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], asset=vega_asset_id)
+    t = bankingMod.Transfers(
+        transfer_from_account=traders[0],
+        transfer_to_account=vega_asset_id,
+        transfer_to_account_type="Reward",
+        transfer_asset=vega_asset_id,
+        transfer_amount=str(transfer_amount),
+    )
+    t.transfer_recurring(transfer_start_epoch=start_epoch)
+    # Wait for at least one transfer to be paid.
+    # The end of "next epoch" could be up to 2 * epoch length away, plus some time for data node to notice.
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost], asset=vega_asset_id,
+                                 wait=25)
+    # Now restart from checkpoint
+    cp_json = network.Network.restart_network_from_checkpoint()
+    restart_epoch = int(cp_json['epoch']['seq'])
+    # Confirm that transfer is still happening.
+    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
+    # checkpoint. Choose a time point a few epochs in the future, since checkpoint takes time, and data node can be slow
+    # catching up. First check we didn't reach that balance already
+    epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
+    accountsMod.wait_for_balances_greater([traders[0]], asset=vega_asset_id, wait=20)
+    assert accountsMod.get_balances([traders[0]], [0], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost * epochs_since_start],
+                                 asset=vega_asset_id,
+                                 wait=25)
+    # Check the state one last time to be really sure.
+    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
+                                               expected_status="STATUS_PENDING")
+    # Check rewards were being paid out.
+    lnlMod.check_rewards_new_lnl(cp_json, delegators)
+
+
+def delegate_stake_for_default_proposers():
+    stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
+    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
+    min_stake_for_proposals = np.spam_protection_delegation_min_tokens
+    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
+    delegation_response = prep_data.pool_delegations(prep_data.context, delegation_profile, proposers, a_sync=True)
+    logging.info(f'Delegation response {delegation_response}')
+    return proposers

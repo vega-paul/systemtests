@@ -26,7 +26,7 @@ input_folder = pathlib.Path(
 
 
 def main():
-    wait_for_new_checkpoint()  # Comment out for re-runs
+    lnlMod.wait_for_new_checkpoint()  # Comment out for re-runs
     dv_resume_stop()
     prepare_resume_cp_dir()  # Comment out for re-runs
     logging.info("Arranging checkpoint for assert test.")
@@ -36,18 +36,6 @@ def main():
     # cp_file = get_latest_checkpoint(modify_last=True)  # Use this for re-runs **if you don't want to refresh the time.**
     dv_resume_start(cp_file, get_next_epoch_genesis())
     dv_bootstrap_wait()
-
-def wait_for_new_checkpoint():
-    """If we don't wait for a new checkpoint, the test may start with a checkpoint which doesn't have
-    all the vega changes that we want."""
-    checkpoint = lnlMod.get_latest_checkpoint()
-    timeout = 65 # Slightly longer than how often we take checkpoints
-    now = time.time()
-    logging.info(f"Waiting up to {timeout} seconds for new checkpoint")
-    while lnlMod.get_latest_checkpoint() == checkpoint and now + timeout > time.time():
-        time.sleep(1)
-    assert checkpoint != lnlMod.get_latest_checkpoint(), "Didn't find a new checkpoint"
-    logging.info("Found new checkpoint.")
 
 def dv_resume_stop():
     """Stops DV in a way that allows it to be resumed from checkpoint."""

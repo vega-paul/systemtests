@@ -33,7 +33,7 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
     ):
 
     for tsub in tstrm:
-        txfers = tsub.response.transfers
+        txfers = tsub.response.Transfers
         for txfer in txfers:
             # print(txfer)
             if txfer.reference == txferTypeDict.get(txfrRef)["Name"]:
@@ -89,7 +89,7 @@ def get_balances(traders,
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
-        trader_accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['pubkeys'][trader])
+        trader_accounts = apiMod.get_api_accounts(party_id=managers.layer.Prep_data.context['pubkeys'][trader])
         try:
             accounts = trader_accounts["accounts"]
             logging.info(f"Found accounts: {accounts}")

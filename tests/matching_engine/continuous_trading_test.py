@@ -125,8 +125,6 @@ def test_FilledIOCMarketOrder(
     marketsTrading.assert_market_price(marketId, 'markPrice', 950)
 
 
-
-
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine

@@ -1,3 +1,5 @@
+import modules.smartContractsMod.contractMod
+from modules.marketTrad import marketsTrading
 import logging
 
 import pytest
@@ -84,7 +86,7 @@ def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"pubkeys": {}}
     if USE_CACHE:
-        c = request.config.cache.get("context", None)
+        c = request.config.cache.get("context", c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)
@@ -130,6 +132,12 @@ def trader(traders):
     return traders[0]
 
 
+@pytest.fixture(scope='module')
+def asset(context):
+    new_asset = prep_data.create_asset(context)
+    return new_asset
+
+
 @pytest.fixture(scope='function')
 def market(context):
     logging.info('Called prep market fixture...')
@@ -138,3 +146,31 @@ def market(context):
 @pytest.fixture(scope='function')
 def auction_market(context):
     return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)
+
+
+@pytest.fixture(scope='module')
+def available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture(scope='module')
+def proposer(context,
+             available_stakeholders,
+             asset,
+             ):
+    prop = available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(asset)]
+    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
+
+
+@pytest.fixture(scope='module')
+def liq_prov(proposer):
+    return marketsTrading.default_liq_profile()
+
+
+@pytest.fixture(scope='module')
+def voter(available_stakeholders):
+    return available_stakeholders[1][0]

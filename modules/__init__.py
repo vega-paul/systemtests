@@ -7,20 +7,44 @@ import sys
 import logging
 
 
-logging.info(f"Establishing grpc connection with {BASE_URL['data_grpc_node']}")
-data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
-try:
-    grpc.channel_ready_future(data_channel).result(timeout=10)
-except grpc.FutureTimeoutError as future_error:
-    logging.exception(f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
-    sys.exit(1)
+data_channel = None
+core_channel = None
 
-core_channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
-try:
-    grpc.channel_ready_future(core_channel).result(timeout=10)
-except grpc.FutureTimeoutError as future_error:
-    logging.exception(f"Failed to connect to core node at: {BASE_URL['core_grpc_node']}. Was this the IP/port you meant?")
-    sys.exit("Error connecting to server")
+
+def open_data_channel():
+    """Opens a channel to a data node."""
+    global data_channel
+    logging.info(f"Establishing grpc connection with {BASE_URL['data_grpc_node']}")
+    data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+    try:
+        grpc.channel_ready_future(data_channel).result(timeout=10)
+    except grpc.FutureTimeoutError as future_error:
+        logging.exception(
+            f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
+        sys.exit(1)
+
+
+def open_core_channel():
+    """Opens a channel to a core node."""
+    global core_channel
+    core_channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
+    try:
+        grpc.channel_ready_future(core_channel).result(timeout=10)
+    except grpc.FutureTimeoutError as future_error:
+        logging.exception(
+            f"Failed to connect to core node at: {BASE_URL['core_grpc_node']}. Was this the IP/port you meant?")
+        sys.exit("Error connecting to server")
+
+
+def refresh_channels():
+    """Closes the old core and data channels, and opens new ones."""
+    logging.info("Restarting core and data channels.")
+    if data_channel:
+        data_channel.close()
+    if core_channel:
+        core_channel.close()
+    open_data_channel()
+    open_core_channel()
 
 
 data_channel_v2 = grpc.insecure_channel(BASE_URL["data_grpc_node"])
@@ -47,6 +71,3 @@ def grpc_stub_trd_corestate():
 
 def grpc_stub_trd():
     return trading_grpc.CoreServiceStub(data_channel)
-
-
-
