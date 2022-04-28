@@ -300,6 +300,7 @@ def ERC20Withdrawal(
         address=token_address_checksum,
         amount=response_ERC20_vega.amount,
         nonce=response_ERC20_vega.nonce,
+        creation=response_ERC20_vega.creation,
         signatures=response_ERC20_vega.signatures)
 
     # check final balance on token instance for from account
@@ -505,6 +506,7 @@ def withdrawAssetToBridge(
         address,
         amount,
         nonce,
+        creation,
         signatures):
     logging.info("WithdrawAssetToBridge signatures %s" % signatures)
     eth_target_address = Web3.toChecksumAddress(test_eth_account)
@@ -513,6 +515,7 @@ def withdrawAssetToBridge(
         address,
         int(amount),
         eth_target_address,
+        int(creation),
         int(nonce),
         bytes_signature).transact({'from': test_eth_account})
 
@@ -1108,14 +1111,14 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     Note: as far as I can see there is no way to check that an account exists, but there is
     also no harm in importing it twice
     """
-    
+
     logging.info(f"adding account for eth-address: {eth_priv_key}")
     account = w3.eth.account.from_key(eth_priv_key)
 
     # sanity check: ganache will derive the public-key/address from the private-key
     # if it mismatches it means the underlying cryptography has changed in eth but not in
     # vega. Its unlikely to happen, but if it does it would be nice to know
-    assert account.address == eth_address, f"address mismatch {account.address} {eth_address}" 
+    assert account.address == eth_address, f"address mismatch {account.address} {eth_address}"
 
     # check we have enough balance for at least one transaction (1000000 is the max block gas)
     if w3.eth.get_balance(eth_address) > 1000000:
@@ -1135,7 +1138,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     txn_hash = w3.eth.send_transaction(txn)
     receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
     assert receipt['status'] == 1, f"failed to transfer ether to new account"
-    
+
     logging.info(f"balance of newly imported address: {w3.eth.get_balance(eth_address)}")
     return account
 
@@ -1184,7 +1187,7 @@ class MultiSigControlContract:
         """
         new_signer = self.sanitise_address(new_signer)
         assert not self._multisig.functions.is_valid_signer(new_signer).call(), f"trying to add signer that is already on the contract {new_signer}"
-        
+
         if signatures.startswith("0x"):
             signatures = signatures[2:]
 
@@ -1199,7 +1202,7 @@ class MultiSigControlContract:
             'gasPrice': 0,
             'from': account.address,
             'nonce': w3.eth.getTransactionCount(account.address)
-            }) 
+            })
         self._send_raw_transaction(account, transaction)
 
         assert self._multisig.functions.is_valid_signer(new_signer).call(), f"new_signer {new_signer} is not listed on multisig contract"
@@ -1219,7 +1222,7 @@ class MultiSigControlContract:
 
         # make sure the submitter's account exists and has some balance
         account = ensure_eth_account_is_imported(self._priv_key, self._eth_address)
-        
+
         transaction = self._multisig.functions.remove_signer(
             old_signer,
             int(nonce),
@@ -1228,7 +1231,7 @@ class MultiSigControlContract:
             'gasPrice': 0,
             'from': account.address,
             'nonce': w3.eth.getTransactionCount(account.address)
-            }) 
+            })
         self._send_raw_transaction(account, transaction)
 
         assert not self._multisig.functions.is_valid_signer(old_signer).call(), f"old_signer {old_signer} is still listed on multisig contract"
