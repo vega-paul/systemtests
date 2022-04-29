@@ -39,7 +39,7 @@ def rewards_asset_setup(context):
     prep_data.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
     # Deposit Vega tokens for the trader to be used for the rewards transfer
-    deposit_vega_tokens = 100000
+    deposit_vega_tokens = 1000
     contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
                                True, True)
 
@@ -218,7 +218,6 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
 
     # Create the Transfer
     reward_account_type = "Reward_MarketProposer"
-    reward_account_type = "Reward_MarketProposer"
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["AssetID"]
@@ -346,7 +345,8 @@ def test_distribute_fees_rewards_demo(context):
                                asset_id=vega_asset_id, account_type="Reward_LPFees", transfer_amount=transfer_amount)
 
     # Wait for an epoch to pass
-    utils.pause_until_new_epoch(no_epochs=2)
+    utils.pause_until_new_epoch(no_epochs=1)
+    # TODO : Add the reward payout checks here - next PR
 
 
 @pytest.mark.full
