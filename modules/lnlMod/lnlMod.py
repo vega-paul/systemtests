@@ -310,23 +310,36 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
     return check_the_rewards_success
 
 
-def check_rewards_new_lnl(checkpoint_json, traders):
+def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
     """Checks that the supplied traders appear somewhere in the delegations of the checkpoint, that those delegations
     still exist, and that rewards have been paid in every epoch since the checkpoint."""
     active_delegations = checkpoint_json['delegate']['active']
     restart_epoch = int(checkpoint_json['epoch']['seq'])
     current_epoch = apiMod.getEpochData().epoch.seq
-    for trader in traders:
-        party_id = prep_data.context["pubkeys"][trader]
-        t_dels = [d for d in active_delegations if d['party'] == party_id]
-        rewards = apiMod.get_api_rewards(partyId=party_id)["rewards"]
-        # For each epoch, check we have a reward of each type.
-        for e_num in range(restart_epoch, current_epoch):
-            logging.info(f"Checking rewards for epoch: {e_num}")
-            rewards_in_epoch = [r for r in rewards if int(r.get('epoch')) == e_num]
-            assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch}"
-            for d in rewards_in_epoch:
-                assert int(d.get('amount')) > 0
+    logging.info(f"Expecting to find rewards from epoch {restart_epoch} to {current_epoch - 1}")
+    now = time.time()
+    while True:
+        try:
+            for trader in traders:
+                party_id = prep_data.context["pubkeys"][trader]
+                t_dels = [d for d in active_delegations if d['party'] == party_id]
+                rewards = apiMod.get_api_rewards(partyId=party_id)["rewards"]
+                # For each epoch, check we have a reward of each type.
+                for e_num in range(restart_epoch, current_epoch):
+                    logging.info(f"Checking rewards for epoch: {e_num}")
+                    rewards_in_epoch = [r for r in rewards if int(r.get('epoch')) == e_num]
+                    assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch} for {prep_data.context['pubkeys'][trader]}"
+                    for d in rewards_in_epoch:
+                        assert int(d.get('amount')) > 0
+            logging.info("Found all expected rewards")
+            return
+        except AssertionError:
+            if time.time() > now + wait:
+                raise
+            else:
+                time.sleep(0.2)
+                logging.info(f"Giving data node some time to catch up. Will try again for a maximum of: f{(now + wait) - time.time()}")
+
 
 
 def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):

@@ -165,8 +165,8 @@ def test_recurring_rewards_transfer(context):
     # checkpoint. Choose a time point a few epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
     epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
-    accountsMod.wait_for_balances_greater([traders[0]], asset=vega_asset_id, wait=20)
-    assert accountsMod.get_balances([traders[0]], [0], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
+    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
+    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
                                  wait=25)
