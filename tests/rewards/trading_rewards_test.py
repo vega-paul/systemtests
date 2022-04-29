@@ -532,7 +532,7 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
 
 def transfer_to_reward_account(context=None, market_id=None, transfer_to_account=None, account_type=None,
                                asset_id=None, transfer_amount=None):
-    transfers = bankingMod.transfers(context=context,
+    transfers = bankingMod.Transfers(context=context,
                                      transfer_to_account=transfer_to_account,
                                      transfer_asset=asset_id,
                                      transfer_market=market_id,
