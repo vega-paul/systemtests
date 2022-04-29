@@ -99,8 +99,8 @@ def test_funding_reward_accounts(context, order_param):
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_one_market(context):
     """
-    0056-REWA-004
-    Disribute Market Proposer Rewards
+    0056-REWA-041
+    Distributing market creation rewards - eligible are paid no more than once
     """
     # First set the network params
     # Reset network param to something reasonable
@@ -202,8 +202,8 @@ def test_distribute_market_proposer_rewards_two_markets(context):
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_missed_opportunity(context):
     """
-    0056-REWA-004
-    Disribute Market Proposer Rewards
+    0056-REWA-042
+    Disribute Market Proposer Rewards - missed opportunity
     """
     # First set the network params
     # Reset network param to something reasonable
