@@ -259,7 +259,7 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
     Get voting power for all validators if no tendermint public key passed.
     Returns dict.
     """
-    url = f"http://{ENV}:{PORT_BASE + 1}/validators"
+    url = f"{BASE_URL['tendermint_node']}/validators"
     now = time.time()
     while time.time() < now + 90:
         response = get(url)
