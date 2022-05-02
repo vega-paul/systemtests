@@ -244,7 +244,13 @@ def all_test_setup_teardown(request, context):
     logging.info("*"*60)
     if request.node.failed:
         logging.info("Saving logs for failed test")
-    save_logs(request, last_log_lines)
+    # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
+    # TODO: Fix handling those logs gracefully, collecting all in that case.
+    if request.node.get_closest_marker("network") is None:
+        save_logs(request, last_log_lines)
+    else:
+        save_logs(request, [])
+    # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         modules.utils.utils.reset_network_params(context)
 
