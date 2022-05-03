@@ -192,6 +192,8 @@ def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=Fa
 
 
 def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
+    """Returns reward account balance for specified asset.
+    If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
     bal = 0
     while time.time() < now + 10:
