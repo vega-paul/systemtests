@@ -1258,10 +1258,17 @@ def Exception_NewBuiltInAsset_Proposal(
     logging.info(f"New asset proposal {ref} submitted {req} with {err}")
 
 
-def CheckNetworkParam(key, val):
+def CheckNetworkParam(key, val, wait=0):
     logging.info(f"Checking network param {key} = {val}")
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+    now = time.time()
+    while time.time() < now + wait:
+        if len(paramVal) > 0:
+            break
+        time.sleep(0.2)
+        resp = apiMod.GetNetworkParams()
+        paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
     return val == paramVal[0]
 
