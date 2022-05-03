@@ -57,6 +57,21 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     return delegations
 
 
+def get_proposals():
+    try:
+       request = trd.GetProposalsRequest()
+       response = grpc_stub_trd_data().GetProposals(request)
+    except grpc.RpcError as e:
+       if e.code() == grpc.StatusCode.INTERNAL:
+           exceptionHandler.get_status_metadata(e)
+       else:
+           return {}
+    except Exception as e:
+       raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:

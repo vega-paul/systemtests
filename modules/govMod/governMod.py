@@ -132,14 +132,14 @@ class Market(Proposal):
         self.oracle = oracle
         if self.oracle is None:
             self.oracle = Oracle(context,
-                                      proposer,
-                                      settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                                      settlement_condition="GtThanEqual",
-                                      settlement_value="0",
-                                      # We should pay attention to all settlement values from this oracle
-                                      termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                                      termination_value="True",
-                                      )
+                                 proposer,
+                                 settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                                 settlement_condition="GtThanEqual",
+                                 settlement_value="0",
+                                 # We should pay attention to all settlement values from this oracle
+                                 termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                                 termination_value="True",
+                                 )
         self.oracle.market_precision = dec
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -212,7 +212,7 @@ class Market(Proposal):
 
 class Asset(Proposal):
     def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
-                name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
+                 name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
@@ -257,18 +257,18 @@ class Asset(Proposal):
 
 
 def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
-
     if ref is None:
         ref = utils.stringRand(10)
 
-    logging.info(f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
+    logging.info(
+        f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
         old_val = apiMod.return_network_param(proposal.keyChange)
         logging.info(f"Storing old value for {proposal.keyChange}: {old_val}")
         proposal.context.setdefault('param_changes', [])
         if not any(proposal.keyChange in d for d in proposal.context.setdefault('param_changes')):
-            param_dict = {proposal.keyChange:old_val}
+            param_dict = {proposal.keyChange: old_val}
             proposal.context['param_changes'].append(param_dict)
 
     prop_retry = 0
@@ -316,7 +316,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
         # if we require a rejected market then return with id and reason
         if state == 'Rejected' and json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
-            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], json.loads(ebus[0])['proposal']['errorDetails']
+            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], \
+                   json.loads(ebus[0])['proposal']['errorDetails']
         if state == 'Declined' and json.loads(ebus[0])['proposal']['state'] == 'STATE_DECLINED':
             return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])
 
@@ -329,7 +330,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
             found_event_state = json_event['proposal'].get('state')
             prop_id = json_event['proposal'].get('id')
             if found_event_state == initial_state:
-                logging.info(f"{type(proposal).__name__} proposal event FOUND at required state {initial_state} {prop_id}")
+                logging.info(
+                    f"{type(proposal).__name__} proposal event FOUND at required state {initial_state} {prop_id}")
                 found_open = True
                 break
 
@@ -418,7 +420,7 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         if not 'txHash' in wallet_response:
             return wallet_response
         if not confirm_vote: continue
-        vote_search = [v['Name']for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
+        vote_search = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
         allow_time_for_block_to_return = 4
         vstrm = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
                                   search_list=[vote_search],
@@ -724,7 +726,7 @@ def new_market_submission(
         return True
 
 
-class Oracle():
+class Oracle:
 
     def __init__(self,
                  context,
@@ -758,7 +760,6 @@ class Oracle():
             precision = self.market_precision
         price = (price * (10 ** precision))
         self.send_message({self.settlement_key_name: str(price)})
-
 
     @property
     def termination_spec(self):
@@ -794,18 +795,26 @@ def CreateOracleSpecforTradingTerm(context,
                                    trader,
                                    termination_key_name="trading.termination",
                                    termination_value="True",
+                                   termination_condition="Equals",
+                                   termination_fltr_key_type="Boolean"
                                    ):
     cond2 = oracles.spec.Condition(
-        value=termination_value, operator=oracleCondOper.get("Equals")["Val"]
+        value=termination_value, operator=oracleCondOper.get(termination_condition)["Val"]
     )
     fltr = oracles.spec.Filter(
         key=oracles.spec.PropertyKey(), conditions=[cond2]
     )
     fltr.key.name = termination_key_name
-    fltr.key.type = oraclePropKeyType.get("Boolean")["Val"]
+    fltr.key.type = oraclePropKeyType.get(termination_fltr_key_type)["Val"]
     fltrs = [fltr]
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
     orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
-        pub_keys=[context["pubkeys"][trader]], filters=fltrs
+        pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForTradingTermination
 
@@ -815,6 +824,7 @@ def CreateOracleSpecForSettPrice(context,
                                  settlement_key_name="price.BTC.value",
                                  settlement_condition="Equals",
                                  settlement_value="100",
+                                 settlement_fltr_key_type="Integer"
                                  ):
     cond = oracles.spec.Condition(
         value=settlement_value, operator=oracleCondOper.get(settlement_condition)["Val"]
@@ -823,12 +833,64 @@ def CreateOracleSpecForSettPrice(context,
         key=oracles.spec.PropertyKey(), conditions=[cond]
     )
     fltr.key.name = settlement_key_name
-    fltr.key.type = oraclePropKeyType.get("Integer")["Val"]
+    fltr.key.type = oraclePropKeyType.get(settlement_fltr_key_type)["Val"]
     fltrs = [fltr]
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
     orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
-        pub_keys=[context["pubkeys"][trader]], filters=fltrs
+        pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForSettlementPrice
+
+
+class OracleInternal(Oracle):
+    """Internal oracle allows customizations on trading and settlement key and value types"""
+
+    def __init__(self, context,
+                 public_key,
+                 termination_key_name="vegaprotocol.builtin.timestamp",
+                 termination_value=None,  # timestamp with time.time() format
+                 termination_condition="GtThanEqual",
+                 termination_fltr_key_type="Timestamp",
+                 settlement_key_name="oracle.test.settlement",
+                 settlement_condition="GtThanEqual",
+                 settlement_value="0",
+                 settlement_fltr_key_type="Integer"
+                 ):
+        super().__init__(context,
+                         public_key,
+                         settlement_key_name,
+                         settlement_condition,
+                         settlement_value,
+                         termination_key_name,
+                         termination_value)
+        self.termination_condition = termination_condition
+        self.termination_fltr_key_type = termination_fltr_key_type
+        self.settlement_fltr_key_type = settlement_fltr_key_type
+
+    @property
+    def settlement_spec(self):
+        return CreateOracleSpecForSettPrice(self.context,
+                                            self.public_key,
+                                            self.settlement_key_name,
+                                            self.settlement_condition,
+                                            self.settlement_value,
+                                            self.settlement_fltr_key_type
+                                            )
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              self.termination_condition,
+                                              self.termination_fltr_key_type
+                                              )
 
 
 def CreateFuture(context,
@@ -1525,4 +1587,3 @@ def reset_network_params(context):
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     param_change(context, key, val)
-
