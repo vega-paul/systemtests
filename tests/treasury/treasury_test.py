@@ -1,6 +1,5 @@
 import pytest
 from managers import layer
-import logging
 from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
 
@@ -53,18 +52,17 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
-    logging.info(context)
-    logging.info(new_asset)
-    # initial_rewards_account_balance = apiMod.get_global_rewards_account(new_asset)["balance"]
-    initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset, 0)
+    initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.treasury_deposit_asset(pubKey=VEGA_POOL_ADDR,
-                                   assetId=context["test_reward_topup"],
+                                   assetId=new_asset,
                                    amount=top_up)
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
-    apiMod.get_api_asset_reward_pool(new_asset, astsMod.scale_to_asset_decimal_places(new_asset, top_up))
+    final_balance = apiMod.get_api_asset_reward_pool(new_asset)
+    assert final_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
+
 
 
