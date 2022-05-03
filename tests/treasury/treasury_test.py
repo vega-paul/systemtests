@@ -42,10 +42,10 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     This test uses a standard asset instead of the ERC20 default one, just to prove the same behavior works for all assets
 
     0055-TREA-002 - Treasury account is created automatically with the asset
-    0055-TREA-003 Results in the balance of the Network Treasury account for the asset being equal to the amount of the asset that was deposited
-    0055-TREA-004 The Network Treasury accounts API includes the new account
-    0055-TREA-005, 0055-TREA-007 The Network Treasury accounts API returns the correct balance for the new account
-    0055-TREA-006 Increments the balance of the Network Treasury account for the asset by the amount of the asset that was deposited
+    0055-TREA-003 - Results in the balance of the Network Treasury account for the asset being equal to the amount of the asset that was deposited
+    0055-TREA-004 - The Network Treasury accounts API includes the new account
+    0055-TREA-005, 0055-TREA-007 - The Network Treasury accounts API returns the correct balance for the new account
+    0055-TREA-006 - Increments the balance of the Network Treasury account for the asset by the amount of the asset that was deposited
     0055-TREA-008 - SKIPPED as per business decision
     0055-TREA-009 - SKIPPED as per business decision
     """
@@ -55,8 +55,9 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-005
     logging.info(context)
     logging.info(new_asset)
-    initial_rewards_account_balance = apiMod.get_global_rewards_account(new_asset)["balance"]
-    assert initial_rewards_account_balance == '0'
+    # initial_rewards_account_balance = apiMod.get_global_rewards_account(new_asset)["balance"]
+    initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset, 0)
+    assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.treasury_deposit_asset(pubKey=VEGA_POOL_ADDR,
                                    assetId=context["test_reward_topup"],
@@ -64,6 +65,6 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
-    topped_up_rewards_account_balance = apiMod.get_global_rewards_account(context["test_reward_topup"])["balance"]
-    assert topped_up_rewards_account_balance == str(astsMod.scale_to_asset_decimal_places(new_asset, top_up))
+    apiMod.get_api_asset_reward_pool(new_asset, astsMod.scale_to_asset_decimal_places(new_asset, top_up))
+
 

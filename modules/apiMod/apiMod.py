@@ -219,7 +219,7 @@ def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=Fa
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_asset_reward_pool(asset=None,expected_value=None):
+def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
     now = time.time()
     bal = 0
     while time.time() < now + 10:
