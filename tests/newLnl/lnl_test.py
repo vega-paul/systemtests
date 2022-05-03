@@ -18,7 +18,7 @@ from modules.vegacapsule import network
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 # Mark all tests in this module as being network tests.
-pytestmark = pytest.mark.network
+pytestmark = pytest.mark.network_infra
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -103,7 +103,7 @@ def test_proposed_market_no_votes_not_restored(context,
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=20)
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
@@ -129,7 +129,7 @@ def test_proposed_market_with_votes_not_restored(context,
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=20)
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
@@ -154,7 +154,7 @@ def test_rejected_market_proposal_not_restored(context,
     accountsMod.CheckAccBalances([proposer], [starting_balance], wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=20)
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
