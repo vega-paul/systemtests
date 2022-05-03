@@ -98,7 +98,11 @@ class Prep_data:
             if not asset_name in context:
                 logging.info("Create asset - in progress")
                 asset = governMod.Asset(context, **kwargs)
-                assetId = asset.propose(proposer, state=state)[0]
+                asset_proposal = asset.propose(proposer, state=state)
+                try:
+                    assetId = asset_proposal[0]
+                except TypeError:
+                    raise AssertionError(f"Asset proposal failed {asset_proposal} returned")
                 context[asset_name] = assetId
             found_asset = context[asset_name]
 
@@ -317,7 +321,7 @@ class Prep_data:
             if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
                 logging.info(f"Create market - {marketKey} - resetting order book and price data")
                 ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd, cancel_traders=self.cancel_traders)
-            md = marketsTrading.GetMarketData(marketId=context[marketKey])
+            md = marketsTrading.get_market_data(marketId=context[marketKey])
             current_state = md['marketTradingMode']
             logging.info(md)
             if current_state != state_reqd and not reset:

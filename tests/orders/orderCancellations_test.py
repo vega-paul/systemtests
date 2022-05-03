@@ -65,7 +65,7 @@ def test_BulkCancelActivePeggedForTrader(
     """
     ordersMod.reset_market(context, market=context["MarketID"])
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
-    mprice = marketsTrading.GetMarketData(context["MarketID"], 'markPrice')
+    mprice = marketsTrading.get_market_data(context["MarketID"], 'markPrice')
     pubKey = context["pubkeys"][ruser]
 
     pre_generalBal = int(
@@ -180,7 +180,7 @@ context,
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
-    ref = marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6])
+    ref = marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6])
     print(ref)
     if ref < 1000:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -1545,7 +1545,7 @@ context,
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -1864,7 +1864,7 @@ context,
     specific trader.
     """
     marketsTrading.EndLiqMonAuct(context,context["MarketID"], traders)
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 200:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -1971,7 +1971,7 @@ context,
     """
     Cancelled Active/Parked Pegged order is cancelled for the second time.
     """
-    ref = marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6])
+    ref = marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6])
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -1991,7 +1991,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        # ref = int(marketsTrading.GetMarketData(context["MarketID"],
+        # ref = int(marketsTrading.get_market_data(context["MarketID"],
         #                         marketData=order_param[6]))
     # expectedPrice = int(ref) + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,

@@ -13,7 +13,7 @@ network "testnet" {
     network_id = "1441"
     endpoint   = "http://127.0.0.1:8545/"
   }
-  
+
   faucet "faucet-1" {
       wallet_pass = "f4uc3tw4ll3t-v3g4-p4ssphr4e3"
 
@@ -26,7 +26,7 @@ EOT
 
   wallet "wallet-1" {
     binary = "./vegawallet"
-    
+
     template = <<-EOT
 Name = "DV"
 Level = "debug"
@@ -543,7 +543,7 @@ GatewayEnabled = true
     Port = 30{{.NodeNumber}}8
   [Gateway.REST]
     Port = 30{{.NodeNumber}}9
-	
+
 [Metrics]
   Level = "Info"
   Timeout = "5s"

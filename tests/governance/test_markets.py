@@ -188,8 +188,8 @@ def test_user_precision_prices(context):
     assert trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
 
     # wait for certianty that market data has been updated before checking all prices/sizes
-    assert marketsTrading.wait_for_market_update(marketId, 'markPrice', str(marketsTrading.apply_market_precision(market=marketId, price=price)))
-    md = marketsTrading.GetMarketData(marketId=marketId)
+    assert marketsTrading.wait_for_market_data_update(marketId, 'markPrice', str(marketsTrading.apply_market_precision(market=marketId, price=price)))
+    md = marketsTrading.get_market_data(marketId=marketId)
     assert md['bestBidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=900))
     assert md['bestBidVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
     assert md['bestOfferPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1200))
@@ -199,7 +199,7 @@ def test_user_precision_prices(context):
     assert md['bestStaticOfferPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1200))
     assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
     assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1050))
-    assert marketsTrading.wait_for_market_update(marketId,'openInterest', str(marketsTrading.apply_position_precision(market=marketId, size=15)))
+    assert marketsTrading.wait_for_market_data_update(marketId,'openInterest', str(marketsTrading.apply_position_precision(market=marketId, size=15)))
     assert md['targetStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 4047.228))
     assert md['suppliedStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
     assert md['marketValueProxy'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
@@ -217,7 +217,7 @@ def test_user_offsets_precision(context):
     marketId = market.propose(proposer)[0]
     ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
     tr1 = context['market_traders'][0]
-    md = marketsTrading.GetMarketData(marketId=marketId)
+    md = marketsTrading.get_market_data(marketId=marketId)
     lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=marketId)['liquidityProvisions']
     # assert buy and sell shape offsets using market precision
     assert lp_orders[0]['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=market.liqProv['shape'][0][2]))
@@ -253,7 +253,7 @@ def test_price_bounds_precision(context):
     assert marketsTrading.market_check(marketId = marketId) is None
     tr1 = context['market_traders'][0]
     tr2 = context['market_traders'][1]
-    md = marketsTrading.GetMarketData(marketId=marketId)
+    md = marketsTrading.get_market_data(marketId=marketId)
     logging.info(f"0)price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     bounds = md['priceMonitoringBounds'][0]
@@ -274,7 +274,7 @@ def test_price_bounds_precision(context):
                 found_filled += 1
     assert found_filled == 2, f"Orders priced at price monintoring boundaries are not both filled"
     assert marketsTrading.market_check(marketId = marketId) is None, f"Market is no continous after orders priced at price monintoring boundaries"
-    # md = marketsTrading.GetMarketData(marketId=marketId)
+    # md = marketsTrading.get_market_data(marketId=marketId)
     # logging.info(f"1)price mon bounds {md}")
     # assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     # bounds = md['priceMonitoringBounds'][0]
@@ -294,7 +294,7 @@ def test_price_bounds_precision(context):
     # assert marketsTrading.market_check(marketId = marketId) is None
     # lets trade outside minValidPrice by least significant digit - we SHOULD fall into price mon auction
     # retrieve boundaries again as would have moved due to order above
-    # md = marketsTrading.GetMarketData(marketId=marketId)
+    # md = marketsTrading.get_market_data(marketId=marketId)
     # logging.info(f"2)price mon bounds {md}")
     # bounds = md['priceMonitoringBounds'][0]
     # minValidPrice_outside = marketsTrading.remove_market_precision(market=marketId, precision_amount=int(bounds['minValidPrice'])-1)

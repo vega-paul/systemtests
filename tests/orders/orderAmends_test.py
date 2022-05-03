@@ -424,7 +424,7 @@ def test_Amend_Pegged_TForce_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 15
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref != 0:
         assert False, " {} must be 0".format(order_param[6])
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -3667,7 +3667,7 @@ context,
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         ordersMod.limit_order_submit(context,
             market=context["MarketID"],
@@ -3678,7 +3678,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -3796,7 +3796,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         ordersMod.limit_order_submit(context,
             market=context["MarketID"],
@@ -3807,7 +3807,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -3907,7 +3907,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -3927,7 +3927,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4000,7 +4000,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4020,7 +4020,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     if order_param[6] == "staticMidPrice":
         amendPrice = -ref
@@ -4096,7 +4096,7 @@ context,
     """
     if order_param[2] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     print(ref)
     if ref < 20:
         if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
@@ -4117,7 +4117,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     expectedPrice = ref + order_param[4]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4225,7 +4225,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 25
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         ordersMod.limit_order_submit(context,
             market=context["MarketID"],
@@ -4236,7 +4236,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4339,7 +4339,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
@@ -4360,7 +4360,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4390,7 +4390,7 @@ context,
         pegRef=order_param[7],
         pegOff=order_param[8],
     )
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[9]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[9]))
     expectedPrice = ref + int(order_param[8])
     assert (
         ordersMod.find_and_verify_order_event(context,
@@ -4443,7 +4443,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4463,7 +4463,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4532,7 +4532,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4552,7 +4552,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     if order_param[6] == "staticMidPrice" or order_param[6] == "bestStaticBidPrice":
         amendPrice = -ref + 500
@@ -4653,7 +4653,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4673,7 +4673,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
@@ -4696,7 +4696,7 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[9]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[9]))
     expectedPrice = ref + order_param[8]
     newExpireTime = utils.AddSubVegaTime(order_param[10])
     ordersMod.amend_order(context,
@@ -4818,7 +4818,7 @@ context,
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4838,7 +4838,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     print(expectedPrice)
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -4967,7 +4967,7 @@ context,
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -4987,7 +4987,7 @@ context,
                 tforce="GTC",
             )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -5061,7 +5061,7 @@ context,
         pegOff=order_param[16],
     )
     time.sleep(3)
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[17]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[17]))
     order = ordersMod.Get_Order_ById(ordId)
     ordersMod.Verify_Order(context,
         order,
@@ -5210,7 +5210,7 @@ def test_Amend_ActivePegged_ManyTimes(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
@@ -5231,7 +5231,7 @@ def test_Amend_ActivePegged_ManyTimes(
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],
         size=order_param[0],
@@ -5356,7 +5356,7 @@ context,
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
@@ -5377,7 +5377,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
         market=context["MarketID"],

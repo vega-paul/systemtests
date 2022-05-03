@@ -1095,7 +1095,6 @@ def setup_reward_pool(context, wait_for_balance=False):
     """Puts tokens in the global reward pool. Optionally waits for the balance to appear."""
     pool_start = get_time()
     epoch_data = apiMod.getEpochData()
-    starting_balance = int(apiMod.get_api_asset_reward_pool())
     reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
     assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \

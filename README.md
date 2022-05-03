@@ -208,9 +208,8 @@ go build -o .../workspace/tests/data-node ./cmd/data-node/
 cd .../workspace/vegawallet
 go build -o .../workspace/tests/vegawallet ./main.go
 ```
-
 Finally, your directory structure should look like below:
-
+```
 workspace/
 ├─ devops-infra/
 ├─ vegacapsule/

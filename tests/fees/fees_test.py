@@ -53,8 +53,8 @@ def fees_setup(context):
     # get precisions
 
     asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
-    market_precision = int(marketsTrading.GetMarket(marketId=context['MarketID'])['decimalPlaces'])
-    position_precision = int(marketsTrading.GetMarket(marketId=context['MarketID'])['positionDecimalPlaces'])
+    market_precision = int(marketsTrading.get_market(marketId=context['MarketID'])['decimalPlaces'])
+    position_precision = int(marketsTrading.get_market(marketId=context['MarketID'])['positionDecimalPlaces'])
     context['precisions'] = {'asset':asset_precision,
                              'market': market_precision,
                              'position': position_precision}

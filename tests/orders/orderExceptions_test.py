@@ -1660,7 +1660,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
 
     if order_param["tif"] == "GTT":
         expireAt = 120
-    scaled_ref = int(marketsTrading.GetMarketData(market, marketData=order_param["m_ref"]))
+    scaled_ref = int(marketsTrading.get_market_data(market, marketData=order_param["m_ref"]))
 
     oref, oid = ordersMod.pegged_order_submit(context,
                                          market=market,
@@ -1729,7 +1729,7 @@ def test_SubmitPeggedZeroPrices(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     if order_param[5] == "staticMidPrice":
         pegPrice = -ref
     elif order_param[5] == "bestStaticBidPrice":
@@ -1865,7 +1865,7 @@ def test_Amend_Pegged_InvalidExpiry_Active(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -1886,7 +1886,7 @@ def test_Amend_Pegged_InvalidExpiry_Active(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref, oid = ordersMod.pegged_order_submit(context,
                                          market=context["MarketID"],
@@ -1988,7 +1988,7 @@ def test_Amend_Pegged_FailPrice_Active(
     Order cannot be amended.
     """
 
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -2009,7 +2009,7 @@ def test_Amend_Pegged_FailPrice_Active(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     # oref, oid = ordersMod.pegged_order_submit(context,market=context["MarketID"],
     #                            size=100,

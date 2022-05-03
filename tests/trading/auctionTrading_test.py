@@ -3167,7 +3167,7 @@ def test_LiqMonAuction_SelfTrade(
             accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId)
             == "26000"
     )
-    lpPartyList = marketsTrading.GetMarketData(newMarketId, "liqProviderParties")
+    lpPartyList = marketsTrading.get_market_data(newMarketId, "liqProviderParties")
     assert lpPartyList != [], f"No LP party for market: {newMarketId}"
     txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, toAcct=lpPartyList[0])
     lfeedistList = [(conftest.txferTypeDict.get("LiqDistFee")["Name"], 2964)]

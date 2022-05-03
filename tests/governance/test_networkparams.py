@@ -56,7 +56,7 @@ context
     (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
         context['market_np_proposals']
     )
-    liqFeeAccBal  = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal  = accountsMod.get_marketAcctBal(
         marketId=context['market_np_proposals'],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -111,7 +111,7 @@ context
     assert (
             infrBal == sinfraFee + infrBalBeg
     ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
-    # currliqbal  = accountsMod.GetMarketAcctBal(
+    # currliqbal  = accountsMod.get_marketAcctBal(
     #     marketId=context['market_np_proposals'],
     #     acctype="Liquidity",
     #     asset=context["AssetID"],

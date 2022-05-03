@@ -1428,7 +1428,7 @@ def ProvideLiquidity(
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
-    market_details = marketsTrading.GetMarket(marketId=marketId)
+    market_details = marketsTrading.get_market(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
     commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionSubmission(
@@ -1455,7 +1455,7 @@ def AmendLiquidity(
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
-    market_details = marketsTrading.GetMarket(marketId=marketId)
+    market_details = marketsTrading.get_market(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
     commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
     return LiqProvisionAmendment(
@@ -1539,6 +1539,24 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
+def leave_price_mon_auction(context, marketId):
+    """
+    submit two orders to cross which moves market to continuous trading
+    from price monitoring auction
+    """
+    logging.info("Trade inside price mon boundries to leave monitoring auction - submitting orders to cross")
+    mid_price = marketsTrading.get_market_data(marketId)['midPrice']
+    market_details = marketsTrading.get_market(marketId=marketId)
+    asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
+                      asset_to_deposit=asset)
+    _tr = context['liquidity_providers']
+    order_profile_dict = [
+        {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'}]
+    order_list = prep_data.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    assert marketsTrading.market_check(marketId) is None
+
 
 def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100, asset_to_use='AssetID'):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
@@ -1615,11 +1633,14 @@ def reset_market(context,
                  traders=None):
 
     if traders is None:
-        traders = context['traders']
+        try:
+            traders = context['traders']
+        except KeyError:
+            traders = []
     if cancel_traders is None:
         cancel_traders = []
     original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
-    current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+    current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
 
     logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
 
@@ -1627,13 +1648,13 @@ def reset_market(context,
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
         reset_market(context, market, cancel_traders, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk,
                      submit_liquidity, keep_orders)
-        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+        current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
 
     if len(cancel_traders) > 0:
         cancel_traders = [cancel_traders] if type(cancel_traders) is str else cancel_traders
         logging.info(f"Reset - Cancelling specific traders orders {cancel_traders}....")
         cancel_traders_orders(context, cancel_traders)
-        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+        current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
 
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
         if not keep_orders:
@@ -1643,7 +1664,7 @@ def reset_market(context,
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Reset - Cancelling traders orders....")
         cancel_traders_orders(context, context['traders'])
-        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+        current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
         # do we need to submit liq here again?
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
@@ -1652,7 +1673,7 @@ def reset_market(context,
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
             cancel_traders_orders(context, context['traders'])
-        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+        current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:

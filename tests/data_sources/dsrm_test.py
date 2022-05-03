@@ -7,7 +7,7 @@ from managers import layer
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, GetMarket, \
+from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
 from modules.orderMod import ordersMod
 
@@ -186,7 +186,7 @@ def test_oracle_from_settled_market(context,
     oracle1.send_message({oracle1.termination_key_name: "True"})
 
     time.sleep(10)
-    assert GetMarket(marketId2)["state"] == "STATE_ACTIVE"
+    assert get_market(marketId2)["state"] == "STATE_ACTIVE"
 
     oracle2.send_message({oracle2.termination_key_name: "True"})
     wait_for_market_terminated(marketId2)
@@ -194,7 +194,7 @@ def test_oracle_from_settled_market(context,
     # attempt to settle second market with the first oracle
     oracle1.send_message({oracle1.settlement_key_name: "130"})
     time.sleep(10)
-    assert GetMarket(marketId2)["state"] == "STATE_TRADING_TERMINATED"
+    assert get_market(marketId2)["state"] == "STATE_TRADING_TERMINATED"
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)

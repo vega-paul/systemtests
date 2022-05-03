@@ -51,7 +51,7 @@ def test_accepted_non_enacted_market_restored(context,
                                  confirm_datanode=True)
 
     accounts_before = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    market_before = marketsTrading.GetMarket(marketId=market)
+    market_before = marketsTrading.get_market(marketId=market)
     orders_before = marketsTrading.GetOrdersByMarket(marketId=market)
     trader_accounts_before = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     assert market_before
@@ -61,7 +61,7 @@ def test_accepted_non_enacted_market_restored(context,
 
     # Proposer accounts should be untouched. Trader account should
     accounts_after = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    market_after = marketsTrading.GetMarket(marketId=market)
+    market_after = marketsTrading.get_market(marketId=market)
     assert market_after
     assert market_after["state"] == "STATE_PENDING"
     lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.

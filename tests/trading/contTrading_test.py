@@ -149,12 +149,12 @@ def test_CheckFeesAggressiveSell(
     """
     global transferStrm
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     smkrFee = float(pytest.Mfee * 110000 * 6)
     sinfraFee = float(pytest.Ifee * 110000 * 6)
     sliqFee = float(pytest.Lfee * 110000 * 6)
@@ -220,7 +220,7 @@ def test_CheckFeesAggressiveSell(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -232,9 +232,9 @@ def test_CheckFeesAggressiveSell(
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance=liqFeeAccBal)
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 6, "OpenInterest mismatch"
-    assert 110000 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 110000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
 
 
 def test_CheckFeesAggressiveBuy(
@@ -244,7 +244,7 @@ def test_CheckFeesAggressiveBuy(
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
     infraFeeAccBal = GetInfraAccountBal(context["AssetID"])
-    # oi = marketsTrading.GetMarketData(context["MarketID"], 'openInterest')
+    # oi = marketsTrading.get_market_data(context["MarketID"], 'openInterest')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         context["MarketID"]
     )
@@ -332,7 +332,7 @@ def test_CheckFeesAggressiveBuy(
         asset=context["AssetID"],
         balance=285000,
     )
-    lpPartyList = marketsTrading.GetMarketData(context["MarketID"], "liqProviderParties")
+    lpPartyList = marketsTrading.get_market_data(context["MarketID"], "liqProviderParties")
     m = context["MarketID"]
     assert lpPartyList != [], f"No LP party for market: {m}"
     # txfrList = GetTxfrBalListFromEBus(
@@ -358,12 +358,12 @@ def test_FillGTC_ToGTC(
     """
     global transferStrm
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1000 * 9))
     sinfraFee = math.ceil(float(pytest.Ifee * 1000 * 9))
     sliqFee = math.ceil(float(pytest.Lfee * 1000 * 9))
@@ -413,7 +413,7 @@ def test_FillGTC_ToGTC(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -421,9 +421,9 @@ def test_FillGTC_ToGTC(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 9, "OpenInterest mismatch"
-    assert 1000 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
     # CheckMarketAcctBal(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
@@ -441,12 +441,12 @@ def test_FillGTT_ToGTT(
     """
     global transferStrm
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1200 * 30))
     sinfraFee = math.ceil(float(pytest.Ifee * 1200 * 30))
     sliqFee = math.ceil(float(pytest.Lfee * 1200 * 30))
@@ -508,7 +508,7 @@ def test_FillGTT_ToGTT(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -520,9 +520,9 @@ def test_FillGTT_ToGTT(
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 30, "OpenInterest mismatch"
-    assert 1200 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1200 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=100,
     #                 openInterest=84)
@@ -535,12 +535,12 @@ def test_TradeGTC_ToIOC(
     GTC order is matched with another IOC order
     """
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     smkrFee = math.floor(float(pytest.Mfee * 1400 * 20))
     sinfraFee = math.floor(float(pytest.Ifee * 1400 * 20))
     sliqFee = math.floor(float(pytest.Lfee * 1400 * 20))
@@ -594,7 +594,7 @@ def test_TradeGTC_ToIOC(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -606,9 +606,9 @@ def test_TradeGTC_ToIOC(
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 20, "OpenInterest mismatch"
-    assert 1400 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1400 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=100,
     #                 openInterest=134)
@@ -621,12 +621,12 @@ def test_TradeGTC_ToFOK(
     GTC order is matched with another FOK order
     """
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1500 * 25))
     sinfraFee = math.ceil(float(pytest.Ifee * 1500 * 25))
     sliqFee = math.ceil(float(pytest.Lfee * 1500 * 25))
@@ -679,7 +679,7 @@ def test_TradeGTC_ToFOK(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -691,9 +691,9 @@ def test_TradeGTC_ToFOK(
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 25, "OpenInterest mismatch"
-    assert 1500 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1500 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=100,
     #                 openInterest=162)
@@ -958,7 +958,7 @@ def test_FillGTT_ToIOC(
     """
     GTT trade is matched with an IOC trade
     """
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     ordersMod.limit_order_submit(context,
                                  market=context["MarketID"],
                                  size=5,
@@ -997,9 +997,9 @@ def test_FillGTT_ToIOC(
         size="5",
     )
     time.sleep(3)
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 5, "OpenInterest mismatch"
-    assert 1000 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=100,
     #                 openInterest=242)
@@ -1011,7 +1011,7 @@ def test_FillGTT_ToFOK(
     """
     GTT trade is matched with an FOK trade
     """
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     ordersMod.limit_order_submit(context,
                                  market=context["MarketID"],
                                  size=8,
@@ -1048,9 +1048,9 @@ def test_FillGTT_ToFOK(
         size="8",
     )
     time.sleep(3)
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 8, "OpenInterest mismatch"
-    assert 1700 == marketsTrading.GetMarketData(context["MarketID"], "markPrice")
+    assert 1700 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
 
 
 def test_MultiCloseOutTradersBuy(
@@ -1396,12 +1396,12 @@ def test_FullyFillPosFees(
     fully matched.
     """
     infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     # pos_sub_1 = asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
     #                     party_positions_sub,
@@ -1479,7 +1479,7 @@ def test_FullyFillPosFees(
         infraFeeAccBal, infrBal
     )
     liqFeeAccBal += 3171
-    currliqbal = accountsMod.GetMarketAcctBal(
+    currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -1487,7 +1487,7 @@ def test_FullyFillPosFees(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    new_oi = marketsTrading.GetMarketData(context["MarketID"], "openInterest")
+    new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 38, "OpenInterest mismatch"
 
 
@@ -2019,7 +2019,7 @@ def test_MultiMarketTrades(
     binfraFee_1 = math.ceil(float(builtinIfee * 5000 * 10))
     bliqFee_1 = math.ceil(float(builtinLfee * 5000 * 10))
     infraFeeAccBal = int(marketsTrading.GetInfraAccountBal(context["AssetID"]))
-    liqFeeAccBal = accountsMod.GetMarketAcctBal(
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -2316,7 +2316,7 @@ def test_PeggedPassiveBuy(
     as Passive Buys.
     Correct Fees are generated on the trade.
     """
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[11]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[11]))
     expectedPrice = ref + order_param[10]
     smkrFee = math.ceil(float(pytest.Mfee * expectedPrice * 10))
     sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
@@ -2422,7 +2422,7 @@ def test_PeggedPassiveSell(
     as Passive Sells.
     Correct Fees are generated on the trade.
     """
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     bmkrFee = math.ceil(float(pytest.Mfee * expectedPrice * order_param[0]))
     binfraFee = math.ceil(float(pytest.Ifee * expectedPrice * order_param[0]))

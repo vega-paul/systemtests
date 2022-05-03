@@ -173,8 +173,9 @@ def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=Fa
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_asset_reward_pool(asset=None, full_precision=True, expected_value=None):
+def get_api_asset_reward_pool(asset=None,expected_value=None):
     now = time.time()
+    bal = 0
     while time.time() < now + 10:
         assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
         assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
@@ -186,10 +187,7 @@ def get_api_asset_reward_pool(asset=None, full_precision=True, expected_value=No
         accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        if not full_precision:
-            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
-        else:
-            bal = reward_balance
+        bal = reward_balance
         if expected_value is None or expected_value == int(bal):
             return int(bal)
         else:

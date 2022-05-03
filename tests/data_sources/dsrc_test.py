@@ -6,7 +6,7 @@ from managers import layer
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import wait_for_balances_greater
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, GetMarket, \
+from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
@@ -132,7 +132,7 @@ def test_oracle_settlement_filters(
     try:
         wait_for_market_settled(marketId)
     except:
-        assert GetMarket(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
     # second attempt with a valid price works
     oracle.send_message({oracle.settlement_key_name: str(right_price)})
     wait_for_market_settled(marketId)
@@ -253,7 +253,7 @@ def test_common_roots_with_different_filters(context,
         oracle1.send_message({oracle1.settlement_key_name: settle_price_market1})
         wait_for_market_settled(marketId1)
         # make sure the second market is still intact
-        assert GetMarket(marketId2)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(marketId2)["state"] == "STATE_TRADING_TERMINATED"
         # second with a valid price for market2 filter
         oracle2.send_message({oracle2.settlement_key_name: settle_price_market2})
         wait_for_market_settled(marketId2)
@@ -341,7 +341,7 @@ def test_oracle_update(context,
     try:
         wait_for_market_settled(marketId)
     except:
-        assert GetMarket(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "80"})
@@ -464,7 +464,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     try:
         wait_for_market_settled(marketId)
     except:
-        assert GetMarket(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
 
     # update market with a different filter
     updated_market = UpdateMarket(prep_data.context,
@@ -479,7 +479,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     try:
         wait_for_market_settled(marketId)
     except:
-        assert GetMarket(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "80"})
