@@ -762,6 +762,9 @@ def test_importWalletValidRecoverPhrase(context):
     Same key is generated as the wallet is deterministic
     """
     recovery_phrase = "cherry manage trip absorb logic half number test shed logic purpose rifle"
+    if USE_VEGACAPSULE:
+        recovery_phrase = "ozone access unlock valid olympic save include omit supply green clown session"
+
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
@@ -772,7 +775,12 @@ def test_importWalletValidRecoverPhrase(context):
     assert r.status_code == 200
     newpubKey = Wallet.GenNewWalletKey(context, imported_wallet_name)
     logging.info(f"Public key generated is {newpubKey}")
-    assert newpubKey == "1b9e974cfc215913c0e294d4a8845fd4905c69f4121659bcb108892849466329"
+    
+    if USE_VEGACAPSULE:
+        assert newpubKey == "02eceaba4df2bef76ea10caf728d8a099a2aa846cced25737cccaa9812342f65"
+    else:
+        assert newpubKey == "1b9e974cfc215913c0e294d4a8845fd4905c69f4121659bcb108892849466329"
+    
 
 
 @pytest.mark.smoke
@@ -782,7 +790,10 @@ def test_importWalletInValidRecoverPhrase(context):
     Test import wallet and generate keys
     Same key is generated as the wallet is deterministic
     """
+    
     recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
+    if USE_VEGACAPSULE:
+        recovery_phrase = "testing ozone access unlock valid olympic save include omit supply green clown"
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
