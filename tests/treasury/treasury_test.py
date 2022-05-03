@@ -6,9 +6,6 @@ from modules.apiMod import apiMod
 prep_data = layer.Prep_data()
 from settings import VEGA_POOL_ADDR
 from modules.smartContractsMod import contractMod
-from modules.govMod.governMod import Genesis
-
-genesis = Genesis()
 
 
 @pytest.mark.full
