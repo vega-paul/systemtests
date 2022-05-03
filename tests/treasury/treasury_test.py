@@ -1,46 +1,43 @@
-import time
-
 import pytest
 from managers import layer
 import logging
 from modules.assetsMod import astsMod
-from modules.acctsMod.accountsMod import get_balances
 from modules.apiMod import apiMod
 
 prep_data = layer.Prep_data()
 from settings import VEGA_POOL_ADDR
 from modules.smartContractsMod import contractMod
-from modules.utils import utils
 from modules.govMod.governMod import Genesis
 
 genesis = Genesis()
 
 
-@pytest.mark.skip(reason="duplicate for test_rewards, currently failing. remove this marker when test is fixed")
 @pytest.mark.full
 @pytest.mark.treasury
 def test_treasury_topup_via_erc_20_transfer(context):
     """
     This test uses VEGA asset created by the network and charged with governance
     0055-TREA-001 - Depositing funds via the ERC20 bridge directly to the Validators Rewards account"""
-    eth_accounts = contractMod.get_eth_accounts()
-    main_eth_account, test_eth_account1, test_eth_account2 = eth_accounts[0], eth_accounts[1], eth_accounts[2]
-    context['test_eth_account1'] = test_eth_account1
-    context['test_eth_account2'] = test_eth_account2
-    context['main_eth_account'] = main_eth_account
+    rewards_eth_wallet = contractMod.get_eth_accounts()[0]
     token_instance = contractMod.contract_info()['token'][0]
-    validators_epoch_length = genesis.validators_epoch_length
-    if validators_epoch_length != "1m":
-        reset_epoch_length = True
-        utils.reset_epoch(context, epoch_len='1m')
-        validators_epoch_length = '1m'
-    contractMod.setup_reward_pool(context, wait_for_balance=True, precision=True)
-    logging.info(f'\n context:\n{context}')
+    tokens = 349
+    deposit_logs = contractMod.ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=VEGA_POOL_ADDR,
+        test_eth_account=rewards_eth_wallet,
+        main_eth_account=rewards_eth_wallet,
+        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+    )
+    asset_id = apiMod.get_api_assets()["assets"][1]["id"]
+
+    assert deposit_logs['user_address'] == rewards_eth_wallet
+    assert deposit_logs['amount'] == astsMod.scale_to_asset_decimal_places(asset_id, tokens)
 
 
 @pytest.mark.full
 @pytest.mark.treasury
-def test_treasury_topup_via_deposit(context):
+def test_treasury_topup_via_deposit_to_normal_asset(context):
     """
     This test uses a standard asset instead of the ERC20 default one, just to prove the same behavior works for all assets
 
@@ -56,14 +53,17 @@ def test_treasury_topup_via_deposit(context):
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
-    initial_rewards_account_balance = apiMod.get_global_rewards_account(context["test_reward_topup"])["balance"]
+    logging.info(context)
+    logging.info(new_asset)
+    initial_rewards_account_balance = apiMod.get_global_rewards_account(new_asset)["balance"]
     assert initial_rewards_account_balance == '0'
     top_up = 5
-    astsMod.TreasuryDepositAsset(pubKey=VEGA_POOL_ADDR,
-                                 assetId=context["test_reward_topup"],
-                                 amount=top_up)
+    astsMod.treasury_deposit_asset(pubKey=VEGA_POOL_ADDR,
+                                   assetId=context["test_reward_topup"],
+                                   amount=top_up)
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
     topped_up_rewards_account_balance = apiMod.get_global_rewards_account(context["test_reward_topup"])["balance"]
-    assert topped_up_rewards_account_balance == str(top_up*10**18)
+    assert topped_up_rewards_account_balance == str(astsMod.scale_to_asset_decimal_places(new_asset, top_up))
+
