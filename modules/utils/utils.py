@@ -457,7 +457,7 @@ def wait_until_epoch_length_updated(epoch_length):
 
 
 def reset_epoch(context, epoch_len="5s"):
-    if not governMod.CheckNetworkParam("validators.epoch.length", epoch_len):
+    if not governMod.CheckNetworkParam("validators.epoch.length", epoch_len, wait=10):
         logging.info(f"Resetting epoch length for tests")
         prep_data.stakeholders(
             context,

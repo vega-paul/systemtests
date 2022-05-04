@@ -653,9 +653,16 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         if not confirm_vote: continue
         vote_search = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
         allow_time_for_block_to_return = 4
+
+        # If vote closure time isn't set, assume essentially no timeout. (Still allow for network & data node update).
+        if vote_closure_time == 0:
+            tmout = time.time() + allow_time_for_block_to_return
+        else:
+            tmout = vote_closure_time + allow_time_for_block_to_return
+
         vstrm = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
                                   search_list=[vote_search],
-                                  tmout=vote_closure_time + allow_time_for_block_to_return,
+                                  tmout=tmout,
                                   prop=propID,
                                   rows_reqd=1)
         assert len(vstrm) > 0, f"Unable to locate vote {propID} {vote_search}"
@@ -1448,10 +1455,17 @@ def Exception_NewBuiltInAsset_Proposal(
     logging.info(f"New asset proposal {ref} submitted {req} with {err}")
 
 
-def CheckNetworkParam(key, val):
+def CheckNetworkParam(key, val, wait=0):
     logging.info(f"Checking network param {key} = {val}")
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+    now = time.time()
+    while time.time() < now + wait:
+        if len(paramVal) > 0:
+            break
+        time.sleep(0.2)
+        resp = apiMod.GetNetworkParams()
+        paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
     return val == paramVal[0]
 
@@ -1672,17 +1686,49 @@ def NewFreeFormProposal_Chain_Submission(
         return str(e)
 
 
-def GetProposalByID(propID=None, extra_wait=0):
+def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
     req = trd.GetProposalByIDRequest(proposal_id=propID)
     now = time.time()
     while time.time() < now + (extra_wait + 10):
         try:
             resp = grpc_stub_trd_data().GetProposalByID(req)
             jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-            return jsons
+            if expect_err is None:
+                return jsons
+            else:
+                raise AssertionError(f"Did not receive expected error: {expect_err}")
         except grpc.RpcError as e:
+            if expect_err:
+                assert expect_err in str(e)
+                return
             logging.info(str(e))
     logging.info(f"Failed to return a response from GetProposalByID {propID}")
+
+
+def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
+    now = time.time()
+    prop = GetProposalByID(prop_id)
+    while time.time() < now + wait:
+        if len(prop['data']['no']) == no and len(prop['data']['yes']) == yes:
+            break
+        logging.info(f"Did not find expected number of proposal votes.")
+        time.sleep(0.2)
+        prop = GetProposalByID()
+    logging.info(f"Found {len(prop['data']['no'])} no and {len(prop['data']['no'])} no votes.")
+    assert len(prop['data']['no']) == no and len(prop['data']['yes']) == yes
+
+
+def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
+    now = time.time()
+    prop = GetProposalByID(prop_id)
+    while time.time() < now + wait:
+        if prop['data']['proposal']['state'] == state:
+            break
+        logging.info(f"Did not find expected proposal state.")
+        time.sleep(0.2)
+        prop = GetProposalByID(prop_id)
+    logging.info(f"Found proposal state: {prop['data']['proposal']['state']}")
+    assert prop['data']['proposal']['state'] == state
 
 
 def token_threshold(type='np'):

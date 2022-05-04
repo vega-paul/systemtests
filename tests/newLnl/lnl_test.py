@@ -18,7 +18,7 @@ from modules.vegacapsule import network
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 # Mark all tests in this module as being network tests.
-pytestmark = pytest.mark.network
+pytestmark = pytest.mark.network_infra
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -83,6 +83,82 @@ def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoin
         )
 
 
+def test_proposed_market_no_votes_not_restored(context,
+                                               asset,
+                                               proposer,
+                                               liq_prov,
+                                               ):
+    """
+    Market is proposed, voting hasn't closed, market has no votes, not restored (0005-NP-LIMN-010, 0005-NP-LIMN-011)
+    """
+    # Note the stakeholder being used, and what their balance is.
+    # Propose a market, voting closes in one year, enacted in 2 years.
+    starting_balance = accountsMod.get_balances([proposer])[0]
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
+                               enactTimeOffset=3 * 24 * 60 * 60)
+    market_id, response = _market.propose(proposer, state="Open")
+    governMod.wait_for_proposal_votes(market_id, no=0)
+    # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
+    governMod.GetProposalByID(market_id)
+    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    network.Network.restart_network_from_checkpoint()
+    # Funds returned. Proposal gone.
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    # Expect to not find the proposal.
+    governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+
+
+def test_proposed_market_with_votes_not_restored(context,
+                                                 asset,
+                                                 proposer,
+                                                 liq_prov,
+                                                 ):
+    """
+    Recovery from proposed Markets with votes, voting is open, proposal not restored (0005-NP-LIMN-013)
+    """
+    # Note the stakeholder being used, and what their balance is.
+    # Propose a market, voting closes in one year, enacted in 2 years.
+    starting_balance = accountsMod.get_balances([proposer])[0]
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
+                               enactTimeOffset=3 * 24 * 60 * 60)
+    market_id, response = _market.propose(proposer, state="Open")
+    _market.vote(market_id, voter_profile=[proposer], vote_profile=['N'], confirm_vote=True)
+    governMod.wait_for_proposal_votes(market_id, no=1)
+    # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
+    governMod.GetProposalByID(market_id)
+    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    network.Network.restart_network_from_checkpoint()
+    # Funds returned. Proposal gone.
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    # Expect to not find the proposal.
+    governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+
+
+def test_rejected_market_proposal_not_restored(context,
+                                               asset,
+                                               proposer,
+                                               liq_prov,
+                                               ):
+    """
+    Market is proposed, voting has closed, market rejected, proposal not restored (0005-NP-LIMN-011)
+    """
+    # Note the stakeholder being used, and what their balance is.
+    # Propose a market, voting closes in one year, enacted in 2 years.
+    starting_balance = accountsMod.get_balances([proposer])[0]
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20,
+                               enactTimeOffset=3 * 24 * 60 * 60)
+    market_id, response = _market.propose(proposer, state="Open")
+    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # Wait for the proposal to be rejected.
+    governMod.wait_for_proposal_state(market_id, state="STATE_DECLINED", wait=22)  # closeTimeOffset + safety.
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=5)
+    network.Network.restart_network_from_checkpoint()
+    # Funds returned. Proposal gone.
+    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    # Expect to not find the proposal.
+    governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+
+
 @pytest.mark.skip("WIP")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
@@ -125,6 +201,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     ]
     prep_data.pool_limit_orders()
 
+
 def test_recurring_rewards_transfer(context):
     """
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0005-NP-LIMN-022)
@@ -165,8 +242,8 @@ def test_recurring_rewards_transfer(context):
     # checkpoint. Choose a time point a few epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
     epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
-    accountsMod.wait_for_balances_greater([traders[0]], asset=vega_asset_id, wait=20)
-    assert accountsMod.get_balances([traders[0]], [0], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
+    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
+    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
                                  wait=25)
