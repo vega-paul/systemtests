@@ -301,7 +301,7 @@ def test_MarketDataByID(context):
             assert False
 
 
-def test_GetMarketsByID(context):
+def test_get_marketsByID(context):
     """
     Gets all markets with MarketByID and checks
     that all fields are present.

@@ -672,7 +672,7 @@ def test_StoppedIOC_NonMatch(context):
     User submits IOC Market order which is not matched
     by another order. Order is Stopped.
     """
-    mpriceBef = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
+    mpriceBef = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
 
     ord_ref, ord_id = ordersMod.market_order_submit(context,
         market=context["MarketID"],
@@ -693,7 +693,7 @@ def test_StoppedIOC_NonMatch(context):
         )
         is not None
     )
-    mpriceAft = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
+    mpriceAft = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
     assert mpriceBef == mpriceAft, "markPrice"
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', '10000')
 
@@ -708,8 +708,8 @@ context
     markPrice is updated.
     """
     marketsTrading.EndLiqMonAuct(context["MrktID_Enacted"], traders)
-    mpriceBef = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
-    bestAsk = int(marketsTrading.GetMarketData(context["MarketID"])['marketData']['bestOfferPrice'])
+    mpriceBef = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
+    bestAsk = int(marketsTrading.get_market_data(context["MarketID"])['marketData']['bestOfferPrice'])
 
     astsMod.DepositAsset(context,
         partyId=traders[3], pubKey=context["pubkeys"][traders[3]], assetId=context["AssetID"], amount=100000000
@@ -759,7 +759,7 @@ context
         )
         is not None
     )
-    mpriceAft = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
+    mpriceAft = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
     assert mpriceBef != mpriceAft, "markPrice"
 
     # conftest.orders[traders[1]].append(ord_ref)
@@ -767,7 +767,7 @@ context
 
 
 def test_RejectedIOC_MarginCheckFail(
-    CheckMarketData, find_and_verify_order_event, market_order_submit, GetMarketData, EndAuctionBidAsk, grpc_stub_trd_data, EBusGetAllEvents
+    CheckMarketData, find_and_verify_order_event, market_order_submit, get_market_data, EndAuctionBidAsk, grpc_stub_trd_data, EBusGetAllEvents
 ):
     """
     User submits IOC Market order which is Rejected
@@ -775,7 +775,7 @@ def test_RejectedIOC_MarginCheckFail(
     """
     ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"])
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    mpriceBef = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
+    mpriceBef = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
 
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
@@ -805,7 +805,7 @@ def test_RejectedIOC_MarginCheckFail(
         )
         is not None
     )
-    mpriceAft = int(marketsTrading.GetMarketData(context["MarketID"], marketData="markPrice"))
+    mpriceAft = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
     assert mpriceBef == mpriceAft, "markPrice"
 
 
@@ -816,7 +816,7 @@ def test_InsuffMarginUnParkedPegged(
     limit_order_submit,
     pegged_order_submit,
     find_and_verify_order_event,
-    GetMarketData,
+    get_market_data,
     GetPartyAccountBal,
     market_order_submit,
     grpc_stub_trd_data,
@@ -833,7 +833,7 @@ def test_InsuffMarginUnParkedPegged(
     User does not have sufficient funds for the margin.
     """
 
-    bestAsk = int(marketsTrading.GetMarketData(context["MarketID"])['marketData']['bestOfferPrice'])
+    bestAsk = int(marketsTrading.get_market_data(context["MarketID"])['marketData']['bestOfferPrice'])
 
     ordersMod.market_order_submit(context,
         market=context["MarketID"],
@@ -1125,7 +1125,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
     limit_order_submit,
     pegged_order_submit,
     find_and_verify_order_event,
-    GetMarketData,
+    get_market_data,
     grpc_stub_trd_data,
     order_param,
     EndAuctionBidAsk,
@@ -1136,7 +1136,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
     Orders are Rejected as the margin check fails.
     """
     ordersMod.EndAuctionBidAsk(context, context["MarketID"])
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             addon = 5000
@@ -1161,7 +1161,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
             )
 
         # #time.sleep(3)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
         print(ref)
     if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
         pegOff = round(ref * (-0.5))
@@ -1214,7 +1214,7 @@ def test_NoMarginOnParkedPeggedOrder(
     pegged_order_submit,
     find_and_verify_order_event,
     order_param,
-    GetMarketData,
+    get_market_data,
     GetPartyAccountBal,
     cancel_order,
     Verify_Order,

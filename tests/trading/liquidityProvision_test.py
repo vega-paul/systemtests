@@ -155,7 +155,7 @@ context
             tforce=order_param[10],
         )
         # time.sleep(4)
-        # mdata = marketsTrading.GetMarketData(marketId=context["MarketID"])
+        # mdata = marketsTrading.get_market_data(marketId=context["MarketID"])
         # print(mdata)
     for i in range(0, 5):
         ordersMod.limit_order_submit(context,
@@ -3868,7 +3868,7 @@ def test_LPFeeFactorFromMany(
     (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
     assert Lfee == 0.2, "Expected Liq. fee. factor of 0.2"
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="90000")
-    lpPartyList = marketsTrading.GetMarketData(newMarketId, "liqProviderParties")
+    lpPartyList = marketsTrading.get_market_data(newMarketId, "liqProviderParties")
     assert len(lpPartyList) == 3, f"Expected 3 LP parties for market:{newMarketId}"
 
 
@@ -3931,7 +3931,7 @@ def test_LowCollateralLP(
     ordersMod.submit_orders_to_add_price_liquidity(context,newMarketId, traders, openBook=True)
     # (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(
     #     newMarketId)
-    # mdata = marketsTrading.GetMarketData(marketId=newMarketId)
+    # mdata = marketsTrading.get_market_data(marketId=newMarketId)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="100700")
     # evtBusTypeList = [
     #     conftest.busEventTypeDict.get('Trade')['Val'],
@@ -4064,7 +4064,7 @@ def test_DeployMultiPartyLP(
     )
     time.sleep(15)
     # CheckMarketData(marketId=newMarketId, state='Continuous')
-    lpPartyList = marketsTrading.GetMarketData(newMarketId, "liqProviderParties")
+    lpPartyList = marketsTrading.get_market_data(newMarketId, "liqProviderParties")
     assert lpPartyList != [], f"No LP party for market: {newMarketId}"
     assert len(lpPartyList) == 1000, f"Expected 1000 LPs, got: {len(lpPartyList)}"
     for i in range(5):

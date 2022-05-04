@@ -29,7 +29,7 @@ def proposals_setup(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.traders(context, 3, trader_type='no_tokens')
+    # prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
     stake_holder_profiles = [
         ('threshold_proposer', 4, vote_token),
@@ -667,7 +667,6 @@ def test_Vote_votingClosed(
     prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=10)
-
 
 @pytest.mark.full
 @pytest.mark.proposals

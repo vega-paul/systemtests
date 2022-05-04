@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [735](https://github.com/vegaprotocol/system-tests/pull/735) - Switch to public ganache image
+- [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
 - [720](https://github.com/vegaprotocol/system-tests/issues/720) - Add utilities to be able to interact with the `multisigcontrol` contract
 - [685](https://github.com/vegaprotocol/system-tests/pull/685) - Use `vegacapsule ethereum multisig init` instead of the JS script in system tests
 - [659](https://github.com/vegaprotocol/system-tests/pull/659) - Run nightly full system-tests with vegacapsule
@@ -49,6 +51,7 @@
 - [716](https://github.com/vegaprotocol/system-tests/pull/716) - Add rationale to proposals
 - [727](https://github.com/vegaprotocol/system-tests/issues/727) - Use `SQL` store for capsule system tests
 - [724](https://github.com/vegaprotocol/system-tests/pull/724) - Check mainnet pipeline network parameters against genesis.
+- [712](https://github.com/vegaprotocol/system-tests/pull/712) - Add test coverage and support for market updates.
 
 ### 🔨 Chores
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests

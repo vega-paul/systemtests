@@ -194,8 +194,8 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     else:
         expireInSecs = None
 
-    _ipb = marketsTrading.GetMarketData(marketId=context["MarketID"], marketData='indicativePrice')
-    _ivb = marketsTrading.GetMarketData(marketId=context["MarketID"], marketData='indicativeVolume')
+    _ipb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData='indicativePrice')
+    _ivb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData='indicativeVolume')
 
     assert int(_ipb) == 0
     assert int(_ivb) == 0
@@ -773,7 +773,7 @@ def test_market_details(context):
     ordersMod.reset_market(context, market=market_id,
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
     # API Calls
-    market = marketsTrading.GetMarket(marketId=market_id)
+    market = marketsTrading.get_market(marketId=market_id)
 
     # Core Rest API Call - Markets
     markets_core = apiMod.get_core_rest_api_markets()
@@ -837,7 +837,7 @@ def get_updated_market_data(market_id=None, market_data=None, expected_data=None
     # It may take sometime for data node to be refreshed and hence the retry loop
     now = time.time()
     while time.time() < now + 10:
-        updated_data = marketsTrading.GetMarketData(marketId=market_id, marketData=market_data)
+        updated_data = marketsTrading.get_market_data(marketId=market_id, marketData=market_data)
         if expected_data is not None and updated_data != expected_data:
             time.sleep(0.2)
             continue

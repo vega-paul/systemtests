@@ -57,6 +57,21 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     return delegations
 
 
+def get_proposals():
+    try:
+       request = trd.GetProposalsRequest()
+       response = grpc_stub_trd_data().GetProposals(request)
+    except grpc.RpcError as e:
+       if e.code() == grpc.StatusCode.INTERNAL:
+           exceptionHandler.get_status_metadata(e)
+       else:
+           return {}
+    except Exception as e:
+       raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:
@@ -158,8 +173,9 @@ def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=Fa
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_asset_reward_pool(asset=None, full_precision=True, expected_value=None):
+def get_api_asset_reward_pool(asset=None,expected_value=None):
     now = time.time()
+    bal = 0
     while time.time() < now + 10:
         assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
         assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
@@ -171,10 +187,7 @@ def get_api_asset_reward_pool(asset=None, full_precision=True, expected_value=No
         accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        if not full_precision:
-            bal = astsMod.remove_asset_precision(asset=asset, precision_amount=reward_balance)
-        else:
-            bal = reward_balance
+        bal = reward_balance
         if expected_value is None or expected_value == int(bal):
             return int(bal)
         else:
@@ -259,7 +272,7 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
     Get voting power for all validators if no tendermint public key passed.
     Returns dict.
     """
-    url = f"http://{ENV}:{PORT_BASE + 1}/validators"
+    url = f"{BASE_URL['tendermint_node']}/validators"
     now = time.time()
     while time.time() < now + 90:
         response = get(url)

@@ -2377,7 +2377,7 @@ def test_SubmitActivePeggedOrders(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -2397,7 +2397,7 @@ def test_SubmitActivePeggedOrders(
                                      tforce="GTC",
                                      )
         time.sleep(3)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -2507,7 +2507,7 @@ def test_TimeExpireActivePeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 6
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     print(ref)
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -2528,7 +2528,7 @@ def test_TimeExpireActivePeggedOrder(
                                      tforce="GTC",
                                      )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -2596,7 +2596,7 @@ def test_SizeAmendCancelPeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 15
-    ref = marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6])
+    ref = marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6])
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -2616,7 +2616,7 @@ def test_SizeAmendCancelPeggedOrder(
                                      tforce="GTC",
                                      )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = int(ref) + order_param[5]
 
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -2700,7 +2700,7 @@ def test_PartiallyFilledPeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -2720,7 +2720,7 @@ def test_PartiallyFilledPeggedOrder(
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[6]))
+        ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref, oid = ordersMod.pegged_order_submit(context,
@@ -2822,7 +2822,7 @@ def test_StopActivePeggedOnCloseOut(
     for i in range(len(traders)):
         ordersMod.cancel_order(context, market=context["MarketID"], trader=traders[i])
     time.sleep(2)
-    # ref = int(marketsTrading.GetMarketData(context["MarketID"],
+    # ref = int(marketsTrading.get_market_data(context["MarketID"],
     # marketData=order_param[5]))
     # print(ref)
     # if ref < 2000:
@@ -2859,7 +2859,7 @@ def test_StopActivePeggedOnCloseOut(
                                  tforce="GTC",
                                  )
     time.sleep(2)
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     expectedPrice = ref + order_param[4]
     oref_peg = ordersMod.pegged_order_submit(context,
                                              market=context["MarketID"],
@@ -3468,7 +3468,7 @@ def test_PeggedOrdersFeesEstimate(
     incur fees while trading, so will return 0. This might
     change in the future***
     """
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     if ref < 1000:
         if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
             ordersMod.limit_order_submit(context,
@@ -3488,7 +3488,7 @@ def test_PeggedOrdersFeesEstimate(
                                      tforce="GTC",
                                      )
         time.sleep(2)
-    ref = int(marketsTrading.GetMarketData(context["MarketID"], marketData=order_param[5]))
+    ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     # offset = order_param[4] * -1
     if ref < 1000:
         assert False, f"For {order_param[5]} the value is: {ref}"

@@ -130,7 +130,7 @@ Example session of running system-tests:
 	make vegacapsule-build
 	make vegacapsule-start-nomad
 
-	# Now open new terminal
+	# Now open a new terminal
 	export USE_VEGACAPSULE=true
 	make vegacapsule-start-network
 
@@ -140,6 +140,14 @@ Example session of running system-tests:
 	make vegacapsule-test
 	
 ```
+
+#### Ganache image
+
+The system tests use a ganache image with a deployed set of smart contracts. The documentation for the ganache image is in [the public vegaprotocol repository.](https://github.com/vegaprotocol/docker/tree/main/ganache)
+
+You can find the ganache image published to the [official docker hub repository](https://hub.docker.com/r/vegaprotocol/ganache).
+
+* NOTE: The mnemonic for vegacapsule is different from the one for dockerized vega.
 
 ### Run system tests with vega capsule - manual way. 
 
@@ -200,9 +208,8 @@ go build -o .../workspace/tests/data-node ./cmd/data-node/
 cd .../workspace/vegawallet
 go build -o .../workspace/tests/vegawallet ./main.go
 ```
-
 Finally, your directory structure should look like below:
-
+```
 workspace/
 ├─ devops-infra/
 ├─ vegacapsule/

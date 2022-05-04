@@ -249,7 +249,7 @@ def get_mark_price(marketId=None, expectedPrice=None):
     # Get the markPrice for the market
     now = time.time()
     while time.time() < now + 10:
-        mark_price = marketsTrading.GetMarketData(marketId=marketId, marketData="markPrice")
+        mark_price = marketsTrading.get_market_data(marketId=marketId, marketData="markPrice")
         if expectedPrice is not None and mark_price != expectedPrice:
             time.sleep(0.2)
             continue

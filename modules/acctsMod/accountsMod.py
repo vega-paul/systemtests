@@ -98,7 +98,7 @@ def get_balances(traders,
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
                 if asset is None:
-                    market_details = marketTrad.GetMarket(marketId=market)
+                    market_details = marketTrad.get_market(marketId=market)
                     asset = market_details['asset']
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
@@ -138,10 +138,14 @@ def wait_for_balances_greater(traders,
 
 def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=None, market=None, wait=5):
     now = time.time()
+    c = 0
     while now + wait > time.time():
         new_balance = get_balances([trader], type, asset, market)[0]
-        logging.info(f"Found balance: {new_balance}")
+        c += 1
+        if c % 5 == 0:
+            logging.info(f"Found balance: {new_balance}")
         if new_balance != balance:
+            logging.info(f"Balance took {time.time() - now}s to change")
             return new_balance
         time.sleep(0.2)
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")

@@ -95,7 +95,7 @@ def assert_market_price(marketId, marketData, val, scaled=False):
         scaled_val = apply_market_precision(price=val, market=marketId)
     else:
         scaled_val = val
-    curr_marketData_price = GetMarketData(marketId=marketId, marketData=marketData)
+    curr_marketData_price = get_market_data(marketId=marketId, marketData=marketData)
     assert str(scaled_val) == str(
         curr_marketData_price
     ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData_price}"
@@ -510,7 +510,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
                 raise e
 
 
-def GetMarketDepth(marketId):
+def get_marketDepth(marketId):
     request = trd.MarketDepthRequest(
         market_id=marketId,
     )
@@ -557,7 +557,7 @@ def AssertPositions(
     return None
 
 
-def GetMarket(marketId=None):
+def get_market(marketId=None):
     request = trd.MarketByIDRequest(market_id=marketId)
     response = grpc_stub_trd_data().MarketByID(request)
     try:
@@ -566,7 +566,7 @@ def GetMarket(marketId=None):
         return None
 
 
-def GetMarketData(marketId=None, marketData=None):
+def get_market_data(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = None
     now = time.time()
@@ -679,7 +679,7 @@ def CheckMarketData(
                 time.sleep(0.2)
         # Once we fall out the bottom of this loop, we'll run through the function as normal, meaning we'll fail
         # the final check if the market is still not OK.
-    data = GetMarketData(marketId)
+    data = get_market_data(marketId)
     assert data is not None
     logging.info(data)
     if data:
@@ -1332,12 +1332,12 @@ def GetLPResponseData(lp):
 def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
     state = None
     logging.info(
-        f"Using MarketDataByIDRequest to get state reqd={reqd_state} {GetMarketData(marketId=marketId)}"
+        f"Using MarketDataByIDRequest to get state reqd={reqd_state} {get_market_data(marketId=marketId)}"
     )
     now = time.time()
     c = 0
     while state != reqd_state and now + 10 > time.time():
-        state = GetMarketData(marketId=marketId, marketData="marketTradingMode")
+        state = get_market_data(marketId=marketId, marketData="marketTradingMode")
         if state == reqd_state:
             break
         c += 1
@@ -1346,10 +1346,10 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         time.sleep(0.2)
     if state != reqd_state:
         logging.info(
-            f"Failed to reach state reqd with MarketDataByIDRequest {GetMarketData(marketId=marketId)}"
+            f"Failed to reach state reqd with MarketDataByIDRequest {get_market_data(marketId=marketId)}"
         )
         logging.info(f"Now using MarketByID to get state reqd....")
-        market_details = GetMarket(marketId=marketId)
+        market_details = get_market(marketId=marketId)
         if market_details["tradingMode"] != reqd_state:
             logging.info(f"Failed to reach state reqd with MarketByID grpc")
             logging.info(f"These orders are still persistent on book")
@@ -1396,33 +1396,33 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     return order
 
 
-def wait_for_market_update(market_id, param, exp_value, timeout=10):
+def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     start = time.time()
     logging.info(market_id)
-    market_data = GetMarketData(market_id)
+    market_data = get_market_data(market_id)
     logging.info(market_data)
     if market_data[param] == exp_value: return True
     logging.info(f"Market param {param} is currently: {market_data[param]}")
     while time.time() < start + timeout and {market_data[param]} != exp_value:
         time.sleep(0.2)
-        market_data = GetMarketData(market_id)
+        market_data = get_market_data(market_id)
         if market_data[param] == exp_value: return True
         logging.info(f"Market param {param} is currently: {market_data[param]}")
     return False
 
 
-def wait_for_market_state(market_id, expected_state, timeout=10):
+def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
     start = time.time()
     logging.info(market_id)
-    market = GetMarket(market_id)
+    market = get_market(market_id)
     logging.info(market)
     state = None
     if "state" in market:
         state = market["state"]
     logging.info(f"State is currently: {state}")
-    while time.time() < start + timeout and state != expected_state:
+    while time.time() < start + timeout and (state != expected_state and not wait_timeout):
         time.sleep(0.2)
-        market = GetMarket(market_id)
+        market = get_market(market_id)
         if "state" in market:
             state = market["state"]
         logging.info(f"State is currently: {state}")
@@ -1508,11 +1508,15 @@ def transfers_subscribe_req():
     return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=90)
 
 
+def oracle_spec(id):
+    request = trd.OracleSpecRequest(id)
+    return grpc_stub_trd_data().OracleDataBySpec(request)
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
             if market_precision is None:
-                market_details = GetMarket(marketId=market)
+                market_details = get_market(marketId=market)
                 if market_details is None: return price
                 market_precision = market_details['decimalPlaces']
         else:
@@ -1527,7 +1531,7 @@ def apply_position_precision(market, size=None):
     if size is not None:
         if market is None:
             return size
-        market_details = GetMarket(marketId=market)
+        market_details = get_market(marketId=market)
         if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']
         precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
@@ -1557,3 +1561,13 @@ def wait_for_trade(marketId, ord1, ord2):
     assert len(
         trade) > 0, f"Core did not match orders {ord1} {ord2} in {wait_time}s- trade missing"
     logging.info(f"Trade confirmed for {ord1} {ord2}")
+
+
+def return_price_bounds(marketId):
+    md = marketsTrading.get_market_data(marketId=marketId)
+    logging.info(f"price mon bounds {md}")
+    assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
+    bounds = md['priceMonitoringBounds'][0]
+    maxValidPrice = bounds['maxValidPrice']
+    minValidPrice = bounds['minValidPrice']
+    return minValidPrice, maxValidPrice

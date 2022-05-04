@@ -28,9 +28,10 @@ def asset(context):
     return new_asset
 
 
-# @pytest.mark.full
-# @pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.smoke
 @pytest.mark.settlement
+@pytest.mark.skip("To be re enabled after investigation")
 def test_settlement_with_simple_oracle(
         context,
         proposer,

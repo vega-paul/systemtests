@@ -4,7 +4,6 @@ import json
 import random
 import sys
 import time
-
 import grpc
 import pytest
 from decimal import Decimal
@@ -38,7 +37,6 @@ def define_price_monitoring_trigger(horizon, probability, auctExt):
     pmTrigs = []
     pmParams = None
     if horizon and probability and auctExt:
-        assert len(horizon) == len(probability) == len(auctExt)
         for i, _ in enumerate(horizon):
             pmTrigs.extend(
                 [
@@ -51,6 +49,23 @@ def define_price_monitoring_trigger(horizon, probability, auctExt):
             )
         pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
     return pmParams
+
+
+def define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio, auction_extension):
+    if time_window == 0 and scaling_factor == 0.0 and triggering_ratio == 0.0 and auction_extension == 0:
+        return None
+    ts_params = (
+        mrkt.TargetStakeParameters(
+            time_window=time_window,
+            scaling_factor=scaling_factor
+        )
+    )
+    lmParams = mrkt.LiquidityMonitoringParameters(
+        target_stake_parameters=ts_params,
+        triggering_ratio=triggering_ratio,
+        auction_extension=auction_extension
+    )
+    return lmParams
 
 
 class Genesis(object):
@@ -105,14 +120,208 @@ class NetworkParam(Proposal):
         )
 
 
+class UpdateMarket(Proposal):
+
+    def __init__(self, context, marketId, proposer,
+                 rmod_ravp=None, rmodp_r=None, rmodp_sgm=None, rmodp_mu=None, rmod_tau=None,
+                 horizon=None, probability=None,
+                 auctExt=None,
+                 oracle_settlement_key_name=None,
+                 oracle_settlement_condition=None,
+                 oracle_settlement_value=None,
+                 oracle_termination_key_name=None,
+                 oracle_termination_value=None,
+                 product="Future",
+                 ins_quote="USD",
+                 time_window=0,
+                 scaling_factor=0,
+                 triggering_ratio=0,
+                 auction_extension=0,
+                 ins_code="CRYPTO:VEGA CORE SYS TEST",
+                 closeTimeOffset=10, enactTimeOffset=12, valTimeOffset=0):
+        super().__init__()
+        self.marketId = marketId
+
+        # set all fields to current market data and check for updated from params
+
+        curr_market_details = marketsTrading.get_market(marketId)
+
+        # params specific to the market update
+        self.context = context
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.valTimeOffset = valTimeOffset
+        self.proposer = proposer
+        self.assetId = curr_market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+
+        # The following are immutable and cannot be changed:
+        # marketID
+        # market decimal places
+        # position decimal places
+        # settlementAsset
+        # name
+
+        if rmod_ravp is not None:
+            self.rmod_ravp = rmod_ravp
+        else:
+            self.rmod_ravp = curr_market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter']
+        if rmodp_r is not None:
+            self.rmodp_r = rmodp_r
+        else:
+            self.rmodp_r = curr_market_details['tradableInstrument']['logNormalRiskModel']['params']['r']
+        if rmodp_sgm is not None:
+            self.rmodp_sgm = rmodp_sgm
+        else:
+            self.rmodp_sgm = curr_market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma']
+        if rmodp_mu is not None:
+            self.rmodp_mu = rmodp_mu
+        else:
+            self.rmodp_mu = curr_market_details['tradableInstrument']['logNormalRiskModel']['params']['mu']
+        if rmod_tau is not None:
+            self.rmod_tau = rmod_tau
+        else:
+            self.rmod_tau = curr_market_details['tradableInstrument']['logNormalRiskModel']['tau']
+
+        try:
+            price_mon_triggers = curr_market_details['priceMonitoringSettings']['parameters']['triggers'][0]
+            if horizon is not None:
+                self.horizon = [int(horizon)]
+            else:
+                self.horizon = [int(price_mon_triggers['horizon'])] if price_mon_triggers['horizon'] != 0 else None
+            if probability is not None:
+                self.probability = [str(probability)]
+            else:
+                self.probability = [str(price_mon_triggers['probability'])] if price_mon_triggers[
+                                                                                   'probability'] != 0 else None
+            if auctExt is not None:
+                self.auctExt = [int(auctExt)]
+            else:
+                self.auctExt = [int(price_mon_triggers['auctionExtension'])] if price_mon_triggers[
+                                                                                    'auctionExtension'] != 0 else None
+        except IndexError:
+            self.horizon = None
+            self.probability = None
+            self.auctExt = None
+
+        if ins_quote is not None:
+            self.ins_quote = ins_quote
+        else:
+            self.ins_code = curr_market_details['tradableInstrument']['instrument']['future']['quoteName']
+        oracle_updated = False
+        curr_oracle_settlement_key_name = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
+                'filters'][0][
+                'key']['name']
+        curr_oracle_settlement_condition = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
+                'filters'][0][
+                'conditions'][0]['operator']
+        curr_oracle_settlement_value = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
+                'filters'][0][
+                'conditions'][0]['value']
+        curr_oracle_termination_key_name = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
+                'filters'][
+                0]['key']['name']
+        curr_oracle_termination_value = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
+                'filters'][
+                0]['conditions'][0]['value']
+
+        market_precision = int(curr_market_details['decimalPlaces'])
+
+        if oracle_settlement_key_name is not None:
+            self.oracle_settlement_key_name = oracle_settlement_key_name
+
+        else:
+            self.oracle_settlement_key_name = curr_oracle_settlement_key_name
+
+        if oracle_settlement_condition is not None:
+            if oracle_settlement_condition in oracleCondOper:
+                self.oracle_settlement_condition = oracle_settlement_condition
+            else:
+                raise AssertionError(f"Supplied oracle condition is not a know condition {oracle_settlement_condition}")
+        else:
+            for cond_dict in oracleCondOper:
+                cond_name = oracleCondOper[cond_dict]["Name"]
+                if cond_name == curr_oracle_settlement_condition:
+                    self.oracle_settlement_condition = cond_dict
+                    break
+
+        if oracle_settlement_value is not None:
+            self.oracle_settlement_value = str(
+                marketsTrading.apply_market_precision(override_market_precision=market_precision,
+                                                      price=oracle_settlement_value))
+        else:
+            self.oracle_settlement_value = curr_oracle_settlement_value
+            self.oracle_settlement_value = curr_oracle_settlement_value
+
+        if oracle_termination_key_name is not None:
+            self.oracle_termination_key_name = oracle_termination_key_name
+
+        else:
+            self.oracle_termination_key_name = curr_oracle_termination_key_name
+
+        if oracle_termination_value is not None:
+
+            self.oracle_termination_value = oracle_termination_value
+
+        else:
+            self.oracle_termination_value = curr_oracle_termination_value
+
+        self.oracle = Oracle(context, proposer,
+                             settlement_key_name=self.oracle_settlement_key_name,
+                             settlement_condition=self.oracle_settlement_condition,
+                             settlement_value=self.oracle_settlement_value,
+                             termination_key_name=self.oracle_termination_key_name,
+                             termination_value=self.oracle_termination_value, )
+
+        self.ins_code = ins_code
+        self.product = product
+        self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
+        self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
+                                                           auction_extension)
+        self.tags = []
+        self.tags.extend(["asset_class:fx/crypto", "product:futures"])
+        if self.product == "Future":
+            fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle,
+                               market_precision)
+        else:
+            fut = None
+
+        self.submission = cmd.ProposalSubmission(
+
+            terms=gov.ProposalTerms(
+                update_market=gov.UpdateMarket(
+                    market_id=self.marketId,
+                    changes=gov.UpdateMarketConfiguration(
+                        instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=fut),
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=self.rmod_ravp,
+                            tau=self.rmod_tau,
+                            params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm, mu=self.rmodp_mu),
+                        ),
+                        metadata=self.tags,
+                        liquidity_monitoring_parameters=self.lmParams,
+                        price_monitoring_parameters=self.pmParams
+                    ),
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="Update market"
+            )
+        )
+
+
 class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
                  auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
-                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=8, enactTimeOffset=10,
-                 valTimeOffset=0):
+                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
+                 valTimeOffset=0, time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
         super().__init__()
         self.liqProv = liqProv
         self.context = context
@@ -132,14 +341,14 @@ class Market(Proposal):
         self.oracle = oracle
         if self.oracle is None:
             self.oracle = Oracle(context,
-                                      proposer,
-                                      settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                                      settlement_condition="GtThanEqual",
-                                      settlement_value="0",
-                                      # We should pay attention to all settlement values from this oracle
-                                      termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                                      termination_value="True",
-                                      )
+                                 proposer,
+                                 settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                                 settlement_condition="GtThanEqual",
+                                 settlement_value="0",
+                                 # We should pay attention to all settlement values from this oracle
+                                 termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                                 termination_value="True",
+                                 )
         self.oracle.market_precision = dec
         self.ins_code = ins_code
         self.ins_name = ins_name
@@ -154,7 +363,7 @@ class Market(Proposal):
         if self.liqProv is None:
             logging.info(f"No liquidity profile submitted (will use default)")
             liqProvDict = dict()
-            liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, 3905000)
+            liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(self.assetId, 3905000)
             liqProvDict["fee"] = "0.3"
             liqProvDict["bshape"] = [
                 [2, "bestBidPrice", 1],
@@ -173,10 +382,12 @@ class Market(Proposal):
             t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
             self.maturity = datetime.datetime.strftime(t, fmt)
         self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
+        self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
+                                                           auction_extension)
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle)
+            fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle, self.dec)
         else:
             fut = None
 
@@ -211,8 +422,8 @@ class Market(Proposal):
 
 
 class Asset(Proposal):
-    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
-                name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
+    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=7,
+                 name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
@@ -256,132 +467,154 @@ class Asset(Proposal):
         self.submission.reference = self.ref
 
 
-def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
-
+def propose(proposal,
+            proposer,
+            voter_profile=None,
+            ref=None,
+            vote_profile='Y',
+            state='Enacted',
+            confirm_vote=False,
+            recursive=False):
     if ref is None:
         ref = utils.stringRand(10)
 
-    logging.info(f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
+    logging.info(
+        f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
         old_val = apiMod.return_network_param(proposal.keyChange)
         logging.info(f"Storing old value for {proposal.keyChange}: {old_val}")
         proposal.context.setdefault('param_changes', [])
         if not any(proposal.keyChange in d for d in proposal.context.setdefault('param_changes')):
-            param_dict = {proposal.keyChange:old_val}
+            param_dict = {proposal.keyChange: old_val}
             proposal.context['param_changes'].append(param_dict)
 
-    prop_retry = 0
-    while prop_retry <= max_prop_retry:
-        proposal.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + proposal.closeTimeOffset
-        proposal.submission.terms.enactment_timestamp = calendar.timegm(time.gmtime()) + proposal.enactTimeOffset
-        proposal.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + proposal.valTimeOffset
-        prop_retry += 1
+    proposal.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + proposal.closeTimeOffset
+    proposal.submission.terms.enactment_timestamp = calendar.timegm(time.gmtime()) + proposal.enactTimeOffset
+    proposal.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + proposal.valTimeOffset
 
-        if ref:
-            proposal.submission.reference = ref
+    if ref:
+        proposal.submission.reference = ref
 
-        req = {
-            'proposalSubmission': MessageToDict(proposal.submission, including_default_value_fields=True),
-        }
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(proposal.context, proposer, req)
+    req = {
+        'proposalSubmission': MessageToDict(proposal.submission, including_default_value_fields=True),
+    }
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(proposal.context, proposer, req)
+    logging.info(
+        f"***{type(proposal).__name__.upper()}*** proposal submission SENT ref={ref} proposer={proposer} wallet response={wallet_response}")
+    if "txHash" not in wallet_response:
+        return json.loads(wallet_response)['errors']
+
+    now = time.time()
+    vote_closure_time = now + proposal.closeTimeOffset
+    enactment_time = now + proposal.enactTimeOffset
+
+    # return the first proposal event for the reference - this return multiple events and may not be state expected
+    # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
+
+    event_state = utils.proposalStateDict[state].get("Name")
+    if state != 'Rejected':
+        initial_state = utils.proposalStateDict['Open'].get("Name")
+    else:
+        initial_state = utils.proposalStateDict[state].get("Name")
+    ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                             search_list=[],
+                             ref=ref,
+                             state=initial_state,
+                             rows_reqd=1)
+    if len(ebus) == 0:
         logging.info(
-            f"{type(proposal).__name__} proposal submission {prop_retry} SENT ref={ref} proposer={proposer} wallet response={wallet_response}")
-        if "txHash" not in wallet_response:
-            return json.loads(wallet_response)['errors']
-
-        now = time.time()
-        vote_closure_time = now + proposal.closeTimeOffset
-        enactment_time = now + proposal.enactTimeOffset
-
-        # return the first proposal event for the reference - this return multiple events and may not be state expected
-        # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
-
-        event_state = utils.proposalStateDict[state].get("Name")
-        if state != 'Rejected':
-            initial_state = utils.proposalStateDict['Open'].get("Name")
+            f"***{type(proposal).__name__.upper()}*** proposal submission FAILED unable to locate ANY event (retrying")
+        if not recursive:
+            propose(proposal,
+                    proposer,
+                    voter_profile=None,
+                    ref=None,
+                    vote_profile='Y',
+                    state='Enacted',
+                    confirm_vote=False,
+                    recursive=True)
         else:
-            initial_state = utils.proposalStateDict[state].get("Name")
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                 search_list=[],
-                                 ref=ref,
-                                 state=initial_state,
-                                 tmout=vote_closure_time + 2,
-                                 rows_reqd=1)
-        if len(ebus) == 0: continue
+            logging.info("!!!!!!!!!!!!Second attempt to propose failed!  dumping all proposal events for ref")
+            all_event = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                                          search_list=[],
+                                          ref=ref)
+            for e in all_event:
+                logging.info(f"--->{e}")
+            # We already failed once, we've been called again. raise the error!
+            raise AssertionError(
+                f"Second attempt to propose failed - event with initial state {initial_state} cannot be found")
+    prop_id = json.loads(ebus[0])['proposal']['id']
+    logging.info(
+        f"{type(proposal).__name__} proposal event FOUND {initial_state} {prop_id}")
 
-        prop_id = json.loads(ebus[0])['proposal']['id']
-        logging.info(
-            f"{type(proposal).__name__} proposal event FOUND {initial_state} {prop_id}")
+    # if we require a rejected market then return with id and reason
+    if state == 'Rejected' and json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
+        return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], \
+               json.loads(ebus[0])['proposal']['errorDetails']
+    if state == 'Declined' and json.loads(ebus[0])['proposal']['state'] == 'STATE_DECLINED':
+        return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])
 
-        # if we require a rejected market then return with id and reason
-        if state == 'Rejected' and json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
-            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason'], json.loads(ebus[0])['proposal']['errorDetails']
-        if state == 'Declined' and json.loads(ebus[0])['proposal']['state'] == 'STATE_DECLINED':
-            return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])
+    # Return proposal Id and event if we DONT find STATE_OPEN status
+    # Unless rejected we now expect event state to be OPEN
+    found_open = False
+    json_event = prop_id = None
+    for e in ebus:
+        json_event = json.loads(e)
+        found_event_state = json_event['proposal'].get('state')
+        prop_id = json_event['proposal'].get('id')
+        if found_event_state == initial_state:
+            logging.info(
+                f"{type(proposal).__name__} proposal event FOUND at required state {initial_state} {prop_id}")
+            found_open = True
+            break
 
-        # Return proposal Id and event if we DONT find STATE_OPEN status
-        # Unless rejected we now expect event state to be OPEN
-        found_open = False
-        json_event = prop_id = None
-        for e in ebus:
-            json_event = json.loads(e)
-            found_event_state = json_event['proposal'].get('state')
-            prop_id = json_event['proposal'].get('id')
-            if found_event_state == initial_state:
-                logging.info(f"{type(proposal).__name__} proposal event FOUND at required state {initial_state} {prop_id}")
-                found_open = True
-                break
-
-        # if no open event found the return last event found for diagnosis
-        if not found_open:
-            if len(ebus) >= 1:
-                logging.info(f"{type(proposal).__name__} proposal event state NOT FOUND - last event {json_event}")
-                return None
-            else:
-                logging.info(f"{type(proposal).__name__} proposal events NOT FOUND")
-                return "No events found"
+    # if no open event found the return last event found for diagnosis
+    if not found_open:
+        if len(ebus) > 0:
+            logging.info(f"{type(proposal).__name__} proposal event state NOT FOUND - last event {json_event}")
+            return None
         else:
-            # found open event - if we just require that then return
-            if state == 'Open':
-                return prop_id, json_event
-
-        # if we found rejected proposal and reqd state is rejected then return
-        if event_state == "STATUS_REJECTED" and state == "Rejected":
+            logging.info(f"{type(proposal).__name__} proposal events NOT FOUND")
+            return "No events found"
+    else:
+        # found open event - if we just require that then return
+        if state == 'Open':
             return prop_id, json_event
 
-        # Proposal at state Open and we required Passed or Enacted to submit the vote profile
-        if voter_profile is None:
-            voter_profile = [proposer]
+    # if we found rejected proposal and reqd state is rejected then return
+    if event_state == "STATUS_REJECTED" and state == "Rejected":
+        return prop_id, json_event
 
-        proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
+    # Proposal at state Open and we required Passed or Enacted to submit the vote profile
+    if voter_profile is None:
+        voter_profile = [proposer]
 
-        # even if vote tx failed at wallet then we need to get the final proposal event for required state
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                 search_list=[],
-                                 ref=ref,
-                                 tmout=enactment_time + 10,
-                                 state=event_state,
-                                 prop=prop_id)
-        if len(ebus) == 0: continue
-        assert len(ebus) == 1, f"{type(proposal).__name__} proposal final event {event_state} not found"
+    proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
 
-        # Required state is now Enacted / Passed
+    # even if vote tx failed at wallet then we need to get the final proposal event for required state
+    ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                             search_list=[],
+                             ref=ref,
+                             tmout=enactment_time + 10,
+                             state=event_state,
+                             prop=prop_id)
+    assert len(ebus) == 1, f"{type(proposal).__name__} proposal final event {event_state} not found"
 
-        end_state_prop_id = ''
-        json_event = {}
-        for e in ebus:
-            json_event = json.loads(e)
-            if json_event['proposal'].get('state') == event_state:
-                end_state_prop_id = json_event['proposal'].get('id')
-                logging.info(
-                    f"{type(proposal).__name__} proposal event FOUND at required state {event_state} {end_state_prop_id}")
-                return end_state_prop_id, json_event['proposal'].get('state')
+    # Required state is now Enacted / Passed
+    end_state_prop_id = ''
+    json_event = {}
+    for e in ebus:
+        json_event = json.loads(e)
+        if json_event['proposal'].get('state') == event_state:
+            end_state_prop_id = json_event['proposal'].get('id')
+            logging.info(
+                f"{type(proposal).__name__} proposal event FOUND at required state {event_state} {end_state_prop_id}")
+            return end_state_prop_id, json_event['proposal'].get('state')
 
-        # cant locate reqd event state so return back last found after scan
-        logging.info(f"Cant locate reqd state so returning back last found {json_event['proposal'].get('state')}")
-        return end_state_prop_id, event_state
-    assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
+    # cant locate reqd event state so return back last found after scan
+    logging.info(f"Cant locate reqd state so returning back last found {json_event['proposal'].get('state')}")
+    return end_state_prop_id, event_state
 
 
 def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=0,
@@ -418,7 +651,7 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         if not 'txHash' in wallet_response:
             return wallet_response
         if not confirm_vote: continue
-        vote_search = [v['Name']for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
+        vote_search = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
         allow_time_for_block_to_return = 4
 
         # If vote closure time isn't set, assume essentially no timeout. (Still allow for network & data node update).
@@ -616,123 +849,7 @@ def UpdateNetworkParam(
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
-def new_market_submission(
-        context,
-        trader,
-        ref,
-        closeTimeOffSec,
-        enactTimeOffSec,
-        validTimeOffSec,
-        ins_code,
-        ins_name,
-        ins_base,
-        ins_quote,
-        f_maturity,
-        f_asset,
-        rmod_ravp,
-        rmod_tau,
-        rmodp_r,
-        rmodp_sgm,
-        rmodp_mu,
-        dec,
-        product="Future",
-        horizon=None,
-        probability=None,
-        auctExt=None,
-        cmt_amnt=None,
-        lpfee=None,
-        lp_sells=None,
-        lp_buys=None,
-        oracle=None,
-):
-    tags = []
-    pmTrigs = []
-    pmParams = None
-    if horizon and probability and auctExt:
-        assert len(horizon) == len(probability) == len(auctExt)
-        for i, _ in enumerate(horizon):
-            pmTrigs.extend(
-                [
-                    mrkt.PriceMonitoringTrigger(
-                        horizon=horizon[i],
-                        probability=probability[i],
-                        auction_extension=auctExt[i],
-                    )
-                ]
-            )
-        pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
-    tags.extend(["asset_class:fx/crypto", "product:futures"])
-    if product == "Future":
-        if ref is None:
-            ref = "0x123456"
-        fut = CreateFuture(context, f_asset, ins_quote, trader, oracle)
-    else:
-        fut = None
-
-    trdm = None
-    logging.debug("Building submission...ref %s" % ref)
-    submission = cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-            enactment_timestamp=calendar.timegm(time.gmtime())
-                                + enactTimeOffSec,
-            validation_timestamp=calendar.timegm(time.gmtime())
-                                 + validTimeOffSec,
-            new_market=gov.NewMarket(
-                changes=gov.NewMarketConfiguration(
-                    instrument=gov.InstrumentConfiguration(
-                        code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                        name=ins_name,
-                        # ins_name,  # 'Aug 2020 GBP vs USD future',
-                        # baseName=ins_base,  # 'GBP',
-                        # 'USD',
-                        future=fut,
-                    ),  # 'VUSD',
-                    log_normal=mrkt.LogNormalRiskModel(
-                        risk_aversion_parameter=rmod_ravp,
-                        # 0.01,
-                        tau=rmod_tau,
-                        # 0.00011407711613050422,
-                        params=mrkt.LogNormalModelParams(
-                            r=rmodp_r,  # 0.016,
-                            sigma=rmodp_sgm,  # 0.09,
-                            mu=rmodp_mu,
-                        ),
-                    ),  # 0.1
-                    decimal_places=dec,  # 5,
-                    metadata=tags,
-                    price_monitoring_parameters=pmParams,
-                ),
-                liquidity_commitment=gov.NewMarketCommitment(
-                    commitment_amount=str(cmt_amnt),
-                    fee=lpfee,
-                    sells=ordersMod.LiqProOrderShapes(lp_sells),
-                    buys=ordersMod.LiqProOrderShapes(lp_buys),
-                    reference=ref,
-                ),
-            ),
-        ),
-        rationale=gov.ProposalRationale(
-            description="New market"
-        )
-    )
-
-    if ref:
-        submission.reference = ref
-    req = {
-        'proposalSubmission': MessageToDict(submission, including_default_value_fields=True),
-    }
-    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"New market proposal {ref} submitted {req} with {wallet_response}")
-
-    if "txHash" not in wallet_response:
-        return False
-    else:
-        return True
-
-
-class Oracle():
-
+class Oracle:
     def __init__(self,
                  context,
                  public_key,
@@ -763,9 +880,8 @@ class Oracle():
     def send_settlement_price(self, price, precision=None):
         if precision is None:
             precision = self.market_precision
-        price = (price * (10 ** precision))
-        self.send_message({self.settlement_key_name: str(price)})
-
+        scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        self.send_message({self.settlement_key_name: str(scaled_price)})
 
     @property
     def termination_spec(self):
@@ -801,18 +917,26 @@ def CreateOracleSpecforTradingTerm(context,
                                    trader,
                                    termination_key_name="trading.termination",
                                    termination_value="True",
+                                   termination_condition="Equals",
+                                   termination_fltr_key_type="Boolean"
                                    ):
     cond2 = oracles.spec.Condition(
-        value=termination_value, operator=oracleCondOper.get("Equals")["Val"]
+        value=termination_value, operator=oracleCondOper.get(termination_condition)["Val"]
     )
     fltr = oracles.spec.Filter(
         key=oracles.spec.PropertyKey(), conditions=[cond2]
     )
     fltr.key.name = termination_key_name
-    fltr.key.type = oraclePropKeyType.get("Boolean")["Val"]
+    fltr.key.type = oraclePropKeyType.get(termination_fltr_key_type)["Val"]
     fltrs = [fltr]
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
     orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
-        pub_keys=[context["pubkeys"][trader]], filters=fltrs
+        pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForTradingTermination
 
@@ -822,6 +946,7 @@ def CreateOracleSpecForSettPrice(context,
                                  settlement_key_name="price.BTC.value",
                                  settlement_condition="Equals",
                                  settlement_value="100",
+                                 settlement_fltr_key_type="Integer"
                                  ):
     cond = oracles.spec.Condition(
         value=settlement_value, operator=oracleCondOper.get(settlement_condition)["Val"]
@@ -830,12 +955,64 @@ def CreateOracleSpecForSettPrice(context,
         key=oracles.spec.PropertyKey(), conditions=[cond]
     )
     fltr.key.name = settlement_key_name
-    fltr.key.type = oraclePropKeyType.get("Integer")["Val"]
+    fltr.key.type = oraclePropKeyType.get(settlement_fltr_key_type)["Val"]
     fltrs = [fltr]
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
     orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
-        pub_keys=[context["pubkeys"][trader]], filters=fltrs
+        pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForSettlementPrice
+
+
+class OracleInternal(Oracle):
+    """Internal oracle allows customizations on trading and settlement key and value types"""
+
+    def __init__(self, context,
+                 public_key,
+                 termination_key_name="vegaprotocol.builtin.timestamp",
+                 termination_value=None,  # timestamp with time.time() format
+                 termination_condition="GtThanEqual",
+                 termination_fltr_key_type="Timestamp",
+                 settlement_key_name="oracle.test.settlement",
+                 settlement_condition="GtThanEqual",
+                 settlement_value="0",
+                 settlement_fltr_key_type="Integer"
+                 ):
+        super().__init__(context,
+                         public_key,
+                         settlement_key_name,
+                         settlement_condition,
+                         settlement_value,
+                         termination_key_name,
+                         termination_value)
+        self.termination_condition = termination_condition
+        self.termination_fltr_key_type = termination_fltr_key_type
+        self.settlement_fltr_key_type = settlement_fltr_key_type
+
+    @property
+    def settlement_spec(self):
+        return CreateOracleSpecForSettPrice(self.context,
+                                            self.public_key,
+                                            self.settlement_key_name,
+                                            self.settlement_condition,
+                                            self.settlement_value,
+                                            self.settlement_fltr_key_type
+                                            )
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              self.termination_condition,
+                                              self.termination_fltr_key_type
+                                              )
 
 
 def CreateFuture(context,
@@ -843,6 +1020,7 @@ def CreateFuture(context,
                  ins_quote,
                  trader=None,
                  oracle=None,
+                 precision=0
                  ):
     if not oracle:
         oracle = Oracle(context, trader)
@@ -851,7 +1029,26 @@ def CreateFuture(context,
         quote_name=ins_quote,
         oracle_spec_binding=oracle.spec_binding,
         oracle_spec_for_settlement_price=oracle.settlement_spec,
-        oracle_spec_for_trading_termination=oracle.termination_spec
+        oracle_spec_for_trading_termination=oracle.termination_spec,
+        settlement_price_decimals=precision
+    )
+    return fut
+
+
+def UpdateFuture(context,
+                 ins_quote,
+                 trader=None,
+                 oracle=None,
+                 precision=0
+                 ):
+    if not oracle:
+        oracle = Oracle(context, trader)
+    fut = gov.UpdateFutureProduct(
+        quote_name=ins_quote,
+        oracle_spec_binding=oracle.spec_binding,
+        oracle_spec_for_settlement_price=oracle.settlement_spec,
+        oracle_spec_for_trading_termination=oracle.termination_spec,
+        settlement_price_decimals=precision
     )
     return fut
 
@@ -1543,6 +1740,8 @@ def token_threshold(type='np'):
         rp = Decimal(genesis.governance_proposal_updateNetParam_requiredParticipation)
     if type == 'market':
         rp = Decimal(genesis.governance_proposal_market_requiredParticipation)
+    if type == 'update_market':
+        rp = Decimal(genesis.governance_proposal_updateMarket_requiredParticipation)
     if type == 'asset':
         rp = Decimal(genesis.governance_proposal_asset_requiredParticipation)
     threshold = total_supply * rp
@@ -1571,4 +1770,3 @@ def reset_network_params(context):
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     param_change(context, key, val)
-
