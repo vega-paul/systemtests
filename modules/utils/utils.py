@@ -474,9 +474,14 @@ def reset_epoch(context, epoch_len="5s"):
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
-        assert epoch_len[-1] == "s", "Please update this function to cope with other units of time."
-        wait_until_epoch_length_updated(int(epoch_len[:-1]))
+        if epoch_len[-1] == "s":
+            wait_until_epoch_length_updated(int(epoch_len[:-1]))
+        elif epoch_len[-1] == "m":
+            wait_until_epoch_length_updated(int(epoch_len[:-1]) * 60)
+        else:
+            raise AssertionError(f"Update function to cope with other time periods: {epoch_len[:-1]}")
         assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
+    logging.info(f"Epoch length already set to: {epoch_len}")
 
 
 def inverse_trader_lookup(context, pubkey):

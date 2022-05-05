@@ -218,9 +218,9 @@ def test_recurring_rewards_transfer(context):
     delegators = delegate_stake_for_default_proposers()
 
     # Set up an account which does a recurring transfer to the global reward account
-    contractMod.deposit_vega_in_pubkey(trader0_pubkey, wait_for_balance=True)
+    balance = contractMod.deposit_vega_in_pubkey(trader0_pubkey, wait_for_balance=True)
     start_epoch = apiMod.getEpochData().epoch.seq + 1
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], asset=vega_asset_id)
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = bankingMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=vega_asset_id,
@@ -231,7 +231,7 @@ def test_recurring_rewards_transfer(context):
     t.transfer_recurring(transfer_start_epoch=start_epoch)
     # Wait for at least one transfer to be paid.
     # The end of "next epoch" could be up to 2 * epoch length away, plus some time for data node to notice.
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost], asset=vega_asset_id,
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id,
                                  wait=25)
     # Now restart from checkpoint
     cp_json = network.Network.restart_network_from_checkpoint()
@@ -244,14 +244,66 @@ def test_recurring_rewards_transfer(context):
     epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[100*10**18], diff=[-transfer_cost * epochs_since_start],
+    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
-                                 wait=25)
+                                 wait=30)
     # Check the state one last time to be really sure.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
+
+
+def test_pending_delegations(context):
+    """
+    Checks that recurring rewards transfers are persisted after checkpoint save/load. (0005-NP-LIMN-022)
+    """
+    # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
+    stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
+    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
+    prop_pub_key = context["pubkeys"][proposers[0]]
+    contractMod.undelegate_all_for_party(proposers[0])
+    # Work out which node, and how much we plan to stake.
+    nodes = apiMod.get_node_details()
+    node = nodes[0]['id']
+    amount = apiMod.get_parties_stake_linkings(prop_pub_key)["currentStakeAvailable"]
+    assert int(amount) > 0, f"Party reports no stake available for delegation."
+    # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
+    utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
+    # Delegate for next epoch
+    contractMod.Delegate_Submission(context, node, proposers[0], amount)
+    contractMod.wait_for_delegation(context, node, prop_pub_key, amount)
+    # Restart, check we're in current epoch still.
+    cp_json = network.Network.restart_network_from_checkpoint()
+    restart_epoch = int(cp_json['epoch']['seq'])
+    # Now check for the pending delegation in checkpoint.
+    check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount)
+    # Check no delegation in checkpoint epoch, but that there is one in the next epoch.
+    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch)["delegations"]
+    assert len(deles) == 0, f"Did not expect delegation for party in current epoch: {deles}"
+    # Check
+    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch+1)["delegations"]
+    assert len(deles) == 1, f"Expected delegation pending: {deles}"
+    assert deles[0]['amount'] == amount
+    assert deles[0]['nodeId'] == node
+    # Now wait until the next epoch, check that it still exists, and is ready for the next one too.
+    utils.pause_until_new_epoch(max_wait=65)
+    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
+    assert len(deles) == 1
+    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 2)["delegations"]
+    assert len(deles) == 1
+
+
+def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
+    restart_epoch = int(cp_json['epoch']['seq'])
+    assert "pending" in cp_json[
+        'delegate'], f"No pending delegations found. Perhaps delegation is already active? Looking for {prop_pub_key} in {cp_json['delegate']['active']}"
+    pending_delegations = cp_json['delegate']['pending']
+    assert len(pending_delegations) > 0, "No pending delegations found in checkpoint."
+    assert pending_delegations[0]['party'] == prop_pub_key
+    assert pending_delegations[0]['amount'] == amount
+    assert pending_delegations[0]['node'] == node
+    assert pending_delegations[0]['epochSeq'] == str(restart_epoch + 1)
 
 
 def delegate_stake_for_default_proposers():

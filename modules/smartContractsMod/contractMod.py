@@ -17,9 +17,12 @@ from settings import *
 from timeit import default_timer as get_time
 from modules.genMod import genesis
 from modules.vegacapsule.network import Network
+from managers.layer import Prep_data
 import logging
 
 np = genesis.Genesis()
+
+prep_data = Prep_data()
 
 
 class ContractsClient(object):
@@ -689,6 +692,61 @@ def Delegate_Submission(context,
     return resp
 
 
+def wait_for_delegation(context,
+                        node_id,
+                        trader,
+                        amount,
+                        timeout=10):
+    found = False
+    now = time.time()
+    while not found and time.time() < now + timeout:
+        deles = apiMod.get_api_delegations(trader, node_id=node_id, epoch_seq=apiMod.getEpochData().epoch.seq+1)["delegations"]
+        if len(deles) > 0:
+            for dele in deles:
+                if dele['nodeId'] == node_id and dele["amount"] == amount:
+                    logging.info(f"Found expected delegation for party: {trader} to {node_id}, amount: {amount}")
+                    found = True
+                    break
+        logging.info("Waiting for delegation")
+        time.sleep(0.2)
+
+    assert found, f"Did not find expected delegation: {deles}"
+
+
+def undelegate_all_for_party(party):
+    """Undelegates all stake for a party."""
+    pubkey = prep_data.context["pubkeys"][party]
+    logging.info(f"Undelegating stake for party: {pubkey}")
+    nodes = apiMod.get_node_details()
+    for node in nodes:
+        deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
+                                           epoch_seq=apiMod.getEpochData().epoch.seq+1)['delegations']
+        if len(deles) > 0:
+            dele = deles[0]
+            undelegate_Submission(prep_data.context, node['id'], party, dele['amount'])
+        else:
+            logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
+    # Now wait for this to become true
+    now = time.time()
+    while time.time() < now + 10:
+        found = False
+        for node in nodes:
+            deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
+                                               epoch_seq=apiMod.getEpochData().epoch.seq + 1)['delegations']
+            if len(deles) != 0:
+                for dele in deles:
+                    if int(dele['amount']) > 0:
+                        found = True
+                        logging.info(f"Found delegation for node: {node['id']}, amount: {dele['amount']}")
+            logging.info(f"No delegation found for node: {node['id']}")
+
+        if not found:
+            break
+        logging.info("Waiting for party to undelegate.")
+        time.sleep(0.2)
+    assert not found, "Did not manage to undelegate in within timeout."
+
+
 def undelegate_Submission(context,
                           node_id,
                           trader,
@@ -1153,7 +1211,7 @@ def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
                 logging.info(f"{pubkey} VEGA balance is: {balance}")
         logging.info(f"{pubkey} VEGA balance is: {balance}")
         assert balance == expected_balance
-
+        return balance
 
 
 def ensure_eth_account_is_imported(eth_priv_key, eth_address):
