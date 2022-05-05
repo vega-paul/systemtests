@@ -197,8 +197,10 @@ def get_api_asset_reward_pool(asset=None,expected_value=None):
 
 
 
-def get_api_statistics():
+def get_api_statistics(as_json=False):
     response = grpc_stub_trd_core().Statistics(Empty())
+    if as_json:
+        response = json.loads(MessageToJson(response))
     return response
 
 

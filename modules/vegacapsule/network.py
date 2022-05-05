@@ -16,7 +16,6 @@ import conftest
 from modules.lnlMod import lnlMod
 from settings import *
 
-
 class Network:
     """
     A network of nodes
@@ -74,7 +73,49 @@ class Network:
         # Finally, start the network again.
         vegacapsule.start_network()
         conftest.restart_scanners()
+        Network.wait_for_network_ready()
         return lnlMod.convert_to_json(checkpoint_file)
+
+    @staticmethod
+    def wait_for_network_ready(timeout=60):
+        """
+        Waits for the vega network to be ready to interact with.
+        """
+        ready = False
+        start = time.time()
+        while not ready and time.time() < start + timeout:
+            if Network.network_up():
+                break
+            time.sleep(0.2)
+        assert Network.network_up()
+        logging.info("Network is ready.")
+
+    @staticmethod
+    def network_up():
+        """Returns whether the network is up, available, and ready to be interacted with."""
+        try:
+            stats = apiMod.get_api_statistics(as_json=True)['statistics']
+            logging.info(stats)
+            status_in_stats = "status" in stats
+            if status_in_stats:
+                chain_conneced = stats['status'] == "CHAIN_STATUS_CONNECTED"
+                block_height = int(stats['blockHeight']) > 0
+                logging.info(f"Chain connected: {chain_conneced}. Block height > 0: {block_height}")
+                if chain_conneced and block_height:
+                    return True
+            logging.info("Network not ready: 'status' not in reported statistics.")
+            return False
+
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.UNAVAILABLE:
+                logging.info(f"Network not ready: RPC 'UNAVAILABLE' error.")
+            else:
+                logging.exception(f"Network not ready due to RPC error.")
+        except KeyError:
+            logging.info(f"Network not ready: No block height returned from statistics API.")
+        except Exception as e:
+            logging.exception(f"Error encountered while waiting for network ready")
+        return False
 
 
 class Node:

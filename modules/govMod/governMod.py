@@ -1467,6 +1467,7 @@ def CheckNetworkParam(key, val, wait=0):
         resp = apiMod.GetNetworkParams()
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
+    logging.info(f"Found network param set to: {paramVal[0]}")
     return val == paramVal[0]
 
 
