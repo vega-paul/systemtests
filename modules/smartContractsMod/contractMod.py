@@ -715,25 +715,31 @@ def wait_for_delegation(context,
 
 def undelegate_all_for_party(party):
     """Undelegates all stake for a party."""
-    logging.info(f"Undelegating stake for party: {party}")
+    pubkey = prep_data.context["pubkeys"][party]
+    logging.info(f"Undelegating stake for party: {pubkey}")
     nodes = apiMod.get_node_details()
     for node in nodes:
-        deles = apiMod.get_api_delegations(party, node_id=node['id'],
+        deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
                                            epoch_seq=apiMod.getEpochData().epoch.seq+1)['delegations']
         if len(deles) > 0:
             dele = deles[0]
             undelegate_Submission(prep_data.context, node['id'], party, dele['amount'])
         else:
-            logging.info(f"Found no delegations for party: {party}, node: {node['id']}")
+            logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
     now = time.time()
     while time.time() < now + 10:
         found = False
         for node in nodes:
-            deles = apiMod.get_api_delegations(party, node_id=node['id'],
+            deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
                                                epoch_seq=apiMod.getEpochData().epoch.seq + 1)['delegations']
-            if len(deles) > 0:
-                found = True
+            if len(deles) != 0:
+                for dele in deles:
+                    if int(dele['amount']) > 0:
+                        found = True
+                        logging.info(f"Found delegation for node: {node['id']}, amount: {dele['amount']}")
+            logging.info(f"No delegation found for node: {node['id']}")
+
         if not found:
             break
         logging.info("Waiting for party to undelegate.")

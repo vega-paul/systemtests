@@ -272,7 +272,6 @@ def test_pending_delegations(context):
     # Delegate for next epoch
     contractMod.Delegate_Submission(context, node, proposers[0], amount)
     contractMod.wait_for_delegation(context, node, prop_pub_key, amount)
-    contractMod.undelegate_all_for_party(proposers[0])
     # Restart, check we're in current epoch still.
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
