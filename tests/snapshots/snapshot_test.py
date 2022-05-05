@@ -52,6 +52,7 @@ def with_new_node():
 
 
 @pytest.mark.full
+@pytest.mark.smoke
 @pytest.mark.snapshot
 def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     """
