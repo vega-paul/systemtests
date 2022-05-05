@@ -246,7 +246,7 @@ def all_test_setup_teardown(request, context):
         logging.info("Saving logs for failed test")
     # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
     # TODO: Fix handling those logs gracefully, collecting all in that case.
-    if request.node.get_closest_marker("network") is None:
+    if request.node.get_closest_marker("network_infra") is None:
         save_logs(request, last_log_lines)
     else:
         save_logs(request, [])
