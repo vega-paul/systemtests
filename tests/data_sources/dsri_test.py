@@ -109,7 +109,81 @@ def test_internal_oracle_filters(context,
     wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
-@pytest.mark.parametrize("timestamp", ["past", "future"])
 def test_oracle_updated_with_termination_trigger(timestamp):
     pass
+
+
+@pytest.mark.oracles
+def test_update_term_future_trigger(context,
+                                 dsri_proposer,
+                                 liq_prov,
+                                 dsri_traders,
+                                 dsri_asset):
+    """
+    Change a cash settled futures market so the trading terminated trigger source becomes a time
+    triggered blank Value data source (or one with any value, to be discarded) with the trigger
+    time being in the future. The market state changes to trading terminated at the time of the trigger.
+    0048-DSRI-006
+    """
+
+    proposer = dsri_proposer
+    # create internal oracle with timestamp for termination far in the future
+    trading_stamp = str(int(time.time()) + 500)
+    oracle = governMod.OracleInternal(context=context,
+                                      public_key=proposer,
+                                      termination_condition = 'GtThanEqual',
+                                      termination_value = trading_stamp
+                                      )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=dsri_asset, liqProv=liq_prov, oracle=oracle)
+    marketId, end_state = _market.propose(proposer)
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, marketId, keep_orders=True)
+
+    # update market termination trigger to a future time
+    updated_trading_stamp = str(int(time.time()) + 10)
+    _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
+                                     oracle_termination_value=updated_trading_stamp,
+                                     oracle_termination_condition='Equals')
+    marketId, end_state = _update.propose(proposer)
+    # wait for termination (include term condition)
+    marketsTrading.wait_for_market_state(marketId, 'STATE_TRADING_TERMINATED', 20)
+
+
+@pytest.mark.oracles
+def test_update_term_past_trigger(context,
+                                    dsri_proposer,
+                                    liq_prov,
+                                    dsri_traders,
+                                    dsri_asset):
+    """
+    Change a cash settled futures market so the trading terminated trigger source becomes a time triggered blank
+    Value data source (or one with any value, to be discarded) with the trigger time being in the past.
+    The market state changes to trading terminated immediately.
+    0048-DSRI-007
+    """
+
+    proposer = dsri_proposer
+    # create internal oracle with timestamp for termination far in the future
+    trading_stamp = str(int(time.time()) + 500)
+    oracle = governMod.OracleInternal(context=context,
+                                      public_key=proposer,
+                                      termination_condition='GtThanEqual',
+                                      termination_value=trading_stamp
+                                      )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=dsri_asset, liqProv=liq_prov, oracle=oracle)
+    marketId, end_state = _market.propose(proposer)
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, marketId, keep_orders=True)
+
+    # update market termination trigger to a future time
+    updated_trading_stamp = str(int(time.time()) - 10)
+    _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
+                                     oracle_termination_value=updated_trading_stamp,
+                                     oracle_termination_condition='Equals')
+    marketId, end_state = _update.propose(proposer)
+    # no need to wait for termination - should be immediate
+    marketsTrading.wait_for_market_terminated(marketId)

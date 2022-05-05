@@ -130,6 +130,7 @@ class UpdateMarket(Proposal):
                  oracle_settlement_condition=None,
                  oracle_settlement_value=None,
                  oracle_termination_key_name=None,
+                 oracle_termination_condition=None,
                  oracle_termination_value=None,
                  product="Future",
                  ins_quote="USD",
@@ -207,6 +208,10 @@ class UpdateMarket(Proposal):
             self.ins_quote = ins_quote
         else:
             self.ins_code = curr_market_details['tradableInstrument']['instrument']['future']['quoteName']
+
+        # use existing or supplied oracle param values
+        # determine existing oracle implementation used
+
         oracle_updated = False
         curr_oracle_settlement_key_name = \
             curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
@@ -224,6 +229,10 @@ class UpdateMarket(Proposal):
             curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
                 'filters'][
                 0]['key']['name']
+        curr_oracle_termination_condition = \
+            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
+                'filters'][
+                0]['conditions'][0]['operator']
         curr_oracle_termination_value = \
             curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
                 'filters'][
@@ -233,7 +242,6 @@ class UpdateMarket(Proposal):
 
         if oracle_settlement_key_name is not None:
             self.oracle_settlement_key_name = oracle_settlement_key_name
-
         else:
             self.oracle_settlement_key_name = curr_oracle_settlement_key_name
 
@@ -255,8 +263,6 @@ class UpdateMarket(Proposal):
                                                       price=oracle_settlement_value))
         else:
             self.oracle_settlement_value = curr_oracle_settlement_value
-            self.oracle_settlement_value = curr_oracle_settlement_value
-
         if oracle_termination_key_name is not None:
             self.oracle_termination_key_name = oracle_termination_key_name
 
@@ -264,18 +270,34 @@ class UpdateMarket(Proposal):
             self.oracle_termination_key_name = curr_oracle_termination_key_name
 
         if oracle_termination_value is not None:
-
             self.oracle_termination_value = oracle_termination_value
 
         else:
             self.oracle_termination_value = curr_oracle_termination_value
 
-        self.oracle = Oracle(context, proposer,
-                             settlement_key_name=self.oracle_settlement_key_name,
-                             settlement_condition=self.oracle_settlement_condition,
-                             settlement_value=self.oracle_settlement_value,
-                             termination_key_name=self.oracle_termination_key_name,
-                             termination_value=self.oracle_termination_value, )
+        if oracle_termination_condition is not None:
+            self.oracle_termination_condition = oracle_termination_condition
+        else:
+            self.oracle_termination_condition = curr_oracle_termination_condition
+
+        # if internal oracle used on enacted market or we want to now use then
+        # model on appropriate class object
+        if self.oracle_termination_key_name == 'vegaprotocol.builtin.timestamp':
+            if oracle_termination_key_name is None:
+                assert oracle_termination_condition is not None, f"Internal oracle requires oracle_termination_condition"
+                assert oracle_termination_value is not None, f"Internal oracle requires oracle_termination_value"
+            self.oracle = OracleInternal(context=context,
+                                         public_key=proposer,
+                                         termination_condition=self.oracle_termination_condition,
+                                         termination_value=self.oracle_termination_value
+                                         )
+        else:
+            self.oracle = Oracle(context, proposer,
+                                 settlement_key_name=self.oracle_settlement_key_name,
+                                 settlement_condition=self.oracle_settlement_condition,
+                                 settlement_value=self.oracle_settlement_value,
+                                 termination_key_name=self.oracle_termination_key_name,
+                                 termination_value=self.oracle_termination_value, )
 
         self.ins_code = ins_code
         self.product = product
@@ -920,8 +942,13 @@ def CreateOracleSpecforTradingTerm(context,
                                    termination_condition="Equals",
                                    termination_fltr_key_type="Boolean"
                                    ):
+    try:
+        condition = oracleCondOper.get(termination_condition)["Val"]
+    except TypeError:
+        raise AssertionError(f"Failed to convert termination condition - is {termination_condition} valid")
+
     cond2 = oracles.spec.Condition(
-        value=termination_value, operator=oracleCondOper.get(termination_condition)["Val"]
+        value=termination_value, operator=condition
     )
     fltr = oracles.spec.Filter(
         key=oracles.spec.PropertyKey(), conditions=[cond2]
@@ -970,7 +997,7 @@ def CreateOracleSpecForSettPrice(context,
 
 
 class OracleInternal(Oracle):
-    """Internal oracle allows customizations on trading and settlement key and value types"""
+    """Internal oracle allows customisations on trading and settlement key and value types"""
 
     def __init__(self, context,
                  public_key,
@@ -1043,13 +1070,17 @@ def UpdateFuture(context,
                  ):
     if not oracle:
         oracle = Oracle(context, trader)
-    fut = gov.UpdateFutureProduct(
-        quote_name=ins_quote,
-        oracle_spec_binding=oracle.spec_binding,
-        oracle_spec_for_settlement_price=oracle.settlement_spec,
-        oracle_spec_for_trading_termination=oracle.termination_spec,
-        settlement_price_decimals=precision
-    )
+    try:
+        fut = gov.UpdateFutureProduct(
+            quote_name=ins_quote,
+            oracle_spec_binding=oracle.spec_binding,
+            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_trading_termination=oracle.termination_spec,
+            settlement_price_decimals=precision
+        )
+    except Exception as future_build_err:
+        logging.info(future_build_err)
+        raise
     return fut
 
 
