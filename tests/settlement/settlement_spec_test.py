@@ -60,12 +60,6 @@ def settlement_traders(context):
     yield prep_data.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True, deposit_amount=2000)
 
 
-@pytest.fixture(scope='module')
-def asset(context):
-    new_asset = prep_data.create_asset(context)
-    return new_asset
-
-
 @pytest.mark.full
 @pytest.mark.settlement
 def test_full_balance_restored_if_no_position_exists(
@@ -241,7 +235,7 @@ def test_balance_adjustment_by_market_status(
                      asset=asset)
 
 
-@pytest.mark.problematic
+@pytest.mark.settlement
 def test_settlement_before_termination(
     context,
     proposer,
@@ -249,14 +243,12 @@ def test_settlement_before_termination(
     asset
 ):
     """
-    0002-STTL-002
-    When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
-    adjusted as per requirement
+    When multiple settlement messages are sent before trading termination, only the last one is considered
     """
     # create two traders on the market
     traders = settlement_traders[:2]
 
-    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
 
     oracle = governMod.Oracle(context,
                               proposer,
@@ -274,11 +266,12 @@ def test_settlement_before_termination(
     oracle.send_settlement_price('80')
 
     # place matching orders that will generate a trade
+    ask = bid = 1000
     order1 = ordersMod.limit_order_submit(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=bid,
         side="Buy",
         trader=traders[0],
         tforce="GTC",
@@ -287,34 +280,26 @@ def test_settlement_before_termination(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=ask,
         side="Sell",
         trader=traders[1],
         tforce="GTC"
     )
     WaitOrderFilled(order2ref)
+
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
-    # record margin account balances for post trade comparison
-    buy_margin_trade1, sell_margin_trade1 = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN", market=marketId)
-    buy_gen_trade1, sell_gen_trade1 = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL", market=marketId)
-
-    #####################
-    logging.info(f"\n buy margin trade 1: {buy_margin_trade1}"
-                 f"\n sell margin trade 1:{sell_margin_trade1}"
-                 f"\n buy gen trade 1: {buy_gen_trade1}"
-                 f"\n sell gen trade 1:{sell_gen_trade1}"
-                 )
 
     # send the final settlement price which will be used
-    oracle.send_settlement_price('1100')
+    settle_price = 1100
+    oracle.send_settlement_price(str(settle_price))
 
     # place other matching orders to prove that we can
     order3 = ordersMod.limit_order_submit(
         context,
         market=marketId,
         size=1,
-        price=1100,
+        price=bid,
         side="Buy",
         trader=traders[0],
         tforce="GTC",
@@ -323,79 +308,33 @@ def test_settlement_before_termination(
         context,
         market=marketId,
         size=1,
-        price=1100,
+        price=ask,
         side="Sell",
         trader=traders[1],
         tforce="GTC"
     )
     WaitOrderFilled(order4ref)
-
-    # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
-    # record margin account balances for post trade comparison
-    buy_margin_trade2, sell_margin_trade2 = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN", market=marketId)
-    buy_gen_trade2, sell_gen_trade2 = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    #####################
-    logging.info(f"\n buy margin trade 2: {buy_margin_trade2}"
-                 f"\n sell margin trade 2:{sell_margin_trade2}"
-                 f"\n buy gen trade 2: {buy_gen_trade2}"
-                 f"\n sell gen trade 2:{sell_gen_trade2}"
-                 )
 
     # terminate market
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
-
     # automatic settlement should occur
     wait_for_market_settled(marketId)
+    time.sleep(5)
     # set expected values for fees, according to test defaults. these values are valid for 1@1000 orders
     maker_fee = 4
     liq_fee = 300
     infra_fee = 1
     taker_fee = infra_fee + maker_fee + liq_fee
 
-    buy_settled, sell_settled = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    logging.info(f"\n buy balance: {buy_settled} "
-                 f"\nsell balance {sell_settled}")
+    # calculate trade outcomes, scale values and convert to int
+    buy_side_win = 2 * (maker_fee + settle_price - bid)
+    sell_side_loss = 2 * (taker_fee + settle_price - ask)
+    scaled_win = astsMod.scale_to_asset_decimal_places(asset=asset, amount=buy_side_win)
+    scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
 
+    # get latest balance
+    buy_final_balance, sell_final_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
 
-@pytest.mark.problematic
-def test_settlement_before_termination_no_trades(
-    context,
-    proposer,
-    settlement_traders,
-    asset
-):
-    """
-    0002-STTL-002
-    When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
-    adjusted as per requirement
-    """
-    # create two traders on the market
-    traders = settlement_traders[:2]
-
-    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-
-    oracle = governMod.Oracle(context,
-                              proposer,
-                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                              settlement_condition="GtThanEqual",
-                              settlement_value="0",
-                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                              termination_value="True"
-                              )
-    _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, marketId, keep_orders=True)
-
-    # send the first settlement price, valid, but to be ignored later
-    oracle.send_settlement_price('80')
-
-    # send the final settlement price which will be used
-    oracle.send_settlement_price('1100')
-
-    # terminate market
-    oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
-    wait_for_market_settled(marketId)
+    assert buy_final_balance == buy_initial_balance + scaled_win
+    assert sell_final_balance == sell_initial_balance - scaled_loss
