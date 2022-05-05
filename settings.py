@@ -36,6 +36,7 @@ CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR).parent}/checkpoints
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
+VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
@@ -890,6 +891,12 @@ busEventTypeDict = {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_DELEGATION_BALANCE,
         "Name": events.events.BusEventType.Name(
             events.events.BUS_EVENT_TYPE_DELEGATION_BALANCE
+        ),
+    },
+    "KeyRotation": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_KEY_ROTATION,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_KEY_ROTATION
         ),
     },
     "Rewards": {

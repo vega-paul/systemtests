@@ -367,3 +367,20 @@ def get_datanode_rest_api_market_data(market_id=None):
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
     market_data = response.json()
     return market_data
+
+
+def get_api_key_rotations_for_node(node_id=None):
+    now = time.time()
+    while time.time() < now + 10:
+        request = trd.GetKeyRotationsByNodeRequest(node_id=node_id)
+        response = grpc_stub_trd_data().GetKeyRotationsByNode(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            return jsons
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
+
