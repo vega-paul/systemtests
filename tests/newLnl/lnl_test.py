@@ -267,6 +267,7 @@ def test_pending_delegations(context):
     nodes = apiMod.get_node_details()
     node = nodes[0]['id']
     amount = apiMod.get_parties_stake_linkings(prop_pub_key)["currentStakeAvailable"]
+    assert int(amount) > 0, f"Party reports no stake available for delegation."
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
     # Delegate for next epoch
