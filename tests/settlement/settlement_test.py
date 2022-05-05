@@ -29,7 +29,6 @@ def asset(context):
 
 
 @pytest.mark.full
-@pytest.mark.smoke
 @pytest.mark.settlement
 def test_settlement_with_simple_oracle(
         context,
