@@ -1180,7 +1180,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     # Identify the accounts for the from and to accounts
     vega_asset_id = contractMod.return_erc20_asset_id()[1]
     transfer_from_account = context["trader"][0][0]
-    deposit_vega_tokens = 100000
+    deposit_vega_tokens = 1000
     contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens, True, True)
     transfer_to_account = contractMod.return_erc20_asset_id()[1]
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=1200)

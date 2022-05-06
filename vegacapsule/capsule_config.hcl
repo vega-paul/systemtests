@@ -200,6 +200,11 @@ EOT
 // ============================
 
       vega = <<-EOT
+[Admin]
+    [Admin.Server]
+      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      Enabled = true
+
 [API]
   	Level = "Debug"
 	Port = 30{{.NodeNumber}}2
@@ -381,6 +386,11 @@ EOT
 // ============================
 
       vega = <<-EOT
+[Admin]
+    [Admin.Server]
+      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      Enabled = true
+
 [API]
 	Level = "Debug"
 	Port = 30{{.NodeNumber}}2

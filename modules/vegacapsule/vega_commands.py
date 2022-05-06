@@ -1,0 +1,172 @@
+"""
+Utilities for calling into vega binary
+"""
+import subprocess
+
+from settings import *
+from modules.apiMod import apiMod
+
+
+def get_node_wallet_master_key(node_details=None):
+    """
+    Return the vega wallet master key for the node
+    """
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "wallet", "info", "-w", wallet_name , "--home", node_home, "create", "--output", "json",
+               "--passphrase-file", wallet_passphrase]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error retrieving master key for the node {output.stderr}"
+    master_key = json.loads(output.stdout)
+    return master_key
+
+
+def list_node_wallet_keys(node_details=None):
+    """
+    Return list of all pub keys for the wallet for the node
+    """
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "wallet", "key", "list", "--home", node_home, "create", "--output", "json",
+               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error retrieving key for the wallet in node {output.stderr}"
+    wallet_keys = json.loads(output.stdout)
+    return wallet_keys
+
+
+def generate_node_wallet_key(node_details=None):
+    """
+    Generate and return a new pub key for the wallet for the node
+    """
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "wallet", "key", "generate", "--home", node_home, "create", "--output", "json",
+               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error generating new key for the node {output.stderr}"
+    new_wallet_key = json.loads(output.stdout)
+    return new_wallet_key
+
+
+def isolate_node_wallet_key(node_details=None, pubkey=None):
+    """
+    Isolate the new pub key generated for the wallet
+    """
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "wallet", "key", "isolate", "--home", node_home, "create", "--output", "json",
+               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name, "-k", pubkey]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error isolating ne pub key for the node {output.stderr}"
+    isolated_wallet = json.loads(output.stdout)
+    return isolated_wallet
+
+
+def import_node_wallet(node_details=None,wallet_path=None):
+    """
+    Import a wallet into the node
+    """
+    nodewallet_passphrase = node_details.get_vega_passphrase_file()
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    # wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
+               "--output", "json", "--wallet-passphrase-file", wallet_passphrase, "--wallet-path", wallet_path, "-c",
+               "vega", "--force"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error importing wallet for the node {output.stderr}"
+    imported_wallet = json.loads(output.stdout)
+    return imported_wallet
+
+
+def reload_node_wallet(node_details=None):
+    """
+    Reload wallet into node
+    """
+    nodewallet_passphrase = node_details.get_vega_passphrase_file()
+    node_home = node_details.get_vega_home()
+    # wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    # wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-p", nodewallet_passphrase, "create",
+               "--output", "json", "-c", "vega"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error reloading wallet for the node {output.stderr}"
+    wallet_keys = json.loads(output.stdout)
+    return wallet_keys
+
+
+def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, target_height=None, tx_height=None):
+    """
+    Create and submit a key rotation transaction for the node
+    """
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "wallet", "key", "rotate", "--home", node_home, "create", "--output", "json",
+               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name,
+               "--current-pubkey", old_pubkey, "--new-pubkey", new_pubkey,
+               "--target-height", str(target_height), "--tx-height", str(tx_height)]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    key_rotation_txn = json.loads(output.stdout)
+    key_rotation_txn = key_rotation_txn["base64Transaction"]
+
+    # Submit the Transaction
+    node_address = BASE_URL["core_grpc_node"]
+
+    command = [VEGA_BIN, "wallet", "tx", "send",
+               "--node-address", node_address, key_rotation_txn]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error submitting key rotation transaction for the node {output.stderr}"
+

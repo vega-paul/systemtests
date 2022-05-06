@@ -4,6 +4,7 @@ Utilities for calling into vegacapsule to enquire about, or change the running n
 import subprocess
 
 from settings import *
+from modules.apiMod import apiMod
 
 
 def list_validators():
@@ -12,16 +13,16 @@ def list_validators():
     returns:
         list[Nodes()]: a list of validator nodes
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "ls", "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "ls", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
 
     all_nodes = json.loads(output.stdout)
     nodes = list(all_nodes.values())
-    nodes.sort(key=lambda n:n["Name"])
+    nodes.sort(key=lambda n: n["Name"])
     return nodes
 
 
@@ -34,7 +35,6 @@ def add_validator(mode, start_node=True):
         start_node(bool):  whether or not the new node will be started. If false the node is just initialised.
     """
 
-
     based_on = None
     for n in list_validators():
         if n["Mode"] == mode:
@@ -43,12 +43,13 @@ def add_validator(mode, start_node=True):
 
     assert based_on is not None, f"could not find node of mode {mode} to base new node from"
 
-    command = [ VEGACAPSULE_BIN, "nodes", "add", "--start="+str(start_node).lower(), "--base-on", based_on["Name"], "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "add", "--start=" + str(start_node).lower(), "--base-on", based_on["Name"],
+               "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -61,7 +62,7 @@ def remove_validator(to_remove):
     parameters:
         to_remove(Node): to be removed
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     subprocess.check_call(command)
 
@@ -72,7 +73,7 @@ def start_node(to_start):
     parameters:
         to_start(Node): node to start
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "start", "--name", to_start, "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "start", "--name", to_start, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     subprocess.check_call(command)
 
@@ -83,12 +84,12 @@ def stop_node(to_stop):
     parameters:
         to_stop(Node): node to stop
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop, "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -98,12 +99,12 @@ def start_network():
     """
     Starts a vegacapsule network
     """
-    command = [ VEGACAPSULE_BIN, "network", "start", "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "network", "start", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -112,12 +113,12 @@ def unsafe_reset_all():
     """
     Resets a stopped network, so that it may be started 'clean'.
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "unsafe-reset-all", "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "unsafe-reset-all", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -126,12 +127,12 @@ def stop_network():
     """
     Stops a vegacapsule network.
     """
-    command = [ VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -140,12 +141,12 @@ def stop_nodes():
     """
     Stops all nodes on a vegacapsule network.
     """
-    command = [ VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH), "--nodes-only"]
+    command = [VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH), "--nodes-only"]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -157,13 +158,13 @@ def restore_checkpoint(checkpoint_file=None):
         checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
                                  checkpoint and use that.
     """
-    command = [ VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
-                "--home-path", str(NETWORK_HOME_PATH) ]
+    command = [VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
+               "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = subprocess.run(command,
-        capture_output=True,
-        universal_newlines=True,
-        encoding='UTF-8')
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
 
     logging.info(output.stdout)
     logging.info(output.stderr)

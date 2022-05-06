@@ -374,7 +374,7 @@ def scan_events(
                                 else:
                                     add_row = True
 
-                        if event_type == "BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT":
+                        if event_type == "BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT" or event_type == "BUS_EVENT_TYPE_KEY_ROTATION":
                             if len(search_list) > 0:
                                 if all(
                                         [
