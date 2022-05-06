@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import logging.handlers
 import time
 import uuid
@@ -206,9 +204,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} marketId {marketId} "
-            f"trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} "
-            f"search_list {search_list}"
+            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
         )
         if type(event_type) is str:
             try:
