@@ -14,6 +14,8 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 
 from modules.orderMod.ordersMod import WaitOrderFilled
+from settings import busEventTypeDict
+
 prep_data = layer.Prep_data()
 
 
@@ -321,6 +323,15 @@ def test_settlement_before_termination(
     # automatic settlement should occur
     wait_for_market_settled(marketId)
     time.sleep(5)
+
+    # make sure trading termination still happened
+    trading_updated_reference = utils.scan_events(busEventTypeDict.get("MarketUpdated")["Name"],
+                                       tmout=time.time() + 30,
+                                       search_list=["STATE_TRADING_TERMINATED"]
+                                       )
+    assert len(trading_updated_reference) == 1
+
+
     # set expected values for fees, according to test defaults. these values are valid for 1@1000 orders
     maker_fee = 4
     liq_fee = 300
