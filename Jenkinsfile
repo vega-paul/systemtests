@@ -147,25 +147,6 @@ pipeline {
 
         stage(' ') {
             parallel {
-                stage('System Tests') {
-                    steps {
-                        script {
-                            systemTests systemTests: commitHash,
-                                testDirectory: env.TEST_DIRECTORY,
-                                testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
-                                testMark: params.SYSTEM_TESTS_TEST_MARK,
-                                vegaCore: params.VEGA_CORE_BRANCH,
-                                dataNode: params.DATA_NODE_BRANCH,
-                                vegawallet: params.VEGAWALLET_BRANCH,
-                                vegatools: params.VEGATOOLS_BRANCH,
-                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
-                                protos: params.PROTOS_BRANCH,
-                                validators: params.VALIDATOR_NODE_COUNT,
-                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
-                        }
-                    }
-                }
                 stage('LNL System Tests') {
                     steps {
                         script {
@@ -185,18 +166,18 @@ pipeline {
                     }
                 }
                 stage('Capsule System Tests') {
-                        steps {
-                            script {
-                                systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
-                                    dataNode: params.DATA_NODE_BRANCH,
-                                    systemTests: commitHash,
-                                    vegawallet: params.VEGAWALLET_BRANCH,
-                                    protos: params.PROTOS_BRANCH,
-                                    vegatools: params.VEGATOOLS_BRANCH,
-                                    systemTestsDebug: params.SYSTEM_TESTS_DEBUG
+                    steps {
+                        script {
+                            systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
+                                dataNode: params.DATA_NODE_BRANCH,
+                                systemTests: commitHash,
+                                vegawallet: params.VEGAWALLET_BRANCH,
+                                protos: params.PROTOS_BRANCH,
+                                vegatools: params.VEGATOOLS_BRANCH,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
 
-                            }
                         }
+                    }
                 }
             }
         }
