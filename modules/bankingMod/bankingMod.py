@@ -65,7 +65,6 @@ class Transfers:
             to_account_type=self.transfer_to_account_type,
             to=self.transfer_to_account,
             asset=self.transfer_asset,
-            market=self.transfer_market,
             amount=self.transfer_amount,
             reference=self.transfer_reference,
             one_off=cmd.OneOffTransfer(
@@ -94,7 +93,6 @@ class Transfers:
             to_account_type=self.transfer_to_account_type,
             to=self.transfer_to_account,
             asset=self.transfer_asset,
-            market=self.transfer_market,
             amount=self.transfer_amount,
             reference=self.transfer_reference,
             recurring=cmd.RecurringTransfer(

@@ -32,13 +32,9 @@ def test_NewFreeFormProposal_Enacted(context):
     Create a new Free Form Proposal and proposal is in status ENACTED
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Enacted Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
@@ -59,13 +55,9 @@ def test_NewFreeFormProposal_Declined(context):
     Create a new Free Form Proposal and proposal is in status Declined
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Declined Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="N", state="Declined",
@@ -86,13 +78,9 @@ def test_NewFreeFormProposal_Open(context):
     Create a new Free Form Proposal and proposal is in status Open
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Open Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Open",
@@ -105,6 +93,7 @@ def test_NewFreeFormProposal_Open(context):
     check_proposal_details(context, data=resp, state="Open")
 
 
+@pytest.mark.skip('To enanble after data node issue is fixed - https://github.com/vegaprotocol/data-node/issues/594')
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Null_Description(context):
@@ -113,13 +102,9 @@ def test_NewFreeFormProposal_Null_Description(context):
     Proposal successfully created with description
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Proposal with NO description provided - proposal created with null description
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
@@ -134,6 +119,7 @@ def test_NewFreeFormProposal_Null_Description(context):
     check_proposal_details(context, data=resp, state="Enacted")
 
 
+@pytest.mark.skip('To enanble after data node issue is fixed - https://github.com/vegaprotocol/data-node/issues/594')
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Empty_Description(context):
@@ -142,13 +128,9 @@ def test_NewFreeFormProposal_Empty_Description(context):
     Proposal successfully created with description as empty string
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Proposal with NO description provided - proposal created with null description
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
@@ -163,6 +145,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
     check_proposal_details(context, data=resp, state="Enacted")
 
 
+@pytest.mark.skip('To enanble after data node issue is fixed - https://github.com/vegaprotocol/data-node/issues/594')
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_255Char_Description(context):
@@ -171,13 +154,9 @@ def test_NewFreeFormProposal_255Char_Description(context):
     Proposal successfully created with 255 character description
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     desc = "A" * 255
     # Proposal with NO description provided - proposal created with null description
@@ -193,6 +172,7 @@ def test_NewFreeFormProposal_255Char_Description(context):
     check_proposal_details(context, data=resp, state="Enacted")
 
 
+@pytest.mark.skip('To enanble after data node issue is fixed - https://github.com/vegaprotocol/data-node/issues/594')
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_256Char_Description(context):
@@ -201,21 +181,17 @@ def test_NewFreeFormProposal_256Char_Description(context):
     Proposal creation fails - error with description field
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
-    desc = "A" * 256
+    desc = "A" * 300
     # Proposal with NO description provided - proposal created with null description
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
                                                 url="www.verylongdesc.com", description=desc, hash="SomeHash")
 
     logging.info(f"Response from proposal submission with 256 Character description is {resp}")
-    assert '{"errors":{"proposal_submission.terms.change.new_freeform.description":["is required"]}}' in resp
+    assert '{"errors":{"proposal_submission.rationale.description":["is required"]}}' in resp
 
 
 @pytest.mark.freeformproposals
@@ -226,20 +202,16 @@ def test_NewFreeFormProposal_Invalid_Hash(context):
     Proposal creation fails as Hash is a required field
     Test to satisfy Acceptance Criteria 0028-GOVE-020
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Proposal submission where NO URL is provided
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
                                                 url="www.somelink.com", description="Proposal with NO HASH")
 
     logging.info(f"Response from proposal submission with NO HASH is {resp}")
-    assert '{"errors":{"proposal_submission.terms.change.new_freeform.hash":["is required"]}}' in resp
+    assert '{"errors":{"proposal_submission.rationale.hash":["is required"]}}' in resp
 
 
 @pytest.mark.freeformproposals
@@ -250,20 +222,16 @@ def test_NewFreeFormProposal_Invalid_Link(context):
     Proposal creation fails as URL is a required field
     Test to satisfy Acceptance Criteria 0028-GOVE-021
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Proposal submission where NO URL is provided
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
                                                 description="Proposal with NO URL", hash="SomeHash")
 
     logging.info(f"Response from proposal submission with NO URL Link is {resp}")
-    assert '{"errors":{"proposal_submission.terms.change.new_freeform.url":["is required"]}}' in resp
+    assert '{"errors":{"proposal_submission.rationale.url":["is required"]}}' in resp
 
 
 @pytest.mark.freeformproposals
@@ -274,13 +242,9 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     Proposal creation fails as Enacted Time is NOT required for free form proposals
     Test to satisfy Acceptance Criteria 0028-GOVE-022
     """
-    # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
-    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                                    force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = available_stakeholders[0][0]
-    voter = available_stakeholders[1][0]
+    proposer = context["valid_proposer"][0][0]
+    voter = context["valid_proposer"][0][0]
 
     # Proposal with Enacted Time Offset provided
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",

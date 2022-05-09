@@ -170,3 +170,34 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
 
     assert output.stderr == "", f"Error submitting key rotation transaction for the node {output.stderr}"
 
+
+def annouce_node(node, from_epoch):
+   """
+   Call the vega binary with the details of `node` to annouce itself to become a new validator
+   from the given epoch
+   """
+
+   # if we're inside the container we need the address of the outside so change the config
+   cfg = node.read_vega_config()
+   network_addr = BASE_URL["network_addr"] 
+   port = cfg["Blockchain"]["Tendermint"]["ClientAddr"].split(":")[2]
+   cfg["Blockchain"]["Tendermint"]["ClientAddr"] = "tcp://"+network_addr+":"+port
+   cfg["API"]["IP"] = network_addr
+   node.write_vega_config(cfg)
+
+   command = [ VEGA_BIN, "announce_node", 
+      "--home", node.get_vega_home(),
+      "--passphrase-file", node.get_vega_passphrase_file(),
+      "--output", "json",
+      "--info-url", node.get_name() + ".com",
+      "--name", node.get_name(),
+      "--country", "atlantis",
+      "--avatar-url", "avatar." + node.get_name() + ".com",
+      "--from-epoch", str(from_epoch),
+   ]
+
+   logging.info(" ".join(command))
+   output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
+   logging.info(output.stdout)
+   logging.info(output.stderr)
+   return output.returncode, output.stdout, output.stderr

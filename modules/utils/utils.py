@@ -204,7 +204,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
+            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} nodeID {node_id} epoch {epoch_seq} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
         )
         if type(event_type) is str:
             try:
@@ -335,6 +335,11 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
+                        if event_type == "BUS_EVENT_TYPE_VALIDATOR_RANKING":
+                            parsed_row = json.loads(row)["rankingEvent"]
+                            if row_check(row, node_id) and parsed_row["epochSeq"] == epoch_seq:
+                                add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
                             if row_check(row, marketId) and row_check(row, pubkey):
                                 add_row = True
@@ -425,6 +430,19 @@ def row_check(row, filter):
     if filter is None:
         return True
     return True if filter in row else False
+
+
+def pause_until_scanner_ready(event_type, max_wait=10):
+
+    logging.debug(f"waiting for scanner for {event_type} to be ready")
+    now = time.time()
+    eventscanner_path = f"{ROOT_DIR}/eventscanner/"
+    logfilepath = eventscanner_path + event_type + ".txt"
+    while not os.path.exists(logfilepath):
+        if time.time() > now + max_wait:
+            assert False, f"scanner for {event_type} did not start in time"
+        time.sleep(0.2)
+
 
 
 def wait_until_epoch_length_updated(epoch_length):
