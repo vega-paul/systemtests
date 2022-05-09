@@ -168,6 +168,7 @@ EOT
 		"market.stake.target.timeWindow": "10s",
 		"market.value.windowLength": "60s",
 		"network.checkpoint.networkEndOfLifeDate": "2021-12-15T17:00:00Z",
+		"snapshot.interval.length": "12",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015"
 	  },
