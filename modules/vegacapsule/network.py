@@ -200,6 +200,8 @@ class Node:
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
 
+    def get_vega_pub_key(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"]
 
     def get_ethereum_address(self):
         return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]

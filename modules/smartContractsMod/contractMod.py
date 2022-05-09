@@ -1078,7 +1078,6 @@ def self_delegate(context, node_idx, tokens):
             break
     return int(updated_stakedByOperator), start_stake, int(str_tokens)
 
-
 def self_undelegate(context, node_idx, tokens, format_tokens=True):
     node_details = apiMod.get_node_details()
     if format_tokens:
@@ -1088,7 +1087,7 @@ def self_undelegate(context, node_idx, tokens, format_tokens=True):
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
-    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token)")
+    logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token)")
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
     undelegate_resp = undelegate_Submission(context,

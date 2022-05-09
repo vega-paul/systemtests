@@ -817,6 +817,10 @@ busEventTypeDict = {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_VALIDATOR_SCORE,
         "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VALIDATOR_SCORE),
     },
+    "ValidatorRanking": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_VALIDATOR_RANKING,
+        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VALIDATOR_RANKING),
+    },
     "TxErrEvent": {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
         "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_TX_ERROR),

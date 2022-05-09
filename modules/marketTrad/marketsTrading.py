@@ -387,32 +387,44 @@ def CheckPositionsForParty(
         unrealisedPNL=None,
         realisedPNL=None,
         averageEntryPrice=None,
+        timeout=2,
 ):
-    jsons = GetPartyPosition(context, trader)
-    party = context['pubkeys'][trader]
-    try:
-        marketId = jsons["positions"][0]["marketId"]
-    except KeyError:
-        marketId = None
-    except TypeError:
-        jsons = 0
-        marketId = None
-    if openVolume is not None:
-        if jsons != 0 or str(openVolume) != '0':
-            assert str(openVolume) == jsons["openVolume"], "OpenVolume not matching"
-        logging.info(f"Verified openVolume {openVolume} for party {party}")
-    if unrealisedPNL is not None:
-        if jsons != 0 or str(unrealisedPNL) != '0':
-            assert int(unrealisedPNL) == jsons["unrealisedPnl"], "Unrealised PNL not matching"
-        logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
-    if realisedPNL is not None:
-        if jsons != 0 or str(realisedPNL) != '0':
-            assert int(realisedPNL) == jsons["realisedPnl"], "Realised PNL not matching"
-        logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
-    if averageEntryPrice is not None:
-        if jsons != 0 or str(averageEntryPrice) != '0':
-            assert int(averageEntryPrice) == jsons["averageEntryPrice"]
-        logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
+    now = time.time()
+    while True:
+        try:
+            jsons = GetPartyPosition(context, trader)
+            party = context['pubkeys'][trader]
+            try:
+                marketId = jsons["positions"][0]["marketId"]
+            except KeyError:
+                marketId = None
+            except TypeError:
+                jsons = 0
+                marketId = None
+            if openVolume is not None:
+                if jsons != 0 or str(openVolume) != '0':
+                    assert str(openVolume) == jsons["openVolume"], "OpenVolume not matching"
+                logging.info(f"Verified openVolume {openVolume} for party {party}")
+            if unrealisedPNL is not None:
+                if jsons != 0 or str(unrealisedPNL) != '0':
+                    assert int(unrealisedPNL) == jsons["unrealisedPnl"], "Unrealised PNL not matching"
+                logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
+            if realisedPNL is not None:
+                if jsons != 0 or str(realisedPNL) != '0':
+                    assert int(realisedPNL) == jsons["realisedPnl"], "Realised PNL not matching"
+                logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
+            if averageEntryPrice is not None:
+                if jsons != 0 or str(averageEntryPrice) != '0':
+                    assert int(averageEntryPrice) == jsons["averageEntryPrice"]
+                logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
+            logging.info("Successful party position check")
+            break
+        except Exception as e:
+            if time.time() < now + timeout:
+                logging.info(f"Failed party position check with {str(e)}. try again.")
+                time.sleep(0.2)
+            else:
+                raise
 
 
 def GetPartyPosition(context, trader, posFld=None):
