@@ -1539,6 +1539,11 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
+def submit_limit_orders_to_pool(order_profile_dict):
+    """Submits limit orders to a pool."""
+    return prep_data.submit_to_pool(prep_data.context, limit_order_submit, order_profile_dict)
+
+
 def leave_price_mon_auction(context, marketId):
     """
     submit two orders to cross which moves market to continuous trading
@@ -1752,6 +1757,26 @@ def wait_for_order_status(order_ref, status, timeout=10):
         if c % 5 == 0:
             logging.info(f"Waiting for order to be {status}... {order}")
     assert order_status == status
+
+
+def wait_for_order_volume_remaining(order_ref, volume, timeout=10):
+    remaining = None
+    start = time.time()
+    order = Get_Order_ByRef(order_ref)
+    if "remaining" in order:
+        remaining = int(order["remaining"])
+    logging.info(order)
+    c = 1
+    while time.time() < start + timeout and int(volume) != remaining:
+        c += 1
+        time.sleep(0.2)
+        order = Get_Order_ByRef(order_ref)
+        if "remaining" in order:
+            remaining = int(order["remaining"])
+        if c % 5 == 0:
+            logging.info(f"Waiting for order to be remaining: {volume}... {order}")
+    assert remaining == int(volume)
+
 
 def WaitForOrdersAtPrice(market, price, side, timeout=10):
     start = time.time()

@@ -11,6 +11,7 @@ import managers
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
+from modules import marketTrad
 from modules.utils import utils
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -98,8 +99,9 @@ def get_balances(traders,
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
                 if asset is None:
-                    market_details = marketTrad.get_market(marketId=market)
-                    asset = market_details['asset']
+                    market_details = marketTrad.marketsTrading.get_market(marketId=market)
+                    asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+                    logging.info(f"Asset is {asset}")
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for trader {trader}.")

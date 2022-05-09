@@ -159,35 +159,38 @@ def test_rejected_market_proposal_not_restored(context,
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
 
-@pytest.mark.skip("WIP")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
     Orders and positions are not maintained across resets, balances are (0005-NP-LIMN-008)
     """
-    start_balances = accountsMod.get_balances(traders)
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4])
     order_profile_dict = [
         {
+            # Trader 1 will have a fully filled order.
             "market": market,
             "size": 2,
-            "price": 1000,
+            "price": 920,
             "side": "Buy",
             "trader": traders[0],
             "tforce": "GTC",
         },
         {
+            # Trader 2 will have a partially filled order
             "market": market,
             "size": 3,
-            "price": 795,
-            "side": "Buy",
-            "trader": traders[2],
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
             "tforce": "GTC",
         },
+        # Traders 3 & 4 will have orders on the book.
         {
             "market": market,
             "size": 4,
             "price": 1300,
             "side": "Sell",
-            "trader": traders[3],
+            "trader": traders[2],
             "tforce": "GTC",
         },
         {
@@ -195,11 +198,28 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
             "size": 2,
             "price": 1100,
             "side": "Sell",
-            "trader": context["traders"][4],
+            "trader": traders[3],
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders()
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0], marketsTrading.apply_position_precision(market=market, size=1))
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0])
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1])
+    new_general_balances = accountsMod.get_balances(traders[:4])
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
+    network.Network.restart_network_from_checkpoint()
+    expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
+    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
+    market_after = marketsTrading.get_market(marketId=market)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
+                                              marketsTrading.apply_position_precision(market=market, size=1))
 
 
 def test_recurring_rewards_transfer(context):

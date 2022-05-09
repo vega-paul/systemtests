@@ -39,7 +39,9 @@ class Prep_data:
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         new_trader_set = new_trader_set
         deposit = deposit and not USE_CACHE
-        if not deposit:
+        if deposit is False:
+            # Deposit = None is default, which means deposit if new, don't if old. In that case, leave the default
+            # deposit amount.
             deposit_amount = 0
         if new_trader_set or trader_type not in context:
             logging.info(f"Trader processing - {count} new {trader_type} entities required")
