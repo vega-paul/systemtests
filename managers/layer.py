@@ -157,18 +157,7 @@ class Prep_data:
             f"Process stakeholders - type {stakeholder_type} top-up {top_up_stake} deposit {deposit} force new {force_new}"
         )
         if type(stakeholder_type) is not list:
-            holder_list = (
-                [stakeholder_type]
-                if type(stakeholder_type) is tuple
-                else [
-                    (
-                        stakeholder_type,
-                        1,
-                        int(governMod.token_threshold()),
-                        deposit_amount,
-                    )
-                ]
-            )
+            holder_list = self.get_default_stakeholder_build_list(stakeholder_type, deposit_amount)
         else:
             holder_list = stakeholder_type
         processing_list = []
@@ -196,6 +185,9 @@ class Prep_data:
 
             # check if new stakeholder type or top-up existing
             existing_stakeholders = context.get(stakeholder_type, [])
+            if existing_stakeholders and asset_to_deposit is not None:
+                # For safety, make sure the stakeholders have some usable funds.
+                self.top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
             if len(existing_stakeholders) < number_stake_holder and not top_up_stake:
                 logging.info(
                     f"Process stakeholders - Extending stakeholder set {stakeholder_type}"
@@ -249,6 +241,21 @@ class Prep_data:
         else:
             logging.info(f"Process stakeholders - found existing / nothing to process")
         return existing_stakeholders
+
+    def get_default_stakeholder_build_list(self, stakeholder_type, deposit_amount):
+        holder_list = (
+            [stakeholder_type]
+            if type(stakeholder_type) is tuple
+            else [
+                (
+                    stakeholder_type,
+                    1,
+                    int(governMod.token_threshold()),
+                    deposit_amount,
+                )
+            ]
+        )
+        return holder_list
 
     def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list, asset_to_deposit):
         parties_need_balances = []
