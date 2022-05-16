@@ -61,7 +61,8 @@
 ### 🐛 Fixes
 - [732](https://github.com/vegaprotocol/system-tests/pull/732) - Fix pulling public images for VC system-tests
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
-- [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
+- [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
 - [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test
 - [691](https://github.com/vegaprotocol/system-tests/pull/691) - Revert rounding fixes, move scaling to tests where appropriate
+- [763](https://github.com/vegaprotocol/system-tests/pull/763) - Additional tests for `0048-DSRI-data_source_internal`

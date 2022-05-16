@@ -12,10 +12,9 @@ prep_data = layer.Prep_data()
 
 context = {}
 
-@pytest.fixture(autouse=True, scope="function")
-def setup(context):
-    prep_data.market(context, create_new=True)
-    prep_data.context = context
+# @pytest.fixture(autouse=True, scope="function")
+# def setup(context):
+#     prep_data.context = context
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -39,7 +38,7 @@ def test_NewLargeShapesProportions(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="lp_trader"
     )[0]
     pub_key = context["pubkeys"][ruser]
 
@@ -127,9 +126,10 @@ def depth_prec(depth, market):
         result.append(entry)
     return result
 
+
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_RepriceLPOrders(
+def test_RepriceLPOrders(market,
     context,
 ):
     """
@@ -138,18 +138,18 @@ def test_RepriceLPOrders(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
+        context, deposit=True, update_balance=True, trader_type="lp_trader", count=2, new_trader_set=True
     )[0]
     pub_key = context["pubkeys"][ruser]
 
-    market = context["MarketID"]
-    traders = context["traders"]
+    marketId = context["MarketID"]
+    traders = context[""]
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8)
+    ordersMod.WaitForOrdersCount(market, 8, timeout=30)
 
     buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
         [13, "bestOfferPrice", 5],
@@ -157,7 +157,7 @@ def test_RepriceLPOrders(
     ]
     result = ordersMod.ProvideLiquidity(
         context,
-        marketId=market,
+        marketId=marketId,
         trader=ruser,
         commitment=200000,
         fee="0.2",
@@ -166,16 +166,16 @@ def test_RepriceLPOrders(
     )
     assert result.get("txHash") != ""
 
-    marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
+    marketsTrading.CheckMarketData(marketId=marketId, state="Continuous", wait=3)
 
-    ordersMod.WaitForOrdersCount(market, 12)
+    ordersMod.WaitForOrdersCount(marketId, 12)
 
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Now submit a limit order on each side
     order_profile_dict = [
         {
-            "market": market,
+            "market": marketId,
             "size": 200,
             "price": 1400,
             "side": "Sell",
@@ -194,9 +194,9 @@ def test_RepriceLPOrders(
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Fetch and display LP orders and LP response
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", marketId)), "SIDE_SELL")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=marketId)
 
     lpdict = marketsTrading.GetLPResponseData(lp)
 
@@ -208,7 +208,7 @@ def test_RepriceLPOrders(
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=market,
+        marketId=marketId,
         partyId=ruser,
         price="1405",
         tif="GTC",
@@ -221,7 +221,7 @@ def test_RepriceLPOrders(
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=market,
+        marketId=marketId,
         partyId=ruser,
         price="1155",
         tif="GTC",
@@ -234,7 +234,7 @@ def test_RepriceLPOrders(
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=market,
+        marketId=marketId,
         partyId=ruser,
         price="895",
         tif="GTC",
@@ -247,7 +247,7 @@ def test_RepriceLPOrders(
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=market,
+        marketId=marketId,
         partyId=ruser,
         price="1145",
         tif="GTC",
@@ -271,7 +271,7 @@ def test_TradeLPOrder(
 
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="lp_trader"
     )[0]
     pub_key = context["pubkeys"][ruser]
 

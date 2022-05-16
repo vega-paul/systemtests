@@ -14,11 +14,6 @@ prep_data = layer.Prep_data()
 context = None
 
 
-@pytest.fixture(scope='module')
-def dsri_asset(context):
-    new_asset = prep_data.create_asset(context)
-    return new_asset
-
 
 @pytest.fixture(scope='module')
 def dsri_available_stakeholders(context):
@@ -29,36 +24,61 @@ def dsri_available_stakeholders(context):
 @pytest.fixture(scope='module')
 def dsri_proposer(context,
                   dsri_available_stakeholders,
-                  dsri_asset,
                   ):
     prop = dsri_available_stakeholders[0][0]
-    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
-    a = list(context.keys())[list(context.values()).index(dsri_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset='AssetID')
     return prop
 
 
-@pytest.fixture(scope='module')
-def liq_prov(dsri_asset):
-    return marketsTrading.default_liq_profile(dsri_asset)
 
 
 @pytest.fixture(scope='function')
 def dsri_traders(context):
     return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
 
+@pytest.mark.oracles
+def test_already_terminated(context,
+                            market,
+                            dsri_proposer,
+                            dsri_traders):
+
+    """
+    Change a cash settled futures market that is already in Trading Terminated state
+    so that the settlement data source is a Value source. The market settles immediately
+    with the value provided as the settlement data. (0048-DSRI-001)
+    """
+    proposer = dsri_proposer
+    trading_stamp = str(int(time.time()) + 1)
+
+    # create internal oracle with timestamp for termination
+    oracle = governMod.OracleInternal(context=context,
+                                      public_key=proposer,
+                                      termination_condition="GtThan",
+                                      termination_value=trading_stamp,
+                                      settlement_condition='Equals',
+                                      settlement_value=500
+                                      )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    marketId, end_state = _market.propose(proposer)
+
+
+
+
+
+
+
+
 
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("filter_condition, time_delta", [
-    pytest.param("GtThan", 30, id="0047-DSRF-020-GtThan"),
-    pytest.param("GtThanEqual", 30, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 50, id="0047-DSRF-014-Equal")])
+    pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
+    pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
+    pytest.param("Equals", 70, id="0047-DSRF-014-Equal")])
 def test_internal_oracle_filters(context,
+                                 market,
                                  dsri_proposer,
-                                 liq_prov,
                                  dsri_traders,
-                                 dsri_asset,
                                  filter_condition, time_delta):
     """
     0048-DSRI-005
@@ -78,7 +98,7 @@ def test_internal_oracle_filters(context,
                                       termination_value=trading_stamp
                                       )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsri_asset, liqProv=liq_prov, oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -106,8 +126,7 @@ def test_internal_oracle_filters(context,
     WaitOrderFilled(order2ref)
 
     # trading termination happens automatically at specified time. no need for oracle message
-    wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta)
-
+    wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta + 10)
 
 def test_oracle_updated_with_termination_trigger(timestamp):
     pass
@@ -116,9 +135,7 @@ def test_oracle_updated_with_termination_trigger(timestamp):
 @pytest.mark.oracles
 def test_update_term_future_trigger(context,
                                  dsri_proposer,
-                                 liq_prov,
-                                 dsri_traders,
-                                 dsri_asset):
+                                 dsri_traders):
     """
     Change a cash settled futures market so the trading terminated trigger source becomes a time
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
@@ -135,7 +152,8 @@ def test_update_term_future_trigger(context,
                                       termination_value = trading_stamp
                                       )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsri_asset, liqProv=liq_prov, oracle=oracle)
+
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -155,8 +173,7 @@ def test_update_term_future_trigger(context,
 def test_update_term_past_trigger(context,
                                     dsri_proposer,
                                     liq_prov,
-                                    dsri_traders,
-                                    dsri_asset):
+                                    dsri_traders):
     """
     Change a cash settled futures market so the trading terminated trigger source becomes a time triggered blank
     Value data source (or one with any value, to be discarded) with the trigger time being in the past.
@@ -173,7 +190,8 @@ def test_update_term_past_trigger(context,
                                       termination_value=trading_stamp
                                       )
 
-    _market = governMod.Market(context, proposer=proposer, assetId=dsri_asset, liqProv=liq_prov, oracle=oracle)
+
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
