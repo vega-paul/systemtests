@@ -228,26 +228,21 @@ def test_balance_adjustment_by_market_status(
                                                                                          type="ACCOUNT_TYPE_MARGIN",
                                                                                          market=marketId)
     buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    # check that margin balances haven't changed'
+    # check that margin balances haven't changed
     assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
     assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
 
     # Settle the market. Market requires information about a fair settlement price
     oracle.send_settlement_price(str(settlement_price))
     wait_for_market_settled(marketId)
-    time.sleep(5)
+
     # calculate trade outcomes, scale values and convert to int
     buy_side_win = maker_fee + settlement_price - bid
     sell_side_loss = taker_fee + settlement_price - ask
     scaled_win = astsMod.scale_to_asset_decimal_places(asset=asset, amount=buy_side_win)
     scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
 
-    # get latest balance
-    buy_final_balance, sell_final_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    logging.info(f"\n buy_final_balance {buy_final_balance}, sell_final_balance {sell_final_balance}")
-
-    assert buy_final_balance == buy_initial_balance + scaled_win
-    assert sell_final_balance == sell_initial_balance - scaled_loss
+    CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], diff=[scaled_win, -scaled_loss], wait=5, asset=asset)
 
 
 @pytest.mark.full
@@ -462,22 +457,20 @@ def test_collateral_taken_from(
     # Settle the market
     oracle.send_settlement_price(str(settlement_price))
     wait_for_market_settled(marketId)
-    time.sleep(5)
-
-    # get latest balance
-    buy_final_balance, sell_final_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    logging.info(f"\n buy_final_balance {buy_final_balance}, sell_final_balance {sell_final_balance}")
 
     profit = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - bid)
     loss = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - ask)
+    maker_fee = astsMod.scale_to_asset_decimal_places(asset=asset, amount=maker_fee)
+    taker_fee = astsMod.scale_to_asset_decimal_places(asset=asset, amount=taker_fee)
 
-    # record the post settlement general and margin accounts balances
-    buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
-    logging.info(f"general accounts,post settle\nbuy: {buy_general_post_settle}\nsell: {sell_general_post_settle}")
-    expected_buyer_account_balance = buy_initial_balance + profit + \
-               astsMod.scale_to_asset_decimal_places(asset=asset, amount=maker_fee)
+    # record the post settlement general accounts balances
+    expected_buyer_account_balance = buy_initial_balance + profit + maker_fee
     # 0002-STTL-006
     if source == 'margin_only':
+        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
+                         wait=5, asset=asset)
+        buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
+                                                                         type="ACCOUNT_TYPE_GENERAL")
         # margin is sufficient to cover collateral due
         assert sell_margin_post_trade_termination > loss
         # winning side gets profit and maker fee
@@ -487,7 +480,10 @@ def test_collateral_taken_from(
         assert sell_general_post_settle == sell_general_post_trade + margin_left
     # 0002-STTL-007 todo:get margin account for this one
     if source == 'margin_and_general':
-        logging.info(f"sell margin post trade: {sell_margin_post_trade_termination}")
+        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
+                         wait=5, asset=asset)
+        buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
+                                                                         type="ACCOUNT_TYPE_GENERAL")
         # check that margin is insufficient to handle collateral due
         assert sell_margin_post_trade_termination < loss
         # winning side gets profit and maker fee
@@ -496,13 +492,23 @@ def test_collateral_taken_from(
         assert sell_general_post_settle == sell_general_post_trade + sell_margin_post_trade_termination - loss
     # 0002-STTL-008
     if source == 'margin_general_and_insurance_pool':
+        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -sell_initial_balance],
+                         wait=5, asset=asset)
+        buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
+                                                                         type="ACCOUNT_TYPE_GENERAL")
         # winning side gets profit and maker fee, but no loss socialisation occurs
         assert buy_general_post_settle == expected_buyer_account_balance
         # losing side general account is empty
         assert sell_general_post_settle == 0
     # 0002-STTL-009
     if source == 'loss_socialisation':
-        # losing side general account is empty
-        assert sell_general_post_settle == 0
+        # make sure the losing party account is drained
+        CheckAccBalances([traders[1]],
+                         start_balances=[sell_initial_balance],
+                         diff=[-sell_initial_balance],
+                         wait=5,
+                         asset=asset)
+        buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
+                                                                         type="ACCOUNT_TYPE_GENERAL")
         # winning side gets profit and maker fee, but pays loss socialisation fee
         assert buy_general_post_settle < expected_buyer_account_balance
