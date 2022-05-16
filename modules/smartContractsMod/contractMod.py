@@ -113,23 +113,27 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=wth_id)
         logging.info(f"Waiting for core response to withdraw tokens using id {wth_id}")
         c = 0
-
+        begin_time = time.time()
         while True:
             try:
                 response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
                 assert len(
                     response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
                 break
-            except grpc.RpcError:
+            except grpc.RpcError as rpc_error:
+                logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
                 continue
             except Exception as err:
-                logging.info(f"Unable to get datanode response from grpc ERC20WithdrawalApproval {err}")
+                if c % 5 == 0:
+                    logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
                 c += 1
-                if c > 20:
+                if c > 300:
                     logging.info("Giving up")
                     sys.exit(1)
                 time.sleep(0.2)
                 continue
+        now = time.time()
+        logging.info(f'Core approval check finished, took {now-begin_time}s')
     assert response_ERC20_vega is not None, f"ERC20WithdrawalApproval is empty"
 
     logging.info(f"Received core response ERC20WithdrawalApproval {response_ERC20_vega}")

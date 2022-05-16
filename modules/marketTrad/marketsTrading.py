@@ -53,11 +53,14 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId=None):
+def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
     if assetId is None:
         assetId = prep_data.context["AssetID"]
     liqProvDict = dict()
-    liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, 3905000)
+    if already_scaled:
+        liqProvDict["commitment"] = commitment
+    else:
+        liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
@@ -1432,12 +1435,15 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
     if "state" in market:
         state = market["state"]
     logging.info(f"State is currently: {state}")
+    c = 0
     while time.time() < start + timeout and (state != expected_state and not wait_timeout):
         time.sleep(0.2)
+        c += 1
         market = get_market(market_id)
         if "state" in market:
             state = market["state"]
-        logging.info(f"State is currently: {state}")
+        if c % 5 == 0:
+            logging.info(f"State is currently: {state}")
     assert state == expected_state
 
 
@@ -1552,11 +1558,10 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def wait_for_trade(marketId, ord1, ord2):
+def wait_for_trade(marketId, ord1, ord2, wait_time=30):
     trade = []
     now = time.time()
     logging.info(f"Waiting for orders to produce trade....")
-    wait_time = 30
     while now + wait_time > time.time():
         trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                   search_list=[ord1, ord2],

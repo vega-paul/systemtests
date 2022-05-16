@@ -384,16 +384,7 @@ class Market(Proposal):
             self.assetId = context['AssetID']
         if self.liqProv is None:
             logging.info(f"No liquidity profile submitted (will use default)")
-            liqProvDict = dict()
-            liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(self.assetId, 3905000)
-            liqProvDict["fee"] = "0.3"
-            liqProvDict["bshape"] = [
-                [2, "bestBidPrice", 1],
-            ]
-            liqProvDict["shape"] = [
-                [13, "bestOfferPrice", 1],
-            ]
-            self.liqProv = liqProvDict
+            self.liqProv = marketsTrading.default_liq_profile(self.assetId)
 
         self.cmt_amnt = self.liqProv.get("commitment")
         self.lpfee = self.liqProv.get("fee")
@@ -444,7 +435,7 @@ class Market(Proposal):
 
 
 class Asset(Proposal):
-    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=7,
+    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9,
                  name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
         super().__init__()
         self.context = context

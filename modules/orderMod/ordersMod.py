@@ -128,7 +128,7 @@ def limit_order_submit(context,
 def trace_missing_order(ord_ref, pubkey, txHash):
     """Attempts to trace a missing order to provide additional information for diagnostics."""
     logging.info(
-        f"Could not find order in event stream. Checking to see if it can be found via API..."
+        f"Could not find order ref {ord_ref} in event stream. Checking to see if it can be found via API..."
     )
     try:
         Get_Order_ByRef(ord_ref)
@@ -857,7 +857,7 @@ def find_and_verify_order_event(
             except AssertionError as e:
                 exception = e
                 continue
-            logging.info(f"Success! Order {ordRef} confirmed match")
+            logging.info(f"Success! Order {ordRef} confirmed match returning {order.get('id')}")
             return order.get('id')
         if not found and exception:
             # Throw last exception if we didn't find an order and there was one.
@@ -1580,26 +1580,10 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
 
     # one pair of orders should have matched so we wait for that
 
+    marketsTrading.market_check(marketId)
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    trade = []
-    now = time.time()
-    logging.info(f"Waiting for liq orders to produce trade....")
-    wait_time = 30
-    while now + wait_time > time.time():
-        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                                  search_list=[passive_id, aggressive_id],
-                                  rows_reqd=1)
-        if len(trade) > 0:
-            secs = time.time() - now
-            logging.info(f"Trade found in {secs}s")
-            break
-    if len(trade) == 0:
-        logging.info('dump all orders for analysis as was unable to find trade')
-        orders = marketsTrading.GetOrdersByMarket(marketId)
-        for ord in orders:
-            logging.info(ord)
-    assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
+    marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):

@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [756](https://github.com/vegaprotocol/system-tests/pull/756) - Add test coverage for settlement updated `0002-STTL-settlement.md`
 - [759](https://github.com/vegaprotocol/system-tests/pull/759) - Add test coverage for Vega hot key rotation `0067-KEYS-key_management.md`
 - [735](https://github.com/vegaprotocol/system-tests/pull/735) - Switch to public ganache image
 - [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
@@ -61,7 +62,8 @@
 ### 🐛 Fixes
 - [732](https://github.com/vegaprotocol/system-tests/pull/732) - Fix pulling public images for VC system-tests
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
-- [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
+- [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value
 - [690](https://github.com/vegaprotocol/system-tests/pull/690) - Disable settlement test
 - [691](https://github.com/vegaprotocol/system-tests/pull/691) - Revert rounding fixes, move scaling to tests where appropriate
+- [763](https://github.com/vegaprotocol/system-tests/pull/763) - Additional tests for `0048-DSRI-data_source_internal`
