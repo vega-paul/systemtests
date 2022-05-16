@@ -399,7 +399,20 @@ def scan_events(
                             ):
                                 add_row = True
                                 # lets_return = True
-
+                        if event_type == "BUS_EVENT_TYPE_MARKET_UPDATED":
+                            if row_check(row, marketId):
+                                if len(search_list) > 0:
+                                    if not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1

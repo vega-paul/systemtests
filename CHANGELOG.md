@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [756](https://github.com/vegaprotocol/system-tests/pull/756) - Add test coverage for settlement updated `0002-STTL-settlement.md`
 - [759](https://github.com/vegaprotocol/system-tests/pull/759) - Add test coverage for Vega hot key rotation `0067-KEYS-key_management.md`
 - [735](https://github.com/vegaprotocol/system-tests/pull/735) - Switch to public ganache image
 - [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
