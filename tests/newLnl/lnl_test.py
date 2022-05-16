@@ -1,3 +1,4 @@
+import pathlib
 import logging
 
 import pytest
@@ -5,6 +6,7 @@ import pytest
 from managers import layer
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
 from modules.genMod import genesis
 from modules.govMod import governMod
@@ -14,6 +16,7 @@ from modules.orderMod import ordersMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule import network
+from settings import *
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
@@ -89,7 +92,7 @@ def test_proposed_market_no_votes_not_restored(context,
                                                liq_prov,
                                                ):
     """
-    Market is proposed, voting hasn't closed, market has no votes, not restored (0005-NP-LIMN-010, 0005-NP-LIMN-011)
+    Market is proposed, voting hasn't closed, market has no votes, not restored (0005-NP-LIMN-010, 0005-NP-LIMN-012)
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
@@ -162,6 +165,8 @@ def test_rejected_market_proposal_not_restored(context,
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
     Orders and positions are not maintained across resets, balances are (0005-NP-LIMN-008)
+    Party's Margin Account balance is put in to a General Account balance for that asset after a reset
+    (0005-NP-LIMN-016)
     """
     # Work out what the beginning balances are
     start_balances = accountsMod.get_balances(traders[:4])
@@ -334,3 +339,48 @@ def delegate_stake_for_default_proposers():
     delegation_response = prep_data.pool_delegations(prep_data.context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation response {delegation_response}')
     return proposers
+
+
+def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov):
+    """
+    Market proposals ignored when restoring twice from same checkpoint (0005-NP-LIMN-014)
+    Case dictates that we propose a market after first restore, then restore again and check that there is no market,
+    but that the withdrawal has been remembered.
+    """
+    token_instance = contractMod.contract_info()['token'][0]
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    start_balance = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    trader_eth = contractMod.get_eth_accounts()[8]
+    amount_to_mint = 10
+    deposit_logs = contractMod.erc20_deposits(context,
+                                              trader,
+                                              trader_eth,
+                                              amount_to_mint)
+    post_deposit = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_deposit == start_balance + astsMod.scale_to_asset_decimal_places(vega_asset_id, amount=amount_to_mint)
+    withdrawal_amount = 1
+
+    withdrawal_logs = contractMod.erc20_withdrawals(context,
+                                                    trader,
+                                                    trader_eth,
+                                                    withdrawal_amount)
+    post_withdrawal = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_withdrawal == post_deposit - astsMod.scale_to_asset_decimal_places(vega_asset_id,
+                                                                                   amount=withdrawal_amount)
+    # Wait for a new checkpoint. Remember the name for later use. Restart from it.
+    lnlMod.wait_for_new_checkpoint()
+    cp_filename = pathlib.Path(lnlMod.get_latest_checkpoint()).name
+    cp_filepath = pathlib.Path(CHECKPOINT_SAVE_DIR, cp_filename)  # This is where we move checkpoints to
+    network.Network.restart_network_from_checkpoint(immediate=True)
+    post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_cp == post_withdrawal
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
+                               enactTimeOffset=3 * 24 * 60 * 60)
+    market_id, response = _market.propose(proposer, state="Open")
+    governMod.wait_for_proposal_votes(market_id, no=0)
+    governMod.GetProposalByID(market_id)
+    # Now restart from the original checkpoint again. Confirm balance is still accurate, and no market proposal found.
+    network.Network.restart_network_from_checkpoint(cp_filepath)
+    post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_cp == post_withdrawal
+    governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
