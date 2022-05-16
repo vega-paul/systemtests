@@ -337,7 +337,6 @@ def test_settlement_before_termination(
     oracle.send_message({oracle.termination_key_name: "True"})
     # automatic settlement should occur
     wait_for_market_settled(marketId)
-    time.sleep(5)
 
     # make sure trading termination still happened
     trading_updated_reference = utils.scan_events(busEventTypeDict.get("MarketUpdated")["Name"],
