@@ -68,8 +68,12 @@ def fees_setup(context):
     context['param_changes'] = []
     yield
     governMod.param_change(context, keyChange='validators.epoch.length', valChange=e_length)
+    # Make sure the *next* test doesn't try to set it back to 30s in the cleanup
+    context['param_changes'] = []
+
     # Unless prepdata cancel traders to save other tests.
     layer.Prep_data.cancel_traders = None
+    
 
 
 @pytest.fixture(autouse=True)
