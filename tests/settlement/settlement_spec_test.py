@@ -41,8 +41,7 @@ def calculate_trade_outcomes_for_parties(buy_price=None, sell_price=None, settle
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
-    stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return prep_data.stakeholders(context, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -59,8 +58,7 @@ def proposer(context,
 
 @pytest.fixture(scope='function')
 def settlement_traders(context):
-    yield prep_data.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True,
-                            deposit_amount=2000)
+    yield prep_data.traders(context, count=2, deposit=True, new_trader_set=True, deposit_amount=2000)
 
 
 @pytest.mark.full
