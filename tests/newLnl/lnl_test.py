@@ -1,5 +1,6 @@
 import pathlib
 import logging
+import time
 
 import pytest
 
@@ -28,6 +29,32 @@ pytestmark = pytest.mark.network_infra
 def lnl_module_setup(context):
     # contractMod.all_nodes_self_delegate(context)
     pass
+
+
+def test_restart_from_checkpoint_basic():
+    """
+    Happy path restart from checkpoint case. (0005-NP-LIMN-003)
+    """
+    network.Network.restart_network_from_checkpoint()
+
+
+def test_checkpoint_frequency_set_in_net_params(context):
+    """
+    Checkpoints are created every network.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
+    (0005-NP-LIMN-001)
+    """
+    governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1)
+    lnlMod.wait_for_new_checkpoint(timeout=10)
+    start = time.time()
+    lnlMod.wait_for_new_checkpoint()
+    end = time.time()
+    assert round(end - start) in range(10, 12)  # Check the period is approx correct. Some variance due to block times.
+    governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "5s")
+    lnlMod.wait_for_new_checkpoint(timeout=10)
+    start = time.time()
+    lnlMod.wait_for_new_checkpoint()
+    end = time.time()
+    assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
 @pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
@@ -346,29 +373,40 @@ def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov)
     Market proposals ignored when restoring twice from same checkpoint (0005-NP-LIMN-014)
     Case dictates that we propose a market after first restore, then restore again and check that there is no market,
     but that the withdrawal has been remembered.
+    Withdrawal causes checkpoint to be created (0005-NP-LIMN-002)
+    Withdrawal status is correctly tracked across resets (0005-NP-LIMN-007)
     """
+    # Set really long checkpoint time so that we know new checkpoints are due to deposit/withdrawal.
+    governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10m")
+
     token_instance = contractMod.contract_info()['token'][0]
     vega_asset_id = contractMod.return_erc20_asset_id()[1]
     start_balance = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     trader_eth = contractMod.get_eth_accounts()[8]
     amount_to_mint = 10
+    old_cp = lnlMod.get_latest_checkpoint()
     deposit_logs = contractMod.erc20_deposits(context,
                                               trader,
                                               trader_eth,
                                               amount_to_mint)
+    lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
+    assert lnlMod.get_latest_checkpoint() != old_cp
     post_deposit = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_deposit == start_balance + astsMod.scale_to_asset_decimal_places(vega_asset_id, amount=amount_to_mint)
     withdrawal_amount = 1
-
+    old_cp = lnlMod.get_latest_checkpoint()
     withdrawal_logs = contractMod.erc20_withdrawals(context,
                                                     trader,
                                                     trader_eth,
                                                     withdrawal_amount)
+    # Wait a few seconds, ensure new cp is created.
+    lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
+    assert lnlMod.get_latest_checkpoint() != old_cp
+    # Now check the balances are expected.
     post_withdrawal = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_withdrawal == post_deposit - astsMod.scale_to_asset_decimal_places(vega_asset_id,
                                                                                    amount=withdrawal_amount)
-    # Wait for a new checkpoint. Remember the name for later use. Restart from it.
-    lnlMod.wait_for_new_checkpoint()
+    # Remember the current cp name for later use when we attempt to restart from it again.
     cp_filename = pathlib.Path(lnlMod.get_latest_checkpoint()).name
     cp_filepath = pathlib.Path(CHECKPOINT_SAVE_DIR, cp_filename)  # This is where we move checkpoints to
     network.Network.restart_network_from_checkpoint(immediate=True)
