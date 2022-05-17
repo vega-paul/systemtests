@@ -36,6 +36,8 @@ def test_restart_from_checkpoint_basic():
     Happy path restart from checkpoint case. (0005-NP-LIMN-003)
     """
     network.Network.restart_network_from_checkpoint()
+    # Just check that the network still appears "active". Other tests validate data/functionality etc...
+    utils.pause_until_new_epoch()
 
 
 def test_checkpoint_frequency_set_in_net_params(context):
