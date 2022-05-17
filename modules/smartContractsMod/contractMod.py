@@ -220,6 +220,7 @@ def ERC20Deposit(
 
     # Get balance of account [0] wallet created by ganache
     original_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
+    logging.info(f"Token balance before deposit is: {original_token_balance}")
     if no_of_tokens_to_mint_override is not None:
         tokens = no_of_tokens_to_mint_override
     else:
@@ -237,17 +238,17 @@ def ERC20Deposit(
     updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
     # use token contract to approve the bridge to spend
-    approval_receipt = approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
+    approval_receipt = approveTransaction(token_instance, bridge_contract_address, tokens,
                                           test_eth_account)
 
     assert approval_receipt.status == 1
     # use bridge contract instance to deposit tokens
 
-    deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, token_address_checksum, updated_token_balance,
+    deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, token_address_checksum, tokens,
                                                          wallet_public_key, test_eth_account)
 
     assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
-    logging.info(f"Pubkey {wallet_public_key} deposited {updated_token_balance} erc20 tokens")
+    logging.info(f"Pubkey {wallet_public_key} deposited {tokens} erc20 tokens")
 
     logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
     eth_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
@@ -257,7 +258,7 @@ def ERC20Deposit(
     log_dict['txn_hash'] = bytearray(txn_hash).hex()
     log_dict["asset_id"] = asset_id
     log_dict["eth_token_balance"] = eth_token_balance
-    log_dict["vega_wallet_balance"] = updated_token_balance
+    log_dict["vega_wallet_balance"] = tokens
     # check final balance on token instance for from account
 
     assert eth_token_balance < updated_token_balance, "Account token balance has not been reduced"

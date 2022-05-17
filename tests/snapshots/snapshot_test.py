@@ -152,7 +152,7 @@ def assert_snapshot_restore(restored_node):
     logging.info(f"Making request to: {url}")
     resp = requests.get(url).json()
     assert "error" in resp, f"node restored from snapshot knows about block 1, it must have replayed"
-    assert "height 1 is not available" in resp["error"]['data'], f"unepected error when querying tendermint block: {resp['error']['data']}"
+    assert "height 1 is not available" in resp["error"]['data'], f"unexpected error when querying tendermint block: {resp['error']['data']}"
     
 
 def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_snapshots_kept):

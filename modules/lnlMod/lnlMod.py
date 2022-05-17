@@ -605,11 +605,13 @@ def get_latest_checkpoint(resume_cp_dir=False, disable_log=False):
     return files[-1]
 
 
-def wait_for_new_checkpoint():
+def wait_for_new_checkpoint(timeout=65, last_seen=None):
     """Waits for the next new checkpoint after the function is called, thereby ensuring all changes up until this point
     can be expected to be present."""
-    checkpoint = get_latest_checkpoint()
-    timeout = 65  # Slightly longer than how often we take checkpoints
+    if not last_seen:
+        checkpoint = get_latest_checkpoint()
+    else:
+        checkpoint = last_seen
     now = time.time()
     logging.info(f"Waiting up to {timeout} seconds for new checkpoint")
     new_checkpoint = checkpoint

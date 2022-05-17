@@ -487,7 +487,7 @@ def propose(proposal,
             vote_profile='Y',
             state='Enacted',
             confirm_vote=False,
-            recursive=False):
+            ):
     if ref is None:
         ref = utils.stringRand(10)
 
@@ -538,25 +538,14 @@ def propose(proposal,
     if len(ebus) == 0:
         logging.info(
             f"***{type(proposal).__name__.upper()}*** proposal submission FAILED unable to locate ANY event (retrying")
-        if not recursive:
-            propose(proposal,
-                    proposer,
-                    voter_profile=None,
-                    ref=None,
-                    vote_profile='Y',
-                    state='Enacted',
-                    confirm_vote=False,
-                    recursive=True)
-        else:
-            logging.info("!!!!!!!!!!!!Second attempt to propose failed!  dumping all proposal events for ref")
-            all_event = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                          search_list=[],
-                                          ref=ref)
-            for e in all_event:
-                logging.info(f"--->{e}")
-            # We already failed once, we've been called again. raise the error!
-            raise AssertionError(
-                f"Second attempt to propose failed - event with initial state {initial_state} cannot be found")
+        logging.info("!!!!!!!!!!!!Proposal attempt failed! Dumping all proposal events for ref")
+        all_event = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                                      search_list=[],
+                                      ref=ref)
+        for e in all_event:
+            logging.info(f"--->{e}")
+        raise AssertionError(
+            f"Proposal attempt failed - event with initial state {initial_state} cannot be found")
     prop_id = json.loads(ebus[0])['proposal']['id']
     logging.info(
         f"{type(proposal).__name__} proposal event FOUND {initial_state} {prop_id}")
@@ -602,7 +591,6 @@ def propose(proposal,
     # Proposal at state Open and we required Passed or Enacted to submit the vote profile
     if voter_profile is None:
         voter_profile = [proposer]
-
     proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
 
     # even if vote tx failed at wallet then we need to get the final proposal event for required state
@@ -1723,6 +1711,7 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
         except grpc.RpcError as e:
             if expect_err:
                 assert expect_err in str(e)
+                logging.info(f"Found expected error when querying proposal ID: {expect_err}")
                 return
             logging.info(str(e))
     logging.info(f"Failed to return a response from GetProposalByID {propID}")

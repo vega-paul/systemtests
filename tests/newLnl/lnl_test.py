@@ -1,10 +1,13 @@
+import pathlib
 import logging
+import time
 
 import pytest
 
 from managers import layer
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
 from modules.genMod import genesis
 from modules.govMod import governMod
@@ -14,6 +17,7 @@ from modules.orderMod import ordersMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule import network
+from settings import *
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
@@ -25,6 +29,34 @@ pytestmark = pytest.mark.network_infra
 def lnl_module_setup(context):
     # contractMod.all_nodes_self_delegate(context)
     pass
+
+
+def test_restart_from_checkpoint_basic():
+    """
+    Happy path restart from checkpoint case. (0005-NP-LIMN-003)
+    """
+    network.Network.restart_network_from_checkpoint()
+    # Just check that the network still appears "active". Other tests validate data/functionality etc...
+    utils.pause_until_new_epoch()
+
+
+def test_checkpoint_frequency_set_in_net_params(context):
+    """
+    Checkpoints are created every network.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
+    (0005-NP-LIMN-001)
+    """
+    governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1)
+    lnlMod.wait_for_new_checkpoint(timeout=10)
+    start = time.time()
+    lnlMod.wait_for_new_checkpoint()
+    end = time.time()
+    assert round(end - start) in range(10, 12)  # Check the period is approx correct. Some variance due to block times.
+    governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "5s")
+    lnlMod.wait_for_new_checkpoint(timeout=10)
+    start = time.time()
+    lnlMod.wait_for_new_checkpoint()
+    end = time.time()
+    assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
 @pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
@@ -89,7 +121,7 @@ def test_proposed_market_no_votes_not_restored(context,
                                                liq_prov,
                                                ):
     """
-    Market is proposed, voting hasn't closed, market has no votes, not restored (0005-NP-LIMN-010, 0005-NP-LIMN-011)
+    Market is proposed, voting hasn't closed, market has no votes, not restored (0005-NP-LIMN-010, 0005-NP-LIMN-012)
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
@@ -159,35 +191,40 @@ def test_rejected_market_proposal_not_restored(context,
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
 
-@pytest.mark.skip("WIP")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
     Orders and positions are not maintained across resets, balances are (0005-NP-LIMN-008)
+    Party's Margin Account balance is put in to a General Account balance for that asset after a reset
+    (0005-NP-LIMN-016)
     """
-    start_balances = accountsMod.get_balances(traders)
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4])
     order_profile_dict = [
         {
+            # Trader 1 will have a fully filled order.
             "market": market,
             "size": 2,
-            "price": 1000,
+            "price": 920,
             "side": "Buy",
             "trader": traders[0],
             "tforce": "GTC",
         },
         {
+            # Trader 2 will have a partially filled order
             "market": market,
             "size": 3,
-            "price": 795,
-            "side": "Buy",
-            "trader": traders[2],
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
             "tforce": "GTC",
         },
+        # Traders 3 & 4 will have orders on the book.
         {
             "market": market,
             "size": 4,
             "price": 1300,
             "side": "Sell",
-            "trader": traders[3],
+            "trader": traders[2],
             "tforce": "GTC",
         },
         {
@@ -195,11 +232,28 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
             "size": 2,
             "price": 1100,
             "side": "Sell",
-            "trader": context["traders"][4],
+            "trader": traders[3],
             "tforce": "GTC",
         },
     ]
-    prep_data.pool_limit_orders()
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0], marketsTrading.apply_position_precision(market=market, size=1))
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0])
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1])
+    new_general_balances = accountsMod.get_balances(traders[:4])
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
+    network.Network.restart_network_from_checkpoint()
+    expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
+    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
+    market_after = marketsTrading.get_market(marketId=market)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
+                                              marketsTrading.apply_position_precision(market=market, size=1))
 
 
 def test_recurring_rewards_transfer(context):
@@ -314,3 +368,59 @@ def delegate_stake_for_default_proposers():
     delegation_response = prep_data.pool_delegations(prep_data.context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation response {delegation_response}')
     return proposers
+
+
+def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov):
+    """
+    Market proposals ignored when restoring twice from same checkpoint (0005-NP-LIMN-014)
+    Case dictates that we propose a market after first restore, then restore again and check that there is no market,
+    but that the withdrawal has been remembered.
+    Withdrawal causes checkpoint to be created (0005-NP-LIMN-002)
+    Withdrawal status is correctly tracked across resets (0005-NP-LIMN-007)
+    """
+    # Set really long checkpoint time so that we know new checkpoints are due to deposit/withdrawal.
+    governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10m")
+
+    token_instance = contractMod.contract_info()['token'][0]
+    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    start_balance = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    trader_eth = contractMod.get_eth_accounts()[8]
+    amount_to_mint = 10
+    old_cp = lnlMod.get_latest_checkpoint()
+    deposit_logs = contractMod.erc20_deposits(context,
+                                              trader,
+                                              trader_eth,
+                                              amount_to_mint)
+    lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
+    assert lnlMod.get_latest_checkpoint() != old_cp
+    post_deposit = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_deposit == start_balance + astsMod.scale_to_asset_decimal_places(vega_asset_id, amount=amount_to_mint)
+    withdrawal_amount = 1
+    old_cp = lnlMod.get_latest_checkpoint()
+    withdrawal_logs = contractMod.erc20_withdrawals(context,
+                                                    trader,
+                                                    trader_eth,
+                                                    withdrawal_amount)
+    # Wait a few seconds, ensure new cp is created.
+    lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
+    assert lnlMod.get_latest_checkpoint() != old_cp
+    # Now check the balances are expected.
+    post_withdrawal = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_withdrawal == post_deposit - astsMod.scale_to_asset_decimal_places(vega_asset_id,
+                                                                                   amount=withdrawal_amount)
+    # Remember the current cp name for later use when we attempt to restart from it again.
+    cp_filename = pathlib.Path(lnlMod.get_latest_checkpoint()).name
+    cp_filepath = pathlib.Path(CHECKPOINT_SAVE_DIR, cp_filename)  # This is where we move checkpoints to
+    network.Network.restart_network_from_checkpoint(immediate=True)
+    post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_cp == post_withdrawal
+    _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
+                               enactTimeOffset=3 * 24 * 60 * 60)
+    market_id, response = _market.propose(proposer, state="Open")
+    governMod.wait_for_proposal_votes(market_id, no=0)
+    governMod.GetProposalByID(market_id)
+    # Now restart from the original checkpoint again. Confirm balance is still accurate, and no market proposal found.
+    network.Network.restart_network_from_checkpoint(cp_filepath)
+    post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
+    assert post_cp == post_withdrawal
+    governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')

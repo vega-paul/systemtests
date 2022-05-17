@@ -48,15 +48,18 @@ class Network:
         vegacapsule.remove_validator(node.get_name())
 
     @staticmethod
-    def restart_network_from_checkpoint(checkpoint_file=None):
+    def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
         """
         Restarts the vegacapsule network from checkpoint, including resetting test processes/env if/as necessary.
         parameters:
             checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
                                      checkpoint and use that.
+            immediate(boolean):      Restart from latest (or specified) checkpoint if true. Otherwise wait for new
+                                     checkpoint, if checkpoint_file is not set.
         """
         if checkpoint_file is None:
-            lnlMod.wait_for_new_checkpoint()
+            if not immediate:
+                lnlMod.wait_for_new_checkpoint()
             checkpoint_file = lnlMod.get_latest_checkpoint()
             # The restart commands wipe the directory, so have to copy this cp somewhere safe.
             if not CHECKPOINT_SAVE_DIR.exists():
