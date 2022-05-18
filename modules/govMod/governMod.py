@@ -633,6 +633,8 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         vote_profile = [vote_profile] if type(vote_profile) != list else vote_profile
     assert len(voter_profile) > 0, f"voter_profile is empty, expecting list of context references of stakeholders"
     voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
+    assert len(voter_profile) == len(vote_profile),\
+        f"Supplied different length voter profile and vote profile, voters: {len(voter_profile)}, votes: {len(vote_profile)}"
     for idx, vote in enumerate(vote_profile):
         if vote.lower() == "y":
             vote_num = proposalVoteDict.get("Yes")["Val"]

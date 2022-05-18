@@ -176,7 +176,7 @@ def test_vote_y_under_min_tokens(
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['less_threshold_voter_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[proposer, voter1],
+    prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[voter1],
                                       vote_profile=['Y'])
     assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
            == utils.proposalStateDict['Declined'].get("Name")
