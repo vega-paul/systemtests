@@ -27,12 +27,10 @@ def test_treasury_topup_via_erc_20_transfer():
         main_eth_account=rewards_eth_wallet,
         no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
     )
-    # logging.info(deposit_logs)
-    asset_id = apiMod.get_api_assets()["assets"][1]["id"]
+    _, asset_id = contractMod.return_erc20_asset_id()
     scaled_balance = astsMod.scale_to_asset_decimal_places(asset_id, tokens)
 
-    assert deposit_logs["amount"] == scaled_balance  # this check works
-    # assert apiMod.get_api_asset_reward_pool(expected_value=scaled_balance)  # this doesn't
+    assert deposit_logs["amount"] == scaled_balance
 
 
 @pytest.mark.full
