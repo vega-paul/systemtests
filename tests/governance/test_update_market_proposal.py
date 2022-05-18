@@ -146,7 +146,7 @@ def test_upd_mkt_oracle():
 
     # enact a market with specific oracle condition for negative test
     proposer = prep_data.context['valid_proposer_traders'][0]
-    traders = prep_data.context['valid_proposer_traders']
+    traders = prep_data.context['valid_proposer_traders'][:2]
     assetId = prep_data.context['AssetID']
     starting_balances = get_balances(traders, asset=assetId)
     logging.info(f"Starting balances {starting_balances}")
