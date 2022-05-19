@@ -1762,6 +1762,22 @@ def token_threshold(type='np'):
     return int(threshold)
 
 
+def minimum_proposer_stake(type='np'):
+    total_supply = modules.smartContractsMod.contractMod.totalSupply(
+        modules.smartContractsMod.contractMod.contract_info()['token'][0])
+    genesis = Genesis()
+    rp = 0
+    if type == 'np':
+        rp = Decimal(genesis.governance_proposal_updateNetParam_minProposerBalance)
+    if type == 'market':
+        rp = Decimal(genesis.governance_proposal_market_minProposerBalance)
+    if type == 'update_market':
+        rp = Decimal(genesis.governance_proposal_updateMarket_minProposerBalance)
+    if type == 'asset':
+        rp = Decimal(genesis.governance_proposal_asset_minProposerBalance)
+    return int(rp)
+
+
 def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
     if proposer is None:
         prep_data.stakeholders(context)

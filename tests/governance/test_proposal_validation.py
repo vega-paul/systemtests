@@ -31,17 +31,18 @@ def proposals_setup(context):
     """
     # prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
+    min_proposer = governMod.minimum_proposer_stake(type='np')
     stake_holder_profiles = [
         ('threshold_proposer', 4, vote_token),
         ('threshold_voter', 2, vote_token),
         ('less_threshold_voter', 2, vote_token - (1 * (10 ** 18))),
-        ('lowGeneralBalance', 1, vote_token, 1)
+        ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
     ]
     logs = prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
     context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
     context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['lowGeneralBalance_traders'] = [x[0] for x in context['lowGeneralBalance']]
+    context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
 
     return
 
@@ -57,8 +58,6 @@ def test_reached_threshold_proposer(context):
     0028-GOVE-001
     """
     proposer = context['threshold_proposer_traders'][0]
-    min_tokens = network_params.governance_proposal_updateNetParam_minProposerBalance
-
     proposal = NetworkParam(context, keyChange='governance.proposal.updateNetParam.minEnact',
                             valChange="5s")
     outcome = proposal.propose(proposer)
@@ -66,8 +65,7 @@ def test_reached_threshold_proposer(context):
     utils.pause_until_new_epoch()
     assert governMod.CheckNetworkParam('governance.proposal.updateNetParam.minEnact', "5s")
 
-    stake_response = contractMod.set_stake_holder(context, int(min_tokens) - (1 * (10 ** 18)))
-    low_proposer = stake_response[0]
+    low_proposer = context['less_stake_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.maxPayoutPerParticipant', valChange='0')
     outcome = proposal.propose(low_proposer, state='Rejected')
     assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in outcome[1]
@@ -289,23 +287,6 @@ def test_proposal_vote_y_taintKey(
     wcli.taintkey(voter_to_taint, good_pass)
 
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
-
-
-@pytest.mark.full
-@pytest.mark.proposals
-def test_decline_lack_gen_acc(
-        context
-):
-    """
-    proposal
-    is Rejected as the proposer does not
-    have sufficient balance for the Liq Prov.
-    """
-    proposer = context['lowGeneralBalance_traders'][0]
-    proposal = NetworkParam(context, keyChange='market.auction.minimumDuration', valChange='1s')
-    prop_id, event = proposal.propose(proposer, state='Declined')
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
 
 
 @pytest.mark.full
