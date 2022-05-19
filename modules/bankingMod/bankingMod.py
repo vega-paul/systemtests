@@ -14,12 +14,12 @@ prep_data = layer.Prep_data()
 
 
 class Transfers:
-
     """
     As a user all transfers (margin top-up, release, MTM settlement) are calculated and communicated (via events) in asset precision (0070-MKTD-004)
     """
+
     def __init__(self,
-                 context = None,
+                 context=None,
                  transfer_from_account=None,
                  transfer_from_account_type="General",
                  transfer_to_account=None,
@@ -37,7 +37,8 @@ class Transfers:
         if self.context is None:
             self.context = prep_data.context
         if transfer_from_account is not None:
-            assert transfer_from_account in self.context['pubkeys'], "Will not be able to set up this transfer. Don't have pubkey associated with this account."
+            assert transfer_from_account in self.context[
+                'pubkeys'], "Will not be able to set up this transfer. Don't have pubkey associated with this account."
             self.transfer_from_account = transfer_from_account
         else:
             self.transfer_from_account = self.context['trader'][0][0]
@@ -82,7 +83,6 @@ class Transfers:
                            transfer_number_of_recurrences=None
                            ):
 
-
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = vega_pb2.Uint64Value(
@@ -99,6 +99,59 @@ class Transfers:
                 start_epoch=transfer_start_epoch,
                 end_epoch=transfer_end_epoch,
                 factor=transfer_factor
+            )
+        )
+        resp = self.submit_transfer(transfer_req=transfer_req)
+        transfer_events = utils.scan_events(busEventTypeDict.get("Transfer")["Name"],
+                                            search_list=[
+                                                f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
+                                                f'"to":"{self.transfer_to_account}',
+                                                f'"toAccountType":{self.transfer_to_account_type}',
+                                                f'"asset":"{self.transfer_asset}'
+                                                f'"status":"STATUS_PENDING',
+                                                f'"amount":"{self.transfer_amount}',
+                                                '"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}',
+                                            ])
+        assert len(transfer_events) == 1
+        return resp
+
+    def transfer_recurring_with_dispatch_strategy(self,
+                                                  transfer_start_epoch=None,
+                                                  transfer_end_epoch=None,
+                                                  transfer_factor="1",
+                                                  transfer_number_of_recurrences=None
+                                                  ):
+
+        if transfer_number_of_recurrences is not None:
+            transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
+            transfer_end_epoch = vega_pb2.Uint64Value(
+                value=transfer_end_epoch)
+
+        if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
+            metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
+        elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES":
+            metric_type = "DISPATCH_METRIC_MAKER_FEES_RECEIVED"
+        elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES":
+            metric_type = "DISPATCH_METRIC_LP_FEES_RECEIVED"
+        elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS":
+            metric_type = "DISPATCH_METRIC_MARKET_VALUE"
+
+        transfer_req = cmd.Transfer(
+            from_account_type=self.transfer_from_account_type,
+            to_account_type=self.transfer_to_account_type,
+            to=self.transfer_to_account,
+            asset=self.transfer_asset,
+            amount=self.transfer_amount,
+            reference=self.transfer_reference,
+            recurring=cmd.RecurringTransfer(
+                start_epoch=transfer_start_epoch,
+                end_epoch=transfer_end_epoch,
+                factor=transfer_factor,
+                dispatch_strategy=vega_pb2.DispatchStrategy(
+                    asset_for_metric=self.context["AssetID"],
+                    metric=metric_type,
+                    markets=[self.transfer_market]
+                )
             )
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
