@@ -57,20 +57,42 @@ class Network:
             immediate(boolean):      Restart from latest (or specified) checkpoint if true. Otherwise wait for new
                                      checkpoint, if checkpoint_file is not set.
         """
-        if checkpoint_file is None:
-            if not immediate:
-                lnlMod.wait_for_new_checkpoint()
-            checkpoint_file = lnlMod.get_latest_checkpoint()
-            # The restart commands wipe the directory, so have to copy this cp somewhere safe.
-            if not CHECKPOINT_SAVE_DIR.exists():
-                os.mkdir(CHECKPOINT_SAVE_DIR)
-            new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
-            shutil.copy(checkpoint_file, new_cp_file)
-            checkpoint_file = new_cp_file
+        immediate = immediate or checkpoint_file  # If checkpoint file is specified, also no need to wait.
+        latest = Network.stop_network_ready_for_checkpoint_restore(immediate)
+        checkpoint_file = checkpoint_file if checkpoint_file is not None else latest
+        Network.start_network_from_checkpoint(checkpoint_file)
+
+    @staticmethod
+    def stop_network_ready_for_checkpoint_restore(immediate=False):
+        """
+        Stops the vegacapsule network, moving the latest checkpoint to a reusable location, ready to be restarted from
+        that checkpoint. Optionally waits for a new checkpoint first.
+        parameters:
+            immediate(boolean):      Wait for a new checkpoint if true, otherwise stop the network immediately.
+        """
+        if not immediate:
+            lnlMod.wait_for_new_checkpoint()
+        checkpoint_file = lnlMod.get_latest_checkpoint()
+        # The restart commands wipe the directory, so have to copy this cp somewhere safe.
+        if not CHECKPOINT_SAVE_DIR.exists():
+            os.mkdir(CHECKPOINT_SAVE_DIR)
+        new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
+        shutil.copy(checkpoint_file, new_cp_file)
+        checkpoint_file = new_cp_file
 
         logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
         # Stop the network, reset all nodes, then instruct to load checkpoint.
         vegacapsule.stop_nodes()  # Stop the nodes, but leave ganache running.
+        return checkpoint_file
+
+    @staticmethod
+    def start_network_from_checkpoint(checkpoint_file=None):
+        """
+        Starts the vegacapsule network from checkpoint, including resetting test processes/env if/as necessary.
+        parameters:
+            checkpoint_file(string): Location of the checkpoint file to restart the network from.
+
+        """
         vegacapsule.unsafe_reset_all()
         vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
         # Finally, start the network again.

@@ -261,7 +261,7 @@ def test_recurring_rewards_transfer(context):
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0005-NP-LIMN-022)
     """
     utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.get_vega_asset_id()
     transfer_amount = 1*10**18
     transfer_cost = 1001*10**15  # 0.001 fee on top of trade.
 
@@ -316,11 +316,10 @@ def test_pending_delegations(context):
     stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
     proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
     prop_pub_key = context["pubkeys"][proposers[0]]
-    contractMod.undelegate_all_for_party(proposers[0])
     # Work out which node, and how much we plan to stake.
     nodes = apiMod.get_node_details()
     node = nodes[0]['id']
-    amount = apiMod.get_parties_stake_linkings(prop_pub_key)["currentStakeAvailable"]
+    amount = ensure_available_stake_and_undelegated(proposers[:1])[0]
     assert int(amount) > 0, f"Party reports no stake available for delegation."
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
@@ -424,3 +423,61 @@ def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov)
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
     governMod.GetProposalByID(market_id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+
+
+def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_instance):
+    """
+    Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
+    removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
+    (0005-NP-LIMN-additional-tests)
+    """
+    # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
+    stakeholder_profile = ("checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(contractMod.get_vega_asset_id(),
+                                                                                               amount=100))
+    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
+    amounts = ensure_available_stake_and_undelegated(proposers)
+    node_ids = [n.get("id") for n in apiMod.get_node_details()]
+    # Stake unevenly for proposers, to make sure auto-delegation notices.
+    pr_0_nd_0_dele = round(amounts[0]/4)
+    pr_0_nd_1_dele = amounts[0] - pr_0_nd_0_dele
+    pr_1_nd_0_dele = 3 * round(amounts[1] / 4)
+    pr_1_nd_1_dele = amounts[1] - pr_1_nd_0_dele
+    delegation_profile = [(node_ids[0], 0, pr_0_nd_0_dele),  # proposer 0, node 0, 1/4 stake
+                          (node_ids[1], 0, pr_0_nd_1_dele),  # proposer 0, node 1, 3/4 stake
+                          (node_ids[0], 1, pr_1_nd_0_dele),  # proposer 1, node 0, 3/4 stake
+                          (node_ids[1], 1, pr_1_nd_1_dele)]  # proposer 1, node 1, 1/4 stake
+    delegation_response = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
+    eth_accnt_0 = utils.staked_vega_eth_account_lookup(proposers[0])
+    eth_accnt_1 = utils.staked_vega_eth_account_lookup(proposers[1])
+    pub_key_0 = prep_data.context["pubkeys"][proposers[0]]
+    pub_key_1 = prep_data.context["pubkeys"][proposers[1]]
+    acc_0_stake_available = amounts[0]
+    acc_1_stake_available = amounts[1]
+    # Now take the network down.
+    checkpoint = network.Network.stop_network_ready_for_checkpoint_restore()
+    # Remove some stake for first proposer. Make it easy to calculate difference across the two nodes.
+    # i.e: If 1000 was staked, remove 400. This way, round numbers i.e: 100 removed from one node, 300 from the other.
+    stake_to_remove = 4 * 10 ** (len(str(amounts[0])) - 2)
+    receipt, hash = contractMod.removeStakeFromStakingBridge(fix_bridge_instance,
+                                                             stake_to_remove,
+                                                             pub_key_0,
+                                                             eth_accnt_0)
+    # Now add extra stake for second proposer
+    # Call helper function rather than contract function, since this func will top up the eth account if needed.
+    contractMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True)
+    network.Network.start_network_from_checkpoint(checkpoint)
+    contractMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4), timeout=60)
+    contractMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
+    contractMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
+    contractMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
+
+
+def ensure_available_stake_and_undelegated(proposers):
+    amounts = []
+    for proposer in proposers:
+        contractMod.undelegate_all_for_party(proposer)
+        pub_key = prep_data.context["pubkeys"][proposer]
+        amount = int(apiMod.get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
+        assert amount > 0, f"Party reports no stake available for delegation."
+        amounts.append(amount)
+    return amounts

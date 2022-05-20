@@ -38,10 +38,12 @@ def get_api_validators(epoch_seq=None, node_id=None):
 
 
 def get_api_delegations(party=None, epoch_seq=None, node_id=None):
+    if epoch_seq is not None:
+        epoch_seq = str(epoch_seq)
     try:
         pagination = trd.Pagination(limit=0)
         if party is not None or epoch_seq is not None or node_id is not None:
-            request = trd.DelegationsRequest(party=party, epoch_seq=str(epoch_seq), node_id=node_id, pagination=pagination)
+            request = trd.DelegationsRequest(party=party, epoch_seq=epoch_seq, node_id=node_id, pagination=pagination)
         else:
             request = trd.DelegationsRequest(pagination=pagination)
         response = grpc_stub_trd_data().Delegations(request)

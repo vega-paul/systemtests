@@ -405,7 +405,7 @@ class Prep_data:
             [
                 (
                     context,
-                    all_nodes[param[0]].get("id"),
+                    all_nodes[param[0]].get("id") if isinstance(param[0], int) else param[0],
                     proposers[param[1]],
                     str(param[2]).encode("utf-8"),
                 )

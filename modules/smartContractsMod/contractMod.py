@@ -708,14 +708,14 @@ def wait_for_delegation(context,
         deles = apiMod.get_api_delegations(trader, node_id=node_id, epoch_seq=apiMod.getEpochData().epoch.seq+1)["delegations"]
         if len(deles) > 0:
             for dele in deles:
-                if dele['nodeId'] == node_id and dele["amount"] == amount:
+                if dele['nodeId'] == node_id and dele["amount"] == str(amount):
                     logging.info(f"Found expected delegation for party: {trader} to {node_id}, amount: {amount}")
                     found = True
                     break
         logging.info("Waiting for delegation")
         time.sleep(0.2)
 
-    assert found, f"Did not find expected delegation: {deles}"
+    assert found, f"Did not find expected delegation {node_id}, {amount} in: {deles}"
 
 
 def undelegate_all_for_party(party):
@@ -839,7 +839,8 @@ def set_stake_holder(context,
                      no_tokens,
                      eth_account=None,
                      pub_wallet=None,
-                     idx=None):
+                     idx=None,
+                     skip_vega_confirm=False):
     main_eth_account = get_eth_accounts()[0]
     if no_tokens is None:
         logging.info(f"Tokens not supplied - will default spam minimum for proposals")
@@ -893,8 +894,9 @@ def set_stake_holder(context,
 
     assert stake_receipt.status == 1
     expected_bal = cur_bal + no_tokens
-    found = confirm_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
-    assert found
+    if not skip_vega_confirm:
+        found = confirm_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
+        assert found
     return stake_holder, pub_wallet, eth_account, no_tokens
 
 
@@ -909,6 +911,10 @@ def contract_info():
 
 def return_erc20_asset_id():
     return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
+
+
+def get_vega_asset_id():
+    return return_erc20_asset_id()[1]
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):

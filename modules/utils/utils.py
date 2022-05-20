@@ -525,6 +525,19 @@ def inverse_asset_lookup(context, assetId):
     return trader
 
 
+def staked_vega_eth_account_lookup(stakeholder):
+    """Returns the eth account used to stake vega to an account."""
+    # stakeholder lists in the context object are stored as tuples of wallet_id, pubkey, eth key.
+    stakeholder_lists = [value for key, value in prep_data.context.items() if isinstance(value, list) and
+                         len(value) > 0 and len(value[0]) == 3]
+    for st_list in stakeholder_lists:
+        for tp in st_list:
+            if tp[0] == stakeholder:
+                logging.info(f"Eth account for trader {stakeholder} is {tp[2]}")
+                return tp[2]
+    raise AssertionError(f"Did not find record for staking eth account for trader {stakeholder} in {stakeholder_lists}")
+
+
 def market_profile(profile):
     profiles = []
     profile.append = {"closeTimeOffset": 6, "enactTimeOffset": 8}
