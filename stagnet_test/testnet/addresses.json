@@ -1,0 +1,28 @@
+{
+	"addr0": {
+		"priv": "adef89153e4bd6b43876045efdd6818cec359340683edaec5e8588e635e8428b",
+		"pub": "0xb89A165EA8b619c14312dB316BaAa80D2a98B493"
+	},
+	"MultisigControl": {
+		"Ethereum": "0x3d1d24AD6Ab655C5eBea684963EC8a163eEFaf91"
+	},
+	"ERC20_Asset_Pool": {
+		"Ethereum": "0x989d71eE89Ab3f813F64aaD11A6EB5fE40ab3cb5"
+	},
+	"erc20_bridge_1": {
+		"Ethereum": "0xF009C66c6afC9661143fD7cE1eDb02c1961a6510"
+	},
+	"erc20_bridge_2": {
+		"Ethereum": "0x0"
+	},
+	"VEGA": {
+		"Ethereum": "0xDc335304979D378255015c33AbFf09B60c31EBAb",
+		"Vega": "0xfc7fd956078fb1fc9db5c19b88f0874c4299b2a7639ad05a47a28c0aef291b55"
+	},
+	"erc20_vesting": {
+		"Ethereum": "0xe2deBB240b43EDfEBc9c38B67c0894B9A92Bf07c"
+	},
+	"staking_bridge": {
+		"Ethereum": "0xF5A3830F002BE78dd801214F5316b677E0355c60"
+	}
+}
