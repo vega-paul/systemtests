@@ -633,6 +633,8 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         vote_profile = [vote_profile] if type(vote_profile) != list else vote_profile
     assert len(voter_profile) > 0, f"voter_profile is empty, expecting list of context references of stakeholders"
     voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
+    assert len(voter_profile) == len(vote_profile),\
+        f"Supplied different length voter profile and vote profile, voters: {len(voter_profile)}, votes: {len(vote_profile)}"
     for idx, vote in enumerate(vote_profile):
         if vote.lower() == "y":
             vote_num = proposalVoteDict.get("Yes")["Val"]
@@ -1758,6 +1760,22 @@ def token_threshold(type='np'):
         rp = Decimal(genesis.governance_proposal_asset_requiredParticipation)
     threshold = total_supply * rp
     return int(threshold)
+
+
+def minimum_proposer_stake(type='np'):
+    total_supply = modules.smartContractsMod.contractMod.totalSupply(
+        modules.smartContractsMod.contractMod.contract_info()['token'][0])
+    genesis = Genesis()
+    rp = 0
+    if type == 'np':
+        rp = Decimal(genesis.governance_proposal_updateNetParam_minProposerBalance)
+    if type == 'market':
+        rp = Decimal(genesis.governance_proposal_market_minProposerBalance)
+    if type == 'update_market':
+        rp = Decimal(genesis.governance_proposal_updateMarket_minProposerBalance)
+    if type == 'asset':
+        rp = Decimal(genesis.governance_proposal_asset_minProposerBalance)
+    return int(rp)
 
 
 def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):

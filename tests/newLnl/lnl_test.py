@@ -293,14 +293,14 @@ def test_recurring_rewards_transfer(context):
     # Confirm that transfer is still happening.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
-    # checkpoint. Choose a time point a few epochs in the future, since checkpoint takes time, and data node can be slow
+    # checkpoint. Choose a time point a some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (apiMod.getEpochData().epoch.seq - start_epoch) + 3
+    epochs_since_start = (restart_epoch - start_epoch) + 4
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
-    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > 100*10**18 - transfer_cost * epochs_since_start
+    assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
-                                 wait=30)
+                                 wait=40)
     # Check the state one last time to be really sure.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")

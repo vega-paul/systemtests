@@ -328,7 +328,7 @@ def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
                 for e_num in range(restart_epoch, current_epoch):
                     logging.info(f"Checking rewards for epoch: {e_num}")
                     rewards_in_epoch = [r for r in rewards if int(r.get('epoch')) == e_num]
-                    assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch} for {prep_data.context['pubkeys'][trader]}"
+                    assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch} for {prep_data.context['pubkeys'][trader]}. Checkpoint epoch was: {restart_epoch}, current epoch: {current_epoch}, looking at epoch: {e_num}"
                     for d in rewards_in_epoch:
                         assert int(d.get('amount')) > 0
             logging.info("Found all expected rewards")

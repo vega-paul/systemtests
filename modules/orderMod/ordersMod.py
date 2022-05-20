@@ -1,24 +1,24 @@
 import copy
-import time
+import uuid
 
 import grpc
-import uuid
 from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
+from google.protobuf.json_format import MessageToJson
 
-from modules.assetsMod import astsMod
 from settings import *
-from vegaapiclient.generated.vega import vega_pb2 as vega
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from decorators import *
-from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data, exceptionHandler
+from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
-from modules.utils import utils
 from modules.utils import tendermint
 from managers.layer import Prep_data
+from modules.utils import utils
+from modules.walletMod import walletsMod
+
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega import vega_pb2 as vega
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 prep_data = Prep_data()
 last_order_ref = None
@@ -352,23 +352,8 @@ def Exception_Pegged_Order_Submit(
 
 
 def cancel_traders_orders(context, traders, timeout=10):
-    global last_order_ref
-    global last_order_time
-    if last_order_ref is not None:
-        # Ensure data node knows about the last order delivered to vega. That means we're safe to inspect and cancel.
-        time_since_order = time.time() - last_order_time
-        # If it was some time ago, don't bother, if data node still doesn't know that's either a bug (and the calling code will find out)
-        # Or expected. Either way, proceed, no need to wait longer here.
-        if time_since_order < 3:
-            try:
-                Get_Order_ByRef(last_order_ref, timeout=3-time_since_order)
-            except AssertionError:
-                # Not ideal. Whichever test last submitted an order was not able to mark that the order is expected to fail
-                # Either by wallet error, or some other means. Best we can do in this situation is wait a couple seconds to
-                # be confident data-node will definitely show up to date info, and then clear that order from memory.
-                logging.info("Last order was not found. Waited 3 seconds instead. Data-node should be up to date to allow cancelling.")
-        last_order_ref = None
-        last_order_time = None
+    wait_for_last_order_in_data_node()
+
     logging.info(f"Cancelling orders for traders - {traders}")
     now = time.time()
     ord_cnt = 0
@@ -403,6 +388,33 @@ def cancel_traders_orders(context, traders, timeout=10):
         orders = []
     assert len(orders) == 0, f"Could not cancel the following orders: {orders}"
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
+
+
+def wait_for_last_order_in_data_node():
+    # Data node can be quite slow picking up on changes. Sadly, it's not easy to reliably work out which order we
+    # last sent, to check it appeared in data node, since we often launch orders in multiprocessing pools, and it turns
+    # out it's really easy to run into "connection issues" with multiprocessing.Manager to manage the multi fork/process
+    # issues, particularly when using pdb, even when following tried/tested methods.
+    # https://bugs.python.org/issue43768
+    # https://stackoverflow.com/questions/63412864/pythons-multiprocessing-manager-dict-connection-error
+    # About the best we can manage, is to look at the last 4-5 orders on the event stream, and wait until data node
+    # knows about them.
+    # There is technically a tiny window where vega may not have emitted an event yet. It seems the best compromise
+    # to expect that in those cases we'd expect tests playing that fast and loose to safely manage their own orders/env.
+    # This sequence should cover almost all cases, since almost all existing test code at least waits for the event.
+    # There is another alternative where we indiscriminately sleep a few seconds when called, but that seems awful.
+    # If the current solution doesn't prove good enough, we should invest more time in tracking across threads.
+    orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],
+                      tmout=time.time() + 0.05,  # Just long enough to go once through the loop.
+                      OnlyFirstOrder=False,  # Find everything
+                      )
+    if len(orders) > 5:
+        orders = orders[-5:]
+    logging.info(f"Checking that {len(orders)} orders appeared in data node.")
+    for order in orders:
+        o_ref = order.split('"reference":"')[1].split('"')[0]
+        Get_Order_ByRef(o_ref, timeout=5)
+        logging.info(f"Found order ref: {o_ref}")
 
 
 def cancel_market_orders(context, market):

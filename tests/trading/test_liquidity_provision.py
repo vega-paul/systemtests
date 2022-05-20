@@ -26,6 +26,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape
     return liqProvDict
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_NewLargeShapesProportions(
@@ -127,6 +128,7 @@ def depth_prec(depth, market):
     return result
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_RepriceLPOrders(market,
@@ -257,6 +259,7 @@ def test_RepriceLPOrders(market,
     )
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
@@ -469,6 +472,7 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
@@ -537,6 +541,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(

@@ -17,9 +17,8 @@ np = genesis.Genesis()
 
 
 class Prep_data:
-
-    def __init__(self):
-        self.cancel_traders = None
+    # Default is no additional traders to cancel orders for. ordersMod.reset_market pays attention to this variable.
+    cancel_traders = None
 
     def traders(
             self,
