@@ -22,10 +22,12 @@ def marketId(context):
     return context["MarketID"]
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture()
 def tr(context):
     trs = prep_data.traders(context, count=2, deposit=True, new_trader_set=True, trader_type='traders_pos')
-    Prep_data.cancel_traders = trs  # This makes sure we cancel these traders' orders between tests.
+    if Prep_data.cancel_traders is None:
+        Prep_data.cancel_traders = []
+    Prep_data.cancel_traders.extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 
 
