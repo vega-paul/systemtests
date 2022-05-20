@@ -8,6 +8,7 @@ import logging
 
 
 data_channel = None
+data_channel_v2 = None
 core_channel = None
 
 
@@ -23,6 +24,17 @@ def open_data_channel():
             f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
         sys.exit(1)
 
+
+def open_v2_data_channel():
+    """Opens a channel to a v2 data node"""
+    global data_channel_v2
+    data_channel_v2 = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+    try:
+        grpc.channel_ready_future(data_channel_v2).result(timeout=10)
+    except grpc.FutureTimeoutError as future_error:
+        logging.exception(
+            f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
+        sys.exit(1)
 
 def open_core_channel():
     """Opens a channel to a core node."""
@@ -41,21 +53,18 @@ def refresh_channels():
     logging.info("Restarting core and data channels.")
     if data_channel:
         data_channel.close()
+    if data_channel_v2:
+        data_channel_v2.close()
     if core_channel:
         core_channel.close()
     open_data_channel()
+    open_v2_data_channel()
     open_core_channel()
 
 
-data_channel_v2 = grpc.insecure_channel(BASE_URL["data_grpc_node"])
-try:
-    grpc.channel_ready_future(data_channel_v2).result(timeout=10)
-except grpc.FutureTimeoutError as future_error:
-    logging.exception(f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
-    sys.exit(1)
-
 def grpc_stub_trd_data():
     return trading_data_grpc.TradingDataServiceStub(data_channel)
+
 
 def grpc_stub_trd_data_v2():
     return trading_data_grpc_v2.TradingDataServiceStub(data_channel_v2)

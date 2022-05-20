@@ -121,13 +121,13 @@ def kill_vegatools():
 
 
 def check_scanners_for_errors(popens):
-    timeout = 10
+    timeout = 20
     now = time.time()
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
     # Firstly, wait up to 1 second to see if we've opened a log file for each scanner. The scanners can't really be
     # considered opened Until this has happened.
     scanner_log_files = glob.glob(eventscanner_path + "*")
-    logging.info(f"Waiting up to 10 seconds for scanners to start.")
+    logging.info(f"Waiting up to 10 seconds for scanners to start. Waiting for all log files to appear.")
     while time.time() < now + timeout:
         if len(scanner_log_files) == len(popens):
             break
@@ -135,6 +135,7 @@ def check_scanners_for_errors(popens):
             time.sleep(0.2)
             scanner_log_files = glob.glob(eventscanner_path + "*")
     all_logs_found = len(scanner_log_files) == len(popens)
+    logging.info(f"Found all logs: {all_logs_found}. Now checking error states of scanner processes.")
     # Save this result, but first check all the popens, since their stdout/err gives more useful logging.
     any_failed = False
     for popen in popens:
@@ -142,10 +143,9 @@ def check_scanners_for_errors(popens):
             any_failed = True
             out, err = popen.communicate()
             logging.error(f"Error starting scanner: \n{out}\n{err}")
-        else:
-            logging.info(f"Scanner started successfully.")
     assert not any_failed, "Failed to start all scanners. Please check the logs."
-    assert all_logs_found, f"Did not start all scanners. Expected: {len(scanner_log_files)} files, found: {len(popens)}"
+    assert all_logs_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
+    logging.info(f"All scanners started successfully.")
 
 
 @pytest.fixture(scope="session", autouse=True)
