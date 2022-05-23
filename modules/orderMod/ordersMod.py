@@ -12,7 +12,7 @@ from modules import grpc_stub_trd_data, exceptionHandler
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.utils import tendermint
-from managers.layer import Prep_data
+from managers import layer
 from modules.utils import utils
 from modules.walletMod import walletsMod
 
@@ -20,7 +20,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
-prep_data = Prep_data()
+prep_data = layer.Prep_data()
 last_order_ref = None
 last_order_time = None
 

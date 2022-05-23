@@ -16,13 +16,10 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 from timeit import default_timer as get_time
 from modules.genMod import genesis
+from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
-from managers.layer import Prep_data
-import logging
 
 np = genesis.Genesis()
-
-prep_data = Prep_data()
 
 
 class ContractsClient(object):
@@ -61,7 +58,8 @@ class ContractsClient(object):
         return data
 
 
-def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, confirm_withdrawal=True):
+def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, confirm_withdrawal=True,
+                      already_scaled=False, expected_status='STATUS_FINALIZED'):
     logging.info("ERC20 Token withdrawals for users - start")
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
     pre_bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
@@ -72,13 +70,14 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
                           trader=trader,
                           assetId=ERC20_asset_id,
                           amount=amount,
-                          erc20_address=trader_eth)
+                          erc20_address=trader_eth,
+                          already_scaled=already_scaled)
     pubkey = context["pubkeys"][trader]
 
     wth_id = ''
     if confirm_event:
         # obtain withdrawal Id from event
-        state = 'STATUS_FINALIZED'
+        state = expected_status
         now = time.time()
         events = utils.scan_events(
             busEventTypeDict.get("Withdrawal")["Name"],
@@ -101,10 +100,14 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
                 except grpc.RpcError:
                     continue
                 else:
-                    if resp.withdrawals[0].status == 'STATUS_FINALIZED':
+                    if resp.withdrawals[0].status == expected_status:
                         break
         else:
             wth_id = json.loads(events[0])['withdrawal']['id']
+
+        if expected_status == 'STATUS_REJECTED':
+            logging.info(f"{expected_status} found - returning to caller")
+            return events[0]
 
     response_ERC20_vega = None
     if confirm_withdrawal or confirm_event:
@@ -117,8 +120,11 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
         while True:
             try:
                 response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
+                if 2 <= len(
+                        response_ERC20_vega.signatures) < 262:  # some nice interval comparison to loop if partial signatures returned
+                    continue
                 assert len(
-                    response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
+                    response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response not reached signature expected length 262"
                 break
             except grpc.RpcError as rpc_error:
                 logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
@@ -126,20 +132,23 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
             except Exception as err:
                 if c % 5 == 0:
                     logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
+            finally:
                 c += 1
                 if c > 300:
                     logging.info("Giving up")
                     sys.exit(1)
                 time.sleep(0.2)
-                continue
         now = time.time()
-        logging.info(f'Core approval check finished, took {now-begin_time}s')
+        logging.info(f'Core approval check finished, took {now - begin_time}s')
     assert response_ERC20_vega is not None, f"ERC20WithdrawalApproval is empty"
 
     logging.info(f"Received core response ERC20WithdrawalApproval {response_ERC20_vega}")
     assert len(response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
     logging.info(f"Running smart contract withdrawing {amount} from vega wallet {pubkey} to eth {trader_eth}")
-    asset_amount = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
+    if not already_scaled:
+        asset_amount = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
+    else:
+        asset_amount = amount
     withdrawal_logs = ERC20Withdrawal(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
@@ -155,13 +164,16 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
     return withdrawal_logs
 
 
-def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, confirm_wallet=True):
+def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, confirm_wallet=True, already_scaled=False):
     logging.info("ERC20 Token deposit - start")
     start = get_time()
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
 
     pubkey = context["pubkeys"][trader]
-    deposit_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
+    if not already_scaled:
+        deposit_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
+    else:
+        deposit_amt = amount
     logging.info(
         f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
 
@@ -173,6 +185,9 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
         main_eth_account=get_eth_accounts()[0],
         no_of_tokens_to_mint_override=deposit_amt
     )
+    if 'execution reverted' in deposit_logs:  # handles reversions on contract
+        return deposit_logs
+
     wallet_balance = deposit_logs['vega_wallet_balance']
     assert isinstance(deposit_logs['txn_hash'], str)
     if confirm_event:
@@ -214,9 +229,9 @@ def ERC20Deposit(
         main_eth_account,
         no_of_tokens_to_mint_override=None
 ):
-    token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
+    token_instance, asset_source = web3_instance(token_contract[0], token_contract[1])
     bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-    asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
+    asset_id = getVegaAssetId(bridge_instance, asset_source)
 
     # Get balance of account [0] wallet created by ganache
     original_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
@@ -234,8 +249,6 @@ def ERC20Deposit(
     assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
 
     logging.info(f"ERC20Deposit After issuing tokens the new updated balance is {updated_token_balance}")
-    # get new balance of from on chain token wallet
-    updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
     # use token contract to approve the bridge to spend
     approval_receipt = approveTransaction(token_instance, bridge_contract_address, tokens,
@@ -244,8 +257,10 @@ def ERC20Deposit(
     assert approval_receipt.status == 1
     # use bridge contract instance to deposit tokens
 
-    deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, token_address_checksum, tokens,
+    deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, asset_source, tokens,
                                                          wallet_public_key, test_eth_account)
+    if txn_hash is None:  # means we generated a solidity error
+        return deposit_receipt
 
     assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
     logging.info(f"Pubkey {wallet_public_key} deposited {tokens} erc20 tokens")
@@ -289,12 +304,12 @@ def ERC20Withdrawal(
         wallet_public_key,
         response_ERC20_vega,
         test_eth_account,
-        amount
+        amount,
 
 ):
-    token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
+    token_instance, asset_source = web3_instance(token_contract[0], token_contract[1])
     bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-    asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
+    asset_id = getVegaAssetId(bridge_instance, asset_source)
 
     # Get pre withdrawal balance of target eth wallet created by ganache
     token_balance = getTokenWalletBalance(token_instance, test_eth_account)
@@ -302,10 +317,26 @@ def ERC20Withdrawal(
     # use token contract to approve the bridge to spend
     approveTransaction(token_instance, bridge_contract_address, amount, test_eth_account)
 
+    # get default_withdraw_delay from asset to control delay before we
+    # run the withdraw asset function
+
+    threshold = get_withdraw_threshold(bridge_instance, asset_source)
+    if amount > threshold:
+        withdrawal_delay = 1
+        withdrawal_uom = 's'  # seconds
+        set_withdraw_delay(bridge_instance,
+                           get_eth_accounts()[0],
+                           withdrawal_delay,
+                           withdrawal_uom,
+                           bridge_contract_address
+                           )
+        withdraw_delay = get_default_withdraw_delay(bridge_instance)
+        time.sleep(withdraw_delay)
+
     withdraw_receipt, txn_hash = withdrawAssetToBridge(
         bridge_instance=bridge_instance,
         test_eth_account=test_eth_account,
-        address=token_address_checksum,
+        address=asset_source,
         amount=response_ERC20_vega.amount,
         nonce=response_ERC20_vega.nonce,
         creation=response_ERC20_vega.creation,
@@ -375,21 +406,23 @@ def issueToken(tokens,
     logging.info(f"Contract receipt received")
 
 
-def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account, signer_key=None, timeout=10):
+def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account, signer_key=None,
+                       timeout=10):
     logging.info(
         f"Contract function to approve moving {new_balance} tokens to bridge {bridge_contract_address} from eth_account {target_account}")
+    txn_hash = None
     try:
-        fnc = token_instance.functions.approve(bridge_contract_address, new_balance)
-        if signer_key is None:  # Ganache, or hosted key case.
-            txn_hash = fnc.transact(
-                {'from': target_account})
-        else:
-            txn = fnc.buildTransaction({'from': target_account,
-                                        'nonce': w3.eth.get_transaction_count(target_account),
-                                        'gas': 75000,  # Apparently a reasonable upper limit for this transaction
-                                        })
+        if signer_key is not None:  # Ganache, or hosted key case.
+            txn = token_instance.functions.approve(bridge_contract_address, new_balance).buildTransaction(
+                {'from': target_account,
+                 'nonce': w3.eth.get_transaction_count(target_account),
+                 'gas': 75000,  # Apparently a reasonable upper limit for this transaction
+                 })
             signed_txn = w3.eth.account.signTransaction(txn, signer_key)
             txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+        else:
+            txn_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
+                {'from': target_account})
     except exceptions.SolidityError as error:
         print(error)
 
@@ -401,10 +434,14 @@ def approveTransaction(token_instance, bridge_contract_address, new_balance, tar
             count += 1
             approve_receipt = w3.eth.getTransactionReceipt(txn_hash)
             break
-        except:
+        except exceptions.SolidityError as error:
+            logging.info(f"w3.eth.getTransactionReceipt {txn_hash} produces SolidityError {error}")
+            pass
+        except Exception as err:
+            logging.info(f"w3.eth.getTransactionReceipt {txn_hash} produces error {err}")
             pass
         time.sleep(0.2)
-    assert approve_receipt is not None
+    assert approve_receipt is not None, f"No contract receipt found for txn_hash {txn_hash}"
     logging.info(f"Contract receipt received")
 
     event = processApprovalReceipt(token_instance, approve_receipt)
@@ -459,7 +496,7 @@ def stakeAssetToStakingBridge(bridge_instance,
     stake_receipt_status = 0
     stake_receipt = None
 
-    while c < timeout*5:
+    while c < timeout * 5:
         c += 1
         try:
             stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
@@ -510,21 +547,27 @@ def removeStakeFromStakingBridge(bridge_instance,
     return stake_receipt, txn_hash
 
 
-def depositTokentoVegaWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, eth_account):
+def depositTokentoVegaWallet(bridge_instance, asset_source, new_balance, wallet_public_key, eth_account):
     logging.info(f"Contract function to deposit {new_balance} tokens to vega wallet {wallet_public_key}")
-    txn_hash = bridge_instance.functions.deposit_asset(token_address_checksum, new_balance,
-                                                       wallet_public_key).transact(
-        {'from': eth_account})
-    deposit_receipt_status = 0
-    count = 0
-    while deposit_receipt_status == 0 and (count < 15):
-        try:
-            deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
-            deposit_receipt_status = deposit_receipt.status
-        except:
-            pass
-        time.sleep(0.2)
-        count += 1
+    deposit_receipt = None
+    try:
+        txn_hash = bridge_instance.functions.deposit_asset(asset_source, new_balance,
+                                                           wallet_public_key).transact(
+            {'from': eth_account})
+    except exceptions.SolidityError as exc:
+        logging.info(f"Contract error {exc}")
+        return str(exc), None
+    else:
+        deposit_receipt_status = 0
+        count = 0
+        while deposit_receipt_status == 0 and (count < 15):
+            try:
+                deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                deposit_receipt_status = deposit_receipt.status
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
 
     return deposit_receipt, txn_hash
 
@@ -609,6 +652,76 @@ def get_contract_withdrawal_trx_receipt(bridge_instance, receipt):
 def getVegaAssetId(bridge_instance, asset_source):
     asset_id = bridge_instance.functions.get_vega_asset_id(asset_source).call()
     return asset_id
+
+
+def get_default_withdraw_delay(bridge_instance):
+    default_withdraw_delay = bridge_instance.functions.default_withdraw_delay().call()
+    return default_withdraw_delay
+
+
+def get_asset_source(bridge_instance, asset_id):
+    asset_source = bridge_instance.functions.get_asset_source(asset_id).call()
+    return asset_source
+
+
+def is_asset_listed(bridge_instance, asset_source):
+    asset_source = bridge_instance.functions.is_asset_listed(asset_source).call()
+    return asset_source
+
+
+def get_withdraw_threshold(bridge_instance, asset_source):
+    withdraw_threshold = bridge_instance.functions.get_withdraw_threshold(asset_source).call()
+    return withdraw_threshold
+
+
+def get_asset_deposit_lifetime_limit(bridge_instance, asset_source):
+    limit = bridge_instance.functions.get_asset_deposit_lifetime_limit(asset_source).call()
+    return limit
+
+
+def set_exempt_depositor(bridge_instance, eth_account):
+    try:
+        txn_hash = bridge_instance.functions.exempt_depositor().transact({'from': eth_account})
+    except exceptions.SolidityError as exc:
+        raise Exception(
+            f"failed to exempt etheremum address {exc}"
+        ) from exc
+
+    trx_receipt = 0
+    count = 0
+    while trx_receipt == 0 and (count < 15):
+        try:
+            trx_receipt = w3.eth.getTransactionReceipt(txn_hash)
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return trx_receipt, txn_hash
+
+
+def set_revoke_exempt_depositor(bridge_instance, eth_account):
+    try:
+        txn_hash = bridge_instance.functions.revoke_exempt_depositor().transact({'from': eth_account})
+    except exceptions.SolidityError as exc:
+        raise Exception(
+            f"failed to revoke exemption etheremum address {exc}"
+        ) from exc
+
+    trx_receipt = 0
+    count = 0
+    while trx_receipt == 0 and (count < 15):
+        try:
+            trx_receipt = w3.eth.getTransactionReceipt(txn_hash)
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return trx_receipt, txn_hash
+
+
+def get_is_exempt_depositor(bridge_instance, eth_address):
+    exempt = bridge_instance.functions.is_exempt_depositor(eth_address).call()
+    return exempt
 
 
 def ContractEventStreamCheck(ebus_events, objectref, field_dict):
@@ -705,7 +818,8 @@ def wait_for_delegation(context,
     found = False
     now = time.time()
     while not found and time.time() < now + timeout:
-        deles = apiMod.get_api_delegations(trader, node_id=node_id, epoch_seq=apiMod.getEpochData().epoch.seq+1)["delegations"]
+        deles = apiMod.get_api_delegations(trader, node_id=node_id, epoch_seq=apiMod.getEpochData().epoch.seq + 1)[
+            "delegations"]
         if len(deles) > 0:
             for dele in deles:
                 if dele['nodeId'] == node_id and dele["amount"] == str(amount):
@@ -720,15 +834,16 @@ def wait_for_delegation(context,
 
 def undelegate_all_for_party(party):
     """Undelegates all stake for a party."""
-    pubkey = prep_data.context["pubkeys"][party]
+    from managers.layer import Prep_data
+    pubkey = Prep_data.context["pubkeys"][party]
     logging.info(f"Undelegating stake for party: {pubkey}")
     nodes = apiMod.get_node_details()
     for node in nodes:
         deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
-                                           epoch_seq=apiMod.getEpochData().epoch.seq+1)['delegations']
+                                           epoch_seq=apiMod.getEpochData().epoch.seq + 1)['delegations']
         if len(deles) > 0:
             dele = deles[0]
-            undelegate_Submission(prep_data.context, node['id'], party, dele['amount'])
+            undelegate_Submission(Prep_data.context, node['id'], party, dele['amount'])
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
@@ -780,55 +895,6 @@ def erc20_token_formatter(token_instance, fixed=None):
         tokens = int(str(fixed) + ("0" * dps))
         logging.info(f"Formatted tokens is {tokens}")
     return tokens
-
-
-#
-# @pytest.fixture()
-# def event_stream(context):
-#     return context.get('ebus_evnts')
-#
-#
-# @pytest.fixture()
-# def event_stream_linking(context):
-#     return context.get('ebus_evnts_linking')
-#
-#
-# @pytest.fixture()
-# def event_stream_delegation(context):
-#     return context.get('ebus_evnts_delegation')
-#
-#
-
-#
-#
-# @pytest.fixture(scope='module')
-# def fix_token_instance(context):
-#     return context.get('web3_instances')['token'][0]
-#
-#
-# @pytest.fixture(scope='module')
-# def fix_bridge_checksum(context):
-#     return context.get('web3_instances')['bridge'][1]
-#
-#
-# @pytest.fixture(scope='module')
-# def fix_token_checksum(context):
-#     return context.get('web3_instances')['token'][1]
-#
-#
-# @pytest.fixture()
-# def the_wallet_public_key(context):
-#     return context.get('wallet_public_key')
-#
-#
-# @pytest.fixture()
-# def staked_amount(context):
-#     return context.get('staked_amount')
-#
-#
-# @pytest.fixture()
-# def eth_beginning_balance(context):
-#     return context.get('eth_beginning_balance')
 
 
 def get_eth_accounts():
@@ -1089,6 +1155,7 @@ def self_delegate(context, node_idx, tokens):
             break
     return int(updated_stakedByOperator), start_stake, int(str_tokens)
 
+
 def self_undelegate(context, node_idx, tokens, format_tokens=True):
     node_details = apiMod.get_node_details()
     if format_tokens:
@@ -1204,6 +1271,7 @@ def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
         timeout = 60
         c = 0
         start = time.time()
+
         def get_vega_balance():
             accts = apiMod.get_api_accounts(pubkey, asset=return_erc20_asset_id()[1])["accounts"]
             balance = 0 if len(accts) == 0 else int(accts[0]['balance'])
@@ -1263,6 +1331,173 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     return account
 
 
+def set_withdraw_delay(bridge_instance,
+                       main_eth_account,
+                       withdrawal_delay,
+                       withdrawal_uom,
+                       bridge_address):
+    logging.info(f"Setting withdrawal delay on ERC20 Bridge {withdrawal_delay}{withdrawal_uom}...")
+    nonce = random.randint(10000, 99999)
+    # build signature bundle using private node keys
+    nodes = Network.list_nodes(mode='validator')
+    signature_bundle = ''
+    logging.info(f"Building signature bundle from validators")
+    for n in nodes:
+        private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_set_withdraw_delay(
+            str(withdrawal_delay) + withdrawal_uom, str(nonce), bridge_address, private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+    signature_bundle_bytes = '0x' + signature_bundle
+    try:
+        txn_hash = bridge_instance.functions.set_withdraw_delay(
+            withdrawal_delay,
+            int(nonce),
+            signature_bundle_bytes).transact({'from': main_eth_account})
+    except exceptions.SolidityError as exc:
+        raise Exception(
+            f"failed to set_withdraw_delay {exc}"
+        ) from exc
+
+    receipt_status = 0
+    receipt = None
+    count = 0
+    while receipt_status == 0 and (count < 15):
+        try:
+            receipt = w3.eth.getTransactionReceipt(txn_hash)
+            receipt_status = receipt.status
+
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return receipt, txn_hash
+
+
+def set_global_stop(bridge_instance,
+                    main_eth_account,
+                    bridge_address):
+    logging.info(f"Attempting to exec global stop on ERC20 Bridge...")
+    nonce = random.randint(10000, 99999)
+    # build signature bundle using private node keys
+    nodes = Network.list_nodes(mode='validator')
+    signature_bundle = ''
+    logging.info(f"Building signature bundle from validators")
+    for n in nodes:
+        private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_set_global_stop(
+            str(nonce), bridge_address, private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+    signature_bundle_bytes = '0x' + signature_bundle
+    try:
+        txn_hash = bridge_instance.functions.global_stop(
+            int(nonce),
+            signature_bundle_bytes).transact({'from': main_eth_account})
+    except exceptions.SolidityError as exc:
+        raise Exception(
+            f"failed to set_global_stop {exc}"
+        ) from exc
+    receipt_status = 0
+    receipt = None
+    count = 0
+    while receipt_status == 0 and (count < 15):
+        try:
+            receipt = w3.eth.getTransactionReceipt(txn_hash)
+            receipt_status = receipt.status
+
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return receipt, txn_hash
+
+
+def set_global_resume(bridge_instance,
+                      main_eth_account,
+                      bridge_address):
+    logging.info(f"Attempting to exec global resume on ERC20 Bridge...")
+    nonce = random.randint(10000, 99999)
+    # build signature bundle using private node keys
+    nodes = Network.list_nodes(mode='validator')
+    signature_bundle = ''
+    logging.info(f"Building signature bundle from validators")
+    for n in nodes:
+        private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_set_global_resume(
+            str(nonce), bridge_address, private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+    signature_bundle_bytes = '0x' + signature_bundle
+    try:
+        txn_hash = bridge_instance.functions.global_resume(
+            int(nonce),
+            signature_bundle_bytes).transact({'from': main_eth_account})
+    except exceptions.SolidityError as exc:
+        if 'bridge not stopped' in str(exc):
+            return str(exc), None
+        raise Exception(
+            f"failed to set_global_resume {exc}"
+        ) from exc
+    receipt_status = 0
+    receipt = None
+    count = 0
+    while receipt_status == 0 and (count < 15):
+        try:
+            receipt = w3.eth.getTransactionReceipt(txn_hash)
+            receipt_status = receipt.status
+
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return receipt, txn_hash
+
+
+def set_asset_limits(bridge_instance,
+                     main_eth_account,
+                     asset_source,
+                     bridge_address,
+                     threshold,
+                     lifetime_limit):
+    logging.info(f"Attempting to set asset limit on ERC20 Bridge...")
+    nonce = random.randint(10000, 99999)
+    # build signature bundle using private node keys
+    nodes = Network.list_nodes(mode='validator')
+    signature_bundle = ''
+    logging.info(f"Building signature bundle from validators")
+    for n in nodes:
+        private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_set_asset_limits(
+            asset_source, lifetime_limit, threshold, str(nonce), bridge_address, private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+    signature_bundle_bytes = '0x' + signature_bundle
+    try:
+        txn_hash = bridge_instance.functions.set_asset_limits(
+            asset_source,
+            int(lifetime_limit),
+            int(threshold),
+            int(nonce),
+            signature_bundle_bytes).transact({'from': main_eth_account})
+    except exceptions.SolidityError as exc:
+        raise Exception(
+            f"failed to set_asset_limits {exc}"
+        ) from exc
+    receipt_status = 0
+    receipt = None
+    count = 0
+    while receipt_status == 0 and (count < 15):
+        try:
+            receipt = w3.eth.getTransactionReceipt(txn_hash)
+            receipt_status = receipt.status
+        except:
+            pass
+        time.sleep(0.2)
+        count += 1
+    return receipt, txn_hash
+
+
 class MultiSigControlContract:
     """
     Class that allows interactions with the multisig control contract
@@ -1279,12 +1514,10 @@ class MultiSigControlContract:
         self._priv_key = eth_private_key
         self._eth_address = self.sanitise_address(eth_address)
 
-
     @staticmethod
     def sanitise_address(address):
         assert w3.isAddress(address), f"is not a valid eth address {address}"
         return w3.toChecksumAddress(address)
-
 
     @staticmethod
     def _send_raw_transaction(account, txn):
@@ -1300,13 +1533,13 @@ class MultiSigControlContract:
 
         assert receipt["status"] == 1, f"ethereum transaction failed {receipt}"
 
-
     def add_signer(self, new_signer, nonce, signatures):
         """
         Call add_signer on the contract to add new_signer using the given signature bundle
         """
         new_signer = self.sanitise_address(new_signer)
-        assert not self._multisig.functions.is_valid_signer(new_signer).call(), f"trying to add signer that is already on the contract {new_signer}"
+        assert not self._multisig.functions.is_valid_signer(
+            new_signer).call(), f"trying to add signer that is already on the contract {new_signer}"
 
         if signatures.startswith("0x"):
             signatures = signatures[2:]
@@ -1322,11 +1555,11 @@ class MultiSigControlContract:
             'gasPrice': 0,
             'from': account.address,
             'nonce': w3.eth.getTransactionCount(account.address)
-            })
+        })
         self._send_raw_transaction(account, transaction)
 
-        assert self._multisig.functions.is_valid_signer(new_signer).call(), f"new_signer {new_signer} is not listed on multisig contract"
-
+        assert self._multisig.functions.is_valid_signer(
+            new_signer).call(), f"new_signer {new_signer} is not listed on multisig contract"
 
     def remove_signer(self, old_signer, nonce, signatures):
         """
@@ -1335,7 +1568,8 @@ class MultiSigControlContract:
 
         # sanitise inputs
         old_signer = self.sanitise_address(old_signer)
-        assert self._multisig.functions.is_valid_signer(old_signer).call(), f"trying to remove signer that is not on the contract {old_signer}"
+        assert self._multisig.functions.is_valid_signer(
+            old_signer).call(), f"trying to remove signer that is not on the contract {old_signer}"
 
         if signatures.startswith("0x"):
             signatures = signatures[2:]
@@ -1351,7 +1585,8 @@ class MultiSigControlContract:
             'gasPrice': 0,
             'from': account.address,
             'nonce': w3.eth.getTransactionCount(account.address)
-            })
+        })
         self._send_raw_transaction(account, transaction)
 
-        assert not self._multisig.functions.is_valid_signer(old_signer).call(), f"old_signer {old_signer} is still listed on multisig contract"
+        assert not self._multisig.functions.is_valid_signer(
+            old_signer).call(), f"old_signer {old_signer} is still listed on multisig contract"

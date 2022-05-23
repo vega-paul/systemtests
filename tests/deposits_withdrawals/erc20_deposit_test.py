@@ -32,7 +32,7 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
                                                     trader,
                                                     trader_eth,
                                                     amount_to_mint)
-    assert isinstance(deposit_logs['txn_hash'], str)
+    assert isinstance(withdrawal_logs['txn_hash'], str)
     assert withdrawal_logs['amount'] == contractMod.erc20_token_formatter(token_instance, amount_to_mint)
     logging.info("ERC20 Deposit and Withdrawal via ERC20 bridge successful")
     return

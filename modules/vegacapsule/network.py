@@ -217,10 +217,8 @@ class Node:
         with open(cfg_path, "w") as f:
             f.write(toml.dumps(new_cfg))
 
-
     def get_vega_passphrase_file(self):
         return self._payload["Vega"]["NodeWalletPassFilePath"]
-
 
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
@@ -230,7 +228,6 @@ class Node:
 
     def get_ethereum_address(self):
         return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
-
 
     def get_ethereum_private_key(self):
         # for all the use-cases for needing the private-key (smart contract fiddling) it will expect the key to start with 0x

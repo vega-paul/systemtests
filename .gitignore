@@ -74,7 +74,7 @@ dmypy.json
 modules/orderMod/.DS_Store
 
 tests/LNL/system_state
-tests/LNL/checkpoint-resume.json
+**/checkpoint-resume.json
 tests/LNL/after_checkpoint_load.json
 
 eventscanner/*

@@ -86,10 +86,10 @@ class Proposal:
     def __init__(self):
         self.submission = None
 
-    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
+    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, limit=False):
         assert self.submission is not None
         proposal_response = propose(self, proposer=proposer, voter_profile=voter_profile, ref=ref,
-                                    vote_profile=vote_profile, state=state, confirm_vote=confirm_vote)
+                                    vote_profile=vote_profile, state=state, confirm_vote=confirm_vote, limit=limit)
         return proposal_response
 
     def vote(self, propID, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False):
@@ -487,7 +487,7 @@ def propose(proposal,
             vote_profile='Y',
             state='Enacted',
             confirm_vote=False,
-            ):
+            limit=False):
     if ref is None:
         ref = utils.stringRand(10)
 
@@ -495,7 +495,11 @@ def propose(proposal,
         f"{type(proposal).__name__} proposal submission BUILT ref={ref} proposer={proposer} reqd_state={utils.propstate(state)}")
     # if proposal is network param update then save in context for tear down reset if necessary
     if type(proposal).__name__ == 'NetworkParam':
-        old_val = apiMod.return_network_param(proposal.keyChange)
+        # determine if np or network limit
+        if not limit:
+            old_val = apiMod.return_network_param(proposal.keyChange)
+        else:
+            old_val = apiMod.return_network_limit(proposal.keyChange)
         logging.info(f"Storing old value for {proposal.keyChange}: {old_val}")
         proposal.context.setdefault('param_changes', [])
         if not any(proposal.keyChange in d for d in proposal.context.setdefault('param_changes')):
@@ -1483,6 +1487,25 @@ def CheckNetworkParam(key, val, wait=0):
     return val == paramVal[0]
 
 
+def check_network_limits(key, val, wait=0):
+    logging.info(f"Checking network limits {key} = {val}")
+    resp = apiMod.get_network_limits()
+    try:
+        paramVal = resp['networkLimits'][key]
+    except KeyError:
+        logging.info(f"{key} does not exist in the network limits response")
+        return False
+    now = time.time()
+    while time.time() < now + wait:
+        if len(paramVal) > 0:
+            break
+        time.sleep(0.2)
+        resp = apiMod.get_network_limits()
+        paramVal = resp['networkLimits'][key]
+    logging.info(f"Found network limit set to: {paramVal}")
+    return val == paramVal
+
+
 def NoProposalByRef(ref):
     logging.info("Checking no proposal created for ref %s" % ref)
     time.sleep(4)
@@ -1745,6 +1768,20 @@ def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
     assert prop['data']['proposal']['state'] == state
 
 
+def minimum_proposer_stake(type='np'):
+    genesis = Genesis()
+    rp = 0
+    if type == 'np':
+        rp = Decimal(genesis.governance_proposal_updateNetParam_minProposerBalance)
+    if type == 'market':
+        rp = Decimal(genesis.governance_proposal_market_minProposerBalance)
+    if type == 'update_market':
+        rp = Decimal(genesis.governance_proposal_updateMarket_minProposerBalance)
+    if type == 'asset':
+        rp = Decimal(genesis.governance_proposal_asset_minProposerBalance)
+    return int(rp)
+
+
 def token_threshold(type='np'):
     total_supply = modules.smartContractsMod.contractMod.totalSupply(
         modules.smartContractsMod.contractMod.contract_info()['token'][0])
@@ -1762,23 +1799,7 @@ def token_threshold(type='np'):
     return int(threshold)
 
 
-def minimum_proposer_stake(type='np'):
-    total_supply = modules.smartContractsMod.contractMod.totalSupply(
-        modules.smartContractsMod.contractMod.contract_info()['token'][0])
-    genesis = Genesis()
-    rp = 0
-    if type == 'np':
-        rp = Decimal(genesis.governance_proposal_updateNetParam_minProposerBalance)
-    if type == 'market':
-        rp = Decimal(genesis.governance_proposal_market_minProposerBalance)
-    if type == 'update_market':
-        rp = Decimal(genesis.governance_proposal_updateMarket_minProposerBalance)
-    if type == 'asset':
-        rp = Decimal(genesis.governance_proposal_asset_minProposerBalance)
-    return int(rp)
-
-
-def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, limit=False, **kwargs):
     if proposer is None:
         prep_data.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
@@ -1786,7 +1807,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwa
     else:
         voter_profile = voter
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
-    response = proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
+    response = proposal.propose(proposer, voter_profile=voter_profile, state='Enacted', limit=limit)
     CheckNetworkParam(keyChange, valChange)
     return response
 

@@ -53,6 +53,7 @@ EOT
         "-p", "8545",
         "-m", "ozone access unlock valid olympic save include omit supply green clown session",
         "--db", "/app/ganache-db",
+        "--accounts", "100"
       ]
       static_port {
         value  =  8545
@@ -170,13 +171,13 @@ EOT
 		"network.checkpoint.networkEndOfLifeDate": "2021-12-15T17:00:00Z",
 		"snapshot.interval.length": "12",
 		"governance.proposal.freeform.minClose": "5s",
-		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015"
+		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015",
+        "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
+        "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z"
 	  },
 	  "network_limits": {
 		"propose_asset_enabled": true,
-		"propose_asset_enabled_from": "2021-09-01T00:00:00Z",
-		"propose_market_enabled": true,
-		"propose_market_enabled_from": "2021-09-01T00:00:00Z"
+		"propose_market_enabled": true
 	  }
 	},
 	"consensus_params": {

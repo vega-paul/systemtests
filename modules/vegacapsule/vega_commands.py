@@ -7,6 +7,88 @@ from settings import *
 from modules.apiMod import apiMod
 
 
+def vega_bridge_erc20_set_withdraw_delay(withdrawal_delay, nonce, bridge_address, private_key):
+    """
+    This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
+
+    withdrawal_delay = delay forced between core withdrawal creation and contract exec
+    bridge_address = erc20 bridge address
+    private_key = eth_wallet_address
+    """
+    command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--delay",
+               withdrawal_delay, "--nonce", nonce, "--bridge-address",
+               bridge_address, "--private-key", private_key]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    return trx_sig
+
+
+def vega_bridge_erc20_set_global_stop(nonce, bridge_address, private_key):
+    """
+    This function returns the hash of the trx bundle to trigger the global bridge stop
+    that halts all withdrawals and deposits until it is resumed
+
+    bridge_address = erc20 bridge address
+    private_key = eth_wallet_address
+    """
+    command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--nonce", nonce, "--bridge-address",
+               bridge_address, "--private-key", private_key]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    return trx_sig
+
+
+def vega_bridge_erc20_set_global_resume(nonce, bridge_address, private_key):
+    """
+    This function returns the hash of the trx bundle to resume bridge operations from the stopped state
+
+    bridge_address = erc20 bridge address
+    private_key = eth_wallet_address
+    """
+    command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--nonce", nonce, "--bridge-address",
+               bridge_address, "--private-key", private_key]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    return trx_sig
+
+
+def vega_bridge_erc20_set_asset_limits(token_address, lifetime_limit, threshold, nonce, bridge_address, private_key):
+    """
+    This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
+
+    threshold = scaled integer of new threshold for asset
+    bridge_address = erc20 bridge address
+    token_address = asset token address
+    private_key = eth_wallet_address
+    """
+    command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
+               threshold, "--deposit-lifetime-maximum", lifetime_limit, "--nonce", nonce, "--bridge-address",
+               bridge_address, "--token-address", token_address, "--private-key", private_key]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    return trx_sig
+
+
 def get_node_wallet_master_key(node_details=None):
     """
     Return the vega wallet master key for the node

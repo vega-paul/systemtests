@@ -18,6 +18,22 @@ from google.protobuf.empty_pb2 import Empty
 from settings import ENV, PORT_BASE, BASE_URL
 
 
+def get_network_limits():
+    try:
+        request = crs.ListNetworkLimitsRequest()
+        response = grpc_stub_trd_corestate().ListNetworkLimits(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    network_limits = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return network_limits
+
+
 def get_api_validators(epoch_seq=None, node_id=None):
     try:
         if epoch_seq is not None or node_id is not None:
@@ -256,12 +272,19 @@ def GetNetworkParams():
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     return jsons
 
-
 def return_network_param(key):
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
     return paramVal[0]
+
+
+def return_network_limit(key):
+    resp = apiMod.get_network_limits()
+    if key in resp['networkLimits']:
+        return resp['networkLimits'][key]
+    else:
+        assert False, f"Network limit not found: {key}"
 
 
 def getEpochData(id=0):

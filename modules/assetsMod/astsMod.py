@@ -105,12 +105,16 @@ def WithdrawAsset(
         amount=None,
         invalidWithdraw=None,
         erc20_address="0xb8e34B54399348ea8bA32016E2882BD1b2356C87",
+        already_scaled=False
 ):
     withdraw = cmd.WithdrawSubmission()
     if assetId:
         withdraw.asset = assetId
     if amount:
-        withdraw.amount = str(scale_to_asset_decimal_places(assetId, amount))
+        if already_scaled:
+            withdraw.amount = str(amount)
+        else:
+            withdraw.amount = str(scale_to_asset_decimal_places(assetId, amount))
     withdraw.ext.erc20.receiver_address = erc20_address
     req = {
         "withdrawSubmission": MessageToDict(

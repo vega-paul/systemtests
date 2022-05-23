@@ -1,16 +1,10 @@
-import logging
 import math
 import time
-from types import SimpleNamespace
-
 import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-
-from modules.orderMod import ordersMod
 from modules.utils import utils
-from tests import conftest
 from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import managers
@@ -19,10 +13,6 @@ from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
-from managers.layer import Prep_data
-
-
-prep_data = Prep_data()
 
 def CheckSubMarginLevels(
         marglevs=None,
@@ -54,8 +44,6 @@ def CheckSubMarginLevels(
 
 
 def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
-    if assetId is None:
-        assetId = prep_data.context["AssetID"]
     liqProvDict = dict()
     if already_scaled:
         liqProvDict["commitment"] = commitment
@@ -362,7 +350,7 @@ def CheckTradesForParty(context, partyId, direction, nettradeType):
             net_ords_cnt += 1
             assert (
                     jsons["trades"][i]["type"]
-                    == conftest.tradeTypeDict.get(nettradeType)["Name"]
+                    == tradeTypeDict.get(nettradeType)["Name"]
             )
     return net_ords_cnt
 
@@ -454,16 +442,16 @@ def CheckNetworkOrder(context, partyId=None, side=None):
     net_ords_cnt = 0
     #  print(jsons)
     for i in range(0, len(jsons["orders"])):
-        if jsons["orders"][i]["type"] == conftest.orderTypeDict.get("Network")["Name"]:
+        if jsons["orders"][i]["type"] == orderTypeDict.get("Network")["Name"]:
             net_ords_cnt += 1
-            assert jsons["orders"][i]["side"] == conftest.sideDict.get(side)["Name"]
+            assert jsons["orders"][i]["side"] == sideDict.get(side)["Name"]
             assert (
                     jsons["orders"][i]["status"]
-                    == conftest.statusDict.get("Filled")["Name"]
+                    == statusDict.get("Filled")["Name"]
             ), "Network order not Filled"
             assert jsons["orders"][i]["reference"].startswith("distressed")
             assert (
-                    jsons["orders"][i]["timeInForce"] == conftest.tifDict.get("FOK")["Name"]
+                    jsons["orders"][i]["timeInForce"] == tifDict.get("FOK")["Name"]
             ), ("Network order" "not set to FOK")
             assert jsons["orders"][i]["remaining"] == "0"
     return net_ords_cnt
@@ -476,10 +464,10 @@ def GetActiveNetworkOrder():
 
     # print(jsons)
     for i in range(0, len(jsons["orders"])):
-        if jsons["orders"][i]["type"] == conftest.orderTypeDict.get("Network")["Name"]:
+        if jsons["orders"][i]["type"] == orderTypeDict.get("Network")["Name"]:
             if (
                     jsons["orders"][i]["status"]
-                    == conftest.statusDict.get("Active")["Name"]
+                    == statusDict.get("Active")["Name"]
             ):
                 return jsons["orders"][i]["id"]
     return None
@@ -936,7 +924,7 @@ def GetAccBalListFromEBus(
                     if accEvtsList[i].account.owner != owner:
                         continue
                     # print(asset)
-                    # print(conftest.accTypeDict.get(accType))
+                    # print(accTypeDict.get(accType))
                     # print(accEvtsList[i].account.type)
                 if (
                         accEvtsList[i].account.asset == asset
