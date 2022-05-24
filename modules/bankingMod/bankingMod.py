@@ -119,7 +119,8 @@ class Transfers:
                                                   transfer_start_epoch=None,
                                                   transfer_end_epoch=None,
                                                   transfer_factor="1",
-                                                  transfer_number_of_recurrences=None
+                                                  transfer_number_of_recurrences=None,
+                                                  reward_market_list=None
                                                   ):
 
         if transfer_number_of_recurrences is not None:
@@ -136,6 +137,9 @@ class Transfers:
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS":
             metric_type = "DISPATCH_METRIC_MARKET_VALUE"
 
+        if reward_market_list is None:
+            reward_market_list = []
+
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
             to_account_type=self.transfer_to_account_type,
@@ -150,7 +154,7 @@ class Transfers:
                 dispatch_strategy=vega_pb2.DispatchStrategy(
                     asset_for_metric=self.context["AssetID"],
                     metric=metric_type,
-                    markets=[self.transfer_market]
+                    markets=reward_market_list
                 )
             )
         )

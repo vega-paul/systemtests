@@ -120,16 +120,16 @@ def test_funding_reward_accounts_recurring(context):
     # All set - perform the transfer
     # All set - perform the transfer one for each type of reward account
     initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_TakerFees",
-                      transfer_amount1=118, transfer_amount2=186, recurring=True)
+                      transfer_amount1=118.34, transfer_amount2=186.56, recurring=True)
 
     initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MakerFees",
-                      transfer_amount1=110, transfer_amount2=160, recurring=True)
+                      transfer_amount1=110.25, transfer_amount2=160.36, recurring=True)
 
     initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_LPFees",
-                      transfer_amount1=124, transfer_amount2=174, recurring=True)
+                      transfer_amount1=124.76, transfer_amount2=174.564, recurring=True)
 
     initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MarketProposer",
-                      transfer_amount1=132, transfer_amount2=142, recurring=True)
+                      transfer_amount1=132.567, transfer_amount2=142.32, recurring=True)
 
     # Wait until the end of the epoch for the transfer to happen as this is a recurring transfer
     # which is processed after the epoch is finished
@@ -138,14 +138,14 @@ def test_funding_reward_accounts_recurring(context):
     vega_asset_id = contractMod.return_erc20_asset_id()[1]
 
     # Check the reward account balances from the events
-    check_reward_account_balances(context=context, account_type="Reward_TakerFees", transfer_amount1=118,
-                                  transfer_amount2=186)
-    check_reward_account_balances(context=context, account_type="Reward_MakerFees", transfer_amount1=110,
-                                  transfer_amount2=160)
-    check_reward_account_balances(context=context, account_type="Reward_LPFees", transfer_amount1=124,
-                                  transfer_amount2=174)
+    check_reward_account_balances(context=context, account_type="Reward_TakerFees", transfer_amount1=118.34,
+                                  transfer_amount2=186.56)
+    check_reward_account_balances(context=context, account_type="Reward_MakerFees", transfer_amount1=110.25,
+                                  transfer_amount2=160.36)
+    check_reward_account_balances(context=context, account_type="Reward_LPFees", transfer_amount1=124.76,
+                                  transfer_amount2=174.564)
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=132)
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=132.567)
     check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
                                       account_type="Reward_MarketProposer", balance=str(transfer_amount),
                                       asset_id=context["AssetID"])
@@ -184,8 +184,9 @@ def test_distribute_market_proposer_rewards_one_market(context):
     utils.pause_until_new_epoch()
 
     # Ensure the rewards are paid out - check events
-    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][0],
-                                     amount=str(transfer_amount), asset_id=context["AssetID"],
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount=str(transfer_amount), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["MarketID"], asset_id=context["AssetID"],
                                      percentage_reward="100")
 
     # Make another transfer
@@ -197,8 +198,9 @@ def test_distribute_market_proposer_rewards_one_market(context):
     utils.pause_until_new_epoch()
 
     # Ensure there is NO rewards payout
-    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][0],
-                                     amount=str(transfer_amount), asset_id=context["AssetID"])
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount=str(transfer_amount), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["MarketID"], asset_id=context["AssetID"], expected_events=0)
 
 
 @pytest.mark.full
@@ -250,11 +252,13 @@ def test_distribute_market_proposer_rewards_two_markets(context):
 
     # Ensure the rewards are paid out - check events
     check_reward_payouts_from_events(event_type="Rewards", party_id=market1_proposer,
-                                     amount=str(transfer_amount1), asset_id=context["AssetID"],
+                                     amount=str(transfer_amount1), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["Rewards_Market1"], asset_id=context["AssetID"],
                                      percentage_reward="100")
 
     check_reward_payouts_from_events(event_type="Rewards", party_id=market2_proposer,
-                                     amount=str(transfer_amount2), asset_id=context["AssetID"],
+                                     amount=str(transfer_amount2), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["Rewards_Market2"], asset_id=context["AssetID"],
                                      percentage_reward="100")
 
 
@@ -294,7 +298,8 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
 
     # Ensure the rewards are NOT paid out - check events
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                     amount=str(transfer_amount), asset_id=context["AssetID"],
+                                     amount=str(transfer_amount), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["MarketID"], asset_id=context["AssetID"],
                                      percentage_reward="100", expected_events=0)
 
 
@@ -471,7 +476,7 @@ def test_trading_rewards_with_trading_activity_but_unfunded_reward_accounts(cont
                                      expected_events=0)
 
     # Check Liquidity provider (in this instance is the proposer of the market) to ensure NO rewards are paid out
-    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][0], expected_events=0)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1], expected_events=0)
 
 
 @pytest.mark.full
@@ -553,7 +558,217 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
                                      expected_events=0)
 
     # Check Liquidity provider (in this instance is the proposer of the market) to ensure NO rewards are paid out
-    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][0], expected_events=0)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1], expected_events=0)
+
+
+@pytest.mark.full
+@pytest.mark.trading_rewards
+def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(context):
+    """
+    0056-REWA-001, 0056-REWA-002, 0056-REWA-010,0056-REWA-013,0056-REWA-020,0056-REWA-023,0056-REWA-030,0056-REWA-033
+    """
+    # First set the network params
+    # Reset network param to something reasonable
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="60s")
+    governMod.param_change(context, keyChange='transfer.fee.factor', valChange="0")
+    utils.pause_until_new_epoch()
+
+    # First create 4 traders for the trading rewards to be paid out to
+    new_traders = prep_data.traders(context, count=4, new_trader_set=True, deposit=True)
+
+    # Then we need 3 markets
+    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market1")
+    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market2")
+    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market3")
+
+    # Now we have everything , so then create trades in each market, so that we can pay out trading rewards
+    # Create a trade for trading rewards market 1
+    create_trade_for_market(context=context, market_id=context["trading_rewards_market1"], buy_trader=new_traders[0],
+                            sell_trader=new_traders[1], size=10, price=960)
+    create_trade_for_market(context=context, market_id=context["trading_rewards_market1"], buy_trader=new_traders[2],
+                            sell_trader=new_traders[3], size=30, price=960)
+
+    # Create trades for trading rewards market 2
+    create_trade_for_market(context=context, market_id=context["trading_rewards_market2"], buy_trader=new_traders[0],
+                            sell_trader=new_traders[1], size=5, price=960)
+    create_trade_for_market(context=context, market_id=context["trading_rewards_market2"], buy_trader=new_traders[2],
+                            sell_trader=new_traders[3], size=20, price=960)
+
+    # Identify the accounts for the from and to accounts
+    transfer_from_account = context["trader"][0][0]
+    transfer_to_account = context["AssetID"]
+
+    # Identify and create the list of markets that we want to pay rewards for
+    rewards_market_list = [context["MarketID"], context["trading_rewards_market1"], context["trading_rewards_market2"]]
+    rewards_market_list = []
+    # Now that we have the trades in place , now place the recurring transfers
+    # All set - perform the transfer one for each type of reward account
+
+    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_TakerFees",
+                      transfer_amount1=118, transfer_amount2=186, recurring=True, market_list=rewards_market_list)
+
+    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MakerFees",
+                      transfer_amount1=110, transfer_amount2=160, recurring=True, market_list=rewards_market_list)
+
+    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_LPFees",
+                      transfer_amount1=124, transfer_amount2=174, recurring=True, market_list=rewards_market_list)
+
+    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MarketProposer",
+                      transfer_amount1=150, transfer_amount2=142, recurring=True, market_list=rewards_market_list)
+
+    # Wait until the end of the epoch for the transfer to happen as this is a recurring transfer
+    # which is processed after the epoch is finished
+    utils.pause_until_new_epoch()
+    # Now that the transfers have all executed, check if the transfers are calculated and dispatched correctly
+    # Default Market - this should NOT have any transfers dispatched as there is NO trading in the epoch under test
+    # However , there will be a transfer dispatch for the market proposer reward
+    check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
+                                      account_type="Reward_MarketProposer", balance="37500000000000000000",
+                                      asset_id=context["AssetID"])
+
+    # Market 1 - All reward accounts should have a balance
+    taker_fees_for_market = calculate_transfer_amounts(amount=118, asset_id=context["AssetID"], part=40, total_parts=65)
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market1"],
+                                      account_type="Reward_TakerFees", balance="72615384615384617200",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market1"],
+                                      account_type="Reward_MakerFees", balance="67692307692307694000",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market1"],
+                                      account_type="Reward_LPFees", balance="76307692307692309600",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market1"],
+                                      account_type="Reward_MarketProposer", balance="37500000000000000000",
+                                      asset_id=context["AssetID"])
+
+    # Market 2 - All reward accounts should have a balance
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market2"],
+                                      account_type="Reward_TakerFees", balance="45384615384615382800",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market2"],
+                                      account_type="Reward_MakerFees", balance="42307692307692306000",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market2"],
+                                      account_type="Reward_LPFees", balance="47692307692307690400",
+                                      asset_id=context["AssetID"])
+    check_account_balance_from_events(event_type="Account", market_id=context["trading_rewards_market2"],
+                                      account_type="Reward_MarketProposer", balance="37500000000000000000",
+                                      asset_id=context["AssetID"])
+
+    # Assert that the sum of the balances in the reward accounts add to the total dispatched
+    # Assert the taker fees
+    amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=118)
+    taker_fees_reward_total_market1 = 72615384615384617200
+    taker_fees_reward_total_market2 = 45384615384615382800
+    assert taker_fees_reward_total_market1 + taker_fees_reward_total_market2 == amount, f"Taker fees Reward account balances don't add up to {amount}"
+
+    # Assert the Maker fees
+    amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=110)
+    maker_fees_reward_total_market1 = 67692307692307694000
+    maker_fees_reward_total_market2 = 42307692307692306000
+    assert maker_fees_reward_total_market1 + maker_fees_reward_total_market2 == amount, f"Maker fees Reward account balances don't add up to {amount}"
+
+    # Assert the LP Fees
+    amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=124)
+    assert 76307692307692309600 + 47692307692307690400 == amount, f"LP fees Reward account balances don't add up to {amount}"
+
+    # Assert the market proposer rewards
+    amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=150)
+    assert 37500000000000000000 * 4 == amount, f"Market proposer Reward account balances don't add up to {amount}"
+
+    # Now check if the reward payouts are correct
+    # Check Taker fees rewards
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
+                                     amount="54461538461538462900", reward_type="ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="75")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+                                     amount="18153846153846154300", reward_type="ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="25")
+
+    assert 54461538461538462900 + 18153846153846154300 == taker_fees_reward_total_market1, f"Taker fees rewards paid out don't match"
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
+                                     amount="36307692307692306240", reward_type="ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="80")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+                                     amount="9076923076923076560", reward_type="ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="20")
+
+    assert 36307692307692306240 + 9076923076923076560 == taker_fees_reward_total_market2, f"Taker fees rewards paid out don't match"
+
+    # Check Maker fees rewards
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
+                                     amount="50769230769230770500",
+                                     reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="75")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+                                     amount="16923076923076923500",
+                                     reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="25")
+
+    assert 50769230769230770500 + 16923076923076923500 == maker_fees_reward_total_market1, f"Maker fees rewards paid out don't match"
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
+                                     amount="33846153846153844800",
+                                     reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="80")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+                                     amount="8461538461538461200",
+                                     reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="20")
+
+    assert 33846153846153844800 + 8461538461538461200 == maker_fees_reward_total_market2, f"Maker fees rewards paid out don't match"
+
+    # Check the rewards payout for the LP provider
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="76307692307692309600", reward_type="ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="47692307692307690400", reward_type="ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+    # Check the rewards payout for the Market Proposer
+    # There will be 4 reward payouts for the 4 markets
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="37500000000000000000", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["MarketID"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="37500000000000000000", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="37500000000000000000", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount="37500000000000000000", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["trading_rewards_market3"], asset_id=context["AssetID"],
+                                     percentage_reward="100")
+
+
+def calculate_transfer_amounts(amount=None, asset_id=None, part=None, total_parts=None):
+    amount = astsMod.scale_to_asset_decimal_places(asset=asset_id, amount=amount)
+    transfer_amount = int(part / total_parts * amount)
+    return transfer_amount
 
 
 def check_account_balance_from_events(event_type=None, max_wait=5, market_id=None, account_type=None, balance=None,
@@ -584,11 +799,12 @@ def check_account_balance_from_events(event_type=None, max_wait=5, market_id=Non
 
 
 def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None, amount=None,
+                                     reward_type=None, market_id=None,
                                      asset_id=None, percentage_reward=None, expected_events=None):
     if amount is None and asset_id is None:
         search_list = [party_id]
     else:
-        search_list = [party_id, amount, asset_id]
+        search_list = [party_id, amount, asset_id, reward_type, market_id]
     reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
                                        tmout=time.time() + max_wait,
                                        search_list=search_list
@@ -608,7 +824,7 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
 
 
 def transfer_to_reward_account(context=None, market_id=None, transfer_to_account=None, account_type=None,
-                               asset_id=None, transfer_amount=None, recurring=False):
+                               asset_id=None, transfer_amount=None, recurring=False, reward_market_list=None):
     transfers = bankingMod.Transfers(context=context,
                                      transfer_to_account=transfer_to_account,
                                      transfer_asset=asset_id,
@@ -626,19 +842,19 @@ def transfer_to_reward_account(context=None, market_id=None, transfer_to_account
         start_epoch = epoch.epoch.seq
         transfers.transfer_recurring_with_dispatch_strategy(transfer_start_epoch=start_epoch,
                                                             transfer_number_of_recurrences=3,
-                                                            transfer_factor="1")
+                                                            transfer_factor="1", reward_market_list=reward_market_list)
         # In case of recursive transfers , the individual reward acc balance should be checked separately from the tests
 
 
 def initiate_transfer(context=None, transfer_to_account=None, account_type=None, transfer_amount1=None,
-                      transfer_amount2=None, recurring=False):
+                      transfer_amount2=None, recurring=False, market_list=None):
     # The below transfer is from a user's general account to an asset's/market Reward account
     # The transfer is in the same asset as the actual asset
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=transfer_amount1)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
                                asset_id=context["AssetID"], account_type=account_type,
-                               transfer_amount=transfer_amount, recurring=recurring)
+                               transfer_amount=transfer_amount, recurring=recurring, reward_market_list=market_list)
 
     # All set - perform the transfer - VEGA tokens
     # The below transfer is a transfer to VEGA tokens from a user's general account to an asset's/market Reward account
@@ -648,7 +864,7 @@ def initiate_transfer(context=None, transfer_to_account=None, account_type=None,
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=transfer_amount2)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=vega_asset_id,
                                asset_id=vega_asset_id, account_type=account_type, transfer_amount=transfer_amount,
-                               recurring=recurring)
+                               recurring=recurring, reward_market_list=market_list)
 
 
 def check_reward_account_balances(context=None, account_type=None, transfer_amount1=None, transfer_amount2=None):
@@ -664,3 +880,24 @@ def check_reward_account_balances(context=None, account_type=None, transfer_amou
     check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
                                       account_type=account_type, balance=str(transfer_amount),
                                       asset_id=vega_asset_id)
+
+
+def create_trade_for_market(context=None, market_id=None, buy_trader=None, sell_trader=None, size=None, price=None):
+    # Create a Trade
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market_id,
+                                                           size=size,
+                                                           price=price,
+                                                           side="Buy",
+                                                           trader=buy_trader,
+                                                           tforce="GTC",
+                                                           )
+    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
+                                                             market=market_id,
+                                                             size=size,
+                                                             price=price,
+                                                             side="Sell",
+                                                             trader=sell_trader,
+                                                             tforce="GTC",
+                                                             confirm_datanode=True
+                                                             )
