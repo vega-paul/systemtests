@@ -1340,12 +1340,13 @@ def set_withdraw_delay(bridge_instance,
     nonce = random.randint(10000, 99999)
     # build signature bundle using private node keys
     nodes = Network.list_nodes(mode='validator')
+    node_home = nodes[0]._payload['Vega']['HomeDir']
     signature_bundle = ''
     logging.info(f"Building signature bundle from validators")
     for n in nodes:
         private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
         signature = vega_commands.vega_bridge_erc20_set_withdraw_delay(
-            str(withdrawal_delay) + withdrawal_uom, str(nonce), bridge_address, private_key
+            node_home, str(withdrawal_delay) + withdrawal_uom, str(nonce), bridge_address, private_key
         )
         signature_bundle += signature[2:].strip('\n')
     signature_bundle_bytes = '0x' + signature_bundle
@@ -1381,12 +1382,13 @@ def set_global_stop(bridge_instance,
     nonce = random.randint(10000, 99999)
     # build signature bundle using private node keys
     nodes = Network.list_nodes(mode='validator')
+    node_home = nodes[0]._payload['Vega']['HomeDir']
     signature_bundle = ''
     logging.info(f"Building signature bundle from validators")
     for n in nodes:
         private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
         signature = vega_commands.vega_bridge_erc20_set_global_stop(
-            str(nonce), bridge_address, private_key
+            node_home, str(nonce), bridge_address, private_key
         )
         signature_bundle += signature[2:].strip('\n')
     signature_bundle_bytes = '0x' + signature_bundle
@@ -1420,12 +1422,13 @@ def set_global_resume(bridge_instance,
     nonce = random.randint(10000, 99999)
     # build signature bundle using private node keys
     nodes = Network.list_nodes(mode='validator')
+    node_home = nodes[0]._payload['Vega']['HomeDir']
     signature_bundle = ''
     logging.info(f"Building signature bundle from validators")
     for n in nodes:
         private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
         signature = vega_commands.vega_bridge_erc20_set_global_resume(
-            str(nonce), bridge_address, private_key
+            node_home, str(nonce), bridge_address, private_key
         )
         signature_bundle += signature[2:].strip('\n')
     signature_bundle_bytes = '0x' + signature_bundle
@@ -1464,12 +1467,13 @@ def set_asset_limits(bridge_instance,
     nonce = random.randint(10000, 99999)
     # build signature bundle using private node keys
     nodes = Network.list_nodes(mode='validator')
+    node_home = nodes[0]._payload['Vega']['HomeDir']
     signature_bundle = ''
     logging.info(f"Building signature bundle from validators")
     for n in nodes:
         private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
         signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-            asset_source, lifetime_limit, threshold, str(nonce), bridge_address, private_key
+            node_home, asset_source, lifetime_limit, threshold, str(nonce), bridge_address, private_key
         )
         signature_bundle += signature[2:].strip('\n')
     signature_bundle_bytes = '0x' + signature_bundle

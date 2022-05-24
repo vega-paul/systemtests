@@ -16,7 +16,7 @@ prep_data = layer.Prep_data()
 network = Network()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(scope="function", autouse=True)
 def limits_setup():
     """
     set all 'from' limits params to adjust initial value
@@ -38,6 +38,21 @@ def limits_setup():
     if not 'bridge not stopped' in receipt:
         assert receipt.status == 1, f"set_global_resume failed {receipt}"
     # return
+    yield
+    logging.info(f"Teardown - Resetting asset limits")
+    token_contract = ('VEGA', 'Base_Faucet_Token_ABI')
+    token_instance, token_address = contractMod.web3_instance(token_contract[0], token_contract[1])
+    threshold = 500
+    lifetime_limit = 10000
+    scaled_threshold = str(contractMod.erc20_token_formatter(contractMod.contract_info()["token"][0], fixed=threshold))
+    scaled_lifetime_limit = str(contractMod.erc20_token_formatter(contractMod.contract_info()["token"][0], fixed=lifetime_limit))
+    receipt, txn_hash = contractMod.set_asset_limits(erc20_bridge_instance,
+                                                     main_eth_address,
+                                                     token_address,
+                                                     erc20_bridge_contract_address,
+                                                     scaled_threshold,
+                                                     scaled_lifetime_limit)
+    assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
@@ -101,9 +116,9 @@ def test_enforce_max_lifetime_deposit():
     max_lifetime_deposit = int(
         contractMod.get_asset_deposit_lifetime_limit(erc20_bridge_instance, token_address))
 
-    logging.info(f"max lifetime deposit from erc20 bridge is {max_lifetime_deposit}")
+    logging.info(f"max lifetime deposit from erc20 bridge is {max_lifetime_deposit} for tokenn {token_address}")
 
-    eth_wallet_address = contractMod.get_eth_accounts()[3]
+    eth_wallet_address = contractMod.get_eth_accounts()[2]
 
     # With an Ethereum address that has never deposited to Vega before:
     trader, pubkey = utils.setup_quick_user(prep_data.context)
