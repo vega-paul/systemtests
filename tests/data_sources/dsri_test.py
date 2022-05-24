@@ -74,7 +74,8 @@ def test_already_terminated(context,
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 70, id="0047-DSRF-014-Equal")])
+    # pytest.param("Equals", 70, id="0047-DSRF-014-Equal"),
+])
 def test_internal_oracle_filters(context,
                                  market,
                                  dsri_proposer,

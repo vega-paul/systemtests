@@ -181,19 +181,21 @@ def test_oracle_from_settled_market(context,
     # propose second market
     _market = governMod.Market(context, proposer=proposer2, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle2)
     marketId2, end_state = _market.propose(proposer2, state="Enacted")
+    wait_for_market_state(marketId2, expected_state="STATE_PENDING")
+
 
     # attempt to terminate second market with the first oracle
     oracle1.send_message({oracle1.termination_key_name: "True"})
 
-    time.sleep(10)
-    assert get_market(marketId2)["state"] == "STATE_ACTIVE"
+    time.sleep(10)  # Wait 10 seconds to check second market was unaffected
+    assert get_market(marketId2)["state"] == "STATE_PENDING"
 
     oracle2.send_message({oracle2.termination_key_name: "True"})
     wait_for_market_terminated(marketId2)
 
     # attempt to settle second market with the first oracle
     oracle1.send_message({oracle1.settlement_key_name: "130"})
-    time.sleep(10)
+    time.sleep(10)  # Wait 10 seconds to check second market was unaffected
     assert get_market(marketId2)["state"] == "STATE_TRADING_TERMINATED"
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})

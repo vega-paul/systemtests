@@ -70,3 +70,4 @@
 - [691](https://github.com/vegaprotocol/system-tests/pull/691) - Revert rounding fixes, move scaling to tests where appropriate
 - [763](https://github.com/vegaprotocol/system-tests/pull/763) - Additional tests for `0048-DSRI-data_source_internal`
 - [775](https://github.com/vegaprotocol/system-tests/pull/775) - Additional tests for `0003-NP-LIMI-limits_aka_training_wheels`
+- [795](https://github.com/vegaprotocol/system-tests/pull/795) - Fix 2 intermittent/failing data sourcing tests.
