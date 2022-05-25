@@ -107,8 +107,6 @@ def deposit_to_treasury_account(
     """Deposit funds on a given asset's relevant treasury account
 
     Params:
-        context: global test context object
-        partyId: party adding the funds
         pubKey: address to where the funds are sent
         assetId: the asset that is topped up
         amount: amount of tokens deposited

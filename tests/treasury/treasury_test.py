@@ -52,7 +52,6 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-004
     # 0055-TREA-005
     initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset)
-    logging.info(f"new_asset: {new_asset}")
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
