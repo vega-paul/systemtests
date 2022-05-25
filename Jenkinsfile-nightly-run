@@ -19,7 +19,7 @@ pipeline {
     options {
         skipDefaultCheckout true
         timestamps()
-        timeout(time: 3, unit: 'HOURS')
+        timeout(time: 5, unit: 'HOURS')
     }
     parameters {
         string( name: 'VEGA_CORE_BRANCH', defaultValue: '',
@@ -155,7 +155,7 @@ pipeline {
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 protos: params.PROTOS_BRANCH,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                timeout: '180'
+                                timeout: '300'
                         }
                     }
                 }
