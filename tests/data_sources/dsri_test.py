@@ -87,6 +87,7 @@ def test_internal_oracle_filters(context,
     0047-DSRF-014
     0047-DSRF-020
     0047-DSRF-022
+    0016-PFUT-001 - trading is terminated by datetime event
     """
     proposer = dsri_proposer
     traders = dsri_traders[:2]
@@ -142,6 +143,8 @@ def test_update_term_future_trigger(context,
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
     time being in the future. The market state changes to trading terminated at the time of the trigger.
     0048-DSRI-006
+    Also covers
+    0016-PFUT-004 - Either data source can be changed via governance
     """
 
     proposer = dsri_proposer
