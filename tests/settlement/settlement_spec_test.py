@@ -151,6 +151,8 @@ def test_balance_adjustment_by_market_status(
     0002-STTL-002
     When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
     adjusted as per requirement
+    Also covers:
+    0016-PFUT-007 Settlement at expiry works correctly
     """
     # create two traders on the market
     traders = settlement_traders[:2]

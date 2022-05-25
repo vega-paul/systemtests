@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [787](https://github.com/vegaprotocol/system-tests/pull/787) - Add test coverage for trading rewards `0016-PFUT-product_builtin_future.md`
 - [756](https://github.com/vegaprotocol/system-tests/pull/798) - Add test coverage for trading rewards `0056-REWA-rewards_overview.md`
 - [756](https://github.com/vegaprotocol/system-tests/pull/756) - Add test coverage for settlement updated `0002-STTL-settlement.md`
 - [759](https://github.com/vegaprotocol/system-tests/pull/759) - Add test coverage for Vega hot key rotation `0067-KEYS-key_management.md`

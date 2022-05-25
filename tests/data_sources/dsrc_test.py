@@ -84,6 +84,9 @@ def test_oracle_settlement_filters(
     0047-DSRF-017 - smaller or equal
     0047-DSRF-019 - greater value
     0047-DSRF-021 - greater or equal value
+    Also covers:
+    0016-PFUT-002 - trading is terminated by external source
+    0016-PFUT-003 - csf trading is settled by external source
     """
     proposer = o_proposer
     traders = o_traders[:2]

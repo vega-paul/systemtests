@@ -39,6 +39,9 @@ def test_settlement_with_simple_oracle(
     """
     0002-STTL-001
     Open orders are settled when active market receives termination signal/price from oracle.
+    Also covers:
+    0016-PFUT-009 - A market that has already settled and is in trading terminated status never processes any more
+    lifecycle events, even if the data source sends more valid data
     """
     traders = traders[:2]  # Only need two traders for this test
     starting_balances = get_balances(traders, asset=asset)
