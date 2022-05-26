@@ -43,9 +43,10 @@ def liq_prov(dsrf_asset):
 
 @pytest.fixture(scope='function')
 def dsrf_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000, new_trader_set=True)
 
 
+@pytest.mark.failing
 @pytest.mark.full
 @pytest.mark.oracles
 def test_mixed_oracles(context,

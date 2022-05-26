@@ -53,6 +53,7 @@ def o_traders(context):
                              new_trader_set=True)
 
 
+@pytest.mark.failing
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("oracle_set_cond, oracle_set_val, wrong_price, right_price",
@@ -152,6 +153,7 @@ def test_messages_are_received_by_active_oracle_references():
     # see that the oracle cannot be used anymore
 
 
+@pytest.mark.failing
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("AC, oracle_GtThanEqual, oracle_LessThan, settle_price_market1, settle_price_market2",
