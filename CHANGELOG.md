@@ -60,6 +60,7 @@
 - [516](https://github.com/vegaprotocol/system-tests/pull/516) - Add more test coverage for checkpoints.
 
 ### 🔨 Chores
+- [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 
 ### 🐛 Fixes
