@@ -5,6 +5,7 @@ import pytest
 from managers import layer
 from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
+from modules.utils import utils
 
 prep_data = layer.Prep_data()
 from settings import VEGA_POOL_ADDR
@@ -48,10 +49,11 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     0055-TREA-008 - SKIPPED as per business decision
     0055-TREA-009 - SKIPPED as per business decision
     """
-    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup", create_new=True)
+    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup_"+utils.stringRand(3), create_new=True)
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
+    time.sleep(2)  # make sure there is time on the CI/CD to create the reward account
     initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
