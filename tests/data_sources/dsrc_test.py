@@ -4,6 +4,7 @@ import pytest
 
 from managers import layer
 from modules.govMod import governMod
+from modules.govMod.governMod import UpdateMarket
 from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
@@ -11,7 +12,6 @@ from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_f
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
-
 
 prep_data = layer.Prep_data()
 
@@ -49,7 +49,8 @@ def liq_prov(oracle_asset):
 
 @pytest.fixture(scope='function')
 def o_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
+                             new_trader_set=True)
 
 
 @pytest.mark.full
@@ -108,7 +109,7 @@ def test_oracle_settlement_filters(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=100,
         side="Buy",
         trader=traders[0],
         tforce="GTC",
@@ -117,7 +118,7 @@ def test_oracle_settlement_filters(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=100,
         side="Sell",
         trader=traders[1],
         tforce="GTC"
@@ -351,7 +352,7 @@ def test_oracle_update(context,
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE")
 def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
     """
     0045-DSRC-008 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
@@ -361,14 +362,15 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
-                              settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-                              settlement_value="100",
-                              termination_key_name="oracle.test.termination" + randomstring,
-                              termination_value="True"
-                              )
+    oracle = governMod.OracleInternal(context=context,
+                                      public_key=proposer,
+                                      settlement_key_name="oracle.test.settlement" + randomstring,
+                                      settlement_condition="GtThanEqual",
+                                      settlement_value="0",
+                                      termination_key_name="oracle.test.termination" + randomstring,
+                                      termination_value="True",
+                                      termination_fltr_key_type="Boolean"
+                                      )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
@@ -397,16 +399,16 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     )
     WaitOrderFilled(order2ref)
 
-    # update market to use timeout termination trigger oracle todo: see whether this needs additonal oracle params
+    # update market to use timeout termination trigger oracle
     delta_seconds = 25
-    # todo: implement the internal oracle first
     timestamp = int(time.time()) + delta_seconds
     updated_market = UpdateMarket(prep_data.context,
                                   marketId,
                                   proposer,
                                   oracle_termination_key_name="vegaprotocol.builtin.timestamp",
                                   # we need an internal oracle for the timestamp to work
-                                  oracle_termination_value=timestamp
+                                  oracle_termination_value=timestamp,
+                                  oracle_termination_condition="GtThanEqual"
                                   )
     updated_market.propose(proposer)
     # todo: add waiting for market update
@@ -414,7 +416,8 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
     """0045-DSRC-009
  """
@@ -510,4 +513,3 @@ def test_dsrc_012():
  settle market A
  query the API again and see the oracle from market A has been removed
  """
-
