@@ -49,7 +49,6 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     0055-TREA-009 - SKIPPED as per business decision
     """
     new_asset = prep_data.create_asset(context, asset_name="test_reward_topup", create_new=True)
-    time.sleep(5)
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
