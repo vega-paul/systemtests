@@ -1,4 +1,3 @@
-import logging
 import time
 
 import pytest
@@ -49,7 +48,7 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     0055-TREA-008 - SKIPPED as per business decision
     0055-TREA-009 - SKIPPED as per business decision
     """
-    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup_"+utils.stringRand(3), create_new=True)
+    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup_" + utils.stringRand(3), create_new=True)
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
@@ -58,8 +57,8 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
-                                   assetId=new_asset,
-                                   amount=top_up)
+                                        assetId=new_asset,
+                                        amount=top_up)
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
