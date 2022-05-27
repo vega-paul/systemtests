@@ -6,7 +6,7 @@ import pytest
 from managers import layer
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_state, get_market
+from modules.marketTrad.marketsTrading import wait_for_market_state, get_market, wait_for_market_terminated
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
@@ -66,8 +66,9 @@ def test_settlement_update_when_trading_already_terminated(context,
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 70, id="0047-DSRF-014-Equal",
-                 marks=pytest.mark.skip("This is not deterministic because of blocktime")),
+    pytest.param("Equals", 70, id="0047-DSRF-014-Equal",marks=pytest.mark.skip("This is not deterministic because of blocktime")),
+    pytest.param("LessThan", -100, id="0047-DSRF-016-LessThan"),
+    pytest.param("LessThanEqual", -100, id="0047-DSRF-018-LessThanEqual")
 ])
 def test_internal_oracle_filters(context,
                                  market,
@@ -119,9 +120,16 @@ def test_internal_oracle_filters(context,
         tforce="GTC"
     )
     WaitOrderFilled(order2ref)
-
+    # make sure a market with trading intended before a time in the past is never terminated
+    if filter_condition in ["LessThan", "LessThanEqual"]:
+        try:
+            wait_for_market_terminated(marketId)
+        except:
+            market = get_market(marketId)
+            assert market["state"] == "STATE_ACTIVE"
+    else:
     # trading termination happens automatically at specified time. no need for oracle message
-    wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta + 10)
+        wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta + 10)
 
 
 def test_oracle_updated_with_termination_trigger():

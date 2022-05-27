@@ -54,7 +54,6 @@ def o_traders(context):
                              new_trader_set=True)
 
 
-@pytest.mark.failing
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("oracle_set_cond, oracle_set_val, wrong_price, right_price",
@@ -144,7 +143,7 @@ def test_oracle_settlement_filters(
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("0045-DSRC-003 - need to cancel/close/settle a market WITHOUT using oracles. how?")
+@pytest.mark.skip("0045-DSRC-003 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
 def test_messages_are_received_by_active_oracle_references():
     """0045-DSRC-003"""
     # create two markets using the same Oracle pubkey
@@ -355,7 +354,7 @@ def test_oracle_update(context,
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE")
+@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
 def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
     """
     0045-DSRC-008 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
@@ -420,7 +419,8 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
-    """0045-DSRC-009
+    """0045-DSRC-009 - if a previous historic data point or data transaction would have matched a newly created data
+    source, it must not be identified and applied retrospectively to it
  """
     proposer = o_proposer
     traders = o_traders[:2]
@@ -488,20 +488,25 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
-    oracle.send_message({oracle.settlement_key_name: "80"})
+    oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("not testable currently, as per Valentin")
+@pytest.mark.skip("order not testable currently, as per Valentin")
 def test_order_of_oracle_message_reception():
-    """0045-DSRC-010
+    """0045-DSRC-010 - Two data sources with the same definition that are active at the same time must always select
+    and receive exactly the same data, in the same order.
+
+    Not testable by design. The blockchain sequence all transaction, and none is processed in parallel.
+    So the first oracle data to arrive will be processed and selected by the markets straight away.
+    Deterministic behavior happens in the node and cannot be affected by external messages we can send in testing.
  """
 
 
 @pytest.mark.skip("not implemented currently, as per Valentin")
 def test_dsrc_011():
-    """0045-DSRC-011
- todo: reword the requirement to make sense
+    """0045-DSRC-011 - candidate for COSMIC ELEVATOR
+    https://vegaprotocol.slack.com/archives/CCBC320RM/p1649154418394719?thread_ts=1649089257.305019&cid=CCBC320RM
  """
 
 
@@ -607,3 +612,39 @@ def test_dsrc_012(context,
     # oracle_trader = apiMod.get_oracles_by_pubkey_set(traders[0])
     # logging.info(f"\noracle proposer: {oracle_trader} \noracle trader: {oracle_trader}")
     #
+
+
+
+def test_dsrc_017():
+    """
+    0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
+    """
+    assert False, "Implement the test!"
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_013():
+    """
+    Future work
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_014():
+    """
+    Future work
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_015():
+    """
+    see: https://github.com/vegaprotocol/specs-internal/pull/1081/files for ACs on data retention
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_016():
+    """
+    Future work
+    """
