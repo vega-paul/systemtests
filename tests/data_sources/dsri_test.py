@@ -38,10 +38,9 @@ def dsri_traders(context):
 @pytest.mark.skip("Value sources are not implemented yet")
 @pytest.mark.oracles
 def test_settlement_update_when_trading_already_terminated(context,
-                            market,
-                            dsri_proposer,
-                            dsri_traders):
-
+                                                           market,
+                                                           dsri_proposer,
+                                                           dsri_traders):
     """
     Change a cash settled futures market that is already in Trading Terminated state
     so that the settlement data source is a Value source. The market settles immediately
@@ -67,7 +66,8 @@ def test_settlement_update_when_trading_already_terminated(context,
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    # pytest.param("Equals", 70, id="0047-DSRF-014-Equal"),
+    pytest.param("Equals", 70, id="0047-DSRF-014-Equal",
+                 marks=pytest.mark.skip("This is not deterministic because of blocktime")),
 ])
 def test_internal_oracle_filters(context,
                                  market,
@@ -131,8 +131,8 @@ def test_oracle_updated_with_termination_trigger():
 @pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_future_trigger(context,
-                                 dsri_proposer,
-                                 dsri_traders):
+                                    dsri_proposer,
+                                    dsri_traders):
     """
     Change a cash settled futures market so the trading terminated trigger source becomes a time
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
@@ -170,9 +170,9 @@ def test_update_term_future_trigger(context,
 @pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_past_trigger(context,
-                                    dsri_proposer,
-                                    liq_prov,
-                                    dsri_traders):
+                                  dsri_proposer,
+                                  liq_prov,
+                                  dsri_traders):
     """
     Change a cash settled futures market so the trading terminated trigger source becomes a time triggered blank
     Value data source (or one with any value, to be discarded) with the trigger time being in the past.
@@ -188,7 +188,6 @@ def test_update_term_past_trigger(context,
                                       termination_condition='GtThanEqual',
                                       termination_value=trading_stamp
                                       )
-
 
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
