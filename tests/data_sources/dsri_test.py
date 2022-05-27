@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -5,7 +6,7 @@ import pytest
 from managers import layer
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_state
+from modules.marketTrad.marketsTrading import wait_for_market_state, get_market
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
@@ -36,6 +37,8 @@ def dsri_proposer(context,
 def dsri_traders(context):
     return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
 
+
+@pytest.mark.skip("Value sources are not implemented yet")
 @pytest.mark.oracles
 def test_already_terminated(context,
                             market,
@@ -56,7 +59,7 @@ def test_already_terminated(context,
                                       termination_condition="GtThan",
                                       termination_value=trading_stamp,
                                       settlement_condition='Equals',
-                                      settlement_value=500
+                                      settlement_value='500'
                                       )
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
@@ -130,10 +133,13 @@ def test_internal_oracle_filters(context,
     # trading termination happens automatically at specified time. no need for oracle message
     wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", time_delta + 10)
 
-def test_oracle_updated_with_termination_trigger(timestamp):
+
+def test_oracle_updated_with_termination_trigger():
     pass
 
 
+@pytest.mark.fail
+@pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_future_trigger(context,
                                  dsri_proposer,
@@ -152,10 +158,9 @@ def test_update_term_future_trigger(context,
     trading_stamp = str(int(time.time()) + 500)
     oracle = governMod.OracleInternal(context=context,
                                       public_key=proposer,
-                                      termination_condition = 'GtThanEqual',
-                                      termination_value = trading_stamp
+                                      termination_condition='GtThanEqual',
+                                      termination_value=trading_stamp
                                       )
-
 
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
@@ -164,15 +169,17 @@ def test_update_term_future_trigger(context,
     ordersMod.reset_market(context, marketId, keep_orders=True)
 
     # update market termination trigger to a future time
-    updated_trading_stamp = str(int(time.time()) + 10)
+    updated_trading_stamp = str(int(time.time()) + 20)
     _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
-                                     oracle_termination_condition='Equals')
+                                     oracle_termination_condition='GtThanEqual')
     marketId, end_state = _update.propose(proposer)
     # wait for termination (include term condition)
     marketsTrading.wait_for_market_state(marketId, 'STATE_TRADING_TERMINATED', 20)
 
 
+@pytest.mark.fail
+@pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_past_trigger(context,
                                     dsri_proposer,
@@ -201,11 +208,16 @@ def test_update_term_past_trigger(context,
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, marketId, keep_orders=True)
 
+    market_props1 = get_market(marketId)
+    logging.info(f"\nmarket properties BEFORE UPDATE: {market_props1}")
+
     # update market termination trigger to a future time
     updated_trading_stamp = str(int(time.time()) - 10)
     _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
-                                     oracle_termination_condition='Equals')
+                                     oracle_termination_condition='GtThanEqual')
     marketId, end_state = _update.propose(proposer)
     # no need to wait for termination - should be immediate
+    market_props2 = get_market(marketId)
+    logging.info(f"\nmarket properties AFTER UPDATE: {market_props2}")
     marketsTrading.wait_for_market_terminated(marketId)

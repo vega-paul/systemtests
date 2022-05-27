@@ -413,3 +413,30 @@ def get_api_key_rotations_for_node(node_id=None):
             continue
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
+
+def get_oracles_by_pubkey_set(search_pubkey_set):
+    """
+    Search an oracle by one or many pubkeys in its signature and return only exact matches
+    """
+    if isinstance(search_pubkey_set, str):
+        search_pubkey_set = [search_pubkey_set]
+    try:
+       request = trd.OracleSpecsRequest()
+       response = grpc_stub_trd_data().OracleSpecs(request)
+    except grpc.RpcError as e:
+       if e.code() == grpc.StatusCode.INTERNAL:
+           exceptionHandler.get_status_metadata(e)
+       else:
+           return {}
+    except Exception as e:
+       raise e
+    assert response is not None
+    response_dict = json.loads(MessageToJson(response, including_default_value_fields=True))
+    specs = response_dict["oracleSpecs"]
+    assert isinstance(specs, list), f"\nAPI response: {response_dict}"
+    matching_oracles = []
+    for spec in specs:
+        if sorted(spec["pubKeys"]) == sorted(search_pubkey_set):
+            matching_oracles.append(spec)
+    return matching_oracles
+

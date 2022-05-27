@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -12,7 +13,7 @@ from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_f
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
-
+from modules.apiMod import apiMod
 prep_data = layer.Prep_data()
 
 context = None  # Let's not pass context around everywhere.
@@ -153,7 +154,6 @@ def test_messages_are_received_by_active_oracle_references():
     # see that the oracle cannot be used anymore
 
 
-@pytest.mark.failing
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("AC, oracle_GtThanEqual, oracle_LessThan, settle_price_market1, settle_price_market2",
@@ -271,7 +271,8 @@ def test_common_roots_with_different_filters(context,
         wait_for_market_settled(marketId2)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracle_update(context,
                        o_proposer,
                        liq_prov,
@@ -364,15 +365,15 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
 
-    oracle = governMod.OracleInternal(context=context,
-                                      public_key=proposer,
-                                      settlement_key_name="oracle.test.settlement" + randomstring,
-                                      settlement_condition="GtThanEqual",
-                                      settlement_value="0",
-                                      termination_key_name="oracle.test.termination" + randomstring,
-                                      termination_value="True",
-                                      termination_fltr_key_type="Boolean"
-                                      )
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement" + randomstring,
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + randomstring,
+                              termination_value="True",
+                              # termination_fltr_key_type="Boolean"
+                              )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
@@ -413,8 +414,6 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
                                   oracle_termination_condition="GtThanEqual"
                                   )
     updated_market.propose(proposer)
-    # todo: add waiting for market update
-
     wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
 
 
@@ -482,7 +481,6 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
                                   oracle_settlement_value="100",
                                   )
     updated_market.propose(proposer)
-    # todo: add wait for market update
     # make sure no settlement happens retrospectively
     try:
         wait_for_market_settled(marketId)
@@ -507,11 +505,105 @@ def test_dsrc_011():
  """
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
-def test_dsrc_012():
+def test_dsrc_012(context,
+                  o_available_stakeholders,
+                  o_proposer,
+                  liq_prov,
+                  o_traders,
+                  oracle_asset):
     """0045-DSRC-012
  create two active markets A and B with an oracle each
  query the API and see both oracles are displayed
  settle market A
  query the API again and see the oracle from market A has been removed
  """
+    stakeholders = o_available_stakeholders
+    proposer = o_proposer
+    traders = o_traders[:2]
+    logging.info(f"\nproposer   {proposer}"
+                 f"\ntraders   {traders[0], traders[1]}"
+                 )
+    # randomstring = utils.stringRand(5)
+    # oracle1 = governMod.OracleInternal(context=context,
+    #                            public_key=proposer,
+    #                            settlement_key_name="oracle.test.settlement" + randomstring,
+    #                            settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
+    #                            settlement_value="100",
+    #                            termination_key_name="oracle.test.termination" + randomstring,
+    #                            termination_value="True"
+    #                            )
+    #
+    # _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle1)
+    # marketId1, end_state1 = _market1.propose(proposer, state="Enacted")
+    #
+    # # Take market into continuous trading so that we can open a position for two traders.
+    # ordersMod.reset_market(context, marketId1, keep_orders=True)
+    #
+    # # open a position on market 1
+    # order1 = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId1,
+    #     size=1,
+    #     price=1000,
+    #     side="Buy",
+    #     trader=traders[0],
+    #     tforce="GTC",
+    # )
+    # order2ref, order2id = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId1,
+    #     size=1,
+    #     price=1000,
+    #     side="Sell",
+    #     trader=traders[1],
+    #     tforce="GTC"
+    # )
+    # WaitOrderFilled(order2ref)
+    #
+    # # clone the above oracle, but with different filters
+    # oracle2 = governMod.Oracle(context=context,
+    #                            public_key=traders[0],
+    #                            settlement_key_name="oracle.test.settlement" + randomstring,
+    #                            settlement_condition="LessThan",  # this will filter any settlement prices over 100
+    #                            settlement_value='50',
+    #                            termination_key_name="oracle.test.termination" + randomstring,
+    #                            termination_value="True"
+    #                            )
+
+    holders = prep_data.stakeholders(context, force_new=True)
+    logging.info(f"holders: {holders}")
+    #
+    # prop = stakeholders[0][0]
+    # # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    # a = list(context.keys())[list(context.values()).index(oracle_asset)]
+    # prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    #
+    # _market2 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle2)
+    # marketId2, end_state2 = _market2.propose(proposer, state="Enacted")
+    # # Take market into continuous trading so that we can open a position for two traders.
+    # ordersMod.reset_market(context, marketId2, keep_orders=True)
+    # # open a position on market 2
+    # order3 = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId2,
+    #     size=1,
+    #     price=800,
+    #     side="Buy",
+    #     trader=traders[0],
+    #     tforce="GTC",
+    # )
+    # order4ref, order4id = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId2,
+    #     size=1,
+    #     price=800,
+    #     side="Sell",
+    #     trader=traders[1],
+    #     tforce="GTC"
+    # )
+    # WaitOrderFilled(order4ref)
+    #
+    # oracle_proposer = apiMod.get_oracles_by_pubkey_set(proposer)
+    # oracle_trader = apiMod.get_oracles_by_pubkey_set(traders[0])
+    # logging.info(f"\noracle proposer: {oracle_trader} \noracle trader: {oracle_trader}")
+    #
