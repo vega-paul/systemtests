@@ -15,7 +15,6 @@ prep_data = layer.Prep_data()
 context = None
 
 
-
 @pytest.fixture(scope='module')
 def dsri_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
@@ -31,8 +30,6 @@ def dsri_proposer(context,
     return prop
 
 
-
-
 @pytest.fixture(scope='function')
 def dsri_traders(context):
     return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
@@ -40,7 +37,7 @@ def dsri_traders(context):
 
 @pytest.mark.skip("Value sources are not implemented yet")
 @pytest.mark.oracles
-def test_already_terminated(context,
+def test_settlement_update_when_trading_already_terminated(context,
                             market,
                             dsri_proposer,
                             dsri_traders):
@@ -63,13 +60,6 @@ def test_already_terminated(context,
                                       )
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     marketId, end_state = _market.propose(proposer)
-
-
-
-
-
-
-
 
 
 @pytest.mark.full
@@ -138,7 +128,6 @@ def test_oracle_updated_with_termination_trigger():
     pass
 
 
-@pytest.mark.fail
 @pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_future_trigger(context,
@@ -173,12 +162,11 @@ def test_update_term_future_trigger(context,
     _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
                                      oracle_termination_condition='GtThanEqual')
-    marketId, end_state = _update.propose(proposer)
+    marketId2, end_state = _update.propose(proposer)
     # wait for termination (include term condition)
     marketsTrading.wait_for_market_state(marketId, 'STATE_TRADING_TERMINATED', 20)
 
 
-@pytest.mark.fail
 @pytest.mark.full
 @pytest.mark.oracles
 def test_update_term_past_trigger(context,
@@ -216,8 +204,7 @@ def test_update_term_past_trigger(context,
     _update = governMod.UpdateMarket(context, marketId=marketId, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
                                      oracle_termination_condition='GtThanEqual')
-    marketId, end_state = _update.propose(proposer)
+    marketId2, end_state = _update.propose(proposer)
     # no need to wait for termination - should be immediate
-    market_props2 = get_market(marketId)
-    logging.info(f"\nmarket properties AFTER UPDATE: {market_props2}")
+
     marketsTrading.wait_for_market_terminated(marketId)
