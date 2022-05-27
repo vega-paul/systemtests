@@ -12,6 +12,7 @@ from google.protobuf.json_format import MessageToDict, MessageToJson
 import modules.utils.utils as utils
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
+from modules.apiMod import apiMod
 import modules.marketTrad as marketTrad
 from modules.walletMod import walletsMod
 from settings import *
@@ -94,6 +95,41 @@ def DepositAsset(context,
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {assetId} failed {response.text}"
+
+    return pubKey, assetId, expected_final_bal
+
+
+def deposit_to_treasury_account(
+                 pubKey: str,
+                 assetId: str,
+                 amount: int
+                 ):
+    """Deposit funds on a given asset's relevant treasury account
+
+    Params:
+        pubKey: address to where the funds are sent
+        assetId: the asset that is topped up
+        amount: amount of tokens deposited
+    Returns:
+        public key
+        assetID
+        expected final balance
+        """
+    reward_acc_balance = apiMod.get_api_asset_reward_pool(assetId)
+    expected_final_bal = scale_to_asset_decimal_places(assetId, amount=reward_acc_balance + amount)
+    logging.info(f"\nTREASURY account expected final balance :{expected_final_bal}")
+    response = faucet_mint(pubKey, assetId, str(amount))
+    if str(response.text).rstrip("\n") == '{"success":true}':
+        accBal = 0
+        now = time.time()
+        while accBal != expected_final_bal and now + 30 > time.time():
+            accBal = apiMod.get_api_asset_reward_pool(assetId)
+            logging.info(f'Account balance is {accBal}')
+            time.sleep(0.5)
+        assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
+        logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
+    else:
+        return f"Deposit asset: {assetId} failed {response.text}"
 
     return pubKey, assetId, expected_final_bal
 

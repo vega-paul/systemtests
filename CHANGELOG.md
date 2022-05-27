@@ -16,6 +16,7 @@
 - [735](https://github.com/vegaprotocol/system-tests/pull/735) - Switch to public ganache image
 - [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
 - [720](https://github.com/vegaprotocol/system-tests/issues/720) - Add utilities to be able to interact with the `multisigcontrol` contract
+- [683](https://github.com/vegaprotocol/system-tests/pull/683) - Add test coverage for `0055-TREA-on_chain_treasury.md`
 - [685](https://github.com/vegaprotocol/system-tests/pull/685) - Use `vegacapsule ethereum multisig init` instead of the JS script in system tests
 - [659](https://github.com/vegaprotocol/system-tests/pull/659) - Run nightly full system-tests with vegacapsule
 - [658](https://github.com/vegaprotocol/system-tests/pull/658) - Add test coverage for `0066-VALW-validator_tendermint_weights.md`
@@ -64,7 +65,6 @@
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 
 ### 🐛 Fixes
-- [732](https://github.com/vegaprotocol/system-tests/pull/732) - Fix pulling public images for VC system-tests
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
 - [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor
 - [689](https://github.com/vegaprotocol/system-tests/pull/689) - Fix check balances add absolute tolerance only on the integer value

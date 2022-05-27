@@ -38,6 +38,7 @@ USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
+VEGA_POOL_ADDR = '0' * 64
 
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
