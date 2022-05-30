@@ -200,4 +200,3 @@ def test_oracle_from_settled_market(context,
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)
-
