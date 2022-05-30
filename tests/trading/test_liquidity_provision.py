@@ -12,9 +12,14 @@ prep_data = layer.Prep_data()
 
 context = {}
 
-# @pytest.fixture(autouse=True, scope="function")
-# def setup(context):
-#     prep_data.context = context
+@pytest.fixture(autouse=True, scope="function")
+def setup(context):
+    prep_data.traders(
+        context, count=1, deposit=True, new_trader_set=True, trader_type="whales"
+    )
+    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
+    prep_data.market(context, create_new=True)
+    prep_data.context = context
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -26,7 +31,6 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape
     return liqProvDict
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_NewLargeShapesProportions(
@@ -39,7 +43,7 @@ def test_NewLargeShapesProportions(
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="lp_trader"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
 
@@ -128,10 +132,9 @@ def depth_prec(depth, market):
     return result
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_RepriceLPOrders(market,
+def test_RepriceLPOrders(
     context,
 ):
     """
@@ -140,18 +143,18 @@ def test_RepriceLPOrders(market,
     """
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, trader_type="lp_trader", count=2, new_trader_set=True
+        context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
     )[0]
     pub_key = context["pubkeys"][ruser]
 
-    marketId = context["MarketID"]
-    traders = context[""]
+    market = context["MarketID"]
+    traders = context["traders"]
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
-    ordersMod.WaitForOrdersCount(market, 8, timeout=30)
+    ordersMod.WaitForOrdersCount(market, 8)
 
     buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [
         [13, "bestOfferPrice", 5],
@@ -159,7 +162,7 @@ def test_RepriceLPOrders(market,
     ]
     result = ordersMod.ProvideLiquidity(
         context,
-        marketId=marketId,
+        marketId=market,
         trader=ruser,
         commitment=200000,
         fee="0.2",
@@ -168,16 +171,16 @@ def test_RepriceLPOrders(market,
     )
     assert result.get("txHash") != ""
 
-    marketsTrading.CheckMarketData(marketId=marketId, state="Continuous", wait=3)
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous", wait=3)
 
-    ordersMod.WaitForOrdersCount(marketId, 12)
+    ordersMod.WaitForOrdersCount(market, 12)
 
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Now submit a limit order on each side
     order_profile_dict = [
         {
-            "market": marketId,
+            "market": market,
             "size": 200,
             "price": 1400,
             "side": "Sell",
@@ -196,9 +199,9 @@ def test_RepriceLPOrders(market,
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Fetch and display LP orders and LP response
-    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", marketId)), "SIDE_SELL")
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=marketId)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market, expected_count=4)
 
     lpdict = marketsTrading.GetLPResponseData(lp)
 
@@ -206,11 +209,12 @@ def test_RepriceLPOrders(market,
     assert len(lpdict.get("sells")) == 2
 
     # Fetch and verify orders
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
+    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0], all=True)
+    latest_order = ordersMod.get_latest_order_by_id(order['id'])
     ordersMod.Verify_Order(
         context,
-        order,
-        marketId=marketId,
+        latest_order,
+        marketId=market,
         partyId=ruser,
         price="1405",
         tif="GTC",
@@ -220,10 +224,11 @@ def test_RepriceLPOrders(market,
     )
 
     order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
+    latest_order = ordersMod.get_latest_order_by_id(order['id'])
     ordersMod.Verify_Order(
         context,
-        order,
-        marketId=marketId,
+        latest_order,
+        marketId=market,
         partyId=ruser,
         price="1155",
         tif="GTC",
@@ -236,7 +241,7 @@ def test_RepriceLPOrders(market,
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=marketId,
+        marketId=market,
         partyId=ruser,
         price="895",
         tif="GTC",
@@ -249,7 +254,7 @@ def test_RepriceLPOrders(market,
     ordersMod.Verify_Order(
         context,
         order,
-        marketId=marketId,
+        marketId=market,
         partyId=ruser,
         price="1145",
         tif="GTC",
@@ -259,7 +264,6 @@ def test_RepriceLPOrders(market,
     )
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
@@ -274,11 +278,13 @@ def test_TradeLPOrder(
 
     # Setup trader
     ruser = prep_data.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="lp_trader"
+        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
 
     traders = context["traders"]
+
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
@@ -316,6 +322,8 @@ def test_TradeLPOrder(
     # Check that market only has one order before submitting LP
     ordersMod.WaitForOrdersCount(market, 8)
 
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
+
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
@@ -346,6 +354,9 @@ def test_TradeLPOrder(
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
+
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
+
     expected_buys_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
@@ -368,7 +379,8 @@ def test_TradeLPOrder(
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
     # Get post LP-provision orders and check it went through
-    lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
+
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market, expected_count=2)
 
     assert len(lp.get("liquidityProvisions")) == 2
 
@@ -389,6 +401,9 @@ def test_TradeLPOrder(
     ord_ref, ord_id = ordersMod.market_order_submit(
         context, market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
     )
+
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1200", market)), "SIDE_SELL")
+
     expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
         {"numberOfOrders": "1", "price": "99", "volume": "16695.78622"},
@@ -458,7 +473,7 @@ def test_TradeLPOrder(
     )
 
     # Fetch liquidity provision orders and test they exist and are active
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market, expected_count=2)
     assert len(lp.get("liquidityProvisions")[0].get("buys")) == 1
     assert len(lp.get("liquidityProvisions")[0].get("sells")) == 1
 
@@ -472,7 +487,6 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CheckLPOrdersEffectOnOrderbook(
@@ -520,6 +534,8 @@ def test_CheckLPOrdersEffectOnOrderbook(
     ]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1000", market)), "SIDE_BUY")
+
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
         {"numberOfOrders": "1", "price": "999", "volume": "1654.53738"},
@@ -541,7 +557,6 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/790")
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_CeaseLPBellowTargetStake(
@@ -579,6 +594,8 @@ def test_CeaseLPBellowTargetStake(
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
+
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
@@ -596,6 +613,8 @@ def test_CeaseLPBellowTargetStake(
         sellshape=sell_shape,
     )
     assert result.get("txHash") != ""
+
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1045", market)), "SIDE_BUY")
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
@@ -629,6 +648,8 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1044", market)), "SIDE_BUY")
+
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
          {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
          {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
@@ -638,6 +659,7 @@ def test_CeaseLPBellowTargetStake(
           {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
           {'numberOfOrders': '1', 'price': '1206', 'volume': '0.32471'},
           {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}], market)
+
 
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
@@ -654,6 +676,8 @@ def test_CeaseLPBellowTargetStake(
     )
     assert result.get("txHash") != ""
 
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1044", market)), "SIDE_BUY")
+
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
                             {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
@@ -662,15 +686,3 @@ def test_CeaseLPBellowTargetStake(
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
-
-
-def add_mprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
-    return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
-
-
-def add_pprec(size, market=None):
-    market = prep_data.context['MarketID'] if market is None else market
-    return marketsTrading.apply_position_precision(market=market, size=size)
-
-

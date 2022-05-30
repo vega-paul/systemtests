@@ -840,7 +840,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
     return None
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None):
+def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
     start = time.time()
     while time.time() - start < max_wait:
         try:
@@ -861,6 +861,16 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
                 MessageToJson(response, including_default_value_fields=True)
             )
             if jsons["liquidityProvisions"]:
+                if expected_count is not False:
+                    total_lps = len(jsons["liquidityProvisions"])
+                    if total_lps == expected_count:
+                        return jsons
+                    else:
+                        if total_lps < expected_count:
+                            continue
+                        else:
+                            logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
+                            return jsons
                 return jsons
         except grpc.RpcError as e:
             if (
