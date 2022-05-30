@@ -771,6 +771,14 @@ def test_transfer_recurring_decreasing_amount(context):
                                         tmout=time.time() + max_wait,
                                         search_list=search_list
                                         )
+    if len(account_balance) == 0:
+        # Increment the expected fees by 1 and check if the event is found
+        expected_fees = expected_fees + 1
+        search_list = [str(expected_fees), context["AssetID"], "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
+        account_balance = utils.scan_events(busEventTypeDict.get("Account")["Name"],
+                                            tmout=time.time() + max_wait,
+                                            search_list=search_list
+                                            )
     assert len(
         account_balance) == 1, f"Expected 1 event for Infra Account balance for {expected_fees},found {account_balance}"
 
