@@ -200,3 +200,19 @@ def test_oracle_from_settled_market(context,
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)
+
+
+@pytest.mark.oracles
+def test_oracle_from_coinbase(context,
+                                    dsrm_proposer,
+                                    liq_prov,
+                                    dsrm_traders,
+                                    dsrm_asset):
+    """
+    0046-DSRM-007
+    SubmitData transactions for active (see data sourcing framework)
+    data sources will be accepted regardless of the transaction signer.
+    link market to coinbase oracle data
+    """
+    data = apiMod.get_coinbase_oracle()
+    logging.info(data)

@@ -4,12 +4,10 @@ import logging
 import sys
 import time
 from modules.apiMod import apiMod
-from modules.assetsMod import astsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import contractMod
 from requests import get
-import modules.exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToJson
@@ -413,3 +411,34 @@ def get_api_key_rotations_for_node(node_id=None):
             continue
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
+
+def get_coinbase_oracle():
+    import hmac
+    import hashlib
+    url = "https://api.exchange.coinbase.com/oracle"
+
+
+    timestamp = str(time.time() / 1000)
+    message = str(timestamp) + 'GET' + '/oracle'
+
+    byte_key = bytes(key, 'UTF-8')  # key.encode() would also work in this case
+    message = my.encode()
+
+    # now use the hmac.new function and the hexdigest method
+    signature = create_sha256_signature(API_SECRET, message)
+
+    headers = {
+        'Content-Type': 'application/json',
+        'CB-ACCESS-SIGN': signature,
+        'CB-ACCESS-TIMESTAMP': timestamp,
+        'CB-ACCESS-KEY': API_KEY,
+        'CB-ACCESS-PASSPHRASE': API_PASSPHRASE
+    }
+
+    response = get(url, headers=headers)
+    return response
+
+def create_sha256_signature(key, message):
+    byte_key = binascii.unhexlify(key)
+    message = message.encode()
+    return hmac.new(byte_key, message, hashlib.sha256).hexdigest().upper()

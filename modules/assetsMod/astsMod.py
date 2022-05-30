@@ -220,7 +220,7 @@ def GetRandomERC20AssetId(g):
     return erc20Assets[ri]["id"]
 
 
-def GetERC20AssetId(symbol=None):
+def c(symbol=None):
     request = trd.AssetsRequest()
     response = grpc_stub_trd_data().Assets(request)
     jsons = json.loads(
