@@ -416,7 +416,7 @@ def get_api_key_rotations_for_node(node_id=None):
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
     """
-    Search an oracle by one or many pubkeys in its signature and return only exact matches
+    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches
     """
     if isinstance(search_pubkey_set, str):
         search_pubkey_set = [search_pubkey_set]
@@ -432,10 +432,10 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
        raise e
     assert response is not None
     response_dict = json.loads(MessageToJson(response, including_default_value_fields=True))
-    specs = response_dict["oracleSpecs"]
-    assert isinstance(specs, list), f"\nAPI response: {response_dict}"
+    all_specs = response_dict["oracleSpecs"]
+    assert isinstance(all_specs, list), f"\nAPI response: {response_dict}"
     matching_oracles = []
-    for spec in specs:
+    for spec in all_specs:
         if sorted(spec["pubKeys"]) == sorted(search_pubkey_set):
             matching_oracles.append(spec)
     return matching_oracles

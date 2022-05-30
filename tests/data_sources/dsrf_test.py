@@ -183,7 +183,7 @@ def test_dsrf_004():
 
 
 
-def test_dsrf_004_1():
+def test_dsrf_0041():
     """"Nested filters are not currently supported
 
 Make COSMIC if we confirm we will not have nested filtering (or indeed its 100% required for this test)"""
@@ -201,7 +201,3 @@ def test_dsrf_010():
     (SignedMessage signer group, internal market/object, etc.) but have different filters or other properties (i.e.
     they are not exactly the same definition) then any data that is filtered out by both data sources results in a
     separate log/event for each that references the appropriate source in each case. """
-
-def test_dsrf_012():
-    """0047-DSRF-007 - Text fields can be filtered by equality (text matches filter data exactly)"""
-
