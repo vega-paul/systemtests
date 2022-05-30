@@ -201,25 +201,3 @@ def test_oracle_from_settled_market(context,
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)
 
-
-@pytest.mark.oracles
-def test_oracle_from_settled_market(context,
-                                    dsrm_proposer,
-                                    liq_prov,
-                                    dsrm_traders,
-                                    dsrm_asset):
-    """
-    0046-DSRM-013
-    Reject any data source tx that is not explicitly required, so this would include a tx:
-    For a pubkey never used in a data source
-    """
-    proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
-    oracle1 = governMod.Oracle(context=context,
-                               public_key=proposer,
-                               settlement_key_name="oracle.test.settlement",
-                               settlement_condition="GtThanEqual",
-                               settlement_value="130",
-                               termination_key_name="oracle.test.termination",
-                               termination_value="True"
-                               )
