@@ -226,7 +226,7 @@ class Prep_data:
             stake_worker_tasks = pool_instance.starmap(
                 contractMod.set_stake_holder,
                 [
-                    (context, sh_dets[1], sh_dets[2], sh_dets[3], idx)
+                    (context, sh_dets[1], sh_dets[2], sh_dets[3], idx, False, True)
                     for idx, sh_dets in enumerate(processing_list)
                 ],
             )
@@ -368,7 +368,7 @@ class Prep_data:
             _pool_call = _pool_instance.starmap_async
         else:
             _pool_call = _pool_instance.starmap
-        _props = _pool_call(
+        props = _pool_call(
             governMod.UpdateNetworkParam,
             [
                 (
@@ -386,10 +386,13 @@ class Prep_data:
                 for param in profile
             ],
         )
-        _pool_instance.close()
-        _pool_instance.join()
+        if not a_sync:
+            _pool_instance.close()
+            _pool_instance.join()
+        else:
+            return props
         logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
-        return _props
+        return props
 
     def pool_delegations(self, context, profile, proposers, a_sync=False):
         logging.info(f"Create stake delegation/nominations - submitting - {profile}")
@@ -400,7 +403,7 @@ class Prep_data:
         else:
             _pool_call = _pool_instance.starmap
         all_nodes = apiMod.get_node_details()
-        _hash = _pool_call(
+        hash = _pool_call(
             contractMod.Delegate_Submission,
             [
                 (
@@ -412,14 +415,17 @@ class Prep_data:
                 for param in profile
             ],
         )
-        _pool_instance.close()
-        _pool_instance.join()
+        if not a_sync:
+            _pool_instance.close()
+            _pool_instance.join()
+        else:
+            return hash
         logging.info(
             f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s"
         )
-        return _hash
+        return hash
 
-    def pool_erc20Deposits(self, context, profile, traders, traders_eth, a_sync=False):
+    def pool_erc20_deposit_workflows(self, context, profile, traders, traders_eth, a_sync=False):
         logging.info(f"Depositing assets to vega - submitting - {profile}")
         _now = time.time()
         _pool_instance = utils.return_pool(workers=len(profile))
@@ -428,17 +434,20 @@ class Prep_data:
         else:
             _pool_call = _pool_instance.starmap
 
-        _contract_logs = _pool_call(
-            contractMod.erc20_deposits,
+        contract_logs = _pool_call(
+            contractMod.map_erc20_deposits,
             [
-                (context, traders[param[0]], traders_eth[param[0]], param[1])
+                (context, param[0], traders[param[1]], traders_eth[param[1]], param[2])
                 for param in profile
             ],
         )
-        _pool_instance.close()
-        _pool_instance.join()
+        if not a_sync:
+            _pool_instance.close()
+            _pool_instance.join()
+        else:
+            return contract_logs
         logging.info(f"Depositing assets - submitted - {(time.time() - _now)}s")
-        return _contract_logs
+        return contract_logs
 
     def pool_erc20Withdrawals(
         self, context, profile, traders, traders_eth, a_sync=False
@@ -453,19 +462,22 @@ class Prep_data:
 
         # there must be enough unique eth accounts to support running the contract withdrawals
         # concurrently using the eth account - hence we use a unique index for each worker
-        _contract_logs = _pool_call(
-            contractMod.erc20_withdrawals,
+        contract_logs = _pool_call(
+            contractMod.map_erc20_withdrawals,
             [
-                (context, traders[param[0]], traders_eth[param[0]], param[1])
-                for eth_index, param in enumerate(profile)
+                (context, param[0], traders[param[1]], traders_eth[param[1]], param[2])
+                for param in profile
             ],
         )
-        _pool_instance.close()
-        _pool_instance.join()
+        if not a_sync:
+            _pool_instance.close()
+            _pool_instance.join()
+        else:
+            return contract_logs
         logging.info(
             f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s"
         )
-        return _contract_logs
+        return contract_logs
 
     def submit_to_pool(self, context, func, profile_dict, a_sync=False, **kwargs):
         logging.info(f"Start - {profile_dict}")
@@ -488,3 +500,5 @@ def kwarg_map(f, *arg):
     args, kwargs = arg
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     return f(args, **kwargs)
+
+

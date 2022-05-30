@@ -91,8 +91,8 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
 
     # Set tokens to greater than the reward.staking.delegation.minimumValidatorStake param
     tokens_above_min_validator_stake = 3.45
-    scaled_token = contractMod.erc20_token_formatter(contractMod.contract_info()['token'][0],
-                                                     tokens_above_min_validator_stake)
+    token = contractMod.Token()
+    scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
     # First get Node details
@@ -130,8 +130,8 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
 
     # Set tokens to above and below the reward.staking.delegation.minimumValidatorStake param
     tokens_above_min_validator_stake = 3.76
-    scaled_token = contractMod.erc20_token_formatter(contractMod.contract_info()['token'][0],
-                                                     tokens_above_min_validator_stake)
+    token = contractMod.Token()
+    scaled_token = token.erc20_token_formatter(tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
     # First get Node details

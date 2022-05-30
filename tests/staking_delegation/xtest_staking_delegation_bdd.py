@@ -106,7 +106,7 @@ async def test_check_stake_balance_for_trf(approveTransaction,
                                            stakes_tokens,
                                            erc20_token_formatter):
     eth_balance = context["eth_token_balance"]
-    tokens = erc20_token_formatter(fix_token_instance, fixed=stakes_tokens)
+    tokens = erc20_token_formatter(fixed=stakes_tokens)
     test_eth_account1 = context["test_eth_account1"]
     pubkey = context['wallet_public_key']
     approve_receipt = approveTransaction(fix_token_instance,
@@ -136,7 +136,7 @@ async def test_check_stake_balance_for_trf(approveTransaction,
 @given('mint <tokens> and confirm balance')
 def test_mint_eth_token_if_zero(fix_w3, erc20_token_formatter, fix_token_instance, getTokenWalletBalance,
                                       issueToken, context, tokens):
-    issueToken(erc20_token_formatter(fix_token_instance, fixed=tokens), fix_token_instance,
+    issueToken(erc20_token_formatter(fixed=tokens), fix_token_instance,
                      to_eth_account=context["test_eth_account1"],
                      main_eth_account=context["main_eth_account"])
     bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
@@ -835,7 +835,7 @@ def test_validator_reward_balance(grpc_stub_trd_data, context):
 @then("validator withdraws the reward via the ERC20 bridge into a Ropsten ethereum wallet of their choice")
 async def test_validator_withdraws(context,
                              WithdrawAsset,
-                             fix_return_erc20_asset_id,
+                             fix_return_VEGA_asset_details,
                              EBusGetMatchingEvents,
                              grpc_stub_trd_data,
                              ERC20Withdrawal):
@@ -851,7 +851,7 @@ async def test_validator_withdraws(context,
         grpc_stub_trd_data, evtBusTypeList, context, tmout=40
     )
 
-    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
+    ERC20_asset, ERC20_asset_id = fix_return_VEGA_asset_details
     # sign withdraw submission
     await astsMod.WithdrawAsset(context, trader=trader,
                         assetId=ERC20_asset_id,
@@ -897,7 +897,7 @@ async def test_validator_withdraws(context,
     logging.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
 
     withdrawal_logs = await ERC20Withdrawal(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        bridge_contract=('ERC20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=pk,
         response_ERC20_vega=response_ERC20_vega,

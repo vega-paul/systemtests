@@ -1783,8 +1783,8 @@ def minimum_proposer_stake(type='np'):
 
 
 def token_threshold(type='np'):
-    total_supply = modules.smartContractsMod.contractMod.totalSupply(
-        modules.smartContractsMod.contractMod.contract_info()['token'][0])
+    token = modules.smartContractsMod.contractMod.Token()
+    total_supply = token.totalSupply()
     genesis = Genesis()
     rp = 0
     if type == 'np':

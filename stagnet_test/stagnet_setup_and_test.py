@@ -34,7 +34,6 @@ from modules.bankingMod import bankingMod
 from modules.smartContractsMod import contractMod
 import settings
 
-
 WALLETS_PATH = pathlib.Path(f"{settings.ROOT_DIR}/stagnet_test/wallet_ids.json")
 
 eth_account = "0xB27475c7A1CB01840ED106096c52743609CFBCB1"
@@ -129,7 +128,7 @@ def stake_vega_to_wallets(wallet_dict):
     i = 0
     for id, pubkey in wallet_dict.items():
         logging.info(f"Staking wallet: {i}")
-        i +=1
+        i += 1
         if pubkey in already_staked_pubkeys:
             logging.info(f"Wallet already staked.")
             staked_keys[id] = pubkey
@@ -138,7 +137,7 @@ def stake_vega_to_wallets(wallet_dict):
         # logging.info(f"{id} has vega balance: {vega_bal}")
 
         try:
-            stake_vega_to_wallet(pubkey, 1 * 10**18)
+            stake_vega_to_wallet(pubkey, 1 * 10 ** 18)
         except:
             logging.info(f"Successfully staked keys: {staked_keys}")
             raise
@@ -157,10 +156,10 @@ def ensure_wallets_delegated(wallet_dict):
     # Vary the delegations too
     all_nodes = apiMod.get_node_details()
     for id, pubkey in wallet_dict.items():
-        if pubkey in []: # Can provide a list of pubkeys to skip if desired.
+        if pubkey in []:  # Can provide a list of pubkeys to skip if desired.
             continue
         nodes = random.choices(all_nodes, k=2)  # Delegate between two nodes.
-        n1_tokens = random.randint(0, 10) * 10**17
+        n1_tokens = random.randint(0, 10) * 10 ** 17
         contractMod.Delegate_Submission(context,
                                         nodes[0].get("id"),
                                         id,
@@ -168,7 +167,7 @@ def ensure_wallets_delegated(wallet_dict):
         contractMod.Delegate_Submission(context,
                                         nodes[1].get("id"),
                                         id,
-                                        str((1 * 10**18) - n1_tokens))
+                                        str((1 * 10 ** 18) - n1_tokens))
 
 
 def validators_self_delegate():
@@ -187,33 +186,28 @@ def validators_self_delegate():
                                                 str(no_tokens))
 
 
-def approve_tokens(no_tokens=100*10**18):
+def approve_tokens(no_tokens=100 * 10 ** 18):
     """Approves the use of this many tokens by this eth account, for other functions on this contract.
     Necessary for the eth account to be approved to use at least as many tokens as we plan to stake."""
-    token_instance = contractMod.contract_info()['token'][0]
-    bridge_checksum = contractMod.contract_info()['bridge'][1]
-
+    erc20_bridge = contractMod.ERC20Bridge()
     # Approve the use of the tokens
-    approval_receipt = contractMod.approveTransaction(token_instance,
-                                                      bridge_checksum,
-                                                      no_tokens,
-                                                      eth_account,
-                                                      eth_pr_key,
-                                                      timeout=10 * 60,
-                                                      )
+    approval_receipt = contractMod.Token().approve_transaction(erc20_bridge.address,
+                                                 no_tokens,
+                                                 eth_account,
+                                                 eth_pr_key,
+                                                 timeout=10 * 60,
+                                                 )
     logging.info(approval_receipt)
 
 
-def stake_vega_to_wallet(wallet_pubkey, no_tokens=1*10**18):
-    bridge_instance = contractMod.contract_info()['bridge'][0]
+def stake_vega_to_wallet(wallet_pubkey, no_tokens=1 * 10 ** 18):
     logging.info('Stake VEGA %s tokens to staking bridge for wallet %s' % (no_tokens, wallet_pubkey))
-
-    stake_receipt = contractMod.stakeAssetToStakingBridge(bridge_instance,
+    stake_receipt = contractMod.StakingBridge().stakeAssetToStakingBridge(
                                                           no_tokens,
                                                           wallet_pubkey,
                                                           eth_account,
                                                           eth_pr_key,
-                                                          timeout=5*60,
+                                                          timeout=5 * 60,
                                                           )
     logging.info(stake_receipt)
 
@@ -223,16 +217,16 @@ def stake_to_validators(stake=3000):
 
     pubkeys = [node.get("pubKey") for node in all_nodes]
     logging.info(f"Approving tokens for validators")
-    approve_tokens(no_tokens=(stake*10**18) * len(all_nodes))
+    approve_tokens(no_tokens=(stake * 10 ** 18) * len(all_nodes))
     for key in pubkeys:
-        stake_vega_to_wallet(key, stake*10**18)
+        stake_vega_to_wallet(key, stake * 10 ** 18)
 
 
 def stake_to_transfer_wallet(stake=1):
     pubkey = reward_transfer_wallet['stagnet_transfer_wallet2']
     logging.info(f"Approving tokens for validators")
-    approve_tokens(no_tokens=stake*10**18)
-    stake_vega_to_wallet(pubkey, stake*10**18)
+    approve_tokens(no_tokens=stake * 10 ** 18)
+    stake_vega_to_wallet(pubkey, stake * 10 ** 18)
 
 
 def set_recurring_vega_transfer():
@@ -241,7 +235,7 @@ def set_recurring_vega_transfer():
     }
     transfer_to_account = return_stagnet_erc20_asset_id()[1]
     vega_asset_id = transfer_to_account
-    transfer_amount = 2*10**18
+    transfer_amount = 2 * 10 ** 18
     transfers = bankingMod.Transfers(context=context,
                                      transfer_from_account="stagnet_transfer_wallet2",
                                      transfer_to_account=transfer_to_account,
@@ -287,11 +281,11 @@ def cancel_transfer(id):
     vega_asset_id = transfer_to_account
     transfer_amount = 2 * 10 ** 18
     t = bankingMod.Transfers(context=context,
-                                     transfer_from_account="stagnet_transfer_wallet2",
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_asset=vega_asset_id,
-                                     transfer_to_account_type="Reward",
-                                     transfer_amount=str(transfer_amount))
+                             transfer_from_account="stagnet_transfer_wallet2",
+                             transfer_to_account=transfer_to_account,
+                             transfer_asset=vega_asset_id,
+                             transfer_to_account_type="Reward",
+                             transfer_amount=str(transfer_amount))
     t.transfer_cancel(transfer_id=id)
 
 

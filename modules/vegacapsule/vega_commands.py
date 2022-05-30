@@ -7,6 +7,29 @@ from settings import *
 from modules.apiMod import apiMod
 
 
+def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key):
+    """
+    This function returns the hash of the trx bundle to
+    Burn an nonce before it gets used by a user. Useful in case the
+    validators needs to prevents a malicious user to do un-permitted action
+
+    nonce = Vega-assigned single-use number that provides replay attack protection
+    submitter = eth address of submitter
+    private_key = eth_wallet_address
+    """
+
+    command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
+               submitter, "--private-key", private_key]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
+    trx_sig = output.stdout
+    return trx_sig
+
+
 def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bridge_address, private_key):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset

@@ -99,12 +99,15 @@ def order_param(request):
 
 @pytest.fixture()
 def fix_bridge_instance(context):
-    return modules.smartContractsMod.contractMod.contract_info()['bridge'][0]
+    return modules.smartContractsMod.contractMod.ERC20Bridge()
 
+@pytest.fixture()
+def fix_staking_bridge_instance(context):
+    return modules.smartContractsMod.contractMod.StakingBridge()
 
 @pytest.fixture()
 def fix_token_instance(context):
-    return modules.smartContractsMod.contractMod.contract_info()['token'][0]
+    return modules.smartContractsMod.contractMod.Token()
 
 
 ##############################################################################

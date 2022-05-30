@@ -40,7 +40,8 @@ def rewards_asset_setup(context):
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
     # Deposit Vega tokens for the trader to be used for the rewards transfer
     deposit_vega_tokens = 1000
-    contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
+    token = contractMod.Token()
+    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
                                True, True)
 
 
@@ -135,7 +136,7 @@ def test_funding_reward_accounts_recurring(context):
     # which is processed after the epoch is finished
     utils.pause_until_new_epoch()
 
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
 
     # Check the reward account balances from the events
     check_reward_account_balances(context=context, account_type="Reward_TakerFees", transfer_amount1=118.34,
@@ -371,7 +372,7 @@ def test_distribute_fees_rewards_demo(context):
     transfer_from_account = context["trader"][0][0]
     logging.info(f"Transfer FROM pubkey is {context['trader'][0][1]}")
     transfer_to_account = context["AssetID"]
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
 
     # All set - perform the transfer to all 4 Reward Accounts
     # Transfers to the Market Proposer Rewards Accounts
@@ -859,7 +860,7 @@ def initiate_transfer(context=None, transfer_to_account=None, account_type=None,
     # All set - perform the transfer - VEGA tokens
     # The below transfer is a transfer to VEGA tokens from a user's general account to an asset's/market Reward account
     # The transfer is in VEGA tokens for the asset/market
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=transfer_amount2)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=vega_asset_id,
@@ -874,7 +875,7 @@ def check_reward_account_balances(context=None, account_type=None, transfer_amou
                                       account_type=account_type, balance=str(transfer_amount),
                                       asset_id=context["AssetID"])
 
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
     # Check the reward account balance from the events
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=transfer_amount2)
     check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],
