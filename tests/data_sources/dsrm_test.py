@@ -203,16 +203,23 @@ def test_oracle_from_settled_market(context,
 
 
 @pytest.mark.oracles
-def test_oracle_from_coinbase(context,
+def test_oracle_from_settled_market(context,
                                     dsrm_proposer,
                                     liq_prov,
                                     dsrm_traders,
                                     dsrm_asset):
     """
-    0046-DSRM-007
-    SubmitData transactions for active (see data sourcing framework)
-    data sources will be accepted regardless of the transaction signer.
-    link market to coinbase oracle data
+    0046-DSRM-013
+    Reject any data source tx that is not explicitly required, so this would include a tx:
+    For a pubkey never used in a data source
     """
-    data = apiMod.get_coinbase_oracle()
-    logging.info(data)
+    proposer = dsrm_proposer
+    traders = dsrm_traders[:2]
+    oracle1 = governMod.Oracle(context=context,
+                               public_key=proposer,
+                               settlement_key_name="oracle.test.settlement",
+                               settlement_condition="GtThanEqual",
+                               settlement_value="130",
+                               termination_key_name="oracle.test.termination",
+                               termination_value="True"
+                               )

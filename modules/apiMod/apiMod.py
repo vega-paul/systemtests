@@ -410,35 +410,3 @@ def get_api_key_rotations_for_node(node_id=None):
             time.sleep(0.2)
             continue
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
-
-
-def get_coinbase_oracle():
-    import hmac
-    import hashlib
-    url = "https://api.exchange.coinbase.com/oracle"
-
-
-    timestamp = str(time.time() / 1000)
-    message = str(timestamp) + 'GET' + '/oracle'
-
-    byte_key = bytes(key, 'UTF-8')  # key.encode() would also work in this case
-    message = my.encode()
-
-    # now use the hmac.new function and the hexdigest method
-    signature = create_sha256_signature(API_SECRET, message)
-
-    headers = {
-        'Content-Type': 'application/json',
-        'CB-ACCESS-SIGN': signature,
-        'CB-ACCESS-TIMESTAMP': timestamp,
-        'CB-ACCESS-KEY': API_KEY,
-        'CB-ACCESS-PASSPHRASE': API_PASSPHRASE
-    }
-
-    response = get(url, headers=headers)
-    return response
-
-def create_sha256_signature(key, message):
-    byte_key = binascii.unhexlify(key)
-    message = message.encode()
-    return hmac.new(byte_key, message, hashlib.sha256).hexdigest().upper()
