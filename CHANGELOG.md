@@ -75,3 +75,4 @@
 - [775](https://github.com/vegaprotocol/system-tests/pull/775) - Additional tests for `0003-NP-LIMI-limits_aka_training_wheels`
 - [802](https://github.com/vegaprotocol/system-tests/pull/802) - Fix the limits failures on overnight run
 - [795](https://github.com/vegaprotocol/system-tests/pull/795) - Fix 2 intermittent/failing data sourcing tests.
+- [816](https://github.com/vegaprotocol/system-tests/pull/816) - Fix flaky liquidity tests.
