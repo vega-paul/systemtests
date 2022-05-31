@@ -4,6 +4,7 @@ import time
 import pytest
 
 from managers import layer
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import UpdateMarket
 from modules.marketTrad import marketsTrading
@@ -14,6 +15,7 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 from modules.apiMod import apiMod
+
 prep_data = layer.Prep_data()
 
 context = None  # Let's not pass context around everywhere.
@@ -143,7 +145,8 @@ def test_oracle_settlement_filters(
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("0045-DSRC-003 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
+@pytest.mark.skip(
+    "0045-DSRC-003 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
 def test_messages_are_received_by_active_oracle_references():
     """0045-DSRC-003"""
     # create two markets using the same Oracle pubkey
@@ -511,22 +514,22 @@ def test_dsrc_011():
 
 
 def test_oracles_available_through_api(context,
-                  o_available_stakeholders,
-                  o_proposer,
-                  liq_prov,
-                  oracle_asset):
+                                       o_available_stakeholders,
+                                       o_proposer,
+                                       liq_prov,
+                                       oracle_asset):
     """0045-DSRC-012 - Data sources are retrievable via API """
     proposer = o_proposer
     randomstring = utils.stringRand(5)
     proposer_pubkey = context['valid_proposer'][0][1]
     oracle = governMod.Oracle(context=context,
-                               public_key=proposer,
-                               settlement_key_name="oracle.test.settlement" + randomstring,
-                               settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-                               settlement_value="0",
-                               termination_key_name="oracle.test.termination" + randomstring,
-                               termination_value="True"
-                               )
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement" + randomstring,
+                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + randomstring,
+                              termination_value="True"
+                              )
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     marketId, end_state1 = _market1.propose(proposer, state="Enacted")
@@ -557,20 +560,15 @@ def balances():
     return []
 
 
+@pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, market_scaling_factor, settlement_precision",
+@pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
                          [
-                             (1000.00, 1100, 6, 19, 6),
-                             (1000.00, 1100, 3, 39, 6),
-                             # (1000, 1100, 3, 5, 6),
-                             # (123.456, 130.43, 10, 2, 1),
-                             # (98.56789, 1015678.9, 5, 1, 10),
-                             # (234.5671, 240.5671, 3, 5, 10),
-                             # (234.5671, 240.5671, 3, 3, 3),
-
-                          ])
+                          (400.56789, 50057000, 5, 4),
+                          (400.456, 5004500000000, 10, 2),
+                         ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
-                                    oracle_precision, market_scaling_factor, settlement_precision, trade_price,
+                                    oracle_precision, decimals, trade_price,
                                     settlement_price, balances):
     """
     0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
@@ -578,7 +576,7 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     proposer = o_proposer
     traders = o_traders[:2]
     randomstring = utils.stringRand(5)
-
+    init_bal_buy, init_bal_sell = get_balances(traders, asset=oracle_asset)
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
                               settlement_key_name="oracle.test.settlement" + randomstring,
@@ -588,7 +586,8 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
                               termination_value="True"
                               )
     oracle.market_precision = oracle_precision
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle, scaling_factor=market_scaling_factor)
+    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle,
+                               dec=decimals)
     marketId, end_state = _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
@@ -620,13 +619,9 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     wait_for_market_terminated(marketId)
 
     # attempt to settle with a price not matching filter and get rejection
-    oracle.send_settlement_price(settlement_price, settlement_precision)
+    oracle.send_settlement_price(settlement_price)
     wait_for_market_settled(marketId)
-    time.sleep(10)
-    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=oracle_asset, type="ACCOUNT_TYPE_GENERAL")
-    logging.info(f"balances: {buy_general_post_trade, sell_general_post_trade}")
-    balances.append((buy_general_post_trade, sell_general_post_trade))
-    logging.info(f'balances:{balances}')
+    wait_for_balances_greater(traders, [init_bal_buy, init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)], asset=oracle_asset)
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')
