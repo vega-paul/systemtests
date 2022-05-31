@@ -13,7 +13,6 @@
 - [807](https://github.com/vegaprotocol/system-tests/pull/807) - Add test coverage for validator performance score `0064-VALP-validator_performance_based_rewards.md`
 - [787](https://github.com/vegaprotocol/system-tests/pull/787) - Add test coverage for Built-in Product: Cash Settled Futures `0016-PFUT-product_builtin_future.md`
 - [798](https://github.com/vegaprotocol/system-tests/pull/798) - Add test coverage for trading rewards `0056-REWA-rewards_overview.md`
-- [756](https://github.com/vegaprotocol/system-tests/pull/798) - Add test coverage for trading rewards `0056-REWA-rewards_overview.md`
 - [756](https://github.com/vegaprotocol/system-tests/pull/756) - Add test coverage for settlement updated `0002-STTL-settlement.md`
 - [759](https://github.com/vegaprotocol/system-tests/pull/759) - Add test coverage for Vega hot key rotation `0067-KEYS-key_management.md`
 - [735](https://github.com/vegaprotocol/system-tests/pull/735) - Switch to public ganache image
