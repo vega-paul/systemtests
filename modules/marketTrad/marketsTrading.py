@@ -474,20 +474,17 @@ def GetActiveNetworkOrder():
 
 
 def MarketDepthLoop(jsons, depth, direction):
-    mismatch = False
+    match = False
     for i in range(len(depth)):
         if jsons[direction]:
-            if jsons[direction][i]["price"] != depth[i].get("price"):
-                mismatch = True
-            if jsons[direction][i]["numberOfOrders"] != depth[i].get(
-                "numberOfOrders"
-            ):
-                mismatch = True
-            if jsons[direction][i]["volume"] != depth[i].get("volume"):
-                mismatch = True
-            if mismatch:
-                return mismatch
-    return not mismatch
+            match = False
+            if jsons[direction][i]["price"] == depth[i].get("price"):
+                if jsons[direction][i]["numberOfOrders"] == depth[i].get(
+                    "numberOfOrders"
+                ):
+                    if jsons[direction][i]["volume"] == depth[i].get("volume"):
+                        match = True
+    return match
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
