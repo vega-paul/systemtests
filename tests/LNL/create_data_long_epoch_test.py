@@ -60,13 +60,13 @@ def test_lnl_create_long_epoch(context):
 
     traders_eth = [contractMod.get_eth_accounts()[x] for x in range(5, 7)]
     # token deposits from eth to vega wallets via erc20 bridge
-    deposit_profiles = [(0, 4), (1, 20)]
+    deposit_profiles = [('VEGA', 0, 4), ('VEGA', 1, 20)]
     now = time.time()
-    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, traders, traders_eth)
+    deposit_logs = prep_data.pool_erc20_deposit_workflows(context, deposit_profiles, traders, traders_eth)
     logging.info(f'Deposit elapsed {time.time() - now} logs {deposit_logs}')
 
     # partial withdrawals to leave tokens on erc20 bridge
-    withdrawal_profiles = [(0, 2), (1, 10)]
+    withdrawal_profiles = [('VEGA', 0, 2), ('VEGA', 1, 10)]
     now = time.time()
     withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')

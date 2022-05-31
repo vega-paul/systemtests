@@ -448,7 +448,7 @@ def test_Vote_No_Stake_AddFunds(
 @pytest.mark.proposals
 def test_ProposeMarketWithdrawTokens(
         context,
-        fix_bridge_instance
+        fix_staking_bridge_instance
 ):
     """
     Proposer makes a proposal and then withdraws
@@ -469,11 +469,11 @@ def test_ProposeMarketWithdrawTokens(
                             closeTimeOffset=40, enactTimeOffset=42)
     prop_id, event = proposal.propose(proposer, state='Open')
 
-    staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, proposer_ethkey, proposer_pubkey)
+    staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance was {staked_bal}")
-    assert contractMod.removeStakeFromStakingBridge(fix_bridge_instance, staked_bal, proposer_pubkey, proposer_ethkey)[
+    assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, proposer_pubkey, proposer_ethkey)[
                0].status == 1
-    new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, proposer_ethkey, proposer_pubkey)
+    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
@@ -594,7 +594,7 @@ def test_RejectProposalMarketExpired(
 @pytest.mark.proposals
 def test_Vote_WithdrawAllDuringVote(
         context,
-        fix_bridge_instance
+        fix_staking_bridge_instance
 ):
     """
     New proposal has 1 Yes Votes from token
@@ -613,7 +613,7 @@ def test_Vote_WithdrawAllDuringVote(
     voter = voter_details[0]
     voter_pubkey = voter_details[1]
     voter_ethkey = voter_details[2]
-    staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
+    staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     # Now we're ready to do the test.
     logging.info(f"Voter {voter_pubkey} stake balance is {staked_bal}")
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
@@ -621,9 +621,9 @@ def test_Vote_WithdrawAllDuringVote(
     prop_id, event = proposal.propose(proposer, state='Open')
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
 
-    assert contractMod.removeStakeFromStakingBridge(fix_bridge_instance, staked_bal, voter_pubkey, voter_ethkey)[
+    assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)[
                0].status == 1
-    new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
+    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     logging.info(f"Bridge contract balance now {new_staked_bal} for pubkey {voter_pubkey}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(voter_pubkey, new_staked_bal)
@@ -653,7 +653,7 @@ def test_Vote_votingClosed(
 @pytest.mark.proposals
 def test_WithdrawYesVoteFundsDuringVote(
         context,
-        fix_bridge_instance
+        fix_staking_bridge_instance
 ):
     """
     New proposal has 2 Yes Votes from token
@@ -679,15 +679,15 @@ def test_WithdrawYesVoteFundsDuringVote(
                   vote_profile=['Y', 'Y', 'N'],
                   vote_closure_time=10)
 
-    staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
+    staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     logging.info(f"Voter {voter_pubkey} stake balance was {staked_bal}")
-    assert contractMod.removeStakeFromStakingBridge(fix_bridge_instance, staked_bal, voter_pubkey, voter_ethkey)[
+    assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)[
                0].status == 1
-    new_staked_bal = contractMod.stakingBridgeBalance(fix_bridge_instance, voter_ethkey, voter_pubkey)
+    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     logging.info(f"Proposer {voter_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(voter_pubkey, exp_bal=new_staked_bal)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=30)
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=40)
 
 
 @pytest.mark.full

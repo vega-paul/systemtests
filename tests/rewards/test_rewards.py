@@ -20,6 +20,7 @@ from modules.govMod.governMod import Genesis
 
 genesis = Genesis()
 
+
 @pytest.mark.delegator_rewards
 def test_epoch_main_loop(context):
     main_eth_account = contractMod.get_eth_accounts()[0]
@@ -28,7 +29,7 @@ def test_epoch_main_loop(context):
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = contractMod.contract_info()['token'][0]
+    token = contractMod.Token()
     validators_epoch_length = genesis.validators_epoch_length
     if validators_epoch_length != "1m":
         reset_epoch_length = True
@@ -40,13 +41,11 @@ def test_epoch_main_loop(context):
     rewards_eth_wallet = main_eth_account
     tokens = 100
     vega_pool = '0' * 64
-    deposit_logs = contractMod.ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+
+    contractMod.ERC20Bridge().erc20_deposit_workflow(
         wallet_public_key=vega_pool,
         test_eth_account=rewards_eth_wallet,
-        main_eth_account=context['main_eth_account'],
-        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
     )
     context["rewards_eth_wallet"] = rewards_eth_wallet
 
@@ -78,7 +77,7 @@ def test_epoch_main_loop(context):
         reset_max_reward_payout_per_participant = True
         governMod.param_change(context, "reward.staking.delegation.maxPayoutPerParticipant", "0")
 
-    staked_tokens = contractMod.erc20_token_formatter(token_instance, fixed=10)
+    staked_tokens = contractMod.erc20_token_formatter(fixed=10)
     delegated_tokens = 1
 
     # setup stakeholder matrix
@@ -120,7 +119,7 @@ def test_epoch_main_loop(context):
             n_id = n["id"]
             # Select a random stakeholder and perform delegation to node
             stake_holder = random.choice(stake_holders)
-            user_delegated_tokens = contractMod.erc20_token_formatter(token_instance, fixed=delegated_tokens)
+            user_delegated_tokens = contractMod.erc20_token_formatter(fixed=delegated_tokens)
             cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
             logging.debug(f"{stake_holder} Delegating in epoch {cur_epoch}")
             # submit delegation for party
@@ -323,19 +322,17 @@ def test_rewards_minimum_validator_stake(context):
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = contractMod.contract_info()['token'][0]
 
     context['mismatches'] = 0
     rewards_eth_wallet = main_eth_account
     tokens = 100
     vega_pool = '0' * 64
-    deposit_logs = contractMod.ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+    token = contractMod.Token()
+    contractMod.ERC20Bridge().erc20_deposit_workflow(
+        token,
         wallet_public_key=vega_pool,
         test_eth_account=rewards_eth_wallet,
-        main_eth_account=context['main_eth_account'],
-        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
     )
     context["rewards_eth_wallet"] = rewards_eth_wallet
 
@@ -370,9 +367,9 @@ def test_rewards_minimum_validator_stake(context):
     pk = validator_pub_key
 
     if max_operator_stake == 0:
-        delegated_tokens = contractMod.erc20_token_formatter(token_instance, fixed=10)
+        delegated_tokens = token.erc20_token_formatter(fixed=10)
         contractMod.self_delegate(context, node_idx, delegated_tokens)
-        # staked_tokens = contractMod.erc20_token_formatter(token_instance, fixed=10)
+        # staked_tokens = contractMod.erc20_token_formatter(fixed=10)
         # start = time.time()
         # logging.info("Assign stakes to validator - start %s " % time.time())
         # stake_holder, pub_wallet, test_eth_account1, no_tokens = contractMod.set_stake_holder(context,
@@ -385,7 +382,7 @@ def test_rewards_minimum_validator_stake(context):
         # stake_holderskeys[stake_holder] = pk
         # context["pubkeys"][stake_holder] = pk
         # stake_holders.append(stake_holder)
-        # user_delegated_tokens = contractMod.erc20_token_formatter(token_instance, fixed=1)
+        # user_delegated_tokens = contractMod.erc20_token_formatter(fixed=1)
         # submit_delegation(context, user_delegated_tokens, validator_node_id,
         #                   stake_holders[0])
         max_operator_stake = delegated_tokens
@@ -473,12 +470,12 @@ def test_no_cap_delegation_amount(context,
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = contractMod.contract_info()['token'][0]
+    token = contractMod.Token()
 
     # Set up the stakeholders to delegate tokens to the nodes
     stake_holders = []
     stake_holderskeys = {}
-    staked_tokens = contractMod.erc20_token_formatter(token_instance, fixed=1000000)
+    staked_tokens = token.erc20_token_formatter(fixed=1000000)
     for sh in range(2):
         start = time.time()
         logging.info("Setup stakeholder - start %s " % time.time())
@@ -500,7 +497,7 @@ def test_no_cap_delegation_amount(context,
     node_id1 = node_details[0]["id"]
     staked_total_node1 = stakedTotal[node_id1]
     delegated_tokens_large = 1000000
-    user_delegated_tokens = contractMod.erc20_token_formatter(token_instance, fixed=delegated_tokens_large)
+    user_delegated_tokens = token.erc20_token_formatter(fixed=delegated_tokens_large)
     cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
     logging.info(f"{stake_holders[0]} Delegating {delegated_tokens_large} tokens in epoch {cur_epoch}")
     # submit delegation for party
@@ -521,7 +518,7 @@ def test_no_cap_delegation_amount(context,
         n_id = n["id"]
         stakedTotal[n_id] = int(n["stakedTotal"])
 
-    dps = token_instance.functions.decimals().call()
+    dps = token.instance.functions.decimals().call()
     logging.info(
         f"Node total stake before large delegation {staked_total_node1}, after delegating {stakedTotal[node_id1]} and difference is {stakedTotal[node_id1] - staked_total_node1}")
     assert stakedTotal[node_id1] - staked_total_node1 == int(
@@ -536,6 +533,7 @@ def test_no_cap_delegation_amount(context,
     # TODO: To be revisited during refactor
     if reset_epoch_length == True:
         reset_network_param("validators.epoch.length", validators_epoch_length, context)
+
 
 @pytest.mark.testrewards
 def test_validator_self_staking_delegation(context,
@@ -561,7 +559,7 @@ def test_validator_self_staking_delegation(context,
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = contractMod.contract_info()['token'][0]
+    token = contractMod.Token()
 
     # Get the validator node details from the node wallet
     validator_pub_key, validator_node_id = contractMod.get_validator_details_from_nodewallet()
@@ -580,7 +578,7 @@ def test_validator_self_staking_delegation(context,
     # Set up the stakeholders to delegate tokens to the node
     stake_holders = []
     stake_holderskeys = {}
-    staked_tokens = contractMod.erc20_token_formatter(token_instance, fixed=100)
+    staked_tokens = token.erc20_token_formatter(fixed=100)
     for sh in range(2):
         start = time.time()
         logging.info("Setup stakeholder - start %s " % time.time())
@@ -596,7 +594,7 @@ def test_validator_self_staking_delegation(context,
         logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
         stake_holders.append(stake_holder)
-        user_delegated_tokens = contractMod.erc20_token_formatter(token_instance, fixed=1)
+        user_delegated_tokens = token.erc20_token_formatter(fixed=1)
         submit_delegation(context, user_delegated_tokens, validator_node_id,
                           stake_holders[0])
 
@@ -732,8 +730,7 @@ def submit_delegation(
         node_id,
         stake_holder
 ):
-    context["delegated_tokens"] = contractMod.erc20_token_formatter(contractMod.contract_info()['token'][0],
-                                                                    fixed=delegated_tokens)
+    context["delegated_tokens"] = contractMod.erc20_token_formatter(fixed=delegated_tokens)
     resp = contractMod.Delegate_Submission(context, node_id, stake_holder,
                                           str(delegated_tokens).encode('utf-8'))
     if "errors" in resp:

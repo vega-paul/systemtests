@@ -1,24 +1,15 @@
 from deepdiff import DeepDiff
 from timeit import default_timer as get_time
-import json
-import logging
 from pathlib import Path
 import subprocess
 import time
-from time import sleep
-import sys
 from settings import *
 import managers
-from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.marketTrad import marketsTrading
 from modules.smartContractsMod import contractMod
 from modules.walletMod import walletsMod
 from modules.utils import utils
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
 input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', pathlib.Path(f'{ROOT_DIR}/tests/LNL/system_state'))
@@ -38,26 +29,6 @@ def clean_output_folder(output_folder):
 
 def setup_assets():
     pass
-    # # # logging.info("Setup Assets - start")
-
-    # # # start = get_time()
-    # # # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
-    # # #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
-    # # #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
-    # # #            "enactTimeOffset": 999999},
-    # # #           {"proposer": proposers[3], "voter": proposers[0], "voteVal": "Y", "state": "Open",
-    # # #            "closeTimeOffset": 35000, "enactTimeOffset": 36000}]
-    # # # co_routines = [
-    # # #     asyncio.ensure_future(NewAsset(proposer=ass['proposer'],
-    # # #                                    voter=ass['proposer'],
-    # # #                                    enactTimeOffset=ass["enactTimeOffset"],
-    # # #                                    voteVal=ass["voteVal"],
-    # # #                                    state=ass["state"]))
-    # # #     for ass in assets]
-    # # # responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    # # # logging.info("Setup Assets - end %s secs" % (get_time() - start))
-    # # # logging.info("\n" * 10)
-    #
 
 
 def save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile,
@@ -95,7 +66,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
         with open(output_folder / f"accounts.json") as feedsjson:
             data = json.load(feedsjson)
 
-        trader = proposers[dep[0]]
+        trader = proposers[dep[1]]
         pubKey = context["pubkeys"][trader]
         accounts_json = apiMod.get_api_accounts(party_id=pubKey, epoch_safe=True)
 
@@ -230,7 +201,7 @@ def check_account_balances(data_save_epoch):
             # Notably the new balance will be different to the value stored in the file for the VEGA token,
             # due to rewards being distributed. We know which epoch we took the balance, we know what epoch
             # it is now, so we know how many rewards it should have been given.
-            if pre_check_account["asset"] == contractMod.return_erc20_asset_id()[1]:
+            if pre_check_account["asset"] == contractMod.return_VEGA_asset_details()[1]:
                 # We need extra 1000 tokens per epoch.
                 extra_rewards = ((apiMod.getEpochData().epoch.seq - int(data_save_epoch))) * 1000
                 logging.info(f"Compensating for extra rewards in VEGA token account. Adding {extra_rewards} tokens.")

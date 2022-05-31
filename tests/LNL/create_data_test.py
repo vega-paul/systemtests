@@ -40,7 +40,6 @@ def test_lnl_create(context):
     #
 
     proposers = [r[0] for r in responses]
-    proposers_eth = [r[2] for r in responses]
 
     # profile matches gov update np func signature
     network_params_proposals = [
@@ -57,8 +56,7 @@ def test_lnl_create(context):
     # Also make sure we set/reset the epoch length to what the test expects, if needed.
     if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
         network_params_proposals.append((proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"))
-    prop_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=True)
-    np_proposal_ids = prop_ids.get()
+    np_proposal_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=False)
     logging.info(f"NP proposals completed - {np_proposal_ids}")
     utils.pause_until_new_epoch()
 
@@ -71,22 +69,22 @@ def test_lnl_create(context):
     # delegations to nodes
     min_stake_for_proposals = np.spam_protection_delegation_min_tokens
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    delegation_response = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
-    logging.info(f'Delegation response {delegation_response}')
+    delegation_promise = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
+    logging.info(f'Delegations promise created {delegation_promise}')
 
     traders_eth = [contractMod.get_eth_accounts()[x] for x in range(5, 7)]
     # token deposits from eth to vega wallets via erc20 bridge
-    deposit_profiles = [(0, 4), (1, 20)]
+    deposit_profiles = [('VEGA', 0, 4), ('VEGA', 1, 20)]
     now = time.time()
-    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, traders, traders_eth)
+    deposit_logs = prep_data.pool_erc20_deposit_workflows(context, deposit_profiles, traders, traders_eth)
     logging.info(f'Deposit elapsed {time.time() - now} logs {deposit_logs}')
 
     # partial withdrawals to leave tokens on erc20 bridge
-    withdrawal_profiles = [(0, 2), (1, 10)]
+    withdrawal_profiles = [('VEGA', 0, 2), ('VEGA', 1, 10)]
     now = time.time()
     withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
-
+    delegation_promise.get()
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
     # Just before we end, we need to make sure that the epoch length is slightly saner.

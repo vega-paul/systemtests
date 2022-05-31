@@ -2015,7 +2015,7 @@ def test_DeclineNoMajorityStake(
     pubKey = walletsMod.wallet_create_auth(token_holder, good_pass)
     context["walletsPubKeys"][token_holder] = pubKey
 
-    deposit_logs = stakingMod.ERC20Deposit(
+    deposit_logs = stakingMod.erc20_contract_workflow(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=pubKey,
@@ -2093,7 +2093,7 @@ def test_WithdrawYesVoteFundsDuringVote(
         token_holder = utils.stringRand(15)
         pubKey = walletsMod.wallet_create_auth(token_holder, good_pass)
         context["walletsPubKeys"][token_holder] = pubKey
-        deposit_logs = stakingMod.ERC20Deposit(
+        deposit_logs = stakingMod.erc20_contract_workflow(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
             wallet_public_key=pubKey,

@@ -771,6 +771,14 @@ def test_transfer_recurring_decreasing_amount(context):
                                         tmout=time.time() + max_wait,
                                         search_list=search_list
                                         )
+    if len(account_balance) == 0:
+        # Increment the expected fees by 1 and check if the event is found
+        expected_fees = expected_fees + 1
+        search_list = [str(expected_fees), context["AssetID"], "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
+        account_balance = utils.scan_events(busEventTypeDict.get("Account")["Name"],
+                                            tmout=time.time() + max_wait,
+                                            search_list=search_list
+                                            )
     assert len(
         account_balance) == 1, f"Expected 1 event for Infra Account balance for {expected_fees},found {account_balance}"
 
@@ -1190,12 +1198,13 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
 
     # Identify the accounts for the from and to accounts
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
     transfer_from_account = context["trader"][0][0]
     deposit_vega_tokens = 1000
-    contractMod.erc20_deposits(context, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
+    token = contractMod.Token()
+    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
                                True, True)
-    transfer_to_account = contractMod.return_erc20_asset_id()[1]
+    transfer_to_account = contractMod.return_VEGA_asset_details()[1]
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=120)
 
     # Check for Balances after Deposit

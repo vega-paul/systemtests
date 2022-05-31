@@ -13,14 +13,14 @@ from settings import *
 def test_delegation_memory_limit(context):
 
     # setup stakeholder matrix
-
-    staked_tokens = contractMod.erc20_token_formatter(contractMod.contract_info()["token"][0], fixed=10)
+    token = contractMod.Token()
+    staked_tokens = token.erc20_token_formatter(fixed=10)
     stake_holders = []
     stake_holderskeys = {}
 
     start = time.time()
     logging.info("Setup stakeholder - start %s " % time.time())
-    stake_holder, test_eth_account1, no_tokens, tx_hash = contractMod.set_stake_holder(context, staked_tokens)
+    stake_holder, test_eth_account1, no_tokens, tx_hash = contractMod.set_stake_holder(context, staked_tokens, already_scaled=True)
     pk = context["pubkeys"][stake_holder]
     logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
     stake_holderskeys[stake_holder] = pk

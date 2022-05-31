@@ -201,7 +201,7 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
             return 0
         if asset is None:
             # Assume caller wants the Vega reward pool if unspecified
-            asset = contractMod.return_erc20_asset_id()[1]
+            asset = contractMod.return_VEGA_asset_details()[1]
         accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
         assert len(accounts) == 1
         reward_balance = accounts[0].balance

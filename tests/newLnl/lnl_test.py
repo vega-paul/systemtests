@@ -238,7 +238,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining(orders[1][0], marketsTrading.apply_position_precision(market=market, size=1))
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
+                                              marketsTrading.apply_position_precision(market=market, size=1))
     accountsMod.wait_for_balance_not(start_balances[0], traders[0])
     accountsMod.wait_for_balance_not(start_balances[1], traders[1])
     new_general_balances = accountsMod.get_balances(traders[:4])
@@ -261,9 +262,9 @@ def test_recurring_rewards_transfer(context):
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0005-NP-LIMN-022)
     """
     utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
-    vega_asset_id = contractMod.get_vega_asset_id()
-    transfer_amount = 1*10**18
-    transfer_cost = 1001*10**15  # 0.001 fee on top of trade.
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    transfer_amount = 1 * 10 ** 18
+    transfer_cost = 1001 * 10 ** 15  # 0.001 fee on top of trade.
 
     # Set up a user which can fund the transfer.
     traders = prep_data.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
@@ -335,7 +336,7 @@ def test_pending_delegations(context):
     deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch)["delegations"]
     assert len(deles) == 0, f"Did not expect delegation for party in current epoch: {deles}"
     # Check
-    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch+1)["delegations"]
+    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
     assert len(deles) == 1, f"Expected delegation pending: {deles}"
     assert deles[0]['amount'] == amount
     assert deles[0]['nodeId'] == node
@@ -380,26 +381,29 @@ def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov)
     # Set really long checkpoint time so that we know new checkpoints are due to deposit/withdrawal.
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10m")
 
-    token_instance = contractMod.contract_info()['token'][0]
-    vega_asset_id = contractMod.return_erc20_asset_id()[1]
+    token = contractMod.Token()
+    erc20_bridge = contractMod.ERC20Bridge()
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
     start_balance = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     trader_eth = contractMod.get_eth_accounts()[8]
     amount_to_mint = 10
     old_cp = lnlMod.get_latest_checkpoint()
-    deposit_logs = contractMod.erc20_deposits(context,
-                                              trader,
-                                              trader_eth,
-                                              amount_to_mint)
+    erc20_bridge.erc20_deposits(context,
+                                token,
+                                trader,
+                                trader_eth,
+                                amount_to_mint)
     lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
     assert lnlMod.get_latest_checkpoint() != old_cp
     post_deposit = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_deposit == start_balance + astsMod.scale_to_asset_decimal_places(vega_asset_id, amount=amount_to_mint)
     withdrawal_amount = 1
     old_cp = lnlMod.get_latest_checkpoint()
-    withdrawal_logs = contractMod.erc20_withdrawals(context,
-                                                    trader,
-                                                    trader_eth,
-                                                    withdrawal_amount)
+    erc20_bridge.erc20_withdrawals(context,
+                                   token,
+                                   trader,
+                                   trader_eth,
+                                   withdrawal_amount)
     # Wait a few seconds, ensure new cp is created.
     lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
     assert lnlMod.get_latest_checkpoint() != old_cp
@@ -432,13 +436,14 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     (0005-NP-LIMN-additional-tests)
     """
     # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
-    stakeholder_profile = ("checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(contractMod.get_vega_asset_id(),
-                                                                                               amount=100))
+    stakeholder_profile = (
+        "checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(contractMod.return_VEGA_asset_details()[1],
+                                                                            amount=100))
     proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
     amounts = ensure_available_stake_and_undelegated(proposers)
     node_ids = [n.get("id") for n in apiMod.get_node_details()]
     # Stake unevenly for proposers, to make sure auto-delegation notices.
-    pr_0_nd_0_dele = round(amounts[0]/4)
+    pr_0_nd_0_dele = round(amounts[0] / 4)
     pr_0_nd_1_dele = amounts[0] - pr_0_nd_0_dele
     pr_1_nd_0_dele = 3 * round(amounts[1] / 4)
     pr_1_nd_1_dele = amounts[1] - pr_1_nd_0_dele
@@ -458,15 +463,16 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     # Remove some stake for first proposer. Make it easy to calculate difference across the two nodes.
     # i.e: If 1000 was staked, remove 400. This way, round numbers i.e: 100 removed from one node, 300 from the other.
     stake_to_remove = 4 * 10 ** (len(str(amounts[0])) - 2)
-    receipt, hash = contractMod.removeStakeFromStakingBridge(fix_bridge_instance,
-                                                             stake_to_remove,
-                                                             pub_key_0,
-                                                             eth_accnt_0)
+    contractMod.StakingBridge().removeStakeFromStakingBridge(
+        stake_to_remove,
+        pub_key_0,
+        eth_accnt_0)
     # Now add extra stake for second proposer
     # Call helper function rather than contract function, since this func will top up the eth account if needed.
     contractMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True)
     network.Network.start_network_from_checkpoint(checkpoint)
-    contractMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4), timeout=60)
+    contractMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4),
+                                    timeout=60)
     contractMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
     contractMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
     contractMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
