@@ -13,22 +13,21 @@ from modules.smartContractsMod import contractMod
 
 @pytest.mark.full
 @pytest.mark.treasury
-def test_treasury_topup_via_erc_20_transfer():
+def test_treasury_topup_via_erc_20_transfer(context):
     """
     This test uses VEGA asset created by the network and charged with governance
     0055-TREA-001 - Depositing funds via the ERC20 bridge directly to the Validators Rewards account"""
     rewards_eth_wallet = contractMod.get_eth_accounts()[0]
-    token_instance = contractMod.contract_info()['token'][0]
+    token = contractMod.Token()
+    bridge = contractMod.ERC20Bridge()
     tokens = 349
-    deposit_logs = contractMod.ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+    deposit_logs = bridge.erc20_deposit_workflow(
+        token,
         wallet_public_key=VEGA_POOL_ADDR,
         test_eth_account=rewards_eth_wallet,
-        main_eth_account=rewards_eth_wallet,
-        no_of_tokens_to_mint_override=contractMod.erc20_token_formatter(token_instance, fixed=tokens)
+        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
     )
-    _, asset_id = contractMod.return_erc20_asset_id()
+    _, asset_id = contractMod.return_VEGA_asset_details()
     scaled_balance = astsMod.scale_to_asset_decimal_places(asset_id, tokens)
 
     assert deposit_logs["amount"] == scaled_balance
