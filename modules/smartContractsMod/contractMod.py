@@ -3,10 +3,12 @@ import uuid
 from math import floor
 
 import grpc
+import os
 import sys
 import random
 import time
 import requests
+from solcx import install_solc, compile_source
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
 from modules.acctsMod import accountsMod
@@ -24,6 +26,9 @@ from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
 from web3 import Web3
 
+
+CURR_DIR = pathlib.Path(__file__).parent
+BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
 
 def eth_create_account(token, tokens=0):
     """
@@ -98,8 +103,8 @@ class Token:
     Class that instantiates a token
     """
 
-    def __init__(self, erc20_token='VEGA'):
-        instance, _ = web3_instance(erc20_token, 'Base_Faucet_Token_ABI')
+    def __init__(self, erc20_token='VEGA', contract_instance=None):
+        instance = contract_instance if contract_instance else web3_instance(erc20_token, 'Base_Faucet_Token_ABI')[0]
         self.instance = instance
         self.address = instance.address
         self.token_name = erc20_token
@@ -887,15 +892,15 @@ class ERC20Bridge:
 
     def depositTokentoVegaWallet(self,
                                  asset_source,
-                                 new_balance,
+                                 amount,
                                  wallet_public_key,
                                  eth_account):
-        logging.info(f"Contract function to deposit {new_balance} tokens to vega wallet {wallet_public_key}")
+        logging.info(f"Contract function to deposit {amount} tokens to vega wallet {wallet_public_key}")
         deposit_receipt = None
         try:
             txn_hash = self.instance.functions.deposit_asset(
                 asset_source,
-                new_balance,
+                amount,
                 wallet_public_key).transact(
                 {'from': eth_account})
         except exceptions.SolidityError as exc:
@@ -1969,3 +1974,57 @@ def get_node_idx_for_node(node_pubkey=None):
         wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
         if node_pub_key == node_pubkey:
             return node_idx
+
+
+def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
+    """
+    Deploys a new token contract to ethereum, according to specified params.
+    """
+    if not faucet_amount:
+        faucet_amount = int(total_supply/10)
+    # First install deps.
+    logging.info("Deploying token contract")
+    logging.info("Ensuring solenity compiler installed")
+    install_solc(version='0.8.8')
+    # Need to be in current dir to do the compilation, since the contracts relatively reference each other for imports.
+    cur_dir = os.getcwd()
+    os.chdir(CURR_DIR)
+    logging.info("Compiling token contract")
+    try:
+        # Compile source
+        with open(BASE_TOKEN_SOL_SOURCE, 'r') as base_sol:
+            base_token_compiled = compile_source(base_sol.read(), output_values=['abi', 'bin'])
+    finally:
+        os.chdir(cur_dir)
+
+    # Returns contract info for the contract we asked and parents.
+    contract_id, contract_interface = None, None
+    for key, value in base_token_compiled.items():
+        if "Base_Faucet_Token" in key:
+            contract_id = key
+            contract_interface = value
+            break
+    assert all([contract_id, contract_interface]), "Did not find expected compiled outputs."
+
+    # Store the contract interface and abi
+    bytecode = contract_interface['bin']
+    abi = contract_interface['abi']
+    TokenContract = w3.eth.contract(abi=abi, bytecode=bytecode)
+    logging.info("Deploying token contract")
+    tx_hash = TokenContract.constructor(
+        name,
+        symbol,
+        decimals,
+        total_supply,
+        faucet_amount,
+    ).transact({
+        'from': w3.eth.accounts[0],
+    })
+    tx_receipt = w3.eth.waitForTransactionReceipt(tx_hash)
+    logging.info(f"Receipt for deploying token contract: {tx_receipt}")
+    assert "contractAddress" in tx_receipt
+    token = w3.eth.contract(
+        address=tx_receipt.contractAddress,
+        abi=abi
+    )
+    return token, tx_receipt
