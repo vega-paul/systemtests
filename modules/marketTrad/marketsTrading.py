@@ -487,10 +487,7 @@ def MarketDepthLoop(jsons, depth, direction):
                 mismatch = True
             if mismatch:
                 return mismatch
-    return mismatch
-
-
-
+    return not mismatch
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
@@ -509,15 +506,13 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
             if jsons:
                 assert jsons["marketId"] == marketId
                 if buydepth:
-                    result = MarketDepthLoop(jsons, buydepth, "buy")
-                    if not result:
+                    if not MarketDepthLoop(jsons, buydepth, "buy"):
                         logging.info(f"Failed market depth check {buydepth} {jsons['buy']}")
                         continue
                 else:
                     assert jsons["buy"] == []
                 if selldepth:
-                    result = MarketDepthLoop(jsons, selldepth, "sell")
-                    if not result:
+                    if not MarketDepthLoop(jsons, selldepth, "sell"):
                         logging.info(f"Failed market depth check {selldepth} {jsons['sell']}")
                         continue
                 else:
