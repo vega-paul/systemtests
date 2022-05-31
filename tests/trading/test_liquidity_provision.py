@@ -395,7 +395,7 @@ def test_TradeLPOrder(
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_post.get("status")
 
     market_trades = ordersMod.WaitForMarketTradesCount(market, 1)
-    assert market_trades[0]["price"] == str(add_mprec("951"))
+    assert market_trades[0]["price"] == str(add_mprec("976"))
 
     # Submit market order
     ord_ref, ord_id = ordersMod.market_order_submit(
@@ -469,11 +469,11 @@ def test_TradeLPOrder(
         accountsMod.GetPartyAccountBal(
             context, ruser, "Bond", context["AssetID"], marketId=market
         )
-        == 37000
+        == 37000000000000000000000
     )
 
     # Fetch liquidity provision orders and test they exist and are active
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market, expected_count=2)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
     assert len(lp.get("liquidityProvisions")[0].get("buys")) == 1
     assert len(lp.get("liquidityProvisions")[0].get("sells")) == 1
 
