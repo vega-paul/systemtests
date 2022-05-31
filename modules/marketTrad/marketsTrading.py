@@ -477,13 +477,13 @@ def MarketDepthLoop(jsons, depth, direction):
     mismatch = False
     for i in range(len(depth)):
         if jsons[direction]:
-            if jsons[direction][i]["price"] == depth[i].get("price"):
+            if jsons[direction][i]["price"] != depth[i].get("price"):
                 mismatch = True
-            if jsons[direction][i]["numberOfOrders"] == depth[i].get(
+            if jsons[direction][i]["numberOfOrders"] != depth[i].get(
                 "numberOfOrders"
             ):
                 mismatch = True
-            if jsons[direction][i]["volume"] == depth[i].get("volume"):
+            if jsons[direction][i]["volume"] != depth[i].get("volume"):
                 mismatch = True
             if mismatch:
                 return mismatch
