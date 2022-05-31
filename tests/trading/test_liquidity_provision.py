@@ -201,7 +201,7 @@ def test_RepriceLPOrders(
     # Fetch and display LP orders and LP response
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
 
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market, expected_count=4)
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
 
     lpdict = marketsTrading.GetLPResponseData(lp)
 
