@@ -473,20 +473,31 @@ def GetActiveNetworkOrder():
     return None
 
 
-def MarketDepthLoop():
-    def _MarketDepthLoop(jsons, depth, direction):
-        for i in range(len(depth)):
-            if jsons[direction]:
-                assert jsons[direction][i]["price"] == depth[i].get("price")
-                assert jsons[direction][i]["numberOfOrders"] == depth[i].get(
-                    "numberOfOrders"
-                )
-                assert jsons[direction][i]["volume"] == depth[i].get("volume")
+def MarketDepthLoop(jsons, depth, direction):
+    mismatch = False
+    for i in range(len(depth)):
+        if jsons[direction]:
+            if jsons[direction][i]["price"] == depth[i].get("price"):
+                mismatch = True
+            if jsons[direction][i]["numberOfOrders"] == depth[i].get(
+                "numberOfOrders"
+            ):
+                mismatch = True
+            if jsons[direction][i]["volume"] == depth[i].get("volume"):
+                mismatch = True
+            if mismatch:
+                return mismatch
+    return mismatch
 
-    return _MarketDepthLoop
+
+
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
+    """
+    Check marketdepth
+    allow for timeout to validate full results
+    """
     request = trd.MarketDepthRequest(
         market_id=marketId,
     )
@@ -498,11 +509,17 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
             if jsons:
                 assert jsons["marketId"] == marketId
                 if buydepth:
-                    MarketDepthLoop()(jsons, buydepth, "buy")
+                    result = MarketDepthLoop(jsons, buydepth, "buy")
+                    if not result:
+                        logging.info(f"Failed market depth check {buydepth} {jsons['buy']}")
+                        continue
                 else:
                     assert jsons["buy"] == []
                 if selldepth:
-                    MarketDepthLoop()(jsons, selldepth, "sell")
+                    result = MarketDepthLoop(jsons, selldepth, "sell")
+                    if not result:
+                        logging.info(f"Failed market depth check {selldepth} {jsons['sell']}")
+                        continue
                 else:
                     assert jsons["sell"] == []
                 return
@@ -511,7 +528,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
                 time.sleep(0.5)
             else:
                 raise e
-
+    raise AssertionError("Market depth check has failed")
 
 def get_marketDepth(marketId):
     request = trd.MarketDepthRequest(
