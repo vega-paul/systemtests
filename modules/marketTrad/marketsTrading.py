@@ -488,6 +488,7 @@ def MarketDepthLoop(jsons, depth, direction):
                 break
             if jsons[direction][i]["volume"] != depth[i].get("volume"):
                 match = False
+                break
 
     return match
 
