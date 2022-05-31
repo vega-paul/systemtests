@@ -564,8 +564,8 @@ def balances():
 @pytest.mark.oracles
 @pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
                          [
-                          (400.56789, 50057000, 5, 4),
-                          (400.456, 5004500000000, 10, 2),
+                          (1000.45678, 1100.4568000, 5, 4),
+                          (1000.45678, 1100.456800000000, 10, 2),
                          ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
                                     oracle_precision, decimals, trade_price,
@@ -621,7 +621,9 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     # attempt to settle with a price not matching filter and get rejection
     oracle.send_settlement_price(settlement_price)
     wait_for_market_settled(marketId)
-    wait_for_balances_greater(traders, [init_bal_buy, init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)], asset=oracle_asset)
+    buy_side_final = init_bal_buy + 104  # profit + maker fee
+    sell_side_final = init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)  # loss+taker fee
+    wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')
