@@ -511,7 +511,7 @@ run-tests:
 		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
-		-v "/tmp:/tmp" \
+		-v "/tmp/vega-1.sock:/tmp/vega-1.sock" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
