@@ -411,7 +411,9 @@ def wait_for_last_order_in_data_node():
     if len(orders) > 5:
         orders = orders[-5:]
     logging.info(f"Checking that {len(orders)} orders appeared in data node.")
+    logging.info(f"Orders to check {orders}")
     for order in orders:
+        logging.info("Locating reference in order {order}")
         o_ref = order.split('"reference":"')[1].split('"')[0]
         Get_Order_ByRef(o_ref, timeout=5)
         logging.info(f"Found order ref: {o_ref}")
