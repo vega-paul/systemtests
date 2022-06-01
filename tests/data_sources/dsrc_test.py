@@ -1,17 +1,20 @@
+import logging
 import time
 
 import pytest
 
 from managers import layer
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.govMod.governMod import UpdateMarket
 from modules.marketTrad import marketsTrading
-from modules.acctsMod.accountsMod import wait_for_balances_greater
+from modules.acctsMod.accountsMod import wait_for_balances_greater, get_balances
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
-
+from modules.apiMod import apiMod
 
 prep_data = layer.Prep_data()
 
@@ -49,7 +52,8 @@ def liq_prov(oracle_asset):
 
 @pytest.fixture(scope='function')
 def o_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
+                             new_trader_set=True)
 
 
 @pytest.mark.full
@@ -108,7 +112,7 @@ def test_oracle_settlement_filters(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=100,
         side="Buy",
         trader=traders[0],
         tforce="GTC",
@@ -117,7 +121,7 @@ def test_oracle_settlement_filters(
         context,
         market=marketId,
         size=1,
-        price=1000,
+        price=100,
         side="Sell",
         trader=traders[1],
         tforce="GTC"
@@ -141,7 +145,8 @@ def test_oracle_settlement_filters(
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("0045-DSRC-003 - need to cancel/close/settle a market WITHOUT using oracles. how?")
+@pytest.mark.skip(
+    "0045-DSRC-003 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
 def test_messages_are_received_by_active_oracle_references():
     """0045-DSRC-003"""
     # create two markets using the same Oracle pubkey
@@ -268,7 +273,8 @@ def test_common_roots_with_different_filters(context,
         wait_for_market_settled(marketId2)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracle_update(context,
                        o_proposer,
                        liq_prov,
@@ -351,7 +357,7 @@ def test_oracle_update(context,
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
 def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
     """
     0045-DSRC-008 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
@@ -364,10 +370,11 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
                               settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
-                              settlement_value="100",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
                               termination_key_name="oracle.test.termination" + randomstring,
-                              termination_value="True"
+                              termination_value="True",
+                              # termination_fltr_key_type="Boolean"
                               )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
@@ -397,26 +404,26 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     )
     WaitOrderFilled(order2ref)
 
-    # update market to use timeout termination trigger oracle todo: see whether this needs additonal oracle params
+    # update market to use timeout termination trigger oracle
     delta_seconds = 25
-    # todo: implement the internal oracle first
     timestamp = int(time.time()) + delta_seconds
     updated_market = UpdateMarket(prep_data.context,
                                   marketId,
                                   proposer,
                                   oracle_termination_key_name="vegaprotocol.builtin.timestamp",
                                   # we need an internal oracle for the timestamp to work
-                                  oracle_termination_value=timestamp
+                                  oracle_termination_value=timestamp,
+                                  oracle_termination_condition="GtThanEqual"
                                   )
     updated_market.propose(proposer)
-    # todo: add waiting for market update
-
     wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
-    """0045-DSRC-009
+    """0045-DSRC-009 - if a previous historic data point or data transaction would have matched a newly created data
+    source, it must not be identified and applied retrospectively to it
  """
     proposer = o_proposer
     traders = o_traders[:2]
@@ -477,7 +484,6 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
                                   oracle_settlement_value="100",
                                   )
     updated_market.propose(proposer)
-    # todo: add wait for market update
     # make sure no settlement happens retrospectively
     try:
         wait_for_market_settled(marketId)
@@ -485,29 +491,159 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
-    oracle.send_message({oracle.settlement_key_name: "80"})
+    oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(marketId)
 
 
-@pytest.mark.skip("not testable currently, as per Valentin")
+@pytest.mark.skip("order not testable currently, as per Valentin")
 def test_order_of_oracle_message_reception():
-    """0045-DSRC-010
+    """0045-DSRC-010 - Two data sources with the same definition that are active at the same time must always select
+    and receive exactly the same data, in the same order.
+
+    Not testable by design. The blockchain sequence all transaction, and none is processed in parallel.
+    So the first oracle data to arrive will be processed and selected by the markets straight away.
+    Deterministic behavior happens in the node and cannot be affected by external messages we can send in testing.
  """
 
 
 @pytest.mark.skip("not implemented currently, as per Valentin")
 def test_dsrc_011():
-    """0045-DSRC-011
- todo: reword the requirement to make sense
+    """0045-DSRC-011 - candidate for COSMIC ELEVATOR
+    https://vegaprotocol.slack.com/archives/CCBC320RM/p1649154418394719?thread_ts=1649089257.305019&cid=CCBC320RM
  """
 
 
-@pytest.mark.skip("MARKET UPDATE dependency")
-def test_dsrc_012():
-    """0045-DSRC-012
- create two active markets A and B with an oracle each
- query the API and see both oracles are displayed
- settle market A
- query the API again and see the oracle from market A has been removed
- """
+def test_oracles_available_through_api(context,
+                                       o_available_stakeholders,
+                                       o_proposer,
+                                       liq_prov,
+                                       oracle_asset):
+    """0045-DSRC-012 - Data sources are retrievable via API """
+    proposer = o_proposer
+    randomstring = utils.stringRand(5)
+    proposer_pubkey = context['valid_proposer'][0][1]
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement" + randomstring,
+                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + randomstring,
+                              termination_value="True"
+                              )
 
+    _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    marketId, end_state1 = _market1.propose(proposer, state="Enacted")
+
+    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    assert termination_oracle["status"] == "STATUS_ACTIVE"
+    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+
+    # terminate trading and recheck oracle status
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(marketId)
+
+    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    assert termination_oracle["status"] == "STATUS_ACTIVE"
+    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+
+    # settle and check status again
+    oracle.send_message({oracle.settlement_key_name: "90"})
+    wait_for_market_settled(marketId)
+
+    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    assert termination_oracle["status"] == "STATUS_DEACTIVATED"
+    assert settlement_oracle["status"] == "STATUS_DEACTIVATED"
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+@pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
+                         [
+                          (1000.45678, 1100.4568000, 5, 4),
+                          (1000.45678, 1100.456800000000, 10, 2),
+                         ])
+def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
+                                    oracle_precision, decimals, trade_price,
+                                    settlement_price, balances):
+    """
+    0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
+    """
+    proposer = o_proposer
+    traders = o_traders[:2]
+    randomstring = utils.stringRand(5)
+    init_bal_buy, init_bal_sell = get_balances(traders, asset=oracle_asset)
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement" + randomstring,
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + randomstring,
+                              termination_value="True"
+                              )
+    oracle.market_precision = oracle_precision
+    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle,
+                               dec=decimals)
+    marketId, end_state = _market.propose(proposer)
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, marketId, keep_orders=True)
+
+    # open a position on market 1
+    order1 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=trade_price,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    order2ref, order2id = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=trade_price,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC"
+    )
+    WaitOrderFilled(order2ref)
+
+    # terminate trading
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(marketId)
+
+    # attempt to settle with a price not matching filter and get rejection
+    oracle.send_settlement_price(settlement_price)
+    wait_for_market_settled(marketId)
+    buy_side_final = init_bal_buy + 104  # profit + maker fee
+    sell_side_final = init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)  # loss+taker fee
+    wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_013():
+    """
+    Future work
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_014():
+    """
+    Future work
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_015():
+    """
+    see: https://github.com/vegaprotocol/specs-internal/pull/1081/files for ACs on data retention
+    """
+
+
+@pytest.mark.skip('COSMIC ELEVATOR candidate')
+def test_dsrc_016():
+    """
+    Future work
+    """

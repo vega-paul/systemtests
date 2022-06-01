@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [808](https://github.com/vegaprotocol/system-tests/pull/808) - Add more test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
 - [807](https://github.com/vegaprotocol/system-tests/pull/807) - Add test coverage for validator performance score `0064-VALP-validator_performance_based_rewards.md`
 - [787](https://github.com/vegaprotocol/system-tests/pull/787) - Add test coverage for Built-in Product: Cash Settled Futures `0016-PFUT-product_builtin_future.md`
 - [798](https://github.com/vegaprotocol/system-tests/pull/798) - Add test coverage for trading rewards `0056-REWA-rewards_overview.md`
