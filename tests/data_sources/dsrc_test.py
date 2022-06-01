@@ -564,7 +564,7 @@ def test_oracles_available_through_api(context,
                          ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
                                     oracle_precision, decimals, trade_price,
-                                    settlement_price, balances):
+                                    settlement_price):
     """
     0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
     """
