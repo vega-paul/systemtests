@@ -10,7 +10,13 @@ from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
 from modules.orderMod import ordersMod
-
+"""
+0046-DSRM-001 - covered in any test that succesfully creates a market with a signed oracle
+0046-DSRM-004 - covered in DSRC-005
+0046-DSRM-005 - covered in DSRC-004
+0046-DSRM-008 - covered in DSRC-006
+0046-DSRM-014 - covered in DSRC-001
+"""
 prep_data = layer.Prep_data()
 
 context = None
@@ -52,6 +58,57 @@ def dsrm_traders(context):
 
 @pytest.mark.full
 @pytest.mark.oracles
+def test_invalid_oracle_fails_proposal(context,
+                                       dsrm_proposer,
+                                       liq_prov,
+                                       dsrm_traders,
+                                       dsrm_asset):
+    """
+    0046-DSRM-002
+    0046-DSRM-003
+    Propose a market with an invalid oracle and see that proposal is rejected
+    """
+    proposer = dsrm_proposer
+    traders = dsrm_traders[:2]
+    wrong_pubkey_for_proposal = traders[1]  # pick a trader that is NOT a proposer
+    oracle = governMod.Oracle(context=context,
+                              public_key=wrong_pubkey_for_proposal,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="130",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=wrong_pubkey_for_proposal, assetId=dsrm_asset, liqProv=liq_prov,
+                               oracle=oracle)
+
+    try:
+        proposal = _market.propose(wrong_pubkey_for_proposal, state="Enacted")
+    except:
+        proposals = apiMod.get_proposals()
+        wrong_party_id = context["pubkeys"][wrong_pubkey_for_proposal]
+        # make sure the proposal has never been created
+        assert wrong_party_id not in [each["proposal"]["partyId"] for each in proposals["data"]]
+
+
+def test_dsrm_006():
+    """how to configure different filtering options without nesting?"""
+    #todo: figure out if this is testable atm
+
+
+def test_dsrm_007():
+    """
+    0046-DSRM-007
+    0046-DSRM-012
+    Barney's COINBASE work here
+    """
+    #todo: figure out if this is testable atm
+
+
+
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracle_invalid_data(context,
                              dsrm_proposer,
                              liq_prov,
@@ -59,6 +116,8 @@ def test_oracle_invalid_data(context,
                              dsrm_asset):
     """
     0046-DSRM-009
+    0046-DSRM-010
+    0046-DSRM-011 - duplicate of 0046-DSRM-009
     Send an invalid oracle message and see it is ignored on the market
     """
     proposer = dsrm_proposer
@@ -97,40 +156,9 @@ def test_oracle_invalid_data(context,
         wait_for_market_state(marketId, "STATE_TRADING_TERMINATED")
 
 
-@pytest.mark.full
-@pytest.mark.oracles
-def test_invalid_oracle_fails_proposal(context,
-                                       dsrm_proposer,
-                                       liq_prov,
-                                       dsrm_traders,
-                                       dsrm_asset):
-    """
-    0046-DSRM-002
-    0046-DSRM-003
-    Propose a market with an invalid oracle and see that proposal is rejected
-    """
-    proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
-    wrong_pubkey_for_proposal = traders[1]  # pick a trader that is NOT a proposer
-    oracle = governMod.Oracle(context=context,
-                              public_key=wrong_pubkey_for_proposal,
-                              settlement_key_name="oracle.test.settlement",
-                              settlement_condition="GtThanEqual",
-                              settlement_value="130",
-                              termination_key_name="oracle.test.termination",
-                              termination_value="True"
-                              )
-
-    _market = governMod.Market(context, proposer=wrong_pubkey_for_proposal, assetId=dsrm_asset, liqProv=liq_prov,
-                               oracle=oracle)
-
-    try:
-        proposal = _market.propose(wrong_pubkey_for_proposal, state="Enacted")
-    except:
-        proposals = apiMod.get_proposals()
-        wrong_party_id = context["pubkeys"][wrong_pubkey_for_proposal]
-        # make sure the proposal has never been created
-        assert wrong_party_id not in [each["proposal"]["partyId"] for each in proposals["data"]]
+def test_dsrm_013():
+    """How do we send a tx with a pubkey never used if the pubkey is required to create the oracle object?"""
+    #todo: figure out if this is testable atm
 
 
 @pytest.mark.full
@@ -200,3 +228,4 @@ def test_oracle_from_settled_market(context,
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)
+
