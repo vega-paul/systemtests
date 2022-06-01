@@ -555,11 +555,6 @@ def test_oracles_available_through_api(context,
     assert settlement_oracle["status"] == "STATUS_DEACTIVATED"
 
 
-@pytest.fixture(scope="module")
-def balances():
-    return []
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
