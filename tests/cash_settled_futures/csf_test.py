@@ -117,7 +117,10 @@ def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
 @pytest.mark.full
 @pytest.mark.csf
 def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asset):
-    """0016-PFUT-006 - Mark to market settlement works correctly"""
+    """0016-PFUT-006 - Mark to market settlement works correctly
+    Also covers:
+    0003-MTMK-0013 - Market to market settlement with position decimal places > 0 works correctly
+    """
     oracle, market_id = market_oracle
     traders = csf_traders
     buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=csf_asset, type="ACCOUNT_TYPE_GENERAL")
@@ -286,3 +289,4 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
                      diff=[buyer_balance_delta, seller_balance_delta],
                      wait=10,
                      asset=csf_asset)
+
