@@ -112,6 +112,7 @@ def test_fee_collection(context,
     """
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
+    0029-FEES-013 - Fees are scaled correctly to the decimal precision
     """
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
