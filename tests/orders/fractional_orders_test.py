@@ -58,10 +58,11 @@ def test_fractional_orders(context, proposer, fractional_asset):
 
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+
+    # get precisions for further reference
     market_data = marketsTrading.get_market(marketId)
     pdp_precision = int(market_data['positionDecimalPlaces'])
     asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
-    logging.debug(f"\nMARKET DATA:\n{market_data}\n")
 
     ask = bid = 1000
     order_size = 1
@@ -79,7 +80,6 @@ def test_fractional_orders(context, proposer, fractional_asset):
     # 0052-FPOS-002
     # check API price and size are scaled to market PDP units
     order = ordersMod.Get_Order_ByRef(order1ref)
-    logging.debug(f'order details:{order}')
     assert int(order['price']) == ask * 10**pdp_precision
     assert int(order['size']) == order_size * 10**pdp_precision
 
@@ -87,8 +87,6 @@ def test_fractional_orders(context, proposer, fractional_asset):
     accountsMod.wait_for_balances_greater([traders[0]], [0], type="ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=marketId)
     margin_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=marketId)
     general_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_GENERAL", asset=fractional_asset)
-
-    logging.debug(f"\nAfter first order is placed, buy side acc balances\nmargin: {margin_buy}\ngeneral: {general_buy}")
 
     # 0019-MCAL-008
     # check API balances are scaled to asset precision for calculations
