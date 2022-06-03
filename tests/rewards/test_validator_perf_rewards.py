@@ -35,14 +35,13 @@ def test_validator_performance_score(context):
     min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
 
     # Set tokens to above and below the reward.staking.delegation.minimumValidatorStake param
+    token = contractMod.Token()
     tokens_above_min_validator_stake = 4.34
-    scaled_token = contractMod.erc20_token_formatter(contractMod.contract_info()['token'][0],
-                                                     tokens_above_min_validator_stake)
+    scaled_token = token.erc20_token_formatter(tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
     tokens_below_min_validator_stake = 2.67
-    scaled_token = contractMod.erc20_token_formatter(contractMod.contract_info()['token'][0],
-                                                     tokens_below_min_validator_stake)
+    scaled_token = token.erc20_token_formatter(tokens_below_min_validator_stake)
     assert scaled_token < min_validator_stake
 
     # First get Node details

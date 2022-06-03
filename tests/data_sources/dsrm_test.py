@@ -229,8 +229,3 @@ def test_oracle_from_settled_market(context,
     oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(marketId2)
 
-
-@pytest.mark.skip('not implemented for alpha mainnet')
-def test_dsrm_016():
-    """Reject any SubmitData tx that is a duplicate (i.e. same payload, same source), even if it is signed by a
-    different signer (assuming the source has multiple configured signers) or was submitted by a different Vega key. """

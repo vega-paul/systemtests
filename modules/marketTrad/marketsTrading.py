@@ -473,20 +473,31 @@ def GetActiveNetworkOrder():
     return None
 
 
-def MarketDepthLoop():
-    def _MarketDepthLoop(jsons, depth, direction):
-        for i in range(len(depth)):
-            if jsons[direction]:
-                assert jsons[direction][i]["price"] == depth[i].get("price")
-                assert jsons[direction][i]["numberOfOrders"] == depth[i].get(
-                    "numberOfOrders"
-                )
-                assert jsons[direction][i]["volume"] == depth[i].get("volume")
+def MarketDepthLoop(jsons, depth, direction):
+    match = True
+    for i in range(len(depth)):
+        if jsons[direction]:
+            match = True
+            if jsons[direction][i]["price"] != depth[i].get("price"):
+                match = False
+                break
+            if jsons[direction][i]["numberOfOrders"] != depth[i].get(
+                "numberOfOrders"
+            ):
+                match = False
+                break
+            if jsons[direction][i]["volume"] != depth[i].get("volume"):
+                match = False
+                break
 
-    return _MarketDepthLoop
+    return match
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
+    """
+    Check marketdepth
+    allow for timeout to validate full results
+    """
     request = trd.MarketDepthRequest(
         market_id=marketId,
     )
@@ -498,11 +509,15 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
             if jsons:
                 assert jsons["marketId"] == marketId
                 if buydepth:
-                    MarketDepthLoop()(jsons, buydepth, "buy")
+                    if not MarketDepthLoop(jsons, buydepth, "buy"):
+                        logging.info(f"Failed market depth check {buydepth} {jsons['buy']}")
+                        continue
                 else:
                     assert jsons["buy"] == []
                 if selldepth:
-                    MarketDepthLoop()(jsons, selldepth, "sell")
+                    if not MarketDepthLoop(jsons, selldepth, "sell"):
+                        logging.info(f"Failed market depth check {selldepth} {jsons['sell']}")
+                        continue
                 else:
                     assert jsons["sell"] == []
                 return
@@ -511,7 +526,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
                 time.sleep(0.5)
             else:
                 raise e
-
+    raise AssertionError("Market depth check has failed")
 
 def get_marketDepth(marketId):
     request = trd.MarketDepthRequest(
@@ -840,7 +855,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
     return None
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None):
+def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
     start = time.time()
     while time.time() - start < max_wait:
         try:
@@ -861,6 +876,16 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
                 MessageToJson(response, including_default_value_fields=True)
             )
             if jsons["liquidityProvisions"]:
+                if expected_count is not False:
+                    total_lps = len(jsons["liquidityProvisions"])
+                    if total_lps == expected_count:
+                        return jsons
+                    else:
+                        if total_lps < expected_count:
+                            continue
+                        else:
+                            logging.info(f"Found more {total_lps} lp orders than expected {expected_count}!")
+                            return jsons
                 return jsons
         except grpc.RpcError as e:
             if (

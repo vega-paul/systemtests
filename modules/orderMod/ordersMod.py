@@ -411,7 +411,9 @@ def wait_for_last_order_in_data_node():
     if len(orders) > 5:
         orders = orders[-5:]
     logging.info(f"Checking that {len(orders)} orders appeared in data node.")
+    logging.info(f"Orders to check {orders}")
     for order in orders:
+        logging.info("Locating reference in order {order}")
         o_ref = order.split('"reference":"')[1].split('"')[0]
         Get_Order_ByRef(o_ref, timeout=5)
         logging.info(f"Found order ref: {o_ref}")
@@ -1177,7 +1179,28 @@ def get_latest_order_version(orderId, start_ver=1):
     logging.info(f"Exceeded {retry_time}s at {ver} version when locating latest order version for {orderId}")
 
 
-def Get_Order_ById(orderId, ver=1, assert_response=True):
+def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
+    """
+    sometimes (for lp orders for e.g. we have to wait for the very latest auto order
+    to be produced where we have multiple orders for same orderID
+    We always wait for timeout
+    """
+    now = time.time()
+    jsons = {}
+    while now + timeout > time.time():
+        try:
+            request = trd.OrderByIDRequest(order_id=orderId)
+            response = grpc_stub_trd_data().OrderByID(request)
+            jsons = to_json(response)
+        except grpc.RpcError as e:
+            time.sleep(0.2)
+    if len(jsons) > 0 or not assert_response:
+        return jsons
+    assert False, f"Unable to retrieve order_by_id {orderId}"
+
+
+
+def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
     now = time.time()
     while now + 10 > time.time():
         try:
@@ -1192,6 +1215,8 @@ def Get_Order_ById(orderId, ver=1, assert_response=True):
         assert False, f"Unable to retrieve order_by_id {orderId} {ver}"
     else:
         return None
+
+
 
 
 def Get_Order_ByRef(ref_id, timeout=10):
@@ -1678,8 +1703,9 @@ def reset_market(context,
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
-            logging.info("Reset - Cancelling 'traders' orders....")
-            cancel_traders_orders(context, traders)
+            if len(marketsTrading.GetOrdersByMarket(marketId=market)['orders']) > 0:
+                logging.info("Reset - Cancelling 'traders' orders....")
+                cancel_traders_orders(context, traders)
         logging.info("Reset - Resubmitting liquidity....")
         submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 

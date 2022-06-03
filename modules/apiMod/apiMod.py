@@ -4,12 +4,10 @@ import logging
 import sys
 import time
 from modules.apiMod import apiMod
-from modules.assetsMod import astsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import contractMod
 from requests import get
-import modules.exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToJson
