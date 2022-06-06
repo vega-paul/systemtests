@@ -78,3 +78,4 @@
 - [802](https://github.com/vegaprotocol/system-tests/pull/802) - Fix the limits failures on overnight run
 - [795](https://github.com/vegaprotocol/system-tests/pull/795) - Fix 2 intermittent/failing data sourcing tests.
 - [816](https://github.com/vegaprotocol/system-tests/pull/816) - Fix flaky liquidity tests.
+- [825](https://github.com/vegaprotocol/system-tests/pull/825) - Fix flaky liquidity tests again.
