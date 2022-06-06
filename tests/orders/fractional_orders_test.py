@@ -31,12 +31,12 @@ def fractional_asset(context):
 
 @pytest.mark.full
 @pytest.mark.fractional_orders
-@pytest.mark.parametrize('size, market_decimals, position_decimals', [
-    (0.46, 5, 3),
-    (1.46119, 6, 5),
-    (0.01, 2, 2)
+@pytest.mark.parametrize('size, price, market_decimals, position_decimals', [
+    (0.46, 500.00089, 5, 3),
+    (1.46119, 1000.010842, 6, 5),
+    (0.01, 1000.99, 5, 2)
 ])
-def test_fractional_orders(context, proposer, fractional_asset, size, market_decimals, position_decimals):
+def test_fractional_orders(context, proposer, fractional_asset, size, market_decimals, position_decimals, price):
     """
     0052-FPOS-001 - All proposed markets will have a decimal places property available via the API ()
     0052-FPOS-002 - An order created on the client with a price of 1 results in an order being created with a price of 1 * 10^[Market.DecimalPlaces]
@@ -75,7 +75,7 @@ def test_fractional_orders(context, proposer, fractional_asset, size, market_dec
                  f"asset precision: {asset_precision}\n"
                  f"market_decimal_places:{market_decimal_places}")
 
-    ask = 1000
+    ask = price
     order1ref, order1id = ordersMod.limit_order_submit(
         context,
         market=marketId,
