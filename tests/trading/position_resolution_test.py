@@ -1,6 +1,8 @@
 import time
 
 import pytest
+
+from modules.assetsMod import astsMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod import accountsMod
@@ -13,7 +15,7 @@ from settings import busEventTypeDict
 prep_data = layer.Prep_data()
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/4996')
+# @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/4996')
 @pytest.mark.full
 @pytest.mark.position_resolution
 def test_position_resolution(
@@ -38,7 +40,7 @@ def test_position_resolution(
     # Get the party balances before starting the test and assert
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
     # Assert that the acc balance of party is equal to the initial deposit
-    assert party_gen_acc_bal == 1300
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
     # Assert that the party's margin account balance is 0
     assert party_margin_acc_bal == 0
 
@@ -79,7 +81,7 @@ def test_position_resolution(
     party_position = marketsTrading.GetPartyPosition(context, party_to_be_distressed, posFld="openVolume")
 
     # The open position for the party is 2 units SELL at 105 as per our order earlier Note: (-2) indicates SELL position
-    assert party_position == str(-2)
+    assert party_position == str(marketsTrading.apply_position_precision(market=market, size=-2))
 
     # Get the party balances after starting the test and assert
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
@@ -155,7 +157,8 @@ def test_position_resolution(
 
     # Assert only one market order of type Network is created for the market
     network_orders = get_orders_for_party(pubKey="network", expectedNoOfOrders=1)
-    check_market_order_for_network(context, orders=network_orders, side="SIDE_BUY", size="2", marketID=market)
+    scaled_size = str(marketsTrading.apply_position_precision(market=market, size=2))
+    check_market_order_for_network(context, orders=network_orders, side="SIDE_BUY", size=scaled_size, marketID=market)
 
     # Get All trades for market and check if there is 1 Network Bad and 1 Network Good trade
     market_trades = marketsTrading.GetTradesForMarket(market)
@@ -234,6 +237,7 @@ def check_market_order_for_network(context, orders=None, side=None, size=None, m
 def get_orders_for_party(pubKey=None, expectedNoOfOrders=None):
     # Get the orders for the party
     now = time.time()
+    party_orders = '?'
     while time.time() < now + 10:
         party_orders = ordersMod.GetOrdersByParty(pubKey)
         if expectedNoOfOrders is not None and (party_orders["orders"]) != expectedNoOfOrders:
@@ -248,6 +252,7 @@ def get_orders_for_party(pubKey=None, expectedNoOfOrders=None):
 def get_mark_price(marketId=None, expectedPrice=None):
     # Get the markPrice for the market
     now = time.time()
+    mark_price = '?'
     while time.time() < now + 10:
         mark_price = marketsTrading.get_market_data(marketId=marketId, marketData="markPrice")
         if expectedPrice is not None and mark_price != expectedPrice:
