@@ -36,7 +36,7 @@ def fractional_asset(context):
     (1.46119, 1000.010842, 6, 5),
     (0.01, 1000.99, 5, 2)
 ])
-def test_fractional_orders(context, proposer, fractional_asset, size, market_decimals, position_decimals, price):
+def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractional_asset, size, market_decimals, position_decimals, price):
     """
     0052-FPOS-001 - All proposed markets will have a decimal places property available via the API ()
     0052-FPOS-002 - An order created on the client with a price of 1 results in an order being created with a price of 1 * 10^[Market.DecimalPlaces]
