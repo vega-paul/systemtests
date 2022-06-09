@@ -1328,7 +1328,7 @@ def all_nodes_self_delegate(context, initial_only=False):
             logging.info(
                 f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
             return
-    node_count = int(os.getenv('VALIDATOR_NODE_COUNT', len(node_details)))
+    node_count = len(node_details)
     pool = utils.return_pool()
     tokens = 2
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")

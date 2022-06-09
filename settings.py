@@ -42,7 +42,7 @@ VEGA_POOL_ADDR = '0' * 64
 
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
-def check_network(net_host, port=3028):
+def check_network(net_host, port=3003):
    s = socket.socket(socket.AF_INET, 
            socket.SOCK_STREAM)
    try:
@@ -73,10 +73,9 @@ def get_base_urls(use_vegacapsule):
             network_addr = 'host.docker.internal'
             ganache_addr = network_addr
 
-        return {
-            "data_grpc_node": f"{network_addr}:3027",
-            "data_gql_node": f"http://{network_addr}:3028/query",
-            "data_rest_url": f"http://{network_addr}:3029",
+
+        base_urls = {
+            
             "core_grpc_node": f"{network_addr}:3002",
             "core_rest_url": f"http://{network_addr}:3003",
             "core_gql_node": f"http://{network_addr}:3028/query",
@@ -86,9 +85,25 @@ def get_base_urls(use_vegacapsule):
             "ganache_url": f"http://{ganache_addr}:8545",
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "local_vegatools": f"{network_addr}:3027",
             "network_addr": network_addr
         }
+
+
+        # Find the data-node. Its ports move depending on how many nodes are in the network. 
+        # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is 
+        # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates 
+        # import cycles. It would take a big refactor to untangle, so it is not a task for now...
+        for i in range(1,10):
+            if check_network(network_addr, str(3008+(i*10))):
+                offset = str(i)
+                break
+        
+        base_urls['data_grpc_node'] = f"{network_addr}:30"+offset+"7"
+        base_urls['data_gql_node'] = f"{network_addr}:30"+offset+"8/query"
+        base_urls['data_rest_url'] = f"{network_addr}:30"+offset+"9"
+        base_urls['local_vegatools'] = f"{network_addr}:30"+offset+"7"
+
+        return base_urls
     else:
         return {
             "data_grpc_node": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}",
