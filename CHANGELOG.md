@@ -81,3 +81,4 @@
 - [795](https://github.com/vegaprotocol/system-tests/pull/795) - Fix 2 intermittent/failing data sourcing tests.
 - [816](https://github.com/vegaprotocol/system-tests/pull/816) - Fix flaky liquidity tests.
 - [825](https://github.com/vegaprotocol/system-tests/pull/825) - Fix flaky liquidity tests again.
+- [841](https://github.com/vegaprotocol/system-tests/pull/825) - Fix timing issues seen when data node is run with snapshot support

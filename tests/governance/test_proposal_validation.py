@@ -13,7 +13,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 from managers import layer
 from decorators import *
-from modules.govMod.governMod import Asset, NetworkParam, Genesis
+from modules.govMod.governMod import Asset, NetworkParam, Genesis, wait_for_proposal_state
 
 prep_data = layer.Prep_data()
 network_params = Genesis()
@@ -81,8 +81,12 @@ def test_list_open_proposals(context):
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.payoutDelay', valChange='0s')
     prop_id, event = proposal.propose(proposer, state='Open')
+    
     req = trd.GetProposalsRequest()
     req.select_in_state.value = 2
+    
+    governMod.Wait_for_proposal(prop_id=prop_id)
+
     resp = grpc_stub_trd_data().GetProposals(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
     assert prop_id in proposals
@@ -118,8 +122,7 @@ def test_vote_n_decline(
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
     prop_id, event = proposal.propose(proposer, state='Declined', vote_profile='N')
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
 
 
 @pytest.mark.full
@@ -137,8 +140,8 @@ def test_vote_yn_proposal_declined(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
     prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[proposer, voter],
                                       vote_profile=['Y', 'N'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
+
 
 
 @pytest.mark.full
@@ -157,8 +160,8 @@ def test_vote_yyn_proposal_pass(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
     prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
                                       vote_profile=['Y', 'Y', 'N'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Enacted'].get("Name")
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_PASSED")                                  
+    
 
 
 @pytest.mark.full
@@ -176,9 +179,7 @@ def test_vote_y_under_min_tokens(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
     prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[voter1],
                                       vote_profile=['Y'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
-
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -210,9 +211,7 @@ def test_multi_vote_yn_open(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
     prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[proposer, proposer],
                                       vote_profile=['Y', 'N'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
-
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")                                      
     assert not governMod.CheckVoteForProposalId(context, proposer, prop_id, "yes")
 
 
@@ -230,8 +229,7 @@ def test_vote_twice_y_same_user(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
     prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, proposer],
                                       vote_profile=['Y', 'Y'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Enacted'].get("Name"), f"Cant find Enacted proposal state on data-node"
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_ENACTED")                                     
     assert (
         governMod.GetVoteCountForProposalId(context, propId=prop_id, partyId=proposer, vote="yes") == 1,
     ), f"Cant find yes vote on data-node for {prop_id}/{proposer}"
@@ -257,9 +255,8 @@ def test_vote_y_tainted_key(
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
     prop_id, event = proposal.propose(proposer, voter_profile=[trader], vote_profile=['Y'], state='Declined')
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name"), f"Cant find Declined proposal state on data-node"
-
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")    
+    
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -512,8 +509,7 @@ def test_VoteEnactedMarket(
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
     prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
                                       vote_profile=['Y', 'Y', 'N'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Enacted'].get("Name")
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_ENACTED")                                      
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'], vote_closure_time=10)
     assert "proposal does not exist" in str(
         utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id],

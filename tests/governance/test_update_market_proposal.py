@@ -11,7 +11,7 @@ from settings import *
 from modules.utils import utils
 from managers import layer
 from decorators import *
-from modules.govMod.governMod import Market, UpdateMarket
+from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_state
 from modules.acctsMod.accountsMod import CheckAccBalances, get_balances
 
 prep_data = layer.Prep_data()
@@ -73,8 +73,9 @@ def test_upd_mkt_majority_not_reached():
     updated_market = UpdateMarket(prep_data.context, marketId, proposer)
     prop_id, event = updated_market.propose(proposer, state='Declined', voter_profile=[voter1],
                                             vote_profile=['Y'])
-    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
-           == utils.proposalStateDict['Declined'].get("Name")
+    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")    
+
+    
 
 
 @pytest.mark.updatemarket

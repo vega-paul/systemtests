@@ -41,6 +41,8 @@ def test_NewFreeFormProposal_Enacted(context):
                                                 url="www.test.com", description="Desc", hash="SomeHash")
 
     # Retrieve the Proposal details and assert the data
+    governMod.wait_for_proposal_state(prop_id=proposal_id, state="STATE_ENACTED")
+
     resp = governMod.GetProposalByID(propID=proposal_id)
     logging.info(f"Freeform proposal details {resp}")
     # Check Proposal details
@@ -64,6 +66,8 @@ def test_NewFreeFormProposal_Declined(context):
                                                 url="www.declined.com", description="DeclinedProposal", hash="DeclinedHash")
 
     # Retrieve the Proposal details and assert the data
+    governMod.wait_for_proposal_state(prop_id=proposal_id, state="STATE_DECLINED")
+
     resp = governMod.GetProposalByID(propID=proposal_id)
     logging.info(f"Freeform proposal details {resp}")
     # Check Proposal details
