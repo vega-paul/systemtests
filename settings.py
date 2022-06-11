@@ -99,8 +99,8 @@ def get_base_urls(use_vegacapsule):
                 break
         
         base_urls['data_grpc_node'] = f"{network_addr}:30"+offset+"7"
-        base_urls['data_gql_node'] = f"{network_addr}:30"+offset+"8/query"
-        base_urls['data_rest_url'] = f"{network_addr}:30"+offset+"9"
+        base_urls['data_gql_node'] = f"http://{network_addr}:30"+offset+"8/query"
+        base_urls['data_rest_url'] = f"http://{network_addr}:30"+offset+"9"
         base_urls['local_vegatools'] = f"{network_addr}:30"+offset+"7"
 
         return base_urls
