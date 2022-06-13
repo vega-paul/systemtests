@@ -782,8 +782,8 @@ def test_transfer_recurring_decreasing_amount(context):
     assert len(
         account_balance) == 1, f"Expected 1 event for Infra Account balance for {expected_fees},found {account_balance}"
 
+
     # Wait for the next epoch and the transfer amount should start decreasing
-    utils.pause_until_new_epoch(no_epochs=1)
     expected_balance_to_account = transfer_amount + (transfer_amount * transfer_factor)
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=expected_balance_to_account)

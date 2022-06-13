@@ -535,7 +535,7 @@ GatewayEnabled = true
   Enabled = true
   [SQLStore.ConnectionConfig]
     Port = 5{{.NodeNumber}}32
-    UseTransactions = false
+    UseTransactions = true
 
 [API]
   Level = "Info"

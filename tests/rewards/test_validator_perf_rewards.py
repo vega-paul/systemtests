@@ -20,6 +20,7 @@ def validator_performance_score_setup(context):
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange="3000000000000000000")
     context["param_changes"] = []
+    utils.pause_until_new_epoch()
     yield
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange=old_value_min_validator_stake)
