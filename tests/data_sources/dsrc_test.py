@@ -146,7 +146,7 @@ def test_oracle_settlement_filters(
 
 
 @pytest.mark.skip(
-    "0045-DSRC-003 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
+    "DSRC-3 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
 def test_messages_are_received_by_active_oracle_references():
     """0045-DSRC-003"""
     # create two markets using the same Oracle pubkey
@@ -360,7 +360,7 @@ def test_oracle_update(context,
 @pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
 def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
     """
-    0045-DSRC-008 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
+    DSRC-8 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
     reacts to the new oracle configuration and disregards the old one
     """
     proposer = o_proposer
@@ -497,7 +497,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
 
 @pytest.mark.skip("order not testable currently, as per Valentin")
 def test_order_of_oracle_message_reception():
-    """0045-DSRC-010 - Two data sources with the same definition that are active at the same time must always select
+    """DSRC-10 - Two data sources with the same definition that are active at the same time must always select
     and receive exactly the same data, in the same order.
 
     Not testable by design. The blockchain sequence all transaction, and none is processed in parallel.
@@ -507,8 +507,8 @@ def test_order_of_oracle_message_reception():
 
 
 @pytest.mark.skip("not implemented currently, as per Valentin")
-def test_dsrc_011():
-    """0045-DSRC-011 - candidate for COSMIC ELEVATOR
+def test_dsrc_11():
+    """ - candidate for COSMIC ELEVATOR
     https://vegaprotocol.slack.com/archives/CCBC320RM/p1649154418394719?thread_ts=1649089257.305019&cid=CCBC320RM
  """
 

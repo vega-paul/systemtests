@@ -44,7 +44,7 @@ def test_settlement_update_when_trading_already_terminated(context,
     """
     Change a cash settled futures market that is already in Trading Terminated state
     so that the settlement data source is a Value source. The market settles immediately
-    with the value provided as the settlement data. (0048-DSRI-001)
+    with the value provided as the settlement data. (DSRI-1)
     """
     proposer = dsri_proposer
     trading_stamp = str(int(time.time()) + 1)

@@ -97,10 +97,10 @@ def test_dsrm_006():
     #todo: figure out if this is testable atm
 
 
-def test_dsrm_007():
+def test_dsrm_7_and_12():
     """
-    0046-DSRM-007
-    0046-DSRM-012
+    DSRM-7
+    DSRM-12
     Barney's COINBASE work here
     """
     #todo: figure out if this is testable atm
@@ -156,7 +156,7 @@ def test_oracle_invalid_data(context,
         wait_for_market_state(marketId, "STATE_TRADING_TERMINATED")
 
 
-def test_dsrm_013():
+def test_dsrm_13():
     """How do we send a tx with a pubkey never used if the pubkey is required to create the oracle object?"""
     #todo: figure out if this is testable atm
 
