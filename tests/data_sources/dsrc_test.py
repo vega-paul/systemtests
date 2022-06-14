@@ -148,7 +148,7 @@ def test_oracle_settlement_filters(
 @pytest.mark.skip(
     "DSRC-3 - we cant cancel/suspend/settle a market without using the shared oracle. this will affect the second market making the AC untestable")
 def test_messages_are_received_by_active_oracle_references():
-    """0045-DSRC-003"""
+    """DSRC-3"""
     # create two markets using the same Oracle pubkey
     # settle one market
     # create a trade on the second market and terminate trading using the SAME oracle
