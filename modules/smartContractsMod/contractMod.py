@@ -93,7 +93,7 @@ def web3_instance(token, contract_abi):
     return instance, _address_checksum
 
 
-class Token():
+class Token:
     """
     Class that instantiates a token
     """
@@ -466,7 +466,7 @@ class StakingBridge:
         return stake_receipt, txn_hash
 
 
-class ERC20Bridge():
+class ERC20Bridge:
     """
     Class that allows interactions with the erc20 bridge contract
     """
@@ -480,6 +480,104 @@ class ERC20Bridge():
         self.instance = instance
         self.address = instance.address
         self.main_eth_address = get_eth_accounts()[0]
+
+    def list_asset(self,
+                   asset_source,
+                   vega_asset_id,
+                   lifetime_limit,
+                   withdraw_threshold):
+        """
+        List a new asset on the ERC20 bridge
+        """
+        logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
+        nonce = make_nonce()
+        # build signature bundle using private node keys
+        nodes = Network.list_nodes(mode='validator')
+        node_home = nodes[0]._payload['Vega']['HomeDir']
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        for n in nodes:
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            signature = vega_commands.vega_bridge_erc20_list_asset(
+                node_home,
+                asset_source,
+                private_key,
+                self.address,
+                str(nonce),
+                str(lifetime_limit),
+                str(withdraw_threshold))
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        try:
+            txn_hash = self.instance.functions.list_asset(
+                asset_source,
+                vega_asset_id,
+                int(lifetime_limit),
+                int(withdraw_threshold),
+                int(nonce),
+                signature_bundle_bytes).transact({'from': self.main_eth_address})
+        except exceptions.SolidityError as exc:
+            raise Exception(
+                f"failed to list asset: {exc}"
+            ) from exc
+        receipt_status = 0
+        receipt = None
+        count = 0
+        while receipt_status == 0 and (count < 15):
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt_status = receipt.status
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
+        assert receipt_status == 1, f"Failed to get a successful receipt status for listing asset"
+        return receipt, txn_hash
+
+    def remove_asset(self, asset_source):
+        """
+        Remove an asset on the ERC20 bridge
+        """
+        logging.info(f"Removing ERC20 asset from the bridge: {asset_source}")
+        nonce = make_nonce()
+        # build signature bundle using private node keys
+        nodes = Network.list_nodes(mode='validator')
+        node_home = nodes[0]._payload['Vega']['HomeDir']
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        for n in nodes:
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            signature = vega_commands.vega_bridge_erc20_remove_asset(
+                node_home,
+                asset_source,
+                nonce,
+                self.address,
+                private_key
+            )
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        try:
+            txn_hash = self.instance.functions.remove_asset(
+                asset_source,
+                int(nonce),
+                signature_bundle_bytes).transact({'from': self.main_eth_address})
+        except exceptions.SolidityError as exc:
+            raise Exception(
+                f"failed to list asset: {exc}"
+            ) from exc
+        receipt_status = 0
+        receipt = None
+        count = 0
+        while receipt_status == 0 and (count < 15):
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt_status = receipt.status
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
+        assert receipt_status == 1, f"Failed to get a successful receipt status for removing asset from bridge"
+        return receipt, txn_hash
 
     def set_asset_limits(self,
                          asset_source,

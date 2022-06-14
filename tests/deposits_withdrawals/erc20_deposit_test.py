@@ -8,6 +8,8 @@ import logging
 @pytest.mark.full
 def test_ERC20_DepositWithdrawal_RoundTrip(context):
     """
+    0031-ETHB-013 - A valid multisig bundle can be passed to the withdraw function to successfully withdraw ETH
+    0031-ETHB-008 - An Ethereum Address can call the deposit function and successfully deposit any token that is listed via list_asset
     ERC20 Deposit - mints ERC20 token if needed and deposits using bridge contact
     to a vega wallet
     Then withdraw token from vega wallet back through ERC20 bridge to ethereum
