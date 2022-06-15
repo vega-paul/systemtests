@@ -53,7 +53,7 @@ def test_validator_performance_score(context):
     for n in node_details:
         number_of_validators += 1
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -102,7 +102,7 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -141,7 +141,7 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -168,14 +168,6 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
     node_details = apiMod.get_node_details()
     for n in node_details:
         check_validator_performance_score(node=n, zero_perf_score=True, min_voting_power=10)
-
-
-def get_node_idx_for_node(node_pubkey=None):
-    # Determine the correct Node ID
-    for node_idx in range(0, 2):
-        wallet_user, node_pub_key = contractMod.wallet_return_token(node_idx=node_idx)
-        if node_pub_key == node_pubkey:
-            return node_idx
 
 
 def check_validator_performance_score(node=None, zero_perf_score=True, min_voting_power=None):

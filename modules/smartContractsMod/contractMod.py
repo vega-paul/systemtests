@@ -1905,14 +1905,15 @@ def get_withdrawal_vega_approval(withdrawal_id):
     logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
     c = 0
     begin_time = time.time()
+    erc20_signature_length = get_erc20_signature_length()
     while True:
         try:
             response_erc20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
             if 2 <= len(
-                    response_erc20_vega.signatures) < 262:  # some nice interval comparison to loop if partial signatures returned
+                    response_erc20_vega.signatures) < erc20_signature_length:  # some nice interval comparison to loop if partial signatures returned
                 continue
             assert len(
-                response_erc20_vega.signatures) == 262, f"Withdrawal Approval core response not reached signature expected length 262"
+                response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response not reached signature expected length {erc20_signature_length}"
             break
         except grpc.RpcError as rpc_error:
             logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
@@ -1930,7 +1931,7 @@ def get_withdrawal_vega_approval(withdrawal_id):
     logging.info(f'Core approval check finished, took {now - begin_time}s')
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
     logging.info(f"Received core response ERC20WithdrawalApproval {response_erc20_vega}")
-    assert len(response_erc20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
+    assert len(response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
     return response_erc20_vega
 
 
@@ -1945,3 +1946,22 @@ def confirm_withdraw_success(context, pre_bal, amount, trader, acc_type, erc20_a
 def make_nonce():
     """Generate pseudorandom number."""
     return str(random.randint(0, 100000000))
+
+
+def get_erc20_signature_length():
+    # First get Node details
+    node_details = apiMod.get_node_details()
+    node_count = len(node_details)
+    # Each signature for a validator is 132 bytes, and we only need the leading 0x which is 2 bytes
+    erc20_signature_length = ((132 * node_count) - (node_count * 2)) + 2
+    return erc20_signature_length
+
+
+def get_node_idx_for_node(node_pubkey=None):
+    # Determine the correct Node ID
+    node_details = apiMod.get_node_details()
+    node_count = len(node_details)
+    for node_idx in range(0, node_count):
+        wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
+        if node_pub_key == node_pubkey:
+            return node_idx

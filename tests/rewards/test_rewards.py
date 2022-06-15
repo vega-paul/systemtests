@@ -361,7 +361,7 @@ def test_rewards_minimum_validator_stake(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -457,7 +457,7 @@ def test_rewards_validator_delegation_share(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -935,14 +935,6 @@ def reset_network_param(network_param_name,
     governMod.param_change(context, network_param_name, network_param_value)
 
 
-def get_node_idx_for_node(node_pubkey=None):
-    # Determine the correct Node ID
-    for node_idx in range(0, 2):
-        wallet_user, node_pub_key = contractMod.wallet_return_token(node_idx=node_idx)
-        if node_pub_key == node_pubkey:
-            return node_idx
-
-
 def fund_global_reward_account(context, token_amount=None):
     # Fund the global rewards account
     vega_asset_id = contractMod.return_VEGA_asset_details()[1]
@@ -1011,7 +1003,7 @@ def undelegate_all_validator_self_delegations(context=None, amount=None):
     # Iterate through the node details and undelegate
     for n in node_details:
         n_staked_by_operator = int(n["stakedByOperator"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_by_operator > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, amount, format_tokens=False)

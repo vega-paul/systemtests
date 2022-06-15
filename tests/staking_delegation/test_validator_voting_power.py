@@ -36,7 +36,7 @@ def test_validator_voting_power_equal_delegation(context):
         number_of_validators += 1
         n_staked_total = int(n["stakedTotal"])
         if n_staked_total > 0:
-            node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+            node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
 
@@ -70,7 +70,7 @@ def test_validator_voting_power_unequal_delegation(context):
     for n in node_details:
         number_of_validators += 1
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -107,7 +107,7 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
     for n in node_details:
         n_id = n["id"]
         n_staked_total = int(n["stakedTotal"])
-        node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
@@ -152,7 +152,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
         n_staked_total = int(n["stakedTotal"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            node_idx = get_node_idx_for_node(node_pubkey=n["pubKey"])
+            node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
             contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
 
     # Once again retrieve the delegations and ensure total stake is 0 for all nodes
@@ -169,14 +169,6 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
         assert tm_voting_power[
                    n_tm_pub_key] == str(
             10), f"Expected voting power = 10 for node from Tendermint but received {tm_voting_power}"
-
-
-def get_node_idx_for_node(node_pubkey=None):
-    # Determine the correct Node ID
-    for node_idx in range(0, 2):
-        wallet_user, node_pub_key = contractMod.wallet_return_token(node_idx=node_idx)
-        if node_pub_key == node_pubkey:
-            return node_idx
 
 
 def check_validator_tendermint_voting_power(number_of_validators):
