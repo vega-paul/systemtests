@@ -1497,7 +1497,7 @@ def self_undelegate(context, node_idx, tokens, format_tokens=True):
         f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}")
     now = time.time()
     updated_stakedByOperator = 0
-    while now + 20 > time.time():
+    while now + 40 > time.time():
         updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
         if int(updated_stakedByOperator) == start_stake - int(str_tokens):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
