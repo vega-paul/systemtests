@@ -1449,9 +1449,9 @@ def self_delegate(context, node_idx, tokens):
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
-    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token)")
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
                      int(str_tokens),
                      eth_account=node_idx,
@@ -1470,6 +1470,8 @@ def self_delegate(context, node_idx, tokens):
         if int(updated_stakedByOperator) == start_stake + int(str_tokens):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(str_tokens)}")
             break
+        time.sleep(0.1)
+    assert int(updated_stakedByOperator) == start_stake + int(str_tokens), f"delegation not seen in data node expected {start_stake + int(str_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, int(str_tokens)
 
 
@@ -1482,9 +1484,9 @@ def self_undelegate(context, node_idx, tokens, format_tokens=True):
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
-    logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token)")
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
     undelegate_resp = undelegate_Submission(context,
                                             node_id,
                                             ruser,
@@ -1497,10 +1499,12 @@ def self_undelegate(context, node_idx, tokens, format_tokens=True):
     updated_stakedByOperator = 0
     while now + 20 > time.time():
         updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
-        if int(updated_stakedByOperator) == start_stake + int(str_tokens):
-            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(str_tokens)}")
+        if int(updated_stakedByOperator) == start_stake - int(str_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
             break
+        time.sleep(0.1)
     remaining_node_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    assert int(updated_stakedByOperator) == start_stake - int(str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 

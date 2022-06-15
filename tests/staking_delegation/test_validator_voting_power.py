@@ -162,8 +162,8 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
         n_staked_total = int(n["stakedTotal"])
         n_voting_power = int(n["rankingScore"]["votingPower"])
         n_tm_pub_key = n["tmPubKey"]
-        assert n_staked_total == 0, f"Expected 0 stake for node but received {n_staked_total}"
-        assert n_voting_power == 10, f"Expected voting power = 10 for node but received {n_voting_power}"
+        assert n_staked_total == 0, f"Expected 0 stake for node but received {n_staked_total} for {n['id']}"
+        assert n_voting_power == 10, f"Expected voting power = 10 for node but received {n_voting_power} for {n['id']}"
         # For the same node , retrieve the voting power from Tendermint and confirm if the value is correct
         tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=10)
         assert tm_voting_power[

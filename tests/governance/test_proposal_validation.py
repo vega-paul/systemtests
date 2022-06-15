@@ -85,7 +85,7 @@ def test_list_open_proposals(context):
     req = trd.GetProposalsRequest()
     req.select_in_state.value = 2
     
-    governMod.Wait_for_proposal(prop_id=prop_id)
+    governMod.wait_for_proposal_state(prop_id=prop_id)
 
     resp = grpc_stub_trd_data().GetProposals(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
