@@ -1667,6 +1667,19 @@ class MultiSigControlContract:
     def used_nonces(self):
         return self._multisig.used_nonces().call()
 
+    def get_valid_signer_count(self):
+        """
+        Return the number of signers on the multsig control contract
+        """
+        return self._multisig.functions.get_valid_signer_count().call()
+
+    def is_valid_signer(self, signer):
+        """
+        Return whether the given signer is on the multisig control contract
+        """
+        signer = self.sanitise_address(signer)
+        return self._multisig.functions.is_valid_signer(signer).call()
+
     @staticmethod
     def sanitise_address(address):
         assert w3.isAddress(address), f"is not a valid eth address {address}"
@@ -1693,7 +1706,6 @@ class MultiSigControlContract:
         new_signer = self.sanitise_address(new_signer)
         assert not self._multisig.functions.is_valid_signer(
             new_signer).call(), f"trying to add signer that is already on the contract {new_signer}"
-
         if signatures.startswith("0x"):
             signatures = signatures[2:]
 

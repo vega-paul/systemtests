@@ -10,6 +10,7 @@ import math
 import pytest
 
 from settings import VEGATOOLS
+from google.protobuf.json_format import MessageToJson
 from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
@@ -19,27 +20,9 @@ from modules.vegacapsule.network import Network
 from managers.layer import Prep_data
 from settings import *
 
+from .validator_utils import all_nodes_undelegate, get_epoch
+
 prep_data = Prep_data()
-
-@pytest.fixture
-def with_delegation_restore(context):
-    """
-    Start a test with all node with 0 delegations, and afterwards restore the delegations to the
-    default amount
-    """
-
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
-    pubkey_to_index = dict()
-    for i, node in  enumerate(Network.list_nodes(mode="validator")):
-        pubkey_to_index[node.get_vega_pub_key()] = i
-
-    all_nodes_undelegate(context, pubkey_to_index)
-    yield pubkey_to_index
-    all_nodes_undelegate(context, pubkey_to_index)
-    contractMod.all_nodes_self_delegate(context)
-
 
 
 @pytest.mark.full
@@ -49,7 +32,7 @@ def test_validators_ranking_scores_general(context):
     0069-VCBS-025
     Verify that at the beginning of epoch an event is emitted for every validator known to Vega with their respective ranking scores.
 
-    TODO 0069-VCBS-026
+    0069-VCBS-026
     Verify the ranking score is available through the epoch/validator/rankingScore API in the data-node.
 
     0069-VCBS-027
@@ -72,12 +55,10 @@ def test_validators_ranking_scores_general(context):
         evt = get_ranking_event(node_id, epoch_seq)
         evt_rankings[node_id] = evt["rankingEvent"]
 
-    # TODO now ask the data-node the same thing
-    # we can't do this until the data-node V2 nodes has been migrated, as without it the validators list
-    # is not populated
-    # epoch_data = apiMod.getEpochData(epoch_seq)
-    # logging.info(f"epoch data {epoch_data}")
-    # assert epoch_data
+    # 0069-VCBS-026 Verify the ranking score is available through the epoch/validator/rankingScore API in the data-node
+    epoch_data = get_epoch()
+    for validator in epoch_data["validators"]:
+        assert validator.get('rankingScore', None) is not None
 
     # check the scores make sense (see spec for details)
     incumbent_bonus = float(apiMod.return_network_param("network.validators.incumbentBonus"))
@@ -186,14 +167,4 @@ def get_ranking_event(node_id, epoch_seq, max_wait=10):
 
     
 
-def all_nodes_undelegate(context, pubkey_to_index):
-    """
-    Undelegate all self delegations from all nodes
-    """
 
-    node_details = apiMod.get_node_details()
-    for node_detail in node_details:
-        n_staked_total = int(node_detail["stakedTotal"])
-        if n_staked_total > 0:
-            node_idx = pubkey_to_index[node_detail['pubKey']]
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)

@@ -70,7 +70,7 @@ EOT
         POSTGRES_DB="vega"
       }
       static_port {
-        value = 5732
+        value = 5532
         to = 5432
       }
       auth_soft_fail = true
@@ -169,7 +169,10 @@ EOT
 		"market.stake.target.timeWindow": "10s",
 		"market.value.windowLength": "60s",
 		"network.checkpoint.networkEndOfLifeDate": "2021-12-15T17:00:00Z",
-		"network.validators.tendermint.number": "7",
+		"network.validators.tendermint.number": "5",
+		"network.validators.ersatz.multipleOfTendermintValidators": "0.6",
+		"network.validators.minimumEthereumEventsForNewValidator": "0",
+		"network.validators.multisig.numberOfSigners": "5",
 		"snapshot.interval.length": "12",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015",
@@ -190,7 +193,7 @@ EOT
   EOH
 
   node_set "validators" {
-    count = 7
+    count = 5
     mode = "validator"
     node_wallet_pass = "n0d3w4ll3t-p4ssphr4e3"
     vega_wallet_pass = "w4ll3t-p4ssphr4e3"

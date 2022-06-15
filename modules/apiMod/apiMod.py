@@ -13,6 +13,9 @@ from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 
+from modules import grpc_stub_trd_data_v2
+from vegaapiclient.generated.data_node.api.v2 import trading_data as trd_v2
+
 from settings import ENV, PORT_BASE, BASE_URL
 
 
@@ -238,6 +241,7 @@ def get_node_details(node=None):
         else:
             break
     assert response is not None
+
     if node is not None:
         node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
         node_details = next(item for item in node_dict_list if item["id"] == node)
@@ -438,3 +442,21 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
             matching_oracles.append(spec)
     return matching_oracles
 
+
+def get_erc20_multisig_signer_added_bundles(new_node_id):
+
+    now = time.time()
+    while time.time() < now + 10:
+        request = trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=new_node_id)
+        response = grpc_stub_trd_data_v2().GetERC20MultiSigSignerAddedBundles(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+
+            if len(jsons["bundles"]) > 0:
+                return jsons
+
+        time.sleep(0.2)
+        continue
+    raise AssertionError(f"Did not find signer add bundle for {new_node_id}")

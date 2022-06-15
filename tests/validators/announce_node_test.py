@@ -4,13 +4,25 @@ Test set for announcing nodes
 
 
 import logging
+import time
 import pytest
 
+from modules.genMod import genesis
 from modules.apiMod import apiMod
+from modules.govMod import governMod
+
+
+from google.protobuf.json_format import MessageToJson
+from modules.vegacapsule import vega_commands
 
 from modules.vegacapsule.network import Network
-from modules.vegacapsule.vega_commands import annouce_node
+from modules.vegacapsule.vega_commands import announce_node
+from modules.smartContractsMod import contractMod
+from modules.utils import utils
 from managers.layer import Prep_data
+from vegaapiclient.generated.vega.vega_pb2 import VALIDATOR_NODE_STATUS_ERSATZ
+
+from .validator_utils import get_epoch, wait_for_node_types, wait_for_validator_update, assert_node_status, wait_for_node_removal  
 from settings import *
 
 prep_data = Prep_data()
@@ -32,9 +44,123 @@ def test_non_validator_announces():
         pytest.skip("skipping test, requires at least one non-validator node")
 
     epoch_seq = apiMod.getEpochData().epoch.seq
-    ret, _, stderr = annouce_node(nodes[0], int(epoch_seq+100))
+    ret, _, stderr = announce_node(nodes[0], int(epoch_seq+100))
     assert ret != 0, f"expected annouce node to fail"
 
     # I'm not the biggest fan of comparing string output like this, but there is no other 
     # way to be sure that *this* was the error and not some other unrelated issue
     assert "node is not a validator" in stderr, f"unexpected stderr {stderr}"
+
+
+
+@pytest.mark.big_network
+@pytest.mark.validators
+def test_validator_promotion_demotion(context, with_new_node_cleanup):
+    """
+    0069-VCBS-001
+    Sending an announce node command from a validator node allows it to become part of the set
+
+    0069-VCBS-034
+    Verify that a node node, once added successfully to the topology, is shown on data-node API with the status pending
+
+    0069-VCBS-045
+    Send a valid announce node from a validator node should result in a validator update event with the details of the validator and a validator ranking event.
+
+    0069-VCBS-035
+    Promote a node to become an ersatz validator
+
+    0069-VCBS-036
+    Demote a Tendermint validator due to lack of slots
+
+    0069-VCBS-037
+    Demote an ersatz validator due to lack of slots
+
+    0069-VCBS-010
+    Verify that for all ersatz validators their multisig score is 1
+    """
+
+    new_node, node_wallet_pk = with_new_node_cleanup
+
+
+    # stake vega to get past spam protection
+    validator_index = new_node.get_index() - 1 
+    contractMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
+
+
+    logging.info(f"announcing new node {node_wallet_pk}...")
+    new_node.wait_until_ready()
+    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
+    announce_node(new_node, from_epoch)
+
+
+    # 0069-VCBS-045
+    validator_update = wait_for_validator_update(node_wallet_pk)
+    logging.info(f"found update event: {validator_update}")
+    assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
+
+
+    # 0069-VCBS-034
+    wait_for_node_types(5, 0, 1)
+    assert_node_status(node_wallet_pk, 'VALIDATOR_NODE_STATUS_PENDING', 'VALIDATOR_NODE_STATUS_PENDING')
+
+    # self delegate to get the positive performance score and wait for some heartbeats to be sent
+    contractMod.self_delegate(context, validator_index, 1)
+
+    # wait an epoch after the first heartbeat should have been sent (it might get sent at the end of one epoch and received in the next)
+    logging.info(f"waiting for the first first heartbeat...")
+    n_wait = from_epoch + 1 - int(apiMod.getEpochData().epoch.seq) 
+    if n_wait > 0:
+        utils.pause_until_new_epoch(no_epochs=n_wait)
+    wait_for_node_types(5, 1, 0)
+
+
+    # 0069-VCBS-036
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    wait_for_node_types(4, 2, 0)
+
+    # 0069-VCBS-010 Verify that for all ersatz validators their multisig score is 1
+    # we have two currently,  one that is on the contract and one that isn't
+    epoch_data = get_epoch(seq=int(get_epoch()["seq"]) - 1)
+    for validator in epoch_data["validators"]:
+        logging.info(f"validators {validator}")
+        if validator['rewardScore']['validatorStatus'] == 'VALIDATOR_NODE_STATUS_ERSATZ':
+            assert validator['rewardScore']['multisigScore'] == '1', f"expected multisig score of 1 for ersatz validator, got { validator['rewardScore']['multisigScore']}"
+
+
+    # 0069-VCBS-037 
+    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.25")
+    _, ersatz, pending = wait_for_node_types(4, 1, 1)
+    assert ersatz[0]["rankingScore"]["rankingScore"] > pending[0]["rankingScore"]["rankingScore"]
+
+
+
+@pytest.mark.big_network
+@pytest.mark.validators
+def test_validator_announce_and_kicked(context, with_new_node):
+    """
+    0069-VCBS-028
+    Verify that if a node has a 0 rankingScore for 1e6 blocks gets removed from the network and will have to be re-announced.
+    """
+
+    new_node, node_wallet_pk = with_new_node
+
+    # stake vega to get past spam protection
+    validator_index = new_node.get_index() - 1 
+    contractMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
+
+
+    logging.info(f"announcing new node {node_wallet_pk}...")
+    new_node.wait_until_ready()
+    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
+    announce_node(new_node, from_epoch)
+
+
+    # 0069-VCBS-045
+    validator_update = wait_for_validator_update(node_wallet_pk)
+    logging.info(f"found update event: {validator_update}")
+    assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
+    node_id = validator_update['validatorUpdate']['nodeId']
+    wait_for_node_types(5, 0, 1)
+
+    # now wait for it to be kicked out
+    wait_for_node_removal(node_id)

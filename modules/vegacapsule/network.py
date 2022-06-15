@@ -10,6 +10,7 @@ import grpc
 from google.protobuf.empty_pb2 import Empty
 import modules.vegacapsule.commands as vegacapsule
 
+from modules.utils import tendermint
 from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 from modules.apiMod import apiMod
 import conftest
@@ -22,6 +23,21 @@ class Network:
     """
 
     @staticmethod
+    def get_node(vega_pub_key):
+        """
+        Return a `Node` which has the given vega public-key. If not found returns None.
+        """
+        for payload in vegacapsule.list_validators():
+
+            if payload["Mode"] != 'validator':
+                continue
+
+            if payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"] == vega_pub_key:
+                return Node(payload)
+
+        return None  
+
+    @staticmethod
     def list_nodes(mode=None):
         """
         Return a list of Nodes in the network with the given Mode
@@ -30,7 +46,7 @@ class Network:
         return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
 
     @staticmethod
-    def add_node(mode=None, start_node=True):
+    def add_node(mode=None, start_node=True, from_snapshot=False):
         """
         Add a node to the network of the given Mode
         """
@@ -38,7 +54,27 @@ class Network:
             mode = "validator"
 
         assert mode in {"full", "validator"}, f"cannot add a node of unknown mode: {mode}"
-        return Node(vegacapsule.add_validator(mode, start_node=start_node))
+
+        if not from_snapshot:
+            return Node(vegacapsule.add_validator(mode, start_node=start_node))
+
+        # add it stopped so we can set the configs to state sync
+        new_node = Node(vegacapsule.add_validator(mode, start_node=False))
+
+        trust_height, trust_hash = tendermint.trusted_block_hash()
+        config = new_node.read_tm_config()
+        config["statesync"]["enable"] = "true"
+        config["statesync"]["trust_height"] = trust_height
+        config["statesync"]["trust_hash"] = trust_hash
+
+        new_node.write_tm_config(config)
+        logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
+
+        if start_node:
+            new_node.start()
+
+        return new_node
+
 
     @staticmethod
     def remove_node(node):
@@ -46,6 +82,7 @@ class Network:
         Remove the given node from the network
         """
         vegacapsule.remove_validator(node.get_name())
+
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -172,6 +209,9 @@ class Node:
 
     def get_name(self):
         return self._payload["Name"]
+
+    def get_index(self):
+        return self._payload['Index']
 
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]

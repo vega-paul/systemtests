@@ -338,6 +338,9 @@ def scan_events(
                             if row_check(row, node_id) and parsed_row["epochSeq"] == epoch_seq:
                                 add_row = True
 
+                        if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
+                            add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
                             if row_check(row, marketId) and row_check(row, pubkey):
                                 add_row = True
