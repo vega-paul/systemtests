@@ -503,7 +503,9 @@ EOT
 	[Broker.Socket]
 		Port = 30{{.NodeNumber}}5
 		Enabled = true
-
+	[Broker.File]
+		Enabled = true
+		File = "{{.NodeHomeDir}}/eventlog.evt"
 
 [Rewards]
 	Level = "Debug"
