@@ -190,14 +190,14 @@ Make COSMIC if we confirm we will not have nested filtering (or indeed its 100% 
 
 
 @pytest.mark.skip("Changes by core on OT expected")
-def test_dsrf_007():
-    """0047-DSRF-007 - When data is filtered out and no event is emitted this is recorded either in logs or on the event
+def test_dsrf_7():
+    """DSRF-7 - When data is filtered out and no event is emitted this is recorded either in logs or on the event
     bus (this may only happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block). """
 
 
 @pytest.mark.skip("Changes by core on OT expected")
-def test_dsrf_010():
-    """0047-DSRF-010 - If two data sources originate from the same data point (transaction, event, etc.) and provider
+def test_dsrf10():
+    """DSRF-10 - If two data sources originate from the same data point (transaction, event, etc.) and provider
     (SignedMessage signer group, internal market/object, etc.) but have different filters or other properties (i.e.
     they are not exactly the same definition) then any data that is filtered out by both data sources results in a
     separate log/event for each that references the appropriate source in each case. """
