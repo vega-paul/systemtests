@@ -288,7 +288,6 @@ def test_price_bounds_precision(context):
                       {"market": marketId, 'price': maxValidPrice, 'side': 'Sell', 'size': 1, 'trader': tr2,
                        'tforce': 'GTC'}]
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    time.sleep(5)
     for idx, order in enumerate(limit_results):
         assert ordersMod.Get_Order_ByRef(limit_results[idx][0])['status'] == 'STATUS_FILLED'
     assert marketsTrading.market_check(marketId = marketId) is None
