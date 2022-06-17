@@ -1,3 +1,6 @@
+import logging
+import time
+
 import pytest
 
 from managers import layer
@@ -8,7 +11,7 @@ from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
-from modules.orderMod.ordersMod import WaitOrderFilled
+from modules.orderMod.ordersMod import WaitOrderFilled, submit_orders_to_add_price_liquidity
 from modules.utils import utils
 
 prep_data = layer.Prep_data()
@@ -22,17 +25,15 @@ def asset(context):
 
 @pytest.mark.full
 @pytest.mark.market_lifecycle
-@pytest.mark.parametrize('price, tradeprice', [
-    # 10_000,
-    # 100_000,
-    (555_555, 1000),
-    # (555_555, 1234),
+@pytest.mark.parametrize('unusual_price, tradeprice', [
+    (200_000, 1000)
 ])
 def test_market_lifecycle(
         context,
         proposer,
         asset,
-        price,tradeprice
+        unusual_price,
+        tradeprice
 ):
     """
     Market lifecycle
@@ -40,12 +41,11 @@ def test_market_lifecycle(
     traders = prep_data.traders(context, count=3, new_trader_set=True,
                                 deposit=True, asset_to_deposit='lifecycle_asset')  # Only need three traders for this test
     starting_balances = get_balances(traders, asset=asset)
-    # Create a new oracle
     oracle = governMod.Oracle(context,
                               proposer,
                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5), # avoid interference with other oracles
                               settlement_condition="GtThanEqual",
-                              settlement_value="0",  # We should pay attention to all settlement values from this oracle
+                              settlement_value="0",
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True",
                               )
@@ -83,10 +83,51 @@ def test_market_lifecycle(
         order_3 = ordersMod.limit_order_submit(
             context,
             market=marketId,
-            size=1000,
-            price=price,
+            size=10,
+            price=unusual_price,
             side="Buy",
             trader=traders[2],
             tforce="GTC",
         )
     wait_for_market_state(marketId, 'STATE_SUSPENDED')
+
+    logging.info("\n\n************  This is where market is already suspended! Let's place some crossing orders in AUCTION mode using GFA:\n")
+    # add an order pair that will cross on exit
+    cross_order1 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=1100,
+        side="Buy",
+        trader=traders[0],
+        tforce="GFA",
+    )
+    cross_order2 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=1050,
+        side="Sell",
+        trader=traders[1],
+        tforce="GFA",
+    )
+
+    logging.info("\n\n************Let's also place a best ask order, since the existing one has been filled\n")
+    # add a best ask order
+    best_ask_order = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=200_000,
+        side="Sell",
+        trader=traders[2],
+        tforce="GFA",
+    )
+
+    logging.info("\n\n************  Let's top stakeholder to restore the stake balance\n")
+    prep_data.top_up_stakeholders_if_needed([proposer], 'AssetID')
+
+
+    logging.info("\n\n************  This is where we add price liquidity and should get back to normal trading!\n")
+    submit_orders_to_add_price_liquidity(context, marketId)
+    wait_for_market_state(marketId, 'STATE_ACTIVE')

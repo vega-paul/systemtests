@@ -352,7 +352,7 @@ def get_price_monitoring_value(market_id, trade_price):
                                          'maxValid',
                                          'minValid-1',
                                          'maxValid+1'])
-def test_trade_at_minprice(context, price_bounds_precision_market_and_traders, trade_price):
+def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_traders, trade_price):
     marketId, [tr1, tr2] = price_bounds_precision_market_and_traders
     price = get_price_monitoring_value(marketId, trade_price)
 
