@@ -4,23 +4,17 @@ Test set for announcing nodes
 
 
 import logging
-import time
 import pytest
+import math
 
-from modules.genMod import genesis
 from modules.apiMod import apiMod
 from modules.govMod import governMod
-
-
-from google.protobuf.json_format import MessageToJson
-from modules.vegacapsule import vega_commands
 
 from modules.vegacapsule.network import Network
 from modules.vegacapsule.vega_commands import announce_node
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from managers.layer import Prep_data
-from vegaapiclient.generated.vega.vega_pb2 import VALIDATOR_NODE_STATUS_ERSATZ
 
 from .validator_utils import get_epoch, wait_for_node_types, wait_for_validator_update, assert_node_status, wait_for_node_removal  
 from settings import *
@@ -77,6 +71,12 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
     0069-VCBS-010
     Verify that for all ersatz validators their multisig score is 1
+
+    0069-VCBS-014
+    Verify that the validator score is always equal to the stakeScore x perfScore x multisigScore when the validator is a Tendermint validator
+
+    0069-VCBS-015
+    Verify that the validator score is always equal to the stakeScore x perfScore when the validator is an ersatz validator
     """
 
     new_node, node_wallet_pk = with_new_node_cleanup
@@ -118,13 +118,18 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     wait_for_node_types(4, 2, 0)
 
-    # 0069-VCBS-010 Verify that for all ersatz validators their multisig score is 1
-    # we have two currently,  one that is on the contract and one that isn't
+    # 0069-VCBS-010 0069-VCBS-015 0069-VCBS-014  Verify scores as as expected
     epoch_data = get_epoch(seq=int(get_epoch()["seq"]) - 1)
     for validator in epoch_data["validators"]:
-        logging.info(f"validators {validator}")
+        stake_score = validator['rewardScore']['rawValidatorScore']
+        perf_score = validator['rewardScore']['performanceScore']
+        multisig_score = validator['rewardScore']['multisigScore']
+        validator_score = validator['rewardScore']['validatorScore']
+        expected_score = float(stake_score) * float(perf_score) * float(multisig_score)
+        assert math.isclose(float(validator_score), expected_score), f"expected a {expected_score} stake but got {validator_score} node_id: {validator['id']}"
+
         if validator['rewardScore']['validatorStatus'] == 'VALIDATOR_NODE_STATUS_ERSATZ':
-            assert validator['rewardScore']['multisigScore'] == '1', f"expected multisig score of 1 for ersatz validator, got { validator['rewardScore']['multisigScore']}"
+            assert multisig_score == '1', f"expected multisig score of 1 for ersatz validator, got { validator['rewardScore']['multisigScore']}"
 
 
     # 0069-VCBS-037 
