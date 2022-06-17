@@ -34,10 +34,12 @@ def limit_order_submit(context,
                        size=1,
                        expireInSecs=None,
                        confirm_order=True,
-                       max_retries=2,
                        confirm_datanode=False,
                        ord_ref=None,
-                       already_scaled=False
+                       already_scaled=False,
+                       confirm_status=True,
+                       reason=None,
+                       tx_err=None
                        ):
 
     # check and convert price and size in case set to exponential
@@ -45,76 +47,72 @@ def limit_order_submit(context,
 
     pubkey = context["pubkeys"][trader]
     ord_id = None
-    retry_order_count = 0
-    while retry_order_count <= max_retries:
-        if ord_ref is None:
-            ord_ref = f"{pubkey}-{uuid.uuid4()}"
-        expiresAt = 0
-        if expireInSecs:
-            if isinstance(expireInSecs, int):
-                expiresAt = (
-                    int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
-                    + int(expireInSecs) * 1000000000
-                )
-            else:
-                expiresAt = int(expireInSecs)
-
-        if not already_scaled:
-            precision_size = marketsTrading.apply_position_precision(market, size)
-            precision_price = marketsTrading.apply_market_precision(market, price)
-        else:
-            precision_price = price
-            precision_size = size
-
-        req = {
-            "orderSubmission": {
-                "marketId": market,
-                "price": str(precision_price),
-                "size": str(precision_size),
-                "side": sideDict.get(side)["Val"],
-                "timeInForce": tifDict.get(tforce)["Val"],
-                "expiresAt": expiresAt,
-                "type": orderTypeDict.get("Limit")["Val"],
-                "reference": ord_ref,
-            }
-        }
-        logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"Order wallet response: {wallet_response}")
-        if "txHash" not in wallet_response:
-            assert not confirm_order, f"Unexpected error for order: {wallet_response}"
-            return wallet_response
-        txHash = wallet_response["txHash"]
-        if confirm_order:
-            logging.info(f"Confirming limit order {ord_ref}")
-            ord_id = find_and_verify_order_event(
-                context,
-                market=market,
-                trader=trader,
-                size=precision_size,
-                side=side,
-                price=precision_price,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype="Limit",
-                already_scaled=True
+    if ord_ref is None:
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+    expiresAt = 0
+    if expireInSecs:
+        if isinstance(expireInSecs, int):
+            expiresAt = (
+                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                + int(expireInSecs) * 1000000000
             )
-            if ord_id not in [None, False]:
-                break
-            retry_order_count += 1
-            trace_missing_order(ord_ref, pubkey, txHash)
-            logging.info(f"Limit Order confirm failed - retrying...{retry_order_count}")
         else:
-            break
+            expiresAt = int(expireInSecs)
+
+    if not already_scaled:
+        precision_size = marketsTrading.apply_position_precision(market, size)
+        precision_price = marketsTrading.apply_market_precision(market, price)
+    else:
+        precision_price = price
+        precision_size = size
+
+    req = {
+        "orderSubmission": {
+            "marketId": market,
+            "price": str(precision_price),
+            "size": str(precision_size),
+            "side": sideDict.get(side)["Val"],
+            "timeInForce": tifDict.get(tforce)["Val"],
+            "expiresAt": expiresAt,
+            "type": orderTypeDict.get("Limit")["Val"],
+            "reference": ord_ref,
+        }
+    }
+    logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Order wallet response: {wallet_response}")
+    if "txHash" not in wallet_response:
+        assert not confirm_order, f"Unexpected error for order: {wallet_response}"
+        return wallet_response
+    if tx_err:
+        assert tx_err in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
+        return
+    txHash = wallet_response["txHash"]
+    if confirm_order:
+        logging.info(f"Confirming limit order {ord_ref}")
+        ord_id = find_and_verify_order_event(
+            context,
+            market=market,
+            trader=trader,
+            size=precision_size,
+            side=side,
+            price=precision_price,
+            ordRef=ord_ref,
+            tforce=tforce,
+            ordtype="Limit",
+            already_scaled=True,
+            status=confirm_status,
+            reason=reason,
+        )
+        if ord_id in [None, False]:
+            trace_missing_order(ord_ref, pubkey, txHash)
     if confirm_order:
         if ord_id in [None, False]:
             logging.info(
-                f"Could not find order in event stream. Checking to see if it can be found via API: {Get_Order_ByRef(ord_ref)}"
+                f"Could not find order in event stream. Checking to see if it can be found via API:"
             )
-        assert ord_id not in [
-            None,
-            False,
-        ], f"Unable to confirm order from events after retries"
+            order = Get_Order_ByRef(ord_ref)
+            raise AssertionError(f"Could not find expected order event in event log by ID. Finding by order reference found: {order}")
         return_params = ord_ref, ord_id
     else:
         return_params = ord_ref, None
@@ -151,6 +149,7 @@ def market_order_submit(context,
                         tforce,
                         size=1,
                         confirm_order=True,
+                        confirm_status=None,
                         confirm_datanode=False):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -186,7 +185,8 @@ def market_order_submit(context,
             ordRef=ord_ref,
             tforce=tforce,
             ordtype="Market",
-            already_scaled=True
+            already_scaled=True,
+            status=confirm_status,
         )
         if ord_id in [None, False]:
             trace_missing_order(ord_ref, pubkey, txHash)
@@ -627,6 +627,7 @@ def amend_order(
 
         if wallet_error_msg:
             assert wallet_error_msg in wallet_response, f"Unable to find {wallet_error_msg} in wallet response"
+            return
 
         # If we don't want to check error message or confirm the amendment happened, return response to caller.
         if not (confirm_amendment or error_msg):
@@ -638,7 +639,7 @@ def amend_order(
         err = utils.find_tx_error_event_by_hash(txHash)
         assert err is not None, f"Cant find event TX_ERROR row containing {txHash}"
         assert error_msg in json.loads(err)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {err}"
-        if not confirm_amendment: return orderId
+        return orderId
 
     if confirm_amendment:
         new_size = int(order_to_amend['size'])
@@ -665,7 +666,7 @@ def amend_order(
             expected_events=expected_events,
             already_scaled=True
         )
-        assert ord_id is not None, f"Cannot confirm order amendment {orderId}"
+        assert ord_id not in [None, False], f"Cannot confirm order amendment {orderId}"
 
     return orderId
 
@@ -815,6 +816,10 @@ def find_and_verify_order_event(
 
         if status is None:
             search_state = None
+        elif status == True:
+            # TODO: Enable this. Leaving disabled while we fix remaining failures.
+            # search_state = [statusDict.get(s)['Name'] for s in ['Active', 'Filled']]
+            search_state = None  # Default behaviour temporarily remains to not check.
         else:
             search_state = statusDict.get(status)['Name']
         ebus_evnts = utils.scan_events(
@@ -834,10 +839,12 @@ def find_and_verify_order_event(
                 search_list=[],
                 tmout=time.time() + 10,
                 ref=ordRef,
-                OnlyFirstOrder=first
+                OnlyFirstOrder=False
             )
             logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
-            return False
+            ord_id = Get_Order_ByRef(ordRef)['id']  # https://github.com/vegaprotocol/vega/issues/5441
+            errs = utils.find_tx_errors(ord_id)
+            raise AssertionError(f"Could not find expected order event. Removing '{search_state}'.\nFound these events: {ebus_evnts}.\nFound these TX Errors: {errs}")
 
         if not first:
             expected_events = 1 if expected_events is None else expected_events
@@ -852,10 +859,10 @@ def find_and_verify_order_event(
                 continue
             if compare_order(order, amendVer, 'version'):
                 assert order.get('updatedAt') != ""
-            if first and status:
+            if first and type(status) == str:
                 compare_order(order, status, 'status', statusDict)
-            elif status:
-                if order.get('status') != statusDict.get(status)['Name']:
+            elif search_state:
+                if order.get('status') not in search_state:
                     continue
             try:
                 compare_order(order, ordtype, 'type', orderTypeDict)

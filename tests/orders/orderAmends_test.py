@@ -540,6 +540,7 @@ def test_Amend_Pegged_RefOffset_Parked(
         pegRef=order_param[4],
         pegOffset=order_param[5],
         expireInSecs=expireAt,
+        confirm_status="Parked"
     )
     assert ordersMod.find_and_verify_order_event(context,
                                         market=context["MarketID"],
@@ -557,6 +558,7 @@ def test_Amend_Pegged_RefOffset_Parked(
         orderId=oid,
         pegRef=order_param[7],
         pegOff=order_param[8],
+        status="Parked"
     )
     assert (
         ordersMod.find_and_verify_order_event(context,
@@ -2817,6 +2819,7 @@ context
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5486")
 @pytest.mark.full
 @pytest.mark.amend
 def test_amend_all_fields_on_pegged_order(context,

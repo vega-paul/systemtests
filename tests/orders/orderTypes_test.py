@@ -452,7 +452,9 @@ def test_gtt_limit_order_invalid_expiry(
                                                trader=context["traders"][2],
                                                tforce="GTT",
                                                expireInSecs=-300,
-                                               confirm_order=True
+                                               confirm_order=True,
+                                               confirm_status="Rejected",
+                                               reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
                                                )
 
     # Check the Order Status and Rejection Reason

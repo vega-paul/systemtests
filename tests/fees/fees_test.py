@@ -324,7 +324,10 @@ def test_fees_auction_insufficient_balance(context,
                                                    price='951',
                                                    trader=context["fees_trader_1"][0],
                                                    tforce='GFA',
-                                                   confirm_order=True)
+                                                   confirm_order=True,
+                                                   reason="ORDER_ERROR_MARGIN_CHECK_FAILED",
+                                                   confirm_status="Rejected",
+                                                   )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
 
@@ -462,14 +465,16 @@ def test_fees_amend_price(context,
                                                    side="Sell",
                                                    trader=new_traders[1],
                                                    tforce="GTC",
-                                                   confirm_datanode= True
+                                                   confirm_datanode=True
                                                    )
     ordersMod.amend_order(context,
                           market=context["MarketID"],
                           trader=new_traders[1],
                           orderId=ord_id_sell,
-                          price=960
+                          price=960,
+                          status="Filled",
                           )
+    ordersMod.WaitOrderFilled(ord_ref_buy)
     order_data = ordersMod.Get_Order_ByRef(ord_ref_buy)
     marketsTrading.CheckFeesForTrade(context, order_id=order_data['id'])
 

@@ -155,30 +155,18 @@ def test_SubmitInvalidMarketIdOrder(
     ordersMod.reset_market(context, market=context["MarketID"])
 
     mId = utils.stringRand(15)
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=mId,
-                                                   size=5000,
-                                                   price=70,
-                                                   side="Sell",
-                                                   trader=context["traders"][0],
-                                                   tforce="GTT",
-                                                   expireInSecs=60,
-                                                   confirm_order=False,
-                                                   )
-
-    assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=mId,
-                                         trader=context["traders"][0],
-                                         size=5000,
-                                         price=70,
-                                         status="Active",
-                                         ordRef=ord_ref,
-                                         tforce="GTT",
-                                         ordtype="Limit",
-                                         )
-            is False
-    )
+    assert not ordersMod.limit_order_submit(context,
+                                            market=mId,
+                                            size=5000,
+                                            price=70,
+                                            side="Sell",
+                                            trader=context["traders"][0],
+                                            tforce="GTT",
+                                            expireInSecs=60,
+                                            confirm_order=True,
+                                            confirm_status=False,
+                                            tx_err="OrderError: Invalid Market ID"
+                                            )
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 
@@ -218,7 +206,7 @@ def test_WashGTTOrder(context
                                          )
             is not None
     )
-    logging.info("Step2. Trader A submits Sell Order 5@2 - wash trade")
+    logging.info("Step2. Trader A submits Sell Order 5@2 - wash trade. Check stopped")
     ord_ref_2, o_id_2 = ordersMod.limit_order_submit(context,
                                                      market=context["MarketID"],
                                                      size=5,
@@ -227,22 +215,9 @@ def test_WashGTTOrder(context
                                                      trader=context["traders"][0],
                                                      tforce="GTT",
                                                      expireInSecs=120,
+                                                     confirm_status="Stopped",
+                                                     reason="ORDER_ERROR_SELF_TRADING"
                                                      )
-    logging.info("Step3. Checks Sell order is Rejected for SelfTrading")
-    assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=context["traders"][0],
-                                         size=5,
-                                         price=950,
-                                         status="Stopped",
-                                         ordRef=ord_ref_2,
-                                         reason="ORDER_ERROR_SELF_TRADING",
-                                         tforce="GTT",
-                                         ordtype="Limit",
-                                         )
-            is not None
-    )
     logging.info("Step3. Checks Buy order is still Active")
     order = ordersMod.Get_Order_ByRef(ord_ref_1)
     ordersMod.Verify_Order(
@@ -329,6 +304,8 @@ def test_NoFundsSubmitGTTOrder(
                                              trader=context["zero_balance_trader"][0],
                                              tforce="GTT",
                                              expireInSecs=120,
+                                             confirm_status="Rejected",
+                                             reason="ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
                                              )
     assert ordersMod.find_and_verify_order_event(context,
                                         market=context["MarketID"],
@@ -530,8 +507,7 @@ def test_AmendExpiredGTTOrder(
                                             tforce="GTT",
                                             ordtype="Limit",
                                             )
-    assert (
-            ordersMod.find_and_verify_order_event(context,
+    assert ordersMod.find_and_verify_order_event(context,
                                          market=context["MarketID"],
                                          trader=context["traders"][1],
                                          size=300,
@@ -541,30 +517,18 @@ def test_AmendExpiredGTTOrder(
                                          tforce="GTT",
                                          ordtype="Limit",
                                          )
-            is not None
-    )
     ordersMod.amend_order(context,
                           market=context["MarketID"],
                           trader=context["traders"][1],
                           orderId=ord_id,
                           price=900,
                           sizeDelta=20,
+                          error_msg="Amend Order - OrderError: Invalid Order ID"
                           )
 
+    # Ensure no change after a little time passes (i.e: amend really was rejected)
+    time.sleep(2)
     # Check if the Order has been amended
-    assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=context["traders"][1],
-                                         size=300,
-                                         price=950,
-                                         status="Expired",
-                                         ordRef=ord_ref,
-                                         tforce="GTT",
-                                         ordtype="Limit",
-                                         )
-            is not None
-    )
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
@@ -945,6 +909,8 @@ def test_InvalidTimestampGTT(
                                             trader=context["traders"][0],
                                             tforce="GTT",
                                             expireInSecs=expireAt,
+                                            confirm_status="Rejected",
+                                            reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
                                             )
         ord_id = ordersMod.find_and_verify_order_event(context,
                                               market=context["MarketID"],
@@ -1471,6 +1437,8 @@ def test_SubmitLimitInsuffAssets(
                                         trader=context["zero_balance_trader"][0],
                                         tforce=order_param[4],
                                         expireInSecs=expireAt,
+                                        confirm_status="Rejected",
+                                        reason="ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
                                         )
     assert (
             ordersMod.find_and_verify_order_event(context,

@@ -153,7 +153,8 @@ def test_IOCLimitOrderNoMatchLeftActive(
                                                        price=960,
                                                        side="Sell",
                                                        trader=context["traders"][1],
-                                                       tforce="IOC"
+                                                       tforce="IOC",
+                                                       confirm_status="Stopped"
                                                        )
 
     assert ordersMod.find_and_verify_order_event(context,
@@ -198,7 +199,8 @@ def test_IOCLimitOrderPartialMatchCancelled(
                                                price=950,
                                                side="Sell",
                                                trader=context["traders"][2],
-                                               tforce="IOC"
+                                               tforce="IOC",
+                                               confirm_status="PartiallyFilled",
                                                )
 
     assert ordersMod.find_and_verify_order_event(context,
@@ -788,7 +790,9 @@ def test_LimitOrderWashTrades(
                                                      price=970,
                                                      trader=context["traders"][2],
                                                      tforce='GTC',
-                                                     confirm_order=True
+                                                     confirm_order=True,
+                                                     confirm_status="Stopped",
+                                                     reason="ORDER_ERROR_SELF_TRADING"
                                                      )
 
     assert ordersMod.find_and_verify_order_event(context,
@@ -1208,7 +1212,7 @@ def test_amend_size_active_and_parked_orders_in_trading(
     # Also amend pegged orders. Confirm this has no effect on the "Parked" status of the parked order, and leaves
     # the active order active.
     ordersMod.amend_order(context, market=marketId, trader=context["traders"][0], orderId=pegg_id,
-                          sizeDelta=2, confirm_amendment=True)
+                          sizeDelta=2, confirm_amendment=True, status="Parked")
     ordersMod.CheckOrderStatus(order_id=pegg_id, status="STATUS_PARKED")
     ordersMod.amend_order(context, market=marketId, trader=context["traders"][0],
                           orderId=active_peg_id, sizeDelta=2, confirm_amendment=True)
@@ -1222,7 +1226,7 @@ def test_amend_size_active_and_parked_orders_in_trading(
     # Also amend pegged orders. Confirm this has no effect on the "Parked" status of the parked order, and leaves
     # the active order active.
     ordersMod.amend_order(context, market=marketId, trader=context["traders"][0], orderId=pegg_id,
-                          sizeDelta=-2, confirm_amendment=True)
+                          sizeDelta=-2, confirm_amendment=True, status="Parked")
     ordersMod.CheckOrderStatus(order_id=pegg_id, status="STATUS_PARKED")
     ordersMod.amend_order(context, market=marketId, trader=context["traders"][0],
                           orderId=active_peg_id, sizeDelta=-2, confirm_amendment=True)

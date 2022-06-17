@@ -194,7 +194,7 @@ def scan_events(
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
     # cap timeout if needed for open proposals
-    if state == "STATE_OPEN" and (tmout - time.time()) > 30:
+    if state and 'STATE_OPEN' in state and (tmout - time.time()) > 30:
         logging.info("Event bus search timeout capped")
         tmout = time.time() + 30
 
@@ -443,6 +443,9 @@ def scan_events(
 def row_check(row, filter):
     if filter is None:
         return True
+    # If we were given a list, finding any is acceptable.
+    if type(filter) == list:
+        return any([f for f in filter if f in row])
     return True if filter in row else False
 
 
@@ -567,6 +570,18 @@ def find_tx_error_event_by_hash(txHash):
         logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
         return ""
     return ebus_evnts[0]
+
+
+def find_tx_errors(search_string):
+    ebus_evnts = scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        search_list=[search_string],
+        tmout=time.time() + 10,
+    )
+    if len(ebus_evnts) == 0:
+        logging.info(f"Failed to find TxErrEvent with search string {search_string}")
+        return []
+    return ebus_evnts
 
 
 def reset_network_params(context):

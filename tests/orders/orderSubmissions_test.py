@@ -1711,6 +1711,8 @@ def test_RejectedGTT_MarginCheckFail(context):
         trader=context["traders"][2],
         tforce="GTT",
         expireInSecs=120,
+        confirm_status="Rejected",
+        reason="ORDER_ERROR_MARGIN_CHECK_FAILED",
     )
     logging.info("Step2. Check Order is Rejected" " with Margin Check Failure")
     assert (

@@ -50,9 +50,9 @@ def auction_trading_setup(context):
 @pytest.mark.parametrize(
     "order_param",
     (
-            ["IOC"],
-            ["FOK"],
-            ["GFN"],
+            ["IOC", "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"],
+            ["FOK", "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"],
+            ["GFN", "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"],
     ),
     indirect=True,
 )
@@ -74,7 +74,9 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
                                                side="Buy",
                                                trader=context["traders"][1],
                                                tforce=order_param[0],
-                                               confirm_order=True)
+                                               confirm_order=True,
+                                               confirm_status="Rejected",
+                                               reason=order_param[1])
 
     assert ordersMod.find_and_verify_order_event(context,
                                         market=context["MarketID"],
@@ -517,7 +519,7 @@ def test_amend_price_persistent_orders_in_auction(
     ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTT_id,
                           price=971)
     ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=pegg_id,
-                          pegRef='bestOfferPrice', pegOff=110)
+                          pegRef='bestBidPrice', pegOff=110, status="Parked")
 
 
 @pytest.mark.full
@@ -628,7 +630,8 @@ def test_update_cancelled_orders_rejected_auction(
                                                    side="Sell",
                                                    price=960,
                                                    trader=context["traders"][1],
-                                                   tforce='GFN')
+                                                   tforce='GFN',
+                                                   confirm_status="Rejected")
 
     limit_cancelled_id = ordersMod.find_and_verify_order_event(context,
                                                       market=context["MarketID"],
@@ -647,7 +650,8 @@ def test_update_cancelled_orders_rejected_auction(
                                                  price=960,
                                                  trader=context["traders"][1],
                                                  tforce='GTT',
-                                                 expireInSecs=1)
+                                                 expireInSecs=1,
+                                                 confirm_status="Rejected")
 
     limit_expired_id = ordersMod.find_and_verify_order_event(context,
                                                     market=context["MarketID"],
@@ -666,7 +670,8 @@ def test_update_cancelled_orders_rejected_auction(
                                                trader=context["traders"][1],
                                                tforce="GTC",
                                                pegOffset=1000,
-                                               pegRef='bestBidPrice')
+                                               pegRef='bestBidPrice',
+                                               confirm_status="Parked")
 
     parked_id = ordersMod.find_and_verify_order_event(context,
                                              market=context["MarketID"],

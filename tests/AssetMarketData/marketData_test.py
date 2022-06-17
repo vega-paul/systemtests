@@ -807,9 +807,9 @@ def test_MarketCrossedBook(
 @pytest.mark.parametrize(
     "order_param",
     (
-            [2, 150, "Buy", 0, "IOC"],
-            [6, 170, "Buy", 1, "GTC"],
-            [2, 160, "Buy", 2, "FOK"],
+            [2, 150, "Buy", 0, "IOC", "Stopped"],
+            [6, 170, "Buy", 1, "GTC", "Active"],
+            [2, 160, "Buy", 2, "FOK", "Stopped"],
     ),
     indirect=True,
 )
@@ -831,7 +831,8 @@ def test_GetOrderByMarketAndId(
                                            side=order_param[2],
                                            trader=context["traders"][order_param[3]],
                                            tforce=order_param[4],
-                                           confirm_order=True
+                                           confirm_order=True,
+                                           confirm_status=order_param[5],
                                            )
     order = marketsTrading.orderByMarketAndID(context["MarketID"], ord_id)
     ordersMod.OrderHasAllFields(order)
@@ -858,9 +859,9 @@ def test_OrdersByMarket(context
 @pytest.mark.parametrize(
     "order_param",
     (
-            [2, 120, "Buy", 0, "IOC"],
-            [6, 130, "Buy", 1, "GTC"],
-            [2, 140, "Buy", 2, "FOK"],
+            [2, 120, "Buy", 0, "IOC", "Stopped"],
+            [6, 130, "Buy", 1, "GTC", "Active"],
+            [2, 140, "Buy", 2, "FOK", "Stopped"],
     ),
     indirect=True,
 )
@@ -879,7 +880,8 @@ def test_OrdersByPartyId(context, order_param):
         side=order_param[2],
         trader=context["traders"][order_param[3]],
         tforce=order_param[4],
-        confirm_order=True
+        confirm_order=True,
+        confirm_status=order_param[5]
     )
     logging.info("Step2. Retrieve the order by party")
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.

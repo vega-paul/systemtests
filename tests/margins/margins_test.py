@@ -1,30 +1,17 @@
-import calendar
-import grpc
-import json
 import pytest
-import time
-import requests
-import pytz
-import datetime
-import logging
-from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-from modules.walletMod import walletsMod
-from modules.govMod import governMod
-from modules.orderMod import ordersMod
+
+from managers.layer import Prep_data
+from modules import *
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.apiMod import apiMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
-from modules import *
-from tests import conftest
-from settings import *
-from modules import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-import vegaapiclient.generated.vega.events.v1 as events
+from modules.orderMod import ordersMod
 from modules.utils import utils
-from managers.layer import Prep_data
+from modules.walletMod import walletsMod
+from settings import *
+from tests import conftest
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
 prep_data = Prep_data()
 
@@ -549,35 +536,53 @@ context
 def test_StoppedFOK_NonMatch(context):
     """
     User submits FOK Market order which is not matched
-    immediately. Order is Stopped.
+    immediately. Order is Stopped. 0068-MATC-008
     """
 
+    trader = prep_data.traders(context, new_trader_set=True)[0]  # Get a new trader to be sure we have enough funds.
     ordersMod.reset_market(context, market=context["MarketID"])
 
     logging.info("Step1. Submit Market FOK order")
     ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
-                                            size=500,
-                                            side="Buy",
-                                            trader=context["traders"][0],
-                                            tforce="FOK",
-                                            )
+                                                    market=context["MarketID"],
+                                                    size=50000,
+                                                    side="Buy",
+                                                    trader=trader,
+                                                    tforce="FOK",
+                                                    confirm_order=False  # We'll check it explicitly for this test.
+                                                    )
     marketsTrading.market_check(context["MarketID"])
 
     logging.info("Step2. Order doesn't Fills and it's Stopped")
-    assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=context["traders"][0],
-                                         ordRef=ord_ref,
-                                         size=500,
-                                         status="Stopped",
-                                         tforce="FOK",
-                                         ordtype="Market",
-                                         )
-            is not None
-    )
-    return
+    ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
+                                          trader=trader,
+                                          ordRef=ord_ref,
+                                          size=50000,
+                                          status="Stopped",
+                                          tforce="FOK",
+                                          ordtype="Market",
+                                          )
+    logging.info("Step3. Submit a market order which should be matched")
+    ordersMod.reset_market(context, market=context["MarketID"])
+    ord_ref, ord_id = ordersMod.market_order_submit(context,
+                                                    market=context["MarketID"],
+                                                    size=50,
+                                                    side="Buy",
+                                                    trader=trader,
+                                                    tforce="FOK",
+                                                    confirm_order=False  # We'll check it explicitly for this test.
+                                                    )
+    ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
+                                          trader=trader,
+                                          ordRef=ord_ref,
+                                          size=50,
+                                          status="Filled",
+                                          tforce="FOK",
+                                          ordtype="Market",
+                                          )
+
 
 def test_RejectedFOK_MarginCheckFail(context):
     """

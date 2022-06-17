@@ -103,16 +103,14 @@ def test_settlement_with_simple_oracle(
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
-    with pytest.raises(AssertionError, match=r".*Unable to.*"):
-        order3ref, order3id = ordersMod.limit_order_submit(
-            context,
-            market=marketId,
-            size=5,
-            price=1000,
-            side="Sell",
-            trader=traders[1],
-            tforce="GTC",
-            confirm_order=True,
-            max_retries=0,
-        )
+    assert not (ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=5,
+        price=1000,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+        tx_err="Submit Order - OrderError: Invalid Market ID"
+    ))
     CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
