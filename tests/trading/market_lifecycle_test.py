@@ -11,7 +11,7 @@ from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
-from modules.orderMod.ordersMod import WaitOrderFilled, submit_orders_to_add_price_liquidity
+from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 
 prep_data = layer.Prep_data()
@@ -78,8 +78,8 @@ def test_market_lifecycle(
     wait_for_balances_greater([traders[0], traders[1]], [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset,
                               market=marketId)
 
-    # This order must send the market to auction state
-    for i in range(3):
+    logging.info("\nSend the market to auction state by placing three orders and filling sell side orders on the book")
+    for _ in range(3):
         order_3 = ordersMod.limit_order_submit(
             context,
             market=marketId,
@@ -90,44 +90,40 @@ def test_market_lifecycle(
             tforce="GTC",
         )
     wait_for_market_state(marketId, 'STATE_SUSPENDED')
-
-    logging.info("\n\n************  This is where market is already suspended! Let's place some crossing orders in AUCTION mode using GFA:\n")
-    # add an order pair that will cross on exit
-    cross_order1 = ordersMod.limit_order_submit(
-        context,
-        market=marketId,
-        size=1,
-        price=1100,
-        side="Buy",
-        trader=traders[0],
-        tforce="GFA",
-    )
-    cross_order2 = ordersMod.limit_order_submit(
-        context,
-        market=marketId,
-        size=1,
-        price=1050,
-        side="Sell",
-        trader=traders[1],
-        tforce="GFA",
-    )
-
-    logging.info("\n\n************Let's also place a best ask order, since the existing one has been filled\n")
-    # add a best ask order
-    best_ask_order = ordersMod.limit_order_submit(
-        context,
-        market=marketId,
-        size=1,
-        price=200_000,
-        side="Sell",
-        trader=traders[2],
-        tforce="GFA",
-    )
-
-    logging.info("\n\n************  Let's top stakeholder to restore the stake balance\n")
-    prep_data.top_up_stakeholders_if_needed([proposer], 'AssetID')
-
-
-    logging.info("\n\n************  This is where we add price liquidity and should get back to normal trading!\n")
-    submit_orders_to_add_price_liquidity(context, marketId)
-    wait_for_market_state(marketId, 'STATE_ACTIVE')
+    #
+    # logging.info("\nMarket is now suspended! Let's place some crossing GFA orders in AUCTION mode:\n")
+    # cross_order1 = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId,
+    #     size=1,
+    #     price=1100,
+    #     side="Buy",
+    #     trader=traders[0],
+    #     tforce="GFA",
+    # )
+    # cross_order2 = ordersMod.limit_order_submit(
+    #     context,
+    #     market=marketId,
+    #     size=1,
+    #     price=1050,
+    #     side="Sell",
+    #     trader=traders[1],
+    #     tforce="GFA",
+    # )
+    # logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
+    # ordersMod.submit_orders_to_add_price_liquidity(context, marketId)
+    # wait_for_market_state(marketId, 'STATE_ACTIVE')
+    #
+    # logging.info("\nSend the market into liquidity monitoring suspension by...?")  #todo: how?
+    #
+    #
+    # logging.info("\nSend the market into normal trading mode by...?")  #todo: how?
+    #
+    #
+    # logging.info("Terminate trading")
+    # oracle.send_message({oracle.termination_key_name: "True"})
+    # wait_for_market_terminated(marketId)
+    #
+    # logging.info("Settle the market")
+    # oracle.send_settlement_price('1300')
+    # wait_for_market_settled(marketId)
