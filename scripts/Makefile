@@ -19,6 +19,8 @@ VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 TESTS_DIR ?= "$(WORK_DIR)/tests"
+GOBIN ?= ""
+GOPATH ?= $(shell go env GOPATH)
 
 # patch for wsl2. If the WSL2_DETECTED variable is not 
 # empty export hostname as VEGACAPSULE_NET_ADDR
@@ -56,6 +58,13 @@ TEST_FUNCTION ?= ""
 
 ifeq ($(DV_MAINNET),true)
 	smartcontractsmount=
+endif
+
+# Vegacapsule requires GOBIN to install binaries, sometimes we can deduct it from GOPATH
+ifeq ($(GOBIN),"")
+ifneq ($(GOPATH),"")
+	export GOBIN="${GOPATH}/bin"
+endif
 endif
 
 # Jenkins
@@ -153,6 +162,7 @@ vegacapsule-check:
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
 	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
+	@echo "GOBIN=${GOBIN}"
 	@if [ ! -d "${VEGACAPSULE_DIR}" ]; then \
 		echo -e "\n\tError: missing vegacapsule directory. \n\tPlease checkout vegacapsule into ${VEGACAPSULE_DIR}.\n"; \
 		exit 1; \
@@ -163,6 +173,10 @@ vegacapsule-check:
 	fi;
 	@if [ ! -e "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl" ]; then \
 		echo -e "\n\tError: The ${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl file is missing.\n"; \
+		exit 1; \
+	fi;
+	@if [ -z "${GOBIN}" ]; then \
+		echo -e "\n\tError: the GOBIN environment variable is not set.\n\tPlease set it to your go binaries path(usually: <home-path>/go/bin)"; \
 		exit 1; \
 	fi;
 
