@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [858](https://github.com/vegaprotocol/system-tests/pull/858) - Enforce to have GOBIN set in the scripts Makefile
 - [836](https://github.com/vegaprotocol/system-tests/pull/836) - Add coverage and placeholders for `0031-ETHB-ethereum_bridge_spec.md`
 - [823](https://github.com/vegaprotocol/system-tests/pull/823) - Add coverage for `0061-REWP-pos_rewards.md`
 - [822](https://github.com/vegaprotocol/system-tests/pull/822) - Add coverage for `0052-FPOS-fractional_orders_positions.md`

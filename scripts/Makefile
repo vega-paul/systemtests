@@ -62,7 +62,7 @@ endif
 
 # Vegacapsule requires GOBIN to install binaries, sometimes we can deduct it from GOPATH
 ifeq ($(GOBIN),"")
-ifneq ($(GOPATH),"")
+ifneq ($(GOPATH),)
 	export GOBIN="${GOPATH}/bin"
 endif
 endif
