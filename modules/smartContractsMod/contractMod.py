@@ -103,10 +103,13 @@ class Token:
     Class that instantiates a token
     """
 
-    def __init__(self, erc20_token='VEGA', contract_instance=None):
-        instance = contract_instance if contract_instance else web3_instance(erc20_token, 'Base_Faucet_Token_ABI')[0]
-        self.instance = instance
-        self.address = instance.address
+    def __init__(self, erc20_token='VEGA', contract_instance=None, contract_address=None):
+        assert not (contract_instance and contract_address), "Please provide one of address/instance - or none for VEGA"
+        if not contract_instance:
+            self.instance = web3_instance(erc20_token, 'Base_Faucet_Token_ABI')[0]
+        else:
+            self.instance = contract_instance
+        self.address = self.instance.address
         self.token_name = erc20_token
 
     def transfer_eth_to_address(self, to_eth_account, tokens=0):

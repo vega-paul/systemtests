@@ -555,6 +555,8 @@ class ERC20Asset(BaseAsset):
                        decimals=decimals, maxDeposit=maxDeposit, **kwargs)
         self.faucet_amount = faucet_amount
         self.contract_address = contract_address
+        if self.contract_address:
+            self.token = contractMod.Token(erc20_token=self.sym, contract_address=contract_address)
         self.lifetime_limit = lifetime_limit
         self.withdraw_threshold = withdraw_threshold
         self._vega_asset_id = vega_asset_id
@@ -589,7 +591,6 @@ class ERC20Asset(BaseAsset):
         collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
                                 from individual vega nodes.
         """
-        import pdb; pdb.set_trace()
         if collect_api_bundle:
             bundle = get_list_asset_bundle(self.proposal_id)
         else:
@@ -606,7 +607,7 @@ class ERC20Asset(BaseAsset):
                       to_vega_wallet,
                       amount,
                       from_eth_acc=None,
-                      add_precision=True
+                      add_precision=False,
                       ):
         """
         Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
@@ -619,31 +620,18 @@ class ERC20Asset(BaseAsset):
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
         trader = utils.inverse_trader_lookup(prep_data.context,
-                                             pubkey=to_vega_wallet),
-        balance_before = accountsMod.GetPartyAccountBal(prep_data.context,
-                                                        trader=trader,
-                                                        asset=self.vega_asset_id,
-                                                        )
-        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
+                                             pubkey=to_vega_wallet)
 
+        balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
+        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = contractMod.ERC20Bridge()
-        bridge.depositTokentoVegaWallet(
-            asset_source=self.vega_asset_id,
-            amount=amount,
+        bridge.erc20_deposit_workflow(
+            self.token,
             wallet_public_key=to_vega_wallet,
-            eth_account=from_eth_acc,
+            test_eth_account=from_eth_acc,
+            no_of_tokens_to_mint_override=amount
         )
-        now = time.time()
-        timeout = 30
-        balance_now = -1
-        while now + timeout < time.time() and balance_now != balance_before:
-            balance_now = accountsMod.GetPartyAccountBal(prep_data.context,
-                                                         trader=trader,
-                                                         asset=self.vega_asset_id,
-                                                         )
-            logging.info(f"Trader balance: {balance_now}")
-            time.sleep(0.2)
-        raise Exception(f"Funds not deposited for asset {self.vega_asset_id} to {to_vega_wallet}")
+        accountsMod.CheckAccBalances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
 
 def propose(proposal,

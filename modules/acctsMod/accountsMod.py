@@ -101,14 +101,17 @@ def get_balances(traders,
         try:
             accounts = trader_accounts["accounts"]
             logging.info(f"Found accounts: {accounts}")
+            logging.info(f"Ignoring accounts which are not: {type}")
             accounts = [account for account in accounts if account["type"] == type]
             if asset:
+                logging.info(f"Ignoring accounts which are not asset: {asset}")
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
                 if asset is None:
                     market_details = marketTrad.marketsTrading.get_market(marketId=market)
                     asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
                     logging.info(f"Asset is {asset}")
+                logging.info(f"Ignoring accounts which are not market: {market}")
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for trader {trader}.")
