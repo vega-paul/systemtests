@@ -636,10 +636,10 @@ def amend_order(
     # if error msg supplied lets search for it
     if error_msg:
         txHash = wallet_response['txHash']
-        err = utils.find_tx_error_event_by_hash(txHash)
-        assert err is not None, f"Cant find event TX_ERROR row containing {txHash}"
-        assert error_msg in json.loads(err)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {err}"
-        return orderId
+        tx_errors = utils.find_tx_error_event_by_hash(txHash)
+        assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+        assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
+        if not confirm_amendment: return orderId
 
     if confirm_amendment:
         new_size = int(order_to_amend['size'])

@@ -1,18 +1,14 @@
 import logging
 import datetime
 import time
-
 import pytest
-
-from modules.assetsMod import astsMod
 from modules.genMod import genesis
 from managers import layer
 from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule.network import Network
-from modules.vegacapsule import vega_commands
-from settings import w3
+
 
 np = genesis.Genesis()
 prep_data = layer.Prep_data()
@@ -70,8 +66,8 @@ def test_limits_restrict_by_date_assets():
     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _asset = governMod.Asset(context)
-    assetId, end_state = _asset.propose(proposer)
-    assert end_state == 'STATE_DECLINED'
+    _asset.propose(proposer)
+    assert _asset.state == 'STATE_DECLINED'
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
@@ -93,8 +89,8 @@ def test_limits_restrict_by_date_markets():
     governMod.param_change(context, 'limits.markets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _market = governMod.Market(context, proposer)
-    marketId, end_state = _market.propose(proposer)
-    assert end_state == 'STATE_DECLINED'
+    _market.propose(proposer)
+    assert _market.state == 'STATE_DECLINED'
 
 
 @pytest.mark.full

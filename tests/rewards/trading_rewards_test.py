@@ -37,7 +37,7 @@ def rewards_asset_setup(context):
     # Create the Market
     prep_data.market(context=context)
     prep_data.stakeholders(context, force_new=True,
-                           stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
+                           stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
     # Deposit Vega tokens for the trader to be used for the rewards transfer
     deposit_vega_tokens = 1000
     token = contractMod.Token()

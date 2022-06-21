@@ -73,18 +73,18 @@ def test_accepted_non_enacted_market_restored(context,
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, which will be enacted in 1 year.
     _market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, enactTimeOffset=3 * 24 * 60 * 60)
-    market, end_state = _market.propose(proposer, state="Passed")
+    _market.propose(proposer, state="Passed")
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
-    ordersMod.limit_order_submit(context, market=market, side="Buy", price="950", trader=trader, tforce="GTC",
+    ordersMod.limit_order_submit(context, market=_market.id, side="Buy", price="950", trader=trader, tforce="GTC",
                                  confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market, side="Sell", price="950", trader=traders[1], tforce="GTC",
+    ordersMod.limit_order_submit(context, market=_market.id, side="Sell", price="950", trader=traders[1], tforce="GTC",
                                  confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market, side="Sell", price="950", trader=traders[2], tforce="GTC",
+    ordersMod.limit_order_submit(context, market=_market.id, side="Sell", price="950", trader=traders[2], tforce="GTC",
                                  confirm_datanode=True)
 
     accounts_before = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
-    market_before = marketsTrading.get_market(marketId=market)
-    orders_before = marketsTrading.GetOrdersByMarket(marketId=market)
+    market_before = marketsTrading.get_market(marketId=_market.id)
+    orders_before = marketsTrading.GetOrdersByMarket(marketId=_market.id)
     trader_accounts_before = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     assert market_before
 

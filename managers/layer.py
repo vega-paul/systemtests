@@ -87,7 +87,7 @@ class Prep_data:
                 stakeholder_type = (
                     stakeholder_type_to_use,
                     2,
-                    int(governMod.token_threshold(type="asset")),
+                    int(governMod.token_threshold(type="Asset")),
                 )
                 stakeholders = self.stakeholders(
                     context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
@@ -99,11 +99,11 @@ class Prep_data:
             if not asset_name in context:
                 logging.info("Create asset - in progress")
                 asset = governMod.Asset(context, **kwargs)
-                asset_proposal = asset.propose(proposer, state=state)
+                asset.propose(proposer, state=state)
                 try:
-                    assetId = asset_proposal[0]
-                except TypeError:
-                    raise AssertionError(f"Asset proposal failed {asset_proposal} returned")
+                    assetId = asset.id
+                except AttributeError:
+                    raise AssertionError(f"Asset proposal failed")
                 context[asset_name] = assetId
             found_asset = context[asset_name]
 
@@ -183,10 +183,13 @@ class Prep_data:
                 deposit_amount = None
 
             # check if new stakeholder type or top-up existing
+            # if deposit is not required then not necessary
             existing_stakeholders = context.get(stakeholder_type, [])
-            if existing_stakeholders and asset_to_deposit is not None:
+
+            if deposit:
+                if existing_stakeholders and asset_to_deposit is not None:
                 # For safety, make sure the stakeholders have some usable funds.
-                self.top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
+                    self.top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
             if len(existing_stakeholders) < number_stake_holder and not top_up_stake:
                 logging.info(
                     f"Process stakeholders - Extending stakeholder set {stakeholder_type}"
@@ -239,7 +242,7 @@ class Prep_data:
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
         else:
             logging.info(f"Process stakeholders - found existing / nothing to process")
-        return existing_stakeholders
+        return [existing_stakeholders] if type(existing_stakeholders) != list else existing_stakeholders # always returns a list (matches new type format)
 
     def get_default_stakeholder_build_list(self, stakeholder_type, deposit_amount):
         holder_list = (
@@ -267,13 +270,13 @@ class Prep_data:
 
             eth_account = return_tuple[2]
             deposit_amount = processed[4]
-            stake_eth = (stake_holder, pubKey, eth_account)
+            stakeholder_details = (stake_holder, pubKey, eth_account)
             vals = context.setdefault(stakeholder_type, [])
             if stake_holder not in vals:
-                context[stakeholder_type].append(stake_eth)
+                context[stakeholder_type].append(stakeholder_details)
             if deposit_amount is not None:
                 parties_need_balances.append((stake_holder, deposit_amount))
-
+            context.setdefault('pubkey:eth_address', []).append({pubKey:eth_account})
         if len(parties_need_balances) > 0:
             logging.info(
                 f"Process stakeholders - deposit balances for asset - {parties_need_balances}"
@@ -296,7 +299,7 @@ class Prep_data:
                 logging.info(f"Create market - No existing asset {asset_to_use}")
                 self.create_asset(context, asset_name=asset_to_use)
                 # create proposer with threshold tokens (and reuse proposer for voting if necessary)
-            stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
+            stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='Market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                        force_new=False, asset_to_deposit=asset_to_use)
             proposer = available_stakeholders[0][0]
@@ -314,9 +317,9 @@ class Prep_data:
                             rmodp_sgm=sgm,
                             horizon=horizon, probability=probability, auctExt=auctExt)
 
-            _proposal = _market.propose(proposer=proposer, state=state)
-            assert _proposal is not None, f"Market proposal fails to reach state required {state} - check logs for event found"
-            context[marketKey] = _proposal[0] # proposal ID
+            _market.propose(proposer=proposer, state=state)
+            assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
+            context[marketKey] = _market.id
             if continuous:
                 logging.info(f"Create market - {marketKey} - resetting market")
                 if 'traders' not in context:
@@ -368,6 +371,19 @@ class Prep_data:
             _pool_call = _pool_instance.starmap_async
         else:
             _pool_call = _pool_instance.starmap
+
+        """
+        context,
+        proposer,
+        voter,
+        closeTimeOffset=10,
+        enactTimeOffset=12,
+        valTimeOffset=0,
+        voteVal="Y",
+        state="Enacted",
+        keyChange=None,
+        valChange=None
+        """
         props = _pool_call(
             governMod.UpdateNetworkParam,
             [
@@ -394,15 +410,20 @@ class Prep_data:
         logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
         return props
 
-    def pool_delegations(self, context, profile, proposers, a_sync=False):
+
+    def pool_delegations(self, context, profile, proposers, a_sync=False, pool=None):
         logging.info(f"Create stake delegation/nominations - submitting - {profile}")
         _now = time.time()
-        _pool_instance = utils.return_pool(workers=len(profile))
+        if pool is not None:
+            _pool_instance = pool
+        else:
+            _pool_instance = utils.return_pool(workers=len(profile))
         if a_sync:
             _pool_call = _pool_instance.starmap_async
         else:
             _pool_call = _pool_instance.starmap
         all_nodes = apiMod.get_node_details()
+        # node idx/node hash ID, proposer(traderID), no_tokens
         hash = _pool_call(
             contractMod.Delegate_Submission,
             [
@@ -479,7 +500,8 @@ class Prep_data:
         )
         return contract_logs
 
-    def submit_to_pool(self, context, func, profile_dict, a_sync=False, **kwargs):
+    def submit_to_pool(self, context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
+        profile_dict = profile_dict * duplicate
         logging.info(f"Start - {profile_dict}")
         _now = time.time()
         _pool_instance = utils.return_pool(workers=len(profile_dict))
@@ -487,6 +509,7 @@ class Prep_data:
             _pool_call = _pool_instance.starmap_async
         else:
             _pool_call = _pool_instance.starmap
+
         _worker_results = _pool_call(kwarg_map, [(func, context,
                                               dict_kwargs) for dict_kwargs in profile_dict])
         _pool_instance.close()
@@ -500,5 +523,4 @@ def kwarg_map(f, *arg):
     args, kwargs = arg
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     return f(args, **kwargs)
-
 

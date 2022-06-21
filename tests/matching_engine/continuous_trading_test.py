@@ -1343,25 +1343,25 @@ def test_update_cancelled_orders_rejected_trading(
     ordersMod.cancel_order(context, marketId, context["traders"][3], cancel_id)
     profile_dict = [
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_filled, 'price': 971,
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired, 'price': 971,
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][3], 'orderId': cancel_id, 'price': 971,
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
 
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_filled, 'timeInForce': 'GTC',
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired, 'timeInForce': 'GTC',
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][3], 'orderId': cancel_id, 'timeInForce': 'GTC',
-          'error_msg': "Invalid Order ID"},
+          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
 
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_filled, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID"},
+         'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID"},
+         'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][3], 'orderId': cancel_id, 'sizeDelta': 4,
-         'error_msg': "Invalid Order ID"}
+         'error_msg': "Invalid Order ID", 'confirm_amendment':False}
     ]
     prep_data.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 

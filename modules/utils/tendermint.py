@@ -2,6 +2,7 @@ import requests
 import logging
 import settings
 
+
 def transaction_verify(txHash):
     url = settings.BASE_URL["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
     logging.info(f"Making request to: {url}")
@@ -28,3 +29,13 @@ def trusted_block_hash():
 
     logging.info(f"Found height: {trusted_height}, hash: {trusted_hash}")
     return trusted_height, trusted_hash
+
+
+def transaction_in_block(txHash):
+    url = settings.BASE_URL["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
+    logging.info(f"Making request to: {url}")
+    response = requests.get(url)
+    trx_in_block = "result" in response.json()
+    if trx_in_block:
+        logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
+    return trx_in_block

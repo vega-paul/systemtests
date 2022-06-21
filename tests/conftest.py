@@ -35,9 +35,9 @@ def test_run_setup(request, context):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
-    logging.info('**TEST STARTUP COMPLETE**')
+    logging.info('******************TEST STARTUP COMPLETE******************')
     yield
-    logging.info('**TEST TEARDOWN COMPLETE**')
+    logging.info('******************TEST TEARDOWN COMPLETE******************')
 
 
 def pytest_bdd_before_scenario(request, feature, scenario):

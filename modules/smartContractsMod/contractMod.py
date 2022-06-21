@@ -1145,10 +1145,19 @@ def Delegate_Submission(context,
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
-    logging.info("Delegate Submission %s" % req)
+    logging.info(f"Delegate Submission {req} in block {apiMod.get_api_statistics().statistics.block_height} epoch {apiMod.getEpochData().epoch.seq}")
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("Delegate Submission signed" % req)
+
+    # check for tx_error
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        logging.info(f"Post TX found tx_error---->{txerr_event}")
     return resp
 
 
@@ -1221,6 +1230,15 @@ def undelegate_Submission(context,
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("UnDelegate Submission signed" % req)
+
+    # check for tx_error
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        logging.info(f"Post TX found tx_error---->{txerr_event}")
     return resp
 
 
@@ -1428,11 +1446,13 @@ def all_nodes_self_delegate(context, initial_only=False):
             return
     node_count = len(node_details)
     pool = utils.return_pool()
-    tokens = 2
+    np = genesis.Genesis()
+    tokens = str(np.spam_protection_delegation_min_tokens)
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
     func_calls = []
+    already_scaled = True
     for node_idx in range(node_count):
-        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens))
+        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, already_scaled))
         func_calls.append(async_result)
     results = []
     for r in func_calls:
@@ -1442,42 +1462,46 @@ def all_nodes_self_delegate(context, initial_only=False):
     return results
 
 
-def self_delegate(context, node_idx, tokens):
+def self_delegate(context, node_idx, tokens, already_scaled=False):
+    if not already_scaled:
+        token = Token()
+        scaled_tokens = token.erc20_token_formatter(tokens)
+        already_scaled = True
+    else:
+        scaled_tokens = tokens
     node_details = apiMod.get_node_details()
-    token = Token()
-    str_tokens = str(token.erc20_token_formatter(tokens))
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
-    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token), start stake {start_stake}")
+    logging.info(f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
-                     int(str_tokens),
+                     int(scaled_tokens),
                      eth_account=node_idx,
                      pub_wallet=node_wallet_pk,
-                     already_scaled=True)
+                     already_scaled=already_scaled)
 
     utils.pause_until_new_epoch()
-    delegate_resp = Delegate_Submission(context, node_id, ruser, str_tokens)
+    delegate_resp = Delegate_Submission(context, node_id, ruser, str(scaled_tokens))
     assert 'txHash' in delegate_resp, f"{delegate_resp}"
     utils.pause_until_new_epoch()
-    logging.info(f"Validator id {node_id} self-delegated {str_tokens} from vega wallet {node_wallet_pk}")
+    logging.info(f"Validator id {node_id} self-delegated {scaled_tokens} from vega wallet {node_wallet_pk}")
     now = time.time()
     updated_stakedByOperator = 0
     while now + 20 > time.time():
         updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
-        if int(updated_stakedByOperator) == start_stake + int(str_tokens):
-            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(str_tokens)}")
+        if int(updated_stakedByOperator) == start_stake + int(scaled_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")
             break
         time.sleep(0.1)
-    assert int(updated_stakedByOperator) == start_stake + int(str_tokens), f"delegation not seen in data node expected {start_stake + int(str_tokens)} got {int(updated_stakedByOperator)}"
-    return int(updated_stakedByOperator), start_stake, int(str_tokens)
+    assert int(updated_stakedByOperator) == start_stake + int(scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
+    return int(updated_stakedByOperator), start_stake, int(scaled_tokens)
 
 
-def self_undelegate(context, node_idx, tokens, format_tokens=True):
+def self_undelegate(context, node_idx, tokens, already_scaled=True):
     node_details = apiMod.get_node_details()
-    if format_tokens:
+    if not already_scaled:
         str_tokens = str(Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
@@ -1497,7 +1521,7 @@ def self_undelegate(context, node_idx, tokens, format_tokens=True):
         f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}")
     now = time.time()
     updated_stakedByOperator = 0
-    while now + 40 > time.time():
+    while now + 60 > time.time():
         updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
         if int(updated_stakedByOperator) == start_stake - int(str_tokens):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
@@ -1527,9 +1551,9 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
             else:
                 sl_status = None
 
-            if c % 20 == 0:
-                if old_stake_object != stake_object.stake_linkings:
-                    logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
+                if c % 20 == 0:
+                    if old_stake_object != stake_object.stake_linkings:
+                            logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:

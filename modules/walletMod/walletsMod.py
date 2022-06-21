@@ -231,7 +231,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
         logging.info(f"Pubkey not setup for trader '{trader}'")
-    logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
+    logging.info(f"Signing transaction for trader {trader} pubkey {req['pubKey']}")
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
@@ -247,7 +247,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         r = wallet.signtx_v2(req, context["pubkeys"][trader])
 
         if r.status_code != 200:
-            logging.info(f"Failed to sign tx {r.text} request {req}")
+            logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
             return r.text # typically the test will assert response
         return r.json()
 

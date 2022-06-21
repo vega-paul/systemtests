@@ -113,7 +113,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
     undelegated = node_details[0]["pubKey"]
-    contractMod.self_undelegate(context, pubkey_to_index[undelegated], 1000, format_tokens=True)
+    contractMod.self_undelegate(context, pubkey_to_index[undelegated], 1000, already_scaled=True)
 
     utils.pause_until_new_epoch()
 

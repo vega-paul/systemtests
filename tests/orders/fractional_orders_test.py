@@ -59,13 +59,13 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
                               )
     # propose market
     _market = governMod.Market(context, proposer=proposer, assetId=fractional_asset, oracle=oracle, dec=market_decimals, pos_dec=position_decimals)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
 
     # get precisions for further reference
-    market_data = marketsTrading.get_market(marketId)
+    market_data = marketsTrading.get_market(_market.id)
     logging.info(f'market_data:{market_data}')
     position_decimal_places = int(market_data['positionDecimalPlaces'])
     market_decimal_places = int(market_data['decimalPlaces'])
@@ -78,7 +78,7 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     ask = price
     order1ref, order1id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=size,
         price=ask,
         side="Buy",
@@ -93,8 +93,8 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     assert int(order['size']) == size * 10**position_decimal_places
 
     # check allocated margin for the active order
-    accountsMod.wait_for_balances_greater([traders[0]], [0], type="ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=marketId)
-    margin_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=marketId)
+    accountsMod.wait_for_balances_greater([traders[0]], [0], type="ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=_market.id)
+    margin_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=_market.id)
     general_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_GENERAL", asset=fractional_asset)
 
     # 0019-MCAL-008

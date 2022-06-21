@@ -8,6 +8,7 @@ from decorators import timefunc
 @timefunc
 @pytest.mark.delegation
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 def test_a_selfDelegation(context):
     """
     validator node self delegates from staking bridge to to own node
@@ -23,6 +24,7 @@ def test_a_selfDelegation(context):
 
 @pytest.mark.delegation
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 def test_b_node_undelegate(context):
     """
     validator node self un-delegates back to staking bridge

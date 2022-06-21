@@ -68,6 +68,7 @@
 - [521](https://github.com/vegaprotocol/system-tests/pull/521) - Add test for pending delegations in checkpoints.
 - [516](https://github.com/vegaprotocol/system-tests/pull/516) - Add more test coverage for checkpoints.
 - [801](https://github.com/vegaprotocol/system-tests/pull/801) - Add more test coverage/class/methods/bug fixes
+- [820](https://github.com/vegaprotocol/system-tests/pull/820) - Add test coverage for `0062-SPAM-spam_protection.md`
 - [844](https://github.com/vegaprotocol/system-tests/pull/844) - Save event stream to file
 
 ### 🔨 Chores

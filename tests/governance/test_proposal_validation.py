@@ -19,7 +19,6 @@ prep_data = layer.Prep_data()
 network_params = Genesis()
 
 
-
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def proposals_setup(context):
@@ -29,9 +28,9 @@ def proposals_setup(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    # prep_data.traders(context, 3, trader_type='no_tokens')
-    vote_token = governMod.token_threshold(type='np')
-    min_proposer = governMod.minimum_proposer_stake(type='np')
+    prep_data.traders(context, 3, trader_type='no_tokens')
+    vote_token = governMod.token_threshold(type='NetworkParam')
+    min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
     stake_holder_profiles = [
         ('threshold_proposer', 4, vote_token),
         ('threshold_voter', 2, vote_token),
@@ -60,15 +59,15 @@ def test_reached_threshold_proposer(context):
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='governance.proposal.updateNetParam.minEnact',
                             valChange="5s")
-    outcome = proposal.propose(proposer)
-    assert 'STATE_ENACTED' in outcome[1]
+    proposal.propose(proposer)
+    assert proposal.enacted
     utils.pause_until_new_epoch()
     assert governMod.CheckNetworkParam('governance.proposal.updateNetParam.minEnact', "5s")
 
     low_proposer = context['less_stake_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.maxPayoutPerParticipant', valChange='0')
-    outcome = proposal.propose(low_proposer, state='Rejected')
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in outcome[1]
+    proposal.propose(low_proposer, state='Rejected')
+    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in proposal.rejection_reason
 
 
 @pytest.mark.full
@@ -80,16 +79,13 @@ def test_list_open_proposals(context):
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.payoutDelay', valChange='0s')
-    prop_id, event = proposal.propose(proposer, state='Open')
-    
+    proposal.propose(proposer, state='Open')
     req = trd.GetProposalsRequest()
     req.select_in_state.value = 2
-    
-    governMod.wait_for_proposal_state(prop_id=prop_id)
-
+    governMod.wait_for_proposal_state(prop_id=proposal.id)
     resp = grpc_stub_trd_data().GetProposals(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
-    assert prop_id in proposals
+    assert proposal.id in proposals
 
 
 @pytest.mark.full
@@ -102,11 +98,11 @@ def test_list_voted_proposals(context):
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.minimumValidatorStake', valChange='0')
-    prop_id, event = proposal.propose(proposer, state='Enacted')
+    proposal.propose(proposer, state='Enacted')
     req = trd.GetProposalsByPartyRequest(party_id=context['pubkeys'][proposer])
     resp = grpc_stub_trd_data().GetProposalsByParty(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
-    assert prop_id in proposals
+    assert proposal.id in proposals
 
 
 @pytest.mark.full
@@ -121,8 +117,8 @@ def test_vote_n_decline(
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, state='Declined', vote_profile='N')
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
+    proposal.propose(proposer, state='Declined', vote_profile='N')
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
 @pytest.mark.full
@@ -138,10 +134,9 @@ def test_vote_yn_proposal_declined(
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_proposer_traders'][1]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[proposer, voter],
+    proposal.propose(proposer, state='Declined', voter_profile=[proposer, voter],
                                       vote_profile=['Y', 'N'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
-
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
 @pytest.mark.full
@@ -157,11 +152,12 @@ def test_vote_yyn_proposal_pass(
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_proposer_traders'][1]
     voter2 = context['threshold_proposer_traders'][2]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
-    prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes)
+    proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
                                       vote_profile=['Y', 'Y', 'N'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_PASSED")                                  
     
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
 
 
 @pytest.mark.full
@@ -177,9 +173,11 @@ def test_vote_y_under_min_tokens(
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['less_threshold_voter_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[voter1],
+    proposal.propose(proposer, state='Declined', voter_profile=[voter1],
                                       vote_profile=['Y'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")
+    
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
+
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -193,8 +191,8 @@ def test_votePassed(
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.competitionLevel', valChange='1.1')
-    prop_id, event = proposal.propose(proposer, state='Passed')
-    assert not governMod.CheckVoteForProposalId(context, proposer, prop_id, "no")
+    proposal.propose(proposer, state='Passed')
+    assert not governMod.CheckVoteForProposalId(context, proposer, proposal.id, "no")
 
 
 @pytest.mark.full
@@ -209,10 +207,11 @@ def test_multi_vote_yn_open(
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, state='Declined', voter_profile=[proposer, proposer],
+    proposal.propose(proposer, state='Declined', voter_profile=[proposer, proposer],
                                       vote_profile=['Y', 'N'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")                                      
-    assert not governMod.CheckVoteForProposalId(context, proposer, prop_id, "yes")
+    
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
+    assert not governMod.CheckVoteForProposalId(context, proposer, proposal.id, "yes")
 
 
 @pytest.mark.full
@@ -226,13 +225,15 @@ def test_vote_twice_y_same_user(
     0028-GOVE-005
     """
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
-    prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, proposer],
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes)
+    proposal.propose(proposer, state='Enacted', voter_profile=[proposer, proposer],
                                       vote_profile=['Y', 'Y'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_ENACTED")                                     
+    
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
     assert (
-        governMod.GetVoteCountForProposalId(context, propId=prop_id, partyId=proposer, vote="yes") == 1,
-    ), f"Cant find yes vote on data-node for {prop_id}/{proposer}"
+        governMod.GetVoteCountForProposalId(context, propId=proposal.id, partyId=proposer, vote="yes") == 1,
+    ), f"Cant find yes vote on data-node for {proposal.id}/{proposer}"
 
 
 @pytest.mark.full
@@ -254,9 +255,12 @@ def test_vote_y_tainted_key(
     logging.info(f"{taint_key} has been tainted")
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
-    prop_id, event = proposal.propose(proposer, voter_profile=[trader], vote_profile=['Y'], state='Declined')
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_DECLINED")    
-    
+    proposal.propose(proposer, voter_profile=[trader], vote_profile=['Y'], state='Declined',
+                               vote_exception_expected={'0': True}
+                               )
+    assert "couldn\'t sign transaction: public key is tainted" in proposal.wallet_exception
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
+
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -265,7 +269,7 @@ def test_proposal_vote_y_taintKey(
 ):
     """
     Votes Yes on an Open New proposal,
-    User  taints the key in the wallet.
+    User then taints the key in the wallet.
     Proposal is Enacted
     0028-GOVE-005
     0028-GOVE-008
@@ -275,15 +279,15 @@ def test_proposal_vote_y_taintKey(
     wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
     assert wcli.login(voter_to_taint, good_pass).status_code == 200
 
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
-    prop_id, event = proposal.propose(proposer, state='Open')
-
-    vote_response = proposal.vote(prop_id, vote_profile=['Y'], voter_profile=[voter_to_taint],
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes)
+    proposal.propose(proposer, state='Open')
+    
+    proposal.vote(vote_profile=['Y'], voter_profile=[voter_to_taint],
                                   vote_closure_time=proposal.closeTimeOffset)
-    assert vote_response, f"Vote failed {vote_response}"
+    assert proposal.vote_wallet_exception is None, f"Vote failed {proposal.vote_wallet_exception}"
     wcli.taintkey(voter_to_taint, good_pass)
-
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -309,28 +313,28 @@ def test_vote_add_stake_before_vote_close(
     before voting closes. proposal should be Enacted.
     0028-GOVE-007
     """
-    under_threshold = governMod.token_threshold(type='np') - (1 * (10 ** 18))
+    under_threshold = governMod.token_threshold(type='NetworkParam') - (1 * (10 ** 18))
     voter_stake_profiles = [
         ('voter_with_less_reqd_participation', 2, under_threshold)]
     prep_data.stakeholders(context, stakeholder_type=voter_stake_profiles)
     context['voter_with_less_reqd_participation_traders'] = [x[0] for x in
                                                              context['voter_with_less_reqd_participation']]
-
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['voter_with_less_reqd_participation_traders'][0]
     voter2 = context['voter_with_less_reqd_participation_traders'][1]
 
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=30, enactTimeOffset=32)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1, voter2], vote_profile=['Y', 'Y'], vote_closure_time=10)
+    proposal.propose(proposer, state='Open')
+    
+    proposal.vote(voter_profile=[voter1, voter2], vote_profile=['Y', 'Y'], vote_closure_time=10)
 
     # we add 1 token to the balance to exceed the required participation across both votes of 9.7 tokens
     stake_holder_profiles = [('voter_with_less_reqd_participation', 2,
                               int(1 * (10 ** 18)))]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
-
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -350,13 +354,17 @@ def test_vote_yn_No_funds_proposal(
     voter1 = context['threshold_voter_traders'][0]
     voter2 = context['threshold_voter_traders'][1]
     voter3 = context['no_tokens'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=20, enactTimeOffset=22)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1, voter2, voter3],
+    proposal.propose(proposer, state='Open')
+
+    proposal.vote(voter_profile=[voter1, voter2, voter3],
                   vote_profile=['Y', 'N', 'Y'],
-                  vote_closure_time=10)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
+                  vote_closure_time=10,
+                  vote_exception_expected={'2': True})
+    assert proposal.wallet_exception == {"error":"InvalidArgument - party has insufficient tokens to submit votes in this epoch"}
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.npnew
@@ -368,11 +376,11 @@ def test_InvalidEnactTime(context):
     0028-GOVE-009
     """
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=20, enactTimeOffset=19)
-    proposal_response = proposal.propose(proposer, state='Declined')
-    assert '{"errors":{"proposal_submission.terms.closing_timestamp":["cannot be after enactment time"]' in proposal_response
-
+    proposal.propose(proposer, state='Declined', wallet_exception_expected=True)
+    assert proposal.wallet_response == '{"errors":{"proposal_submission.terms.closing_timestamp":["cannot be after enactment time"]}}'
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -384,10 +392,11 @@ def test_InvalidAuctionDuration(context):
     """
 
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=20, enactTimeOffset=31536001)
-    proposal_response = proposal.propose(proposer, state='Rejected')
-    assert 'PROPOSAL_ERROR_ENACT_TIME_TOO_LATE' in proposal_response
+    proposal.propose(proposer, state='Rejected')
+    assert 'PROPOSAL_ERROR_ENACT_TIME_TOO_LATE' in proposal.rejection_reason
 
 
 @pytest.mark.full
@@ -403,13 +412,16 @@ def test_Vote_No_Stake_OpenProposal(
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['no_tokens'][0]
     voter2 = context['no_tokens'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=20, enactTimeOffset=22)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1, voter2],
+    proposal.propose(proposer, state='Open')
+    proposal.vote(voter_profile=[voter1, voter2],
                   vote_profile=['N', 'Y'],
-                  vote_closure_time=10)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
+                  vote_closure_time=10,
+                  vote_exception_expected={"0":True, "1":True})
+    assert 'party has insufficient tokens to submit votes in this epoch' in proposal.wallet_exception
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -430,15 +442,19 @@ def test_Vote_No_Stake_AddFunds(
     voter1 = context['no_tokens_increasing'][0][0]
     proposer = context['threshold_proposer_traders'][0]
 
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=60, enactTimeOffset=62)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['N'], vote_closure_time=10)
+    proposal.propose(proposer, state='Open')
+    proposal.vote(voter_profile=[voter1], vote_profile=['N'], vote_closure_time=10, vote_exception_expected={"0": True})
 
-    stake_holder_profiles = [('no_tokens_increasing', 2, governMod.token_threshold(type='np'))]
+    stake_holder_profiles = [('no_tokens_increasing', 2, governMod.token_threshold(type='NetworkParam'))]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
-    proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
+    proposal.vote(
+                  voter_profile=[voter1],
+                  vote_profile=['Y'],
+                  vote_closure_time=10)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -462,9 +478,10 @@ def test_ProposeMarketWithdrawTokens(
     proposer_ethkey = proposer_details[2]
     voter1 = context['threshold_voter_traders'][0]
 
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=40, enactTimeOffset=42)
-    prop_id, event = proposal.propose(proposer, state='Open')
+    proposal.propose(proposer, state='Open')
 
     staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance was {staked_bal}")
@@ -474,8 +491,8 @@ def test_ProposeMarketWithdrawTokens(
     logging.info(f"Proposer {proposer_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
-    proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
+    proposal.vote(voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -486,10 +503,14 @@ def test_VoteInvalidProposalID(context):
     Exception is thrown by the gRPC.
     """
     voter1 = context['threshold_voter_traders'][0]
-    propID = "P9999999999-9999999999"
-    voter_response = governMod.SubmitVoteForProposal(context, voter1, propID, vote_profile=None, vote_closure_time=10)
+    proposer = context['threshold_proposer_traders'][0]
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes)
+    proposal.propose(proposer, state='Open')
+    proposal.id = "P9999999999-9999999999"
+    proposal.vote(voter1, vote_profile=None, vote_closure_time=10)
     assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[propID],
+        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id],
                           tmout=time.time() + 30)), f"Proposal error not found in TX_ERROR event"
 
 
@@ -506,13 +527,14 @@ def test_VoteEnactedMarket(
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_proposer_traders'][1]
     voter2 = context['threshold_proposer_traders'][2]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes)
-    prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes)
+    proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
                                       vote_profile=['Y', 'Y', 'N'])
-    wait_for_proposal_state(prop_id=prop_id, state="STATE_ENACTED")                                      
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'], vote_closure_time=10)
+    wait_for_proposal_state(prop_id=proposal.id, state="STATE_ENACTED")
+    proposal.vote(voter_profile=[voter], vote_profile=['N'], vote_closure_time=10)
     assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id],
+        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id],
                           tmout=time.time() + 30)), f"Proposal error not found in TX_ERROR event"
 
 
@@ -528,12 +550,14 @@ def test_VoteDeclinedMarket(
     """
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_proposer_traders'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=15, enactTimeOffset=15)
-    prop_id, event = proposal.propose(proposer, vote_profile=['N'], voter_profile=[voter], state='Declined')
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
+    proposal.propose(proposer, vote_profile=['N'], voter_profile=[voter], state='Declined')
+    
+    proposal.vote(voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
     assert "proposal does not exist" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id],
+        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[proposal.id],
                           tmout=time.time() + 10)), f"Proposal error not found in TX_ERROR event"
 
 
@@ -547,10 +571,12 @@ def test_NewMarketClosedProposal(
     The Proposal is Declined.
     """
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=10, enactTimeOffset=12)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=20)
+    proposal.propose(proposer, state='Open')
+    
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=20)
 
 
 @pytest.mark.full
@@ -564,10 +590,11 @@ def test_close_time_too_soon(
     The Proposal is Rejected.
     """
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=1, enactTimeOffset=10)
-    rejection_response = proposal.propose(proposer, state='Rejected')
-    assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in rejection_response
+    proposal.propose(proposer, state='Rejected')
+    assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in proposal.rejection_reason
 
 
 @pytest.mark.full
@@ -580,10 +607,11 @@ def test_RejectProposalMarketExpired(
     the proposal closetime and enacttime is in the past.
     """
     proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=-10, enactTimeOffset=-10)
-    wallet_response = proposal.propose(proposer, state='Open')
-    assert "cannot be after or equal to closing time" in str(wallet_response)
+    proposal.propose(proposer, state='Open', wallet_exception_expected=True)
+    assert "cannot be after or equal to closing time" in proposal.wallet_exception
 
 
 @pytest.mark.full
@@ -600,7 +628,7 @@ def test_Vote_WithdrawAllDuringVote(
     """
     proposer = context['threshold_proposer_traders'][0]
     # Get a new stakeholder, whose tokens we can withdraw
-    vote_token = governMod.token_threshold(type='np')
+    vote_token = governMod.token_threshold(type='NetworkParam')
     stake_holder_profiles = [
         ('voter_withdraw_tokens', 1, vote_token),
     ]
@@ -612,19 +640,18 @@ def test_Vote_WithdrawAllDuringVote(
     staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     # Now we're ready to do the test.
     logging.info(f"Voter {voter_pubkey} stake balance is {staked_bal}")
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=60, enactTimeOffset=62)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
-
+    proposal.propose(proposer, state='Open')
+    proposal.vote(voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
     assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)[
                0].status == 1
     new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
     logging.info(f"Bridge contract balance now {new_staked_bal} for pubkey {voter_pubkey}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(voter_pubkey, new_staked_bal)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
-
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.full
@@ -639,11 +666,15 @@ def test_Vote_votingClosed(
     """
     proposer = context['threshold_proposer_traders'][0]
     voter = context['threshold_voter_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=20, enactTimeOffset=25)
-    prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=10)
+    proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed',
+                                      confirm_vote=True)
+    
+    proposal.vote(voter_profile=[voter], vote_profile=['N'])
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=10)
+
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -662,7 +693,7 @@ def test_WithdrawYesVoteFundsDuringVote(
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['threshold_voter_traders'][0]
     voter2 = context['threshold_voter_traders'][1]
-    stake_holder_profiles = [('threshold_proposer_reducing', 1, governMod.token_threshold(type='np'))]
+    stake_holder_profiles = [('threshold_proposer_reducing', 1, governMod.token_threshold(type='NetworkParam'))]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
     voter_details = context['threshold_proposer_reducing'][0]
     voter_pubkey = voter_details[1]
@@ -670,8 +701,9 @@ def test_WithdrawYesVoteFundsDuringVote(
     voter_3 = voter_details[0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
                             valChange=network_params.spam_protection_max_votes, closeTimeOffset=30, enactTimeOffset=32)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1, voter_3, voter2],
+    proposal.propose(proposer, state='Open')
+    
+    proposal.vote(voter_profile=[voter1, voter_3, voter2],
                   vote_profile=['Y', 'Y', 'N'],
                   vote_closure_time=10)
 
@@ -683,7 +715,7 @@ def test_WithdrawYesVoteFundsDuringVote(
     logging.info(f"Proposer {voter_pubkey} stake balance now {new_staked_bal}")
     assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
     assert contractMod.confirm_stake_balance(voter_pubkey, exp_bal=new_staked_bal)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=40)
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=40)
 
 
 @pytest.mark.full
@@ -701,13 +733,15 @@ def test_recent_vote_counts(
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['threshold_voter_traders'][0]
     voter2 = context['threshold_voter_traders'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
+                            valChange=network_params.spam_protection_max_votes,
                             closeTimeOffset=15, enactTimeOffset=15)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter1, voter2, voter2],
+    proposal.propose(proposer, state='Open')
+    
+    proposal.vote(voter_profile=[voter1, voter2, voter2],
                   vote_profile=['Y', 'N', 'Y'],
                   vote_closure_time=10)
-    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=25)
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=25)
 
 
 @pytest.mark.full
@@ -768,5 +802,3 @@ def test_graphQl_CheckMetaData():
             assert all([prop['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
             assert all([prop['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
-
-
