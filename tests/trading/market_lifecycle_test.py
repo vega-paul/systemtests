@@ -23,6 +23,30 @@ def asset(context):
     return new_asset
 
 
+def test_market_rejected(
+        context,
+        proposer,
+        asset
+):
+    """
+    0043-MKTL-001 - a proposed market refused by the voters ends in rejected state
+    """
+    # traders = prep_data.traders(context, count=3, new_trader_set=True,
+    #                             deposit=True, asset_to_deposit='lifecycle_asset')  # Only need three traders for this test
+    oracle = governMod.Oracle(context,
+                              proposer,
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5), # avoid interference with other oracles
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                              termination_value="True",
+                              )
+    _market = governMod.Market(context, proposer=proposer, assetId=context['lifecycle_asset'], oracle=oracle)
+    marketId, end_state = _market.propose(proposer, vote_profile='N')
+    md = marketsTrading.get_market_data(marketId=marketId)
+    logging.info(f'market data:\n{md}')
+
+
 @pytest.mark.full
 @pytest.mark.market_lifecycle
 @pytest.mark.parametrize('unusual_price, tradeprice', [
@@ -36,7 +60,7 @@ def test_market_lifecycle(
         tradeprice
 ):
     """
-    Market lifecycle
+    0043-MKTL-002 - filling all orders on one side of the book will trigger a liquidity auction
     """
     traders = prep_data.traders(context, count=3, new_trader_set=True,
                                 deposit=True, asset_to_deposit='lifecycle_asset')  # Only need three traders for this test
@@ -78,7 +102,7 @@ def test_market_lifecycle(
     wait_for_balances_greater([traders[0], traders[1]], [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset,
                               market=marketId)
 
-    logging.info("\nSend the market to auction state by placing three orders and filling sell side orders on the book")
+    logging.info("\nSend the market to liquidity monitoring auction state by placing three orders and filling sell side orders on the book")
     for _ in range(3):
         order_3 = ordersMod.limit_order_submit(
             context,
@@ -90,40 +114,34 @@ def test_market_lifecycle(
             tforce="GTC",
         )
     wait_for_market_state(marketId, 'STATE_SUSPENDED')
-    #
-    # logging.info("\nMarket is now suspended! Let's place some crossing GFA orders in AUCTION mode:\n")
-    # cross_order1 = ordersMod.limit_order_submit(
-    #     context,
-    #     market=marketId,
-    #     size=1,
-    #     price=1100,
-    #     side="Buy",
-    #     trader=traders[0],
-    #     tforce="GFA",
-    # )
-    # cross_order2 = ordersMod.limit_order_submit(
-    #     context,
-    #     market=marketId,
-    #     size=1,
-    #     price=1050,
-    #     side="Sell",
-    #     trader=traders[1],
-    #     tforce="GFA",
-    # )
-    # logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
-    # ordersMod.submit_orders_to_add_price_liquidity(context, marketId)
-    # wait_for_market_state(marketId, 'STATE_ACTIVE')
-    #
-    # logging.info("\nSend the market into liquidity monitoring suspension by...?")  #todo: how?
-    #
-    #
-    # logging.info("\nSend the market into normal trading mode by...?")  #todo: how?
-    #
-    #
-    # logging.info("Terminate trading")
-    # oracle.send_message({oracle.termination_key_name: "True"})
-    # wait_for_market_terminated(marketId)
-    #
-    # logging.info("Settle the market")
-    # oracle.send_settlement_price('1300')
-    # wait_for_market_settled(marketId)
+
+    logging.info("\nMarket is now suspended! Let's place some crossing GFA orders in AUCTION mode:\n")
+    cross_order1 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=1100,
+        side="Buy",
+        trader=traders[0],
+        tforce="GFA",
+    )
+    cross_order2 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=1,
+        price=1050,
+        side="Sell",
+        trader=traders[1],
+        tforce="GFA",
+    )
+    logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
+    ordersMod.submit_orders_to_add_price_liquidity(context, marketId)
+    wait_for_market_state(marketId, 'STATE_ACTIVE')
+
+    logging.info("Terminate trading")
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(marketId)
+
+    logging.info("Settle the market")
+    oracle.send_settlement_price('1300')
+    wait_for_market_settled(marketId)
