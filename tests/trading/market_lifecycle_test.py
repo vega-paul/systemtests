@@ -1,16 +1,12 @@
 import logging
-import time
 
 import pytest
 
 from managers import layer
-from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.govMod import governMod
-from modules.marketTrad import marketsTrading
-from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
 from modules.orderMod import ordersMod
-from modules.assetsMod import astsMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 
@@ -23,16 +19,17 @@ def asset(context):
     return new_asset
 
 
+@pytest.mark.full
+@pytest.mark.market_lifecycle
 def test_market_rejected(
         context,
         proposer,
         asset
 ):
     """
-    0043-MKTL-001 - a proposed market refused by the voters ends in rejected state
+    0043-MKTL-001 - a proposed market refused by the voters ends in rejected state and orders can't be submitted
     """
-    # traders = prep_data.traders(context, count=3, new_trader_set=True,
-    #                             deposit=True, asset_to_deposit='lifecycle_asset')  # Only need three traders for this test
+    trader = prep_data.traders(context, count=1, deposit=True, new_trader_set=True, asset_to_deposit='lifecycle_asset')[0]  # Only need three traders for this test
     oracle = governMod.Oracle(context,
                               proposer,
                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5), # avoid interference with other oracles
@@ -42,9 +39,18 @@ def test_market_rejected(
                               termination_value="True",
                               )
     _market = governMod.Market(context, proposer=proposer, assetId=context['lifecycle_asset'], oracle=oracle)
-    marketId, end_state = _market.propose(proposer, vote_profile='N')
-    md = marketsTrading.get_market_data(marketId=marketId)
-    logging.info(f'market data:\n{md}')
+    marketId, end_state = _market.propose(proposer, vote_profile='N', confirm_vote=True, state='Declined')
+
+    with pytest.raises(AssertionError, match=r".*Unable to.*"):
+        failed_order = ordersMod.limit_order_submit(
+            context,
+            market=marketId,
+            size=5,
+            price=1300,
+            side="Buy",
+            trader=trader,
+            tforce="GTC",
+        )
 
 
 @pytest.mark.full
@@ -64,7 +70,6 @@ def test_market_lifecycle(
     """
     traders = prep_data.traders(context, count=3, new_trader_set=True,
                                 deposit=True, asset_to_deposit='lifecycle_asset')  # Only need three traders for this test
-    starting_balances = get_balances(traders, asset=asset)
     oracle = governMod.Oracle(context,
                               proposer,
                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5), # avoid interference with other oracles
