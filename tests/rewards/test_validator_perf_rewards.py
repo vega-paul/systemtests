@@ -7,6 +7,7 @@ from modules.utils import utils
 from managers import layer
 from modules.genMod import genesis
 from modules.govMod import governMod
+from modules.vegacapsule.network import Network
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
@@ -16,14 +17,19 @@ np = genesis.Genesis()
 def validator_performance_score_setup(context):
     # Reset network param to something reasonable - reward.staking.delegation.minimumValidatorStake
     old_value_min_validator_stake = apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake")
+    old_value_epoch_length = apiMod.return_network_param("validators.epoch.length")
 
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange="3000000000000000000")
+    governMod.param_change(context=context, keyChange="validators.epoch.length",
+                           valChange="30s")
     context["param_changes"] = []
     utils.pause_until_new_epoch()
     yield
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange=old_value_min_validator_stake)
+    governMod.param_change(context=context, keyChange="validators.epoch.length",
+                           valChange=old_value_epoch_length)
 
 
 @pytest.mark.validator_performance
@@ -117,6 +123,81 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
     node_details = apiMod.get_node_details()
     for n in node_details:
         wait_for_validator_performance_score_update(node=n, expected_value=0.9)
+
+
+@pytest.mark.validator_performance
+@pytest.mark.big_network
+def test_validator_performance_score_with_removed_validator(context):
+    """
+    Test to satisfy Acceptance Criteria - 0064-VALP-003
+    """
+    # Retrieve and store the network param - reward.staking.delegation.minimumValidatorStake
+    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="0")
+
+    # Now that the delegations are done , wait for a fresh epoch and then
+    # check for the voting power of the nodes
+    utils.pause_until_new_epoch()
+
+    # Wait for the validator performance scores to be updated across all validators
+    node_details = apiMod.get_node_details()
+    for n in node_details:
+        wait_for_validator_performance_score_update(node=n, expected_value=0.9)
+
+    # Now that all the validators are up and running with the correct perf scores
+    # Change network param
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="4")
+
+    node_details = apiMod.get_node_details()
+    # Identify a validator and remove it from the network
+    node_pk_to_remove = node_details[0]["pubKey"]
+    node_id_to_remove = node_details[0]["id"]
+    logging.info(f"PK of Node to remove {node_pk_to_remove} node id {node_id_to_remove}")
+
+    # Wait for a fresh epoch
+    utils.pause_until_new_epoch()
+    epoch_seq = apiMod.getEpochData().epoch.seq
+
+    # Get the scores for the prev epoch - should be more than 0.9
+    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    logging.info(f"Epoch details with perf score more than 0.9 {epoch_details}")
+    for validator in epoch_details["epoch"]["validators"]:
+        if validator["id"] == node_id_to_remove:
+            node_ranking_perf_score = float(validator["rankingScore"]["performanceScore"])
+            # assert node_ranking_perf_score > 0.9
+            node_rewards_perf_score = float(validator["rewardScore"]["performanceScore"])
+            assert node_rewards_perf_score > 0.9
+
+    # Then remove Node
+    node_detail = Network.get_node(node_pk_to_remove)
+    Network.remove_node(node_detail)
+
+    # Wait for an epoch to finish
+    utils.pause_until_new_epoch()
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    # Now get the epoch data for the prev epoch and check the scores
+    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    logging.info(f"Epoch details with perf score less than prev {epoch_details}")
+    for validator in epoch_details["epoch"]["validators"]:
+        if validator["id"] == node_id_to_remove:
+            # assert node_ranking_perf_score > float(validator["rankingScore"]["performanceScore"])
+            assert node_rewards_perf_score > float(validator["rewardScore"]["performanceScore"])
+
+    # Now wait for another epoch , the perf score should be 0 as per spec
+    # BUT the perf score goes down only until 0.05 - Check with DEV
+    utils.pause_until_new_epoch(no_epochs=12)
+    epoch_seq = apiMod.getEpochData().epoch.seq
+
+    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    logging.info(f"Epoch details with perf score 0.05 {epoch_details}")
+    for validator in epoch_details["epoch"]["validators"]:
+        if validator["id"] == node_id_to_remove:
+            assert float(validator["rankingScore"]["performanceScore"]) == 0
+            assert float(validator["rewardScore"]["performanceScore"]) == 0
 
 
 @pytest.mark.validator_performance

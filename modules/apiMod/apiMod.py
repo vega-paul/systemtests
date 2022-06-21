@@ -291,10 +291,16 @@ def return_network_limit(key):
         assert False, f"Network limit not found: {key}"
 
 
-def getEpochData(id=0):
+def getEpochData(id=0, return_json=False):
     req = trd.GetEpochRequest(id=id)
     response = grpc_stub_trd_data().GetEpoch(req)
-    return response
+    if return_json:
+        if response:
+            response = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+    else:
+        return response
 
 
 def get_api_voting_power(tm_pub_key=None, expected_value=None):
@@ -460,3 +466,18 @@ def get_erc20_multisig_signer_added_bundles(new_node_id):
         time.sleep(0.2)
         continue
     raise AssertionError(f"Did not find signer add bundle for {new_node_id}")
+
+
+def wait_for_validator_performance_score_update(node=None, expected_value=None):
+    now = time.time()
+    while time.time() < now + 60:
+        node_details = apiMod.get_node_details(node=node["id"])
+        n_performance_score = float(node_details["rankingScore"]["performanceScore"])
+        if n_performance_score > float(expected_value):
+            logging.info(f"Validator perf score is {n_performance_score} for node {node['id']}")
+            assert True
+            return
+        time.sleep(0.2)
+        continue
+    assert False, f"Expected value not found, value found is {n_performance_score}"
+

@@ -1,3 +1,4 @@
+import logging
 import math
 import random
 import sys
@@ -20,6 +21,10 @@ from modules.govMod.governMod import Genesis
 from managers import layer
 from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
+from modules.vegacapsule.network import Network
+from tests.validators.validator_utils import get_epoch, wait_for_node_types, wait_for_validator_update, \
+    assert_node_status, wait_for_node_removal
+from modules.vegacapsule import vega_commands
 
 genesis = Genesis()
 prep_data = layer.Prep_data()
@@ -441,7 +446,7 @@ def test_rewards_minimum_validator_stake(context):
 @pytest.mark.testrewards
 def test_rewards_validator_delegation_share(context):
     """
-    Test to satisfy Acceptance Criteria - 0061-REWP-003, 0061-REWP-004, 0061-REWP-006
+    Test to satisfy Acceptance Criteria - 0061-REWP-003, 0061-REWP-004, 0061-REWP-005
     """
     # Retrieve and store the delegator share
     val_rewards_delegation_share = float(apiMod.return_network_param("reward.staking.delegation.delegatorShare"))
@@ -624,6 +629,311 @@ def test_rewards_validator_delegation_share(context):
 
     # Also, undelegate all delegator delegations from the nodes, so that other tests are unaffected
     undelegate_all_delegator_delegations(context=context, amount=tokens_to_delegate)
+
+
+@pytest.mark.big_network
+@pytest.mark.testrewards
+def test_rewards_five_validator_tm_ersatz_pending(context):
+    """
+    Test to satisfy Acceptance Criteria - 0061-REWP-001
+    """
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="0")
+
+    # First get Node details
+    node_details = apiMod.get_node_details()
+
+    # Get the number of signers on the multisig contract
+    node = Network.get_node(node_details[0]['pubKey'])
+    submitter = node.get_ethereum_address()
+
+    multisig = contractMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig_valid_signers = multisig.get_valid_signer_count()
+
+    # Wait for an epoch for the delegations to be processed
+    utils.pause_until_new_epoch()
+
+    # All nodes have equal delegations, now fund the reward pool
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    fund_global_reward_account(context=context, token_amount=12)
+
+    # Wait for a fresh epoch for the rewards to be paid out
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # Iterate through the node details and ensure reward payouts are made
+    for n in node_details:
+        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                         epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                         asset_id=vega_asset_id)
+        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                         epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                         asset_id=vega_asset_id)
+
+    # Now that all nodes get reward payments, change network param so that
+    # one of the nodes is demoted and there is a spare key on the multisig contract
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="4")
+
+    wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
+
+    # Once again get the number of signers after the node has been removed
+    new_multisig_valid_signers = multisig.get_valid_signer_count()
+
+    # Now there is definitely a spare key on the multisig contract
+    logging.info(
+        f"Valid signers on multisig contract is {new_multisig_valid_signers},network.validators.tendermint.number is 4")
+
+    # Wait for a fresh epoch
+    utils.pause_until_new_epoch()
+
+    # Top up the rewards account
+    fund_global_reward_account(context=context, token_amount=12)
+
+    # Identify the ersatz validator
+    node_details = apiMod.get_node_details()
+    for n in node_details:
+        if n['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_ERSATZ':
+            logging.info("Found the ersatz validator")
+            ersatz_validator_pub_key = n["pubKey"]
+            ersatz_validator_node_id = n["id"]
+
+    # Wait for a fresh epoch
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # Ensure the ersatz validator gets reward payments
+    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                     asset_id=vega_asset_id)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                     asset_id=vega_asset_id)
+
+    # Iterate through the node details and ensure NO reward payouts are made for the TM validators
+    for n in node_details:
+        if n["pubKey"] != ersatz_validator_pub_key:
+            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                             epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                             asset_id=vega_asset_id, expected_events=0)
+            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                             epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                             asset_id=vega_asset_id, expected_events=0)
+
+
+@pytest.mark.big_network
+@pytest.mark.testrewards
+def test_rewards_five_validator_no_multisig_for_ersatz(context):
+    """
+    Test to satisfy Acceptance Criteria - 0061-REWP-006
+    """
+    # Retrieve and store the delegator share
+    val_rewards_delegation_share = float(apiMod.return_network_param("reward.staking.delegation.delegatorShare"))
+
+    # Delegate to nodes the same amounts
+    tokens_above_min_validator_stake = 3.89
+    token = contractMod.Token()
+    scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
+
+    # First get Node details
+    node_details = apiMod.get_node_details()
+
+    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
+    for n in node_details:
+        n_staked_total = int(n["stakedByOperator"])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        if n_staked_total > 0:
+            # Un delegate all the tokens from the node
+            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+        # Delegate pre-determined nuber of tokens to each node
+        contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+
+    # Get the number of signers on the multisig contract
+    node = Network.get_node(node_details[0]['pubKey'])
+    submitter = node.get_ethereum_address()
+
+    multisig = contractMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig_valid_signers = multisig.get_valid_signer_count()
+
+    # Wait for an epoch for the delegations to be processed
+    utils.pause_until_new_epoch()
+
+    # All nodes have equal delegations, now fund the reward pool
+    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    fund_global_reward_account(context=context, token_amount=12)
+
+    # Wait for a fresh epoch for the rewards to be paid out
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # Iterate through the node details and ensure reward payouts are made
+    for n in node_details:
+        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                         epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                         asset_id=vega_asset_id)
+        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                         epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                         asset_id=vega_asset_id)
+
+    # Now that all nodes get reward payments, change network param to 4
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="4")
+    # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners",
+    #                        valChange="4")
+
+    # Wait for a fresh epoch
+    utils.pause_until_new_epoch()
+
+    # Wait for the nodes to be updated
+    wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
+
+    # Now, there will be 3 TM , 1 ersatz and 1 pending validator
+    # Identify the ersatz validator and remove their multisig key
+    node_details = apiMod.get_node_details()
+
+    for n in node_details:
+        if n['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_ERSATZ':
+            logging.info("Found the ersatz validator")
+            ersatz_validator_pub_key = n["pubKey"]
+            ersatz_validator_node_id = n["id"]
+            remove_node_from_multisig_contract(ersatz_validator_pub_key)
+
+    # Once again get the number of signers after the node has been removed
+    new_multisig_valid_signers = multisig.get_valid_signer_count()
+    assert multisig_valid_signers > new_multisig_valid_signers
+
+    # Now undelegate from one of the TM validators , so that they are pushed down and the ersatz validator is promoted
+    node_details = apiMod.get_node_details()
+    for n in node_details:
+        if n['rankingScore']['status'] == 'VALIDATOR_NODE_STATUS_TENDERMINT':
+            validator_to_be_demoted_pk = n["pubKey"]
+            validator_to_be_demoted_node_id = n["id"]
+            n_staked_total = int(n["stakedByOperator"])
+            node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+            if n_staked_total > 0:
+                # Un delegate some the tokens from the node
+                contractMod.self_undelegate(context, node_idx, int(n_staked_total - 3000000000000000000),
+                                            format_tokens=False)
+                break
+
+    # Wait for an epoch for the undelegation to be applied
+    utils.pause_until_new_epoch(no_epochs=2)
+
+    # Check if the validator status have changed
+    # First check if the ersatz validator has been upgraded to TM
+    node_details = apiMod.get_node_details(node=ersatz_validator_node_id)
+    assert node_details['rankingScore']['status'] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+    # Next check if the ersatz validator has been upgraded to TM
+    node_details = apiMod.get_node_details(node=validator_to_be_demoted_node_id)
+    assert node_details['rankingScore']['status'] == "VALIDATOR_NODE_STATUS_ERSATZ"
+
+    # Wait for a fresh epoch
+    utils.pause_until_new_epoch()
+
+    # Top up the rewards account
+    fund_global_reward_account(context=context, token_amount=12)
+
+    # Wait for a fresh epoch
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    # Iterate through the node details and ensure NO reward payouts are made for the promoted ersatz validator
+    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                     asset_id=vega_asset_id, expected_events=0)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                     asset_id=vega_asset_id, expected_events=0)
+
+    # Iterate through the node details and ensure reward payouts are made for all validators except
+    # for the promoted ersatz validator who does not have the mutlisig key
+    for n in node_details:
+        if n["pubKey"] != ersatz_validator_pub_key:
+            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                             epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                             asset_id=vega_asset_id)
+            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+                                             epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                             asset_id=vega_asset_id)
+
+@pytest.mark.big_network
+@pytest.mark.testrewards
+def test_validator_score_competition_level(context):
+    """
+    Test to satisfy Acceptance Criteria - 0061-REWP-008, 0061-REWP-009
+    """
+    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+
+    for validator in epoch_details["epoch"]["validators"]:
+        assert float(validator["rewardScore"]["validatorScore"]) == 0
+
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="0")
+
+    utils.pause_until_new_epoch(no_epochs=2)
+    epoch_seq = apiMod.getEpochData().epoch.seq
+
+    epoch_details = apiMod.getEpochData(id=epoch_seq - 1, return_json=True)
+
+    for validator in epoch_details["epoch"]["validators"]:
+        assert float(validator["rewardScore"]["validatorScore"]) > 0
+
+    node_details = apiMod.get_node_details()
+
+    total_staked = 0
+    number_of_nodes = 0
+    for n in node_details:
+        n_id = n["id"]
+        n_pub_key = n["pubKey"]
+        n_staked_total = n["stakedTotal"]
+        total_staked += int(n["stakedTotal"])
+        number_of_nodes += 1
+
+    # Retrieve the network params to calculate the validator score
+    min_number_of_validators = int(apiMod.return_network_param("reward.staking.delegation.minValidators"))
+    competition_level = float(apiMod.return_network_param("reward.staking.delegation.competitionLevel"))
+    optimal_stake_multiplier = float(apiMod.return_network_param("reward.staking.delegation.optimalStakeMultiplier"))
+
+    epoch_seq = apiMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    n_linear_score, n_total_val_score = get_validator_score(node_details=node_details, node_id=n_id,
+                                                            totalStake=total_staked,
+                                                            minVal=min_number_of_validators, numVall=number_of_nodes,
+                                                            compLevel=competition_level,
+                                                            optimal_stake_multiplier=optimal_stake_multiplier)
+
+    logging.info(f"raw val score calculated is {n_linear_score}")
+
+    # Assert the value against the values from the api
+    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    for validator in epoch_details["epoch"]["validators"]:
+        if validator["id"] == n_id:
+            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
+
+    # Amend the competition level network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.competitionLevel",
+                           valChange="3.1")
+    competition_level = float(apiMod.return_network_param("reward.staking.delegation.competitionLevel"))
+
+    utils.pause_until_new_epoch()
+    n_linear_score, n_total_val_score = get_validator_score(node_details=node_details, node_id=n_id,
+                                                            totalStake=total_staked,
+                                                            minVal=min_number_of_validators, numVall=number_of_nodes,
+                                                            compLevel=competition_level,
+                                                            optimal_stake_multiplier=optimal_stake_multiplier)
+
+    logging.info(f"raw val score calculated after comp level param change is {n_linear_score}")
+    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    for validator in epoch_details["epoch"]["validators"]:
+        if validator["id"] == n_id:
+            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
 
 
 @pytest.mark.testrewards
@@ -1017,3 +1327,34 @@ def undelegate_all_delegator_delegations(context=None, amount=None):
         contractMod.undelegate_Submission(context=context, node_id=n["id"], trader=context["rewards_trader"][i][0],
                                           amount=amount)
         i += 1
+
+
+def remove_node_from_multisig_contract(node_pubkey=None):
+    nodes = apiMod.get_node_details()
+
+    node = Network.get_node(nodes[0]['pubKey'])
+    submitter = node.get_ethereum_address()
+
+    multisig = contractMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    initial_no_valid_signers = multisig.get_valid_signer_count()
+
+    network_nodes = Network.list_nodes(mode='validator')
+
+    for n in network_nodes:
+
+        if n.get_vega_pub_key() == node_pubkey:
+
+            signer_to_add = n.get_ethereum_address()
+            signature_bundle = '0x'
+            logging.info(f"Building signature bundle from validators")
+            nonce = contractMod.make_nonce()
+            for nn in network_nodes:
+                private_key = nn.get_ethereum_private_key()[2:]  # remove 0x
+                signature = vega_commands.vega_bridge_erc20_remove_signer(
+                    nn.get_vega_home(), signer_to_add, submitter, str(nonce), private_key
+                )
+                signature_bundle += signature[2:].strip('\n')
+            multisig.remove_signer(signer_to_add, nonce, signature_bundle)
+
+    new_no_valid_signers = multisig.get_valid_signer_count()
+    logging.info(f"Old signer count {initial_no_valid_signers} new signer count {new_no_valid_signers}")

@@ -54,9 +54,8 @@ def require_five_nodes():
         for nn in network_nodes:
             private_key = nn.get_ethereum_private_key()[2:]  # remove 0x
             signature = vega_commands.vega_bridge_erc20_remove_signer(
-              nn.get_vega_home(), signer_to_add, submitter, str(nonce), private_key
-        )
-        signature_bundle += signature[2:].strip('\n')
+              nn.get_vega_home(), signer_to_add, submitter, str(nonce), private_key)
+            signature_bundle += signature[2:].strip('\n')
         multisig.add_signer(signer_to_add, nonce, signature_bundle)
 
     # now check we have exactly 5 on the contract (if there are more there is no way to know who get left on!)
