@@ -290,7 +290,8 @@ class Prep_data:
                create_new=False,
                continuous=True,
                reset=False,
-               price_monitoring=False):
+               price_monitoring=False,
+               proposal_exception_expected=False):
         create_new = create_new and not USE_CACHE
         marketKey = f"{prefix}"
         logging.info(f"Create market - {marketKey} - force new {create_new}")
@@ -316,8 +317,7 @@ class Prep_data:
             _market = governMod.Market(context, proposer=proposer, assetId=context[asset_to_use],
                             rmodp_sgm=sgm,
                             horizon=horizon, probability=probability, auctExt=auctExt)
-
-            _market.propose(proposer=proposer, state=state)
+            _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
             assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
             context[marketKey] = _market.id
             if continuous:

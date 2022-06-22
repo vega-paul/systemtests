@@ -1155,6 +1155,8 @@ def Delegate_Submission(context,
         txHash = resp['txHash']
     except KeyError:
         pass
+    except TypeError:
+        pass
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
@@ -1235,6 +1237,8 @@ def undelegate_Submission(context,
     try:
         txHash = resp['txHash']
     except KeyError:
+        pass
+    except TypeError:
         pass
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)

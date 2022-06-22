@@ -41,6 +41,9 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def auction_trading_setup(context):
+    min_auction_duration = apiMod.return_network_param("market.auction.minimumDuration")
+    if min_auction_duration != "2s":
+        governMod.param_change(context, "market.auction.minimumDuration", "2s")
     prep_data.traders(context, count=2, deposit=True)
     prep_data.market(context)
     prep_data.context = context
@@ -753,7 +756,12 @@ def test_create_new_market_rejected(context):
         governMod.param_change(context, "market.auction.minimumDuration", "30s")
 
     # Create a new market which is rejected as the min auction duration is greater than the auction duration
-    prep_data.market(context=context, create_new=True, continuous=False, price_monitoring=False, state="Rejected")
+    prep_data.market(context=context,
+                     create_new=True,
+                     continuous=False,
+                     price_monitoring=False,
+                     state="Rejected",
+                     proposal_exception_expected=True)
 
     # Retrieve the new market proposal and assert that the proposal is Rejected and the rejection reason
     market_proposal = governMod.GetProposalByID(propID=context["MarketID"])

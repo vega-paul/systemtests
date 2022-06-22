@@ -170,7 +170,7 @@ def test_update_term_future_trigger(context,
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
                                      oracle_termination_condition='GtThanEqual')
-    marketId2, end_state = _update.propose(proposer)
+    _update.propose(proposer)
     # wait for termination (include term condition)
     marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
 

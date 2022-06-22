@@ -89,15 +89,15 @@ def test_mixed_oracles(context,
                                )
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle1)
-    marketId1, end_state1 = _market1.propose(proposer, state="Enacted")
+    _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId1, keep_orders=True)
+    ordersMod.reset_market(context, _market1.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId1,
+        market=_market1.id,
         size=1,
         price=1000,
         side="Buy",
@@ -106,7 +106,7 @@ def test_mixed_oracles(context,
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId1,
+        market=_market1.id,
         size=1,
         price=1000,
         side="Sell",
@@ -128,15 +128,15 @@ def test_mixed_oracles(context,
                                        )
 
     _market2 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle2)
-    marketId2, end_state2 = _market2.propose(proposer)
+    _market2.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId2, keep_orders=True)
+    ordersMod.reset_market(context, _market2.id, keep_orders=True)
 
     # open a position on market 2
     order3 = ordersMod.limit_order_submit(
         context,
-        market=marketId2,
+        market=_market2.id,
         size=1,
         price=100,
         side="Buy",
@@ -145,7 +145,7 @@ def test_mixed_oracles(context,
     )
     order4ref, order4id = ordersMod.limit_order_submit(
         context,
-        market=marketId2,
+        market=_market2.id,
         size=1,
         price=100,
         side="Sell",
@@ -156,23 +156,23 @@ def test_mixed_oracles(context,
 
     # terminate market1.
     oracle1.send_message({oracle1.termination_key_name: "True"})
-    wait_for_market_terminated(marketId1)
+    wait_for_market_terminated(_market1.id)
     # trading termination on market2 happens automatically at specified time. no need for oracle message
-    wait_for_market_state(marketId2, "STATE_TRADING_TERMINATED", time_delta)
+    wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED", time_delta)
 
     # DSRF-001 - send a value the filter will ignore on both markets
     oracle1.send_message({oracle1.settlement_key_name: "100"})
-    for market in [marketId1, marketId2]:
+    for market in [_market1.id, _market2.id]:
         try:
             wait_for_market_settled(market)
         except:
-            wait_for_market_state(marketId1, "STATE_TRADING_TERMINATED")
-            wait_for_market_state(marketId2, "STATE_TRADING_TERMINATED")
+            wait_for_market_state(_market1.id, "STATE_TRADING_TERMINATED")
+            wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED")
 
     # DSRF-002 settle both markets with a valid value in either oracle message
     oracle1.send_message({oracle1.settlement_key_name: "130"})
-    wait_for_market_settled(marketId1)
-    wait_for_market_settled(marketId2)
+    wait_for_market_settled(_market1.id)
+    wait_for_market_settled(_market2.id)
 
 
 @pytest.mark.skip("COSMIC elevator candidate")

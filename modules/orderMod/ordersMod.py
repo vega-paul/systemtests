@@ -641,7 +641,7 @@ def amend_order(
         assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
         if not confirm_amendment: return orderId
 
-    if confirm_amendment:
+    if confirm_amendment and error_msg is None:
         new_size = int(order_to_amend['size'])
         if precision_sizeDelta is not None:
             new_size = new_size + int(precision_sizeDelta)
