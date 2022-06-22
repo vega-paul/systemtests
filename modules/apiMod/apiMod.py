@@ -303,6 +303,15 @@ def getEpochData(id=0, return_json=False):
     else:
         return response
 
+def get_api_epoch_data(id=0):
+    """
+    Is getEpochData but returns as a more useful dict. This is a newer and more useful version of the function
+    that all new tests should use so that we have a standard that all API helper functions returns dictionaries.
+    We should slowly migrate all code using the old function away to use this function.
+    """
+    req = trd.GetEpochRequest(id=id)
+    response = grpc_stub_trd_data().GetEpoch(req)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
 
 def get_api_voting_power(tm_pub_key=None, expected_value=None):
     """
@@ -482,3 +491,20 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
         continue
     assert False, f"Expected value not found, value found is {n_performance_score}"
 
+def get_erc20_multisig_signer_removed_bundles(old_node_id, submitter):
+
+    now = time.time()
+    while time.time() < now + 10:
+        request = trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=old_node_id, submitter=submitter)
+        response = grpc_stub_trd_data_v2().GetERC20MultiSigSignerRemovedBundles(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+
+            if len(jsons["bundles"]) > 0:
+                return jsons
+
+        time.sleep(0.2)
+        continue
+    raise AssertionError(f"Did not find signer remove bundle for {old_node_id}")

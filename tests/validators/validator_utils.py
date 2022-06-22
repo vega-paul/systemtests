@@ -19,65 +19,30 @@ from managers.layer import Prep_data
 from settings import *
 
 
-def wait_for_node_removal(node_id, max_epoch_wait=15):
-    """
-    Wait until the node is no longer registered with the network
-    """
-    now = get_epoch()["seq"]
-    while True:
-        epoch = get_epoch()
-
-        found = False
-        for validator in epoch["validators"]:
-            if validator["id"] == node_id:
-                found = True
-                break
-            
-        if not found:
-            return # its gone, good
-
-        assert int(epoch["seq"]) < int(now) + max_epoch_wait, f"expected {node_id} to be removed from network due to inactivity, but it was not"
-        utils.pause_until_new_epoch()
-
-
-def wait_for_validator_update(node_wallet_pk):
+def wait_for_validator_update(node_wallet_pk, expected_events=1):
     """
     Find any validator updates that happen
     """
     update_events = utils.scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
     update_events = [json.loads(e) for e in update_events]
     evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk]
-    assert len(evts) == 1
-    return evts[0]
+    assert len(evts) == expected_events
+    return evts[-1]
 
 
-def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
+def wait_for_signer_event(eth_address, event_type, expected_events=1):
     """
-    Wait until the data-node reports the given number of each validator type
+    Find any validator updates that happen
     """
-    logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
-    
-    now = time.time()
-    while time.time() < now + 30:
-        found_tendermint = []
-        found_ersatz = []
-        found_pending = []
-        nodes = apiMod.get_node_details()
+    logging.info(f"looking for event type {event_type} for address {eth_address}")
+    update_events = utils.scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"], tmout=time.time()+90)
+    update_events = [json.loads(e) for e in update_events]
+    for e in update_events:
+        logging.info(e)
+    evts = [e for e in update_events if e['erc20MultisigSignerEvent']['type'] == event_type and e['erc20MultisigSignerEvent']['signer'] == eth_address]
+    assert len(evts) > 0
+    return None
 
-        for n in nodes:
-            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
-                found_pending.append(n)
-            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ":
-                found_ersatz.append(n)
-            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
-                found_tendermint.append(n)
-
-        if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
-            logging.info("node types as expected")
-            return found_tendermint, found_ersatz, found_pending
-        time.sleep(1)
-
-    assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 
 def assert_node_status(pubkey, current, previous, voting_power=None):
@@ -102,20 +67,64 @@ def assert_node_status(pubkey, current, previous, voting_power=None):
         node_details["rankingScore"]["votingPower"] == str(voting_power)
 
 
-def all_nodes_undelegate(context, pubkey_to_index):
-    """
-    Undelegate all self delegations from all nodes
-    """
-
-    # TODO work out how to pool this because it takes *so long*
-    node_details = apiMod.get_node_details()
-    for node_detail in node_details:
-        n_staked_total = int(node_detail["stakedTotal"])
-        if n_staked_total > 0:
-            node_idx = pubkey_to_index[node_detail['pubKey']]
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
-
-
 def get_epoch(seq = 0):
     response = apiMod.getEpochData(id=seq)
     return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
+
+def get_previous_epoch():
+    current_seq = int(get_epoch()["seq"]) - 1
+    return get_epoch(seq = current_seq)
+
+
+def log_node_changes(from_epoch):
+    """
+    Given a start epoch logs all the validator sets of each type for each epoch until the latest
+    to help see over the course of a test which nodes went were. Its stritly a debug helper.
+    """
+
+    latest_epoch = get_epoch()
+
+    all_nodes_ever = []
+    this_epoch = from_epoch
+
+    logging.info(f"node changes from {this_epoch['seq']} to {latest_epoch['seq']}")
+    while True:
+
+
+        tendermint = []
+        ersatz = []
+        pending = []
+
+        node_id_to_score = dict()
+        for n in this_epoch["validators"]:
+            node_id = n["id"]
+
+            if node_id not in all_nodes_ever:
+                all_nodes_ever.append(node_id)
+            
+            node_id_to_score[node_id] = n
+
+            i = all_nodes_ever.index(node_id)
+            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
+                tendermint.append(i)
+            if n["rankingScore"]["status"] == "VALIDATOR__NODE_STATUS_ERSATZ":
+                ersatz.append(i)
+            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
+                pending.append(i)
+
+        tendermint.sort()
+        ersatz.sort()
+        pending.sort()
+
+        logging.info(f"epoch {this_epoch['seq']}") 
+        logging.info(f"nodeset  {tendermint} {ersatz} {pending}")
+
+        next_seq = int(this_epoch["seq"]) +1
+        if next_seq > int(latest_epoch["seq"]):
+            break
+        this_epoch = get_epoch(seq=next_seq)
+
+
+    logging.info("NodeIDs to enumeration")
+    for i, node_id in enumerate(all_nodes_ever):
+        logging.info(f"nodeID {node_id} -> {i}")

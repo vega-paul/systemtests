@@ -20,7 +20,7 @@ from modules.vegacapsule.network import Network
 from managers.layer import Prep_data
 from settings import *
 
-from .validator_utils import all_nodes_undelegate, get_epoch
+from .validator_utils import get_epoch
 
 prep_data = Prep_data()
 
@@ -86,7 +86,6 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
     0069-VCBS-031
     With different staked amounts across all the nodes the maths still checks out
     """
-    pubkey_to_index = with_delegation_restore
 
     logging.info("(0069-VCBS-029) No stake, zero score")
     utils.pause_until_new_epoch()
@@ -98,7 +97,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) delegate an equal stake to all nodes")
     for node_detail in node_details:
-        node_idx = pubkey_to_index[node_detail["pubKey"]]
+        node_idx =  contractMod.get_node_idx_for_node(node_detail["pubKey"])
         contractMod.self_delegate(context, node_idx, 1000)
 
     utils.pause_until_new_epoch()
@@ -113,7 +112,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
     undelegated = node_details[0]["pubKey"]
-    contractMod.self_undelegate(context, pubkey_to_index[undelegated], 1000, already_scaled=True)
+    contractMod.self_undelegate(context, contractMod.get_node_idx_for_node(undelegated), 1000, already_scaled=True)
 
     utils.pause_until_new_epoch()
 
@@ -131,12 +130,12 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
 
     logging.info("(0069-VCBS-031) delegate different amounts to all nodes")
-    all_nodes_undelegate(context, pubkey_to_index)
+    contractMod.all_nodes_undelegate(context)
     total_delegated = 0
     node_id_to_delegated = dict()
     for i, node_detail in enumerate(node_details):
         amount = 1000 + (100 * (i+1)) # each node has 100 more than the previous
-        node_idx = pubkey_to_index[node_detail["pubKey"]]
+        node_idx = contractMod.get_node_idx_for_node(node_detail["pubKey"])
         node_id_to_delegated[node_detail["id"]] = amount
         contractMod.self_delegate(context, node_idx, amount)
         total_delegated += amount

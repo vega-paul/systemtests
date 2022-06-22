@@ -1462,6 +1462,23 @@ def all_nodes_self_delegate(context, initial_only=False):
     return results
 
 
+def all_nodes_undelegate(context):
+    """
+    Undelegate all self delegations from all nodes
+    """
+
+    # TODO work out how to pool this because it takes *so long*
+    results = []
+    node_details = apiMod.get_node_details()
+    for node_detail in node_details:
+        n_staked_total = int(node_detail["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = get_node_idx_for_node(node_detail['pubKey'])
+            results.append(self_undelegate(context, node_idx, n_staked_total, already_scaled=False))
+    
+    return results
+
+
 def self_delegate(context, node_idx, tokens, already_scaled=False):
     if not already_scaled:
         token = Token()
@@ -1993,3 +2010,67 @@ def get_node_idx_for_node(node_pubkey=None):
         wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
         if node_pub_key == node_pubkey:
             return node_idx
+
+
+def remove_node_from_multisig_contract(to_remove):
+    """
+    Given a Network node, forcible remove it from the multisig contract by signing it out by
+    all available signers
+    """
+
+     # remove it from the multisig control contract
+    logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
+    node_home = to_remove.get_vega_home()
+    submitter = to_remove.get_ethereum_address()
+    priv_key = to_remove.get_ethereum_private_key()
+    signer_to_remove = to_remove.get_ethereum_address()
+
+    contract = MultiSigControlContract(priv_key, submitter)
+    if not contract.is_valid_signer(signer_to_remove):
+        logging.info("node is currently not on the contract, nothing to do")
+        return # never made to as a signer, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_remove_signer(
+            node_home, signer_to_remove, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.remove_signer(signer_to_remove, nonce, signature_bundle)
+    logging.info(f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+
+
+def add_node_to_multisig_contract(to_add):
+    """
+    Given a Network node, forcible add it to the multisig contract by signing it in by
+    all available signers
+    """
+
+     # remove it from the multisig control contract
+    logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
+    node_home = to_add.get_vega_home()
+    submitter = to_add.get_ethereum_address()
+    priv_key = to_add.get_ethereum_private_key()
+    signer_to_add = to_add.get_ethereum_address()
+
+    contract = MultiSigControlContract(priv_key, submitter)
+    if contract.is_valid_signer(signer_to_add):
+        logging.info("node is already on the contract, nothing to do")
+        return # never removed, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_add_signer(
+            node_home, signer_to_add, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.add_signer(signer_to_add, nonce, signature_bundle)
+    logging.info(f"eth-address {signer_to_add} successfully added from the multisig control contract, nonce: {nonce}")

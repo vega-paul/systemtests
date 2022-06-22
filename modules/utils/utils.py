@@ -351,6 +351,9 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
                             add_row = True
 
+                        if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
+                            add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
                             if row_check(row, marketId) and row_check(row, pubkey):
                                 add_row = True
@@ -469,6 +472,56 @@ def pause_until_scanner_ready(event_type, max_wait=10):
         if time.time() > now + max_wait:
             assert False, f"scanner for {event_type} did not start in time"
         time.sleep(0.2)
+
+
+def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
+    """
+    Wait until the data-node reports the given number of each validator type
+    """
+    logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
+    
+    now = time.time()
+    while time.time() < now + 30:
+        found_tendermint = []
+        found_ersatz = []
+        found_pending = []
+        nodes = apiMod.get_node_details()
+
+        for n in nodes:
+            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
+                found_pending.append(n)
+            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ":
+                found_ersatz.append(n)
+            elif n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
+                found_tendermint.append(n)
+
+        if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
+            logging.info("node types as expected")
+            return found_tendermint, found_ersatz, found_pending
+        time.sleep(1)
+
+    assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
+
+
+def wait_for_node_removal(node_id, max_epoch_wait=15):
+    """
+    Wait until the node is no longer registered with the network because its been inactive for too long
+    """
+    now = apiMod.get_api_epoch_data()["seq"]
+    while True:
+        epoch = apiMod.get_api_epoch_data()
+
+        found = False
+        for validator in epoch["validators"]:
+            if validator["id"] == node_id:
+                found = True
+                break
+            
+        if not found:
+            return # its gone, good
+
+        assert int(epoch["seq"]) < int(now) + max_epoch_wait, f"expected {node_id} to be removed from network due to inactivity, but it was not"
+        pause_until_new_epoch()
 
 
 
