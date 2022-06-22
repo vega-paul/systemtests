@@ -31,7 +31,7 @@ def proposals_setup(context):
 
     prep_data.traders(context, 2, trader_type='np_traders', deposit=True)
     prep_data.market(context, prefix='market_np_proposals')
-    vote_token = governMod.token_threshold(type='market')
+    vote_token = governMod.token_threshold(type='Market')
     stake_holder_profiles = [
         ('threshold_proposer', 1, vote_token)]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)

@@ -86,33 +86,33 @@ def test_full_balance_restored_if_no_position_exists(
                               )
     # 2/3 create a market
     _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # create two traders on the market
     traders = settlement_traders[:2]
     # place two non-matching orders that will NOT generate a trade
     order_profile_dict = [
-        {"market": marketId, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": marketId, 'size': 1, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'}
+        {"market": _market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": _market.id, 'size': 1, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'}
     ]
     buy_side, sell_side = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # after orders are placed, margin accounts are created and balances are recorded
     buy_margin_pre_trade, sell_margin_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN",
-                                                               market=marketId)
+                                                               market=_market.id)
     buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
     # make sure there are no changes to balances since no trade has happened
     buy_margin_post_trade, sell_margin_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN",
-                                                                 market=marketId)
+                                                                 market=_market.id)
     buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
     assert buy_margin_pre_trade == buy_margin_post_trade
     assert sell_margin_pre_trade == sell_margin_post_trade
@@ -121,14 +121,14 @@ def test_full_balance_restored_if_no_position_exists(
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
     oracle.send_message({oracle.settlement_key_name: "1100"})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
     wait_for_balances_greater(traders, [buy_general_post_trade, sell_general_post_trade], type="ACCOUNT_TYPE_GENERAL",
                               asset=asset)
 
     general_acc_bal_settled_buy, general_acc_bal_settled_sell = get_balances(traders, asset=asset,
                                                                              type="ACCOUNT_TYPE_GENERAL")
     margin_acc_bal_settled_buy, margin_acc_bal_settled_sell = get_balances(traders, asset=asset,
-                                                                           type="ACCOUNT_TYPE_MARGIN", market=marketId)
+                                                                           type="ACCOUNT_TYPE_MARGIN", market=_market.id)
 
     # check that general account balances are restored
     assert general_acc_bal_settled_buy == buy_general_pre_trade + buy_margin_pre_trade
@@ -171,9 +171,9 @@ def test_balance_adjustment_by_market_status(
                               )
     # 2/3 create a market
     _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # set expected values for fees, according to test defaults
     maker_fee = 4
@@ -188,7 +188,7 @@ def test_balance_adjustment_by_market_status(
 
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=bid,
         side="Buy",
@@ -197,7 +197,7 @@ def test_balance_adjustment_by_market_status(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=ask,
         side="Sell",
@@ -209,26 +209,26 @@ def test_balance_adjustment_by_market_status(
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # record margin account balances for post trade termination comparison
     buy_margin_pre_trade_termination, sell_margin_pre_trade_termination = get_balances(traders, asset=asset,
                                                                                        type="ACCOUNT_TYPE_MARGIN",
-                                                                                       market=marketId)
+                                                                                       market=_market.id)
 
     # 0002-STTL-004: suspend the market
     if desired_market_state == "suspended":
-        ordersMod.reset_market(context, marketId, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
+        ordersMod.reset_market(context, _market.id, keep_orders=True, state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_market_terminated(_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # record the post trade general and margin accounts balances
     buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
                                                                                          type="ACCOUNT_TYPE_MARGIN",
-                                                                                         market=marketId)
+                                                                                         market=_market.id)
     buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
     # check that margin balances haven't changed
     assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
@@ -236,7 +236,7 @@ def test_balance_adjustment_by_market_status(
 
     # Settle the market. Market requires information about a fair settlement price
     oracle.send_settlement_price(str(settlement_price))
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
     # calculate trade outcomes, scale values and convert to int
     buy_side_win = maker_fee + settlement_price - bid
@@ -273,8 +273,8 @@ def test_settlement_before_termination(
                               termination_value="True"
                               )
     _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    _market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # send the first settlement price, valid, but to be ignored later
     oracle.send_settlement_price('80')
@@ -283,7 +283,7 @@ def test_settlement_before_termination(
     ask = bid = 1000
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=bid,
         side="Buy",
@@ -292,7 +292,7 @@ def test_settlement_before_termination(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=ask,
         side="Sell",
@@ -302,7 +302,7 @@ def test_settlement_before_termination(
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # send the final settlement price which will be used
     settle_price = 1100
@@ -311,7 +311,7 @@ def test_settlement_before_termination(
     # place other matching orders to prove that we can
     order3 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=bid,
         side="Buy",
@@ -320,7 +320,7 @@ def test_settlement_before_termination(
     )
     order4ref, order4id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=ask,
         side="Sell",
@@ -328,16 +328,16 @@ def test_settlement_before_termination(
         tforce="GTC"
     )
     WaitOrderFilled(order4ref)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # terminate market
     oracle.send_message({oracle.termination_key_name: "True"})
     # automatic settlement should occur
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
     # make sure trading termination still happened
     trading_updated_reference = utils.scan_events(busEventTypeDict.get("MarketUpdated")["Name"],
-                                                  marketId=marketId,
+                                                  marketId=_market.id,
                                                   tmout=time.time() + 5,
                                                   search_list=["STATE_TRADING_TERMINATED"]
                                                   )
@@ -406,9 +406,9 @@ def test_collateral_taken_from(
                               )
     # 2/3 create a market
     _market = governMod.Market(context, proposer=proposer, assetId=asset, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # 3/3 Take the market into continuous trading
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # set expected values for fees, according to test defaults
     maker_fee = 4
@@ -422,7 +422,7 @@ def test_collateral_taken_from(
 
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=bid,
         side="Buy",
@@ -431,7 +431,7 @@ def test_collateral_taken_from(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=ask,
         side="Sell",
@@ -443,22 +443,22 @@ def test_collateral_taken_from(
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_market_terminated(_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
     # record the post trade general and margin accounts balances
     buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
                                                                                          type="ACCOUNT_TYPE_MARGIN",
-                                                                                         market=marketId)
+                                                                                         market=_market.id)
     buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
 
     # Settle the market
     oracle.send_settlement_price(str(settlement_price))
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
     profit = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - bid)
     loss = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - ask)

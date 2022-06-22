@@ -24,7 +24,7 @@ def test_multiple_assets_infrastructure_fees(
 
     # Make sure we have rewards in the global pool
     contractMod.setup_reward_pool(context)
-    np_threshold = governMod.token_threshold(type='np')
+    np_threshold = governMod.token_threshold(type='NetworkParam')
     staking_profile = [{"stake": np_threshold, "eth_account": 1},
                        {"stake": np_threshold * 2, "eth_account": 2},
                        {"stake": np_threshold * 3, "eth_account": 3},

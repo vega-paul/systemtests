@@ -7,7 +7,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from tests import conftest
 from modules.govMod import governMod
-
+from modules.utils import utils
 prep_data = layer.Prep_data()
 
 context = {}
@@ -72,6 +72,7 @@ def test_NewLargeShapesProportions(
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
+        ref=utils.stringRand(10)
     )
 
     assert result.get("txHash") != ""
@@ -168,6 +169,7 @@ def test_RepriceLPOrders(
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
+        ref=utils.stringRand(10)
     )
     assert result.get("txHash") != ""
 
@@ -351,6 +353,7 @@ def test_TradeLPOrder(
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
+        ref=utils.stringRand(10)
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
@@ -574,7 +577,7 @@ def test_CeaseLPBellowTargetStake(
     stakeholder_type = (
         "valid_proposer",
         2,
-        int(governMod.token_threshold(type="market")),
+        int(governMod.token_threshold(type="Market")),
     )
     available_stakeholders = prep_data.stakeholders(
         context, stakeholder_type, force_new=False

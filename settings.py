@@ -93,11 +93,13 @@ def get_base_urls(use_vegacapsule):
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is 
         # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates 
         # import cycles. It would take a big refactor to untangle, so it is not a task for now...
+        offset = 0
         for i in range(1,10):
             if check_network(network_addr, str(3008+(i*10))):
                 offset = str(i)
                 break
-        
+
+        assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
         base_urls['data_grpc_node'] = f"{network_addr}:30"+offset+"7"
         base_urls['data_gql_node'] = f"http://{network_addr}:30"+offset+"8/query"
         base_urls['data_rest_url'] = f"http://{network_addr}:30"+offset+"9"

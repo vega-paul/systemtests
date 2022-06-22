@@ -76,9 +76,9 @@ def market_oracle(context, csf_proposer, csf_asset):
                               )
 
     _market = governMod.Market(context, proposer=csf_proposer, assetId=csf_asset, oracle=oracle)
-    market_id, end_state = _market.propose(csf_proposer, state="Enacted")
-    ordersMod.reset_market(context, market_id)
-    return oracle, market_id
+    _market.propose(csf_proposer, state="Enacted")
+    ordersMod.reset_market(context, _market.id)
+    return oracle, _market.id
 
 
 @pytest.mark.skip("Cannot change the asset currently, as it is immutable. Test body preserved if later changes will allow for this")
@@ -101,11 +101,11 @@ def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
                                termination_value="True"
                                )
     _market = governMod.Market(context, proposer=proposer, assetId=asset1, oracle=oracle1)
-    market_id, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
 
-    asset2 = prep_data.create_asset(context, asset_name="newasset", create_new=True)
+    prep_data.create_asset(context, asset_name="newasset", create_new=True)
 
-    _update = governMod.UpdateMarket(context, marketId=market_id, proposer=proposer)
+    _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer)
     _update.assetId = "somecrapkeyhere"
     logging.info(_update.assetId)
 

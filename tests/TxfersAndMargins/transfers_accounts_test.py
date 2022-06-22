@@ -44,7 +44,7 @@ def transfers_setup(context):
     prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
     prep_data.stakeholders(context, force_new=True,
-                           stakeholder_type=('trader', 2, governMod.token_threshold(type='np')))
+                           stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
 
     return
 

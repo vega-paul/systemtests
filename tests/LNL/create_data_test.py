@@ -30,7 +30,7 @@ def test_lnl_create(context):
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
-    threshold = governMod.token_threshold(type='np')
+    threshold = governMod.token_threshold(type='NetworkParam')
     stakeholder_type = ("valid_proposer", 2, threshold)
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances

@@ -121,13 +121,13 @@ def kill_vegatools():
 
 
 def check_scanners_for_errors(popens):
-    timeout = 20
+    timeout = 60
     now = time.time()
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
     # Firstly, wait up to 1 second to see if we've opened a log file for each scanner. The scanners can't really be
     # considered opened Until this has happened.
     scanner_log_files = glob.glob(eventscanner_path + "*")
-    logging.info(f"Waiting up to 10 seconds for scanners to start. Waiting for all log files to appear.")
+    logging.info(f"Waiting up to {timeout} seconds for scanners to start. Waiting for all log files to appear.")
     while time.time() < now + timeout:
         if len(scanner_log_files) == len(popens):
             break

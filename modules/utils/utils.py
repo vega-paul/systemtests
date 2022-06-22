@@ -235,13 +235,23 @@ def scan_events(
                         # votes - collect single matching proposal vote event
                         if "VOTE" in event_type:
                             if row_check(row, prop):
-                                if len(search_list) > 0 and not any(
+                                if len(search_list) > 0:
+                                    if search_list[0] != 'and':
+                                        if not any(
                                         [
                                             search_string in row
                                             for search_string in search_list
-                                        ]
-                                ):
-                                    continue
+                                        ]):
+                                            continue
+
+                                    else:
+                                        # skip 'and' in pos 0
+                                        if not all(
+                                        [
+                                            search_list[search_index] in row
+                                            for search_index in range(1, len(search_list))
+                                        ]):
+                                            continue
                                 add_row = True
 
                         if "PROPOSAL" in event_type:
@@ -499,7 +509,7 @@ def reset_epoch(context, epoch_len="5s"):
             stakeholder_type=(
                 "valid_proposer",
                 2,
-                governMod.token_threshold(type="np"),
+                governMod.token_threshold(type="NetworkParam"),
             ),
         )
         governMod.param_change(
@@ -560,14 +570,15 @@ def pm_market_profile():
     return p
 
 
-def find_tx_error_event_by_hash(txHash):
+def find_tx_error_event_by_hash(txHash, timeout=10):
+    logging.info("TX Error check")
     ebus_evnts = scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
         search_list=[txHash],
-        tmout=time.time() + 10,
+        tmout=time.time() + timeout,
     )
     if len(ebus_evnts) == 0:
-        logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
+        logging.info(f"No TX Error events with txHash {txHash}")
         return ""
     return ebus_evnts[0]
 
@@ -603,5 +614,15 @@ def formatNumber(num):
     else:
         return num
 
+
+def wait_next_block(no_of_blocks=1, start_block=None):
+    if start_block is None:
+        start_block = apiMod.get_api_statistics().statistics.block_height
+    assert type(start_block) == int, f"Start block must be an integer"
+    logging.info(f"Block height was {start_block}")
+    new_block = start_block
+    while new_block < start_block+no_of_blocks:
+        new_block = apiMod.get_api_statistics().statistics.block_height
+    logging.info(f"Block height now {new_block}")
 
 

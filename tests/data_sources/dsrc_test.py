@@ -104,13 +104,13 @@ def test_oracle_settlement_filters(
                               )
     # propose market
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
 
-    order1 = ordersMod.limit_order_submit(
+    ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Buy",
@@ -119,7 +119,7 @@ def test_oracle_settlement_filters(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Sell",
@@ -128,21 +128,21 @@ def test_oracle_settlement_filters(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=oracle_asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=oracle_asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
     # Settle the market:
     # fail first attempt with a price ignored by the oracle filter
     oracle.send_message({oracle.settlement_key_name: str(wrong_price)})
     try:
-        wait_for_market_settled(marketId)
+        wait_for_market_settled(_market.id)
     except:
-        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
     # second attempt with a valid price works
     oracle.send_message({oracle.settlement_key_name: str(right_price)})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
 
 @pytest.mark.skip(
@@ -190,15 +190,15 @@ def test_common_roots_with_different_filters(context,
                                )
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle1)
-    marketId1, end_state1 = _market1.propose(proposer, state="Enacted")
+    _market1.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId1, keep_orders=True)
+    ordersMod.reset_market(context, _market1.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId1,
+        market=_market1.id,
         size=1,
         price=1000,
         side="Buy",
@@ -207,7 +207,7 @@ def test_common_roots_with_different_filters(context,
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId1,
+        market=_market1.id,
         size=1,
         price=1000,
         side="Sell",
@@ -227,13 +227,13 @@ def test_common_roots_with_different_filters(context,
                                )
 
     _market2 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle2)
-    marketId2, end_state2 = _market2.propose(proposer, state="Enacted")
+    _market2.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId2, keep_orders=True)
+    ordersMod.reset_market(context, _market2.id, keep_orders=True)
     # open a position on market 2
     order3 = ordersMod.limit_order_submit(
         context,
-        market=marketId2,
+        market=_market2.id,
         size=1,
         price=800,
         side="Buy",
@@ -242,7 +242,7 @@ def test_common_roots_with_different_filters(context,
     )
     order4ref, order4id = ordersMod.limit_order_submit(
         context,
-        market=marketId2,
+        market=_market2.id,
         size=1,
         price=800,
         side="Sell",
@@ -253,24 +253,24 @@ def test_common_roots_with_different_filters(context,
 
     # Send oracle message to cause both markets to enter Trading Terminated
     oracle1.send_message({oracle1.termination_key_name: "True"})
-    wait_for_market_terminated(marketId1)
-    wait_for_market_terminated(marketId2)
+    wait_for_market_terminated(_market1.id)
+    wait_for_market_terminated(_market2.id)
     if AC == "0045-DSRC-004":
         # Settle the markets:
         # first with a price valid for market1 but ignored by market2 oracle filter
         oracle1.send_message({oracle1.settlement_key_name: settle_price_market1})
-        wait_for_market_settled(marketId1)
+        wait_for_market_settled(_market1.id)
         # make sure the second market is still intact
-        assert get_market(marketId2)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(_market2.id)["state"] == "STATE_TRADING_TERMINATED"
         # second with a valid price for market2 filter
         oracle2.send_message({oracle2.settlement_key_name: settle_price_market2})
-        wait_for_market_settled(marketId2)
+        wait_for_market_settled(_market2.id)
     if AC == "0045-DSRC-005":
         # Settle both markets with one settlement message matching both filters:
         # first market with a price caught by the oracle filter
         oracle1.send_message({oracle1.settlement_key_name: settle_price_market1})
-        wait_for_market_settled(marketId1)
-        wait_for_market_settled(marketId2)
+        wait_for_market_settled(_market1.id)
+        wait_for_market_settled(_market2.id)
 
 
 @pytest.mark.full
@@ -299,15 +299,15 @@ def test_oracle_update(context,
                               )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Buy",
@@ -316,7 +316,7 @@ def test_oracle_update(context,
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Sell",
@@ -333,7 +333,7 @@ def test_oracle_update(context,
 
     # update market with a different key and filter
     updated_market = UpdateMarket(prep_data.context,
-                                  marketId,
+                                  _market.id,
                                   proposer2,
                                   oracle_settlement_condition="LessThan",
                                   oracle_settlement_value="100",
@@ -342,19 +342,19 @@ def test_oracle_update(context,
     # todo: add waiting for market update
     # terminate trading
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     # send the message matching the old filter and attempt settle the market
     oracle.send_message({oracle.settlement_key_name: "180"})
     # make sure no settlement happens
     try:
-        wait_for_market_settled(marketId)
+        wait_for_market_settled(_market.id)
     except:
-        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "80"})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
 
 @pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
@@ -378,15 +378,15 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
                               )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state = _market.propose(proposer)
+    _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Buy",
@@ -395,7 +395,7 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Sell",
@@ -408,7 +408,7 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     delta_seconds = 25
     timestamp = int(time.time()) + delta_seconds
     updated_market = UpdateMarket(prep_data.context,
-                                  marketId,
+                                  _market.id,
                                   proposer,
                                   oracle_termination_key_name="vegaprotocol.builtin.timestamp",
                                   # we need an internal oracle for the timestamp to work
@@ -416,7 +416,7 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
                                   oracle_termination_condition="GtThanEqual"
                                   )
     updated_market.propose(proposer)
-    wait_for_market_state(marketId, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
+    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
 
 
 @pytest.mark.full
@@ -439,15 +439,15 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
                               )
 
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state = _market.propose(proposer)
+    _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Buy",
@@ -456,7 +456,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=100,
         side="Sell",
@@ -467,18 +467,18 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
 
     # terminate trading
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     # attempt to settle with a price not matching filter and get rejection
     oracle.send_message({oracle.settlement_key_name: "90"})
     try:
-        wait_for_market_settled(marketId)
+        wait_for_market_settled(_market.id)
     except:
-        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # update market with a different filter
     updated_market = UpdateMarket(prep_data.context,
-                                  marketId,
+                                  _market.id,
                                   proposer,
                                   oracle_settlement_condition="LessThan",
                                   oracle_settlement_value="100",
@@ -486,13 +486,13 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
     updated_market.propose(proposer)
     # make sure no settlement happens retrospectively
     try:
-        wait_for_market_settled(marketId)
+        wait_for_market_settled(_market.id)
     except:
-        assert get_market(marketId)["state"] == "STATE_TRADING_TERMINATED"
+        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "90"})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
 
 @pytest.mark.skip("order not testable currently, as per Valentin")
@@ -532,7 +532,7 @@ def test_oracles_available_through_api(context,
                               )
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state1 = _market1.propose(proposer, state="Enacted")
+    _market1.propose(proposer, state="Enacted")
 
     termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
@@ -540,7 +540,7 @@ def test_oracles_available_through_api(context,
 
     # terminate trading and recheck oracle status
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market1.id)
 
     termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
@@ -548,7 +548,7 @@ def test_oracles_available_through_api(context,
 
     # settle and check status again
     oracle.send_message({oracle.settlement_key_name: "90"})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market1.id)
 
     termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_DEACTIVATED"
@@ -583,15 +583,15 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     oracle.market_precision = oracle_precision
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle,
                                dec=decimals)
-    marketId, end_state = _market.propose(proposer)
+    _market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # open a position on market 1
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=trade_price,
         side="Buy",
@@ -600,7 +600,7 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=trade_price,
         side="Sell",
@@ -611,11 +611,11 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
 
     # terminate trading
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     # attempt to settle with a price not matching filter and get rejection
     oracle.send_settlement_price(settlement_price)
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
     buy_side_final = init_bal_buy + 104  # profit + maker fee
     sell_side_final = init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)  # loss+taker fee
     wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)

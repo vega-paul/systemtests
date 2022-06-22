@@ -56,12 +56,12 @@ def test_settlement_with_simple_oracle(
                               termination_value="True",
                               )
     _market = governMod.Market(context,proposer=proposer,assetId=context['settlement_asset'], oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True, asset_to_use='settlement_asset')  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, _market.id, keep_orders=True, asset_to_use='settlement_asset')  # We have no orders to keep, but saves a few seconds.
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=5,
         price=1000,
         side="Buy",
@@ -70,7 +70,7 @@ def test_settlement_with_simple_oracle(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=5,
         price=1000,
         side="Sell",
@@ -80,7 +80,7 @@ def test_settlement_with_simple_oracle(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
@@ -88,11 +88,11 @@ def test_settlement_with_simple_oracle(
     CheckAccBalances(traders, starting_balances, [-288192208, -3056797216], asset=asset),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
     oracle.send_settlement_price(500)
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
 
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
@@ -101,11 +101,11 @@ def test_settlement_with_simple_oracle(
     # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
     # Check no margin balance remaining
-    assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
+    assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=_market.id, asset=asset))
     # Check we get an error if we attempt to trade again.
     assert not (ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=5,
         price=1000,
         side="Sell",

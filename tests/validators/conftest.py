@@ -111,7 +111,7 @@ def with_new_node_cleanup(context, with_new_node):
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
         logging.info("undelegating before node removal")
-        contractMod.self_undelegate(context, validator_index, n_staked_total, format_tokens=False)
+        contractMod.self_undelegate(context, validator_index, n_staked_total, already_scaled=True)
 
 
     wait_for_node_removal(node_detail["id"])

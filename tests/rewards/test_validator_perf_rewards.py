@@ -62,7 +62,7 @@ def test_validator_performance_score(context):
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, alread_scaled=True)
         # Delegate pre-determined nuber of tokens to each node with tokens more than minimumValidatorStake
         # For the last node , delegate tokens less than minimumValidatorStake
         if number_of_validators == len(node_details):
@@ -111,7 +111,7 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
         contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 
@@ -225,7 +225,7 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total,  already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
         contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 

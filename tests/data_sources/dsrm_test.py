@@ -84,7 +84,7 @@ def test_invalid_oracle_fails_proposal(context,
                                oracle=oracle)
 
     try:
-        proposal = _market.propose(wrong_pubkey_for_proposal, state="Enacted")
+        _market.propose(wrong_pubkey_for_proposal, state="Enacted")
     except:
         proposals = apiMod.get_proposals()
         wrong_party_id = context["pubkeys"][wrong_pubkey_for_proposal]
@@ -132,28 +132,28 @@ def test_oracle_invalid_data(context,
                               )
 
     _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
 
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # check invalid termination message
     try:
         oracle.send_message({oracle.termination_key_name: "invalid"})
-        wait_for_market_terminated(marketId)
+        wait_for_market_terminated(_market.id)
     except:
-        wait_for_market_state(marketId, "STATE_ACTIVE")
+        wait_for_market_state(_market.id, "STATE_ACTIVE")
 
     # terminate the market with valid message
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     # check invalid settlement message
     try:
         oracle.send_message({oracle.settlement_key_name: "invalid"})
-        wait_for_market_settled(marketId)
+        wait_for_market_settled(_market.id)
     except:
-        wait_for_market_state(marketId, "STATE_TRADING_TERMINATED")
+        wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
 def test_dsrm_13():
@@ -173,7 +173,6 @@ def test_oracle_from_settled_market(context,
     Fail to reuse the oracle from an already settled market to settle another market
     """
     proposer = dsrm_proposer
-    traders = dsrm_traders[:2]
     oracle1 = governMod.Oracle(context=context,
                                public_key=proposer,
                                settlement_key_name="oracle.test.settlement",
@@ -184,13 +183,13 @@ def test_oracle_from_settled_market(context,
                                )
     # propose, terminate and settle first market
     _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
 
     oracle1.send_message({oracle1.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     oracle1.send_message({oracle1.settlement_key_name: "130"})
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)
 
     # create a second stakeholder to change oracle pubkey
     stakeholder2 = prep_data.stakeholders(context, force_new=True)
@@ -208,24 +207,24 @@ def test_oracle_from_settled_market(context,
                                )
     # propose second market
     _market = governMod.Market(context, proposer=proposer2, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle2)
-    marketId2, end_state = _market.propose(proposer2, state="Enacted")
-    wait_for_market_state(marketId2, expected_state="STATE_PENDING")
+    _market.propose(proposer2, state="Enacted")
+    wait_for_market_state(_market.id, expected_state="STATE_PENDING")
 
 
     # attempt to terminate second market with the first oracle
     oracle1.send_message({oracle1.termination_key_name: "True"})
 
     time.sleep(10)  # Wait 10 seconds to check second market was unaffected
-    assert get_market(marketId2)["state"] == "STATE_PENDING"
+    assert get_market(_market.id)["state"] == "STATE_PENDING"
 
     oracle2.send_message({oracle2.termination_key_name: "True"})
-    wait_for_market_terminated(marketId2)
+    wait_for_market_terminated(_market.id)
 
     # attempt to settle second market with the first oracle
     oracle1.send_message({oracle1.settlement_key_name: "130"})
     time.sleep(10)  # Wait 10 seconds to check second market was unaffected
-    assert get_market(marketId2)["state"] == "STATE_TRADING_TERMINATED"
+    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     oracle2.send_message({oracle2.settlement_key_name: "130"})
-    wait_for_market_settled(marketId2)
+    wait_for_market_settled(_market.id)
 

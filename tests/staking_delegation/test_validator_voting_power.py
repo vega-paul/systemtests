@@ -38,7 +38,7 @@ def test_validator_voting_power_equal_delegation(context):
         if n_staked_total > 0:
             node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
 
         # Delegate pre-determined nuber of tokens to each node
         contractMod.self_delegate(context, node_idx, tokens_to_delegate)
@@ -73,7 +73,7 @@ def test_validator_voting_power_unequal_delegation(context):
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
         if node_idx == 0:
             tokens_to_delegate = float(tokens_to_delegate / 2)
         else:
@@ -110,7 +110,7 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
         if node_idx != 0:
             contractMod.self_delegate(context, node_idx, tokens_to_delegate)
 
@@ -153,7 +153,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
             node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-            contractMod.self_undelegate(context, node_idx, n_staked_total, format_tokens=False)
+            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
 
     # Once again retrieve the delegations and ensure total stake is 0 for all nodes
     # And assert if the voting power have been updated to 10

@@ -32,11 +32,12 @@ def setup_market_proposals(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')))
+    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
     asset = Asset(context, decimals=12)
-    context["asset_precision_12"] = asset.propose(context['valid_proposer'][0][0])[0]
+    asset.propose(context['valid_proposer'][0][0])
+    context["asset_precision_12"] = asset.id
     prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
-    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
+    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     return
 
@@ -50,8 +51,8 @@ def test_missing_commitment(context):
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer=proposer)
     market.submission.terms.new_market.liquidity_commitment.commitment_amount = '0'
-    wallet_response = market.propose(proposer)
-    assert "{\'proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount\': [\'must be positive\']}" in str(wallet_response)
+    market.propose(proposer, wallet_exception_expected=True)
+    assert market.wallet_response == '{"errors":{"proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]}}'
 
 
 @pytest.mark.markets
@@ -65,8 +66,8 @@ def test_NoInstrumentName(
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, ins_name='', rmod_tau=0.324334, rmodp_mu=2, rmodp_sgm=2)
-    prop_id = market.propose(proposer)
-    assert 'proposal_submission.terms.change.new_market.changes.instrument.name' in prop_id
+    market.propose(proposer, wallet_exception_expected=True)
+    assert 'proposal_submission.terms.change.new_market.changes.instrument.name' in market.wallet_response
 
 
 @pytest.mark.markets
@@ -79,8 +80,8 @@ def test_NoInstrumentCode(
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer = proposer, ins_code='')
-    prop_id = market.propose(proposer, state="Declined")
-    assert 'proposal_submission.terms.change.new_market.changes.instrument.code' in prop_id
+    market.propose(proposer, state="Declined", wallet_exception_expected=True)
+    assert 'proposal_submission.terms.change.new_market.changes.instrument.code' in market.wallet_response
 
 
 @pytest.mark.full
@@ -96,7 +97,9 @@ def test_mkt_asset_diff_precision(
 
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer,  dec=19, assetId=context['asset_precision_12'])
-    assert "market cannot have more decimal places than assets" in market.propose(proposer, state='Rejected')[2]
+    market.propose(proposer, proposal_exception_expected=True)
+    assert "market cannot have more decimal places than assets" in market.tx_error
+    assert market.rejection_reason == "PROPOSAL_ERROR_TOO_MANY_MARKET_DECIMAL_PLACES"
 
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, assetId=context['asset_precision_12'])
@@ -111,25 +114,25 @@ def test_mkt_ord_events_precision(context):
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context['asset_precision_12'])
-    marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12',  traders = context['market_traders'])
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12',  traders = context['market_traders'])
     tr1 = context['market_traders'][0]
     tr2 = context['market_traders'][1]
     size_array = [100000, 100000, 110000, 110000, 10000, 10000, 112390, 112390]
     prec_size_array = []
     for size in size_array:
-        prec_size_array.append(marketsTrading.apply_position_precision(market=marketId, size=size))
-    order_profile_dict = [{"market": marketId, 'size':1, 'price':1, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'size':1, 'price':1, 'side':'Sell', 'trader':tr2, 'tforce':'GTC'},
-                          {"market": marketId, 'size':1.1, 'price':1.00001, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'size': 1.1, 'price': 1.00001, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-                          {"market": marketId, 'size':0.1, 'price':0.00001, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'size': 0.1, 'price': 0.00001, 'side': 'Sell', 'trader': tr1,'tforce': 'GTC'},
-                          {"market": marketId, 'size':1.1239, 'price':1.1239, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'size': 1.1239, 'price': 1.1239, 'side': 'Sell', 'trader': tr2,'tforce': 'GTC'}]
+        prec_size_array.append(marketsTrading.apply_position_precision(market=market.id, size=size))
+    order_profile_dict = [{"market": market.id, 'size':1, 'price':1, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
+                          {"market": market.id, 'size':1, 'price':1, 'side':'Sell', 'trader':tr2, 'tforce':'GTC'},
+                          {"market": market.id, 'size':1.1, 'price':1.00001, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
+                          {"market": market.id, 'size': 1.1, 'price': 1.00001, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+                          {"market": market.id, 'size':0.1, 'price':0.00001, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
+                          {"market": market.id, 'size': 0.1, 'price': 0.00001, 'side': 'Sell', 'trader': tr1,'tforce': 'GTC'},
+                          {"market": market.id, 'size':1.1239, 'price':1.1239, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
+                          {"market": market.id, 'size': 1.1239, 'price': 1.1239, 'side': 'Sell', 'trader': tr2,'tforce': 'GTC'}]
     worker_logs = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],marketId=marketId, OnlyFirstOrder=False)
+    event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],marketId=market.id, OnlyFirstOrder=False)
     # check precision on all orders returned at various states
     order_sizes = {}
     for idx, worker in enumerate(worker_logs):
@@ -160,15 +163,15 @@ def test_user_precision_prices(context):
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=5, pos_dec=5, assetId=context['asset_precision_12'])
-    marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
     tr1 = context['market_traders'][0]
     tr2 = context['market_traders'][1]
 
     price = 976
     size = 10
-    order_profile_dict = [{"market": marketId,  'price':price, 'side':'Buy', 'size': size, 'trader':tr1, 'tforce':'GTC'},
-                          {"market": marketId, 'price':price, 'side':'Sell','size': size,  'trader':tr2, 'tforce':'GTC'}]
+    order_profile_dict = [{"market": market.id,  'price':price, 'side':'Buy', 'size': size, 'trader':tr1, 'tforce':'GTC'},
+                          {"market": market.id, 'price':price, 'side':'Sell','size': size,  'trader':tr2, 'tforce':'GTC'}]
 
     limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_data = ordersMod.Get_Order_ByRef(limit_results[1][0])
@@ -178,28 +181,28 @@ def test_user_precision_prices(context):
     evtBusTypeList = [busEventTypeDict.get("Trade")["Name"]]
     events = utils.scan_events(evts=evtBusTypeList,
                                tmout=time.time() + 10,
-                               marketId=marketId,
+                               marketId=market.id,
                                search_list=[pubkey_1, pubkey_2],
                                )
 
-    assert events is not None, f"Couldnt find trade using market {marketId} pubkey {pubkey_1} or {pubkey_2}"
+    assert events is not None, f"Couldnt find trade using market {market.id} pubkey {pubkey_1} or {pubkey_2}"
     trade = json.loads(events[0])['trade']
-    assert trade['price'] == str(marketsTrading.apply_market_precision(market=marketId, price=price))
-    assert trade['size'] == str(marketsTrading.apply_position_precision(market=marketId, size=size))
+    assert trade['price'] == str(marketsTrading.apply_market_precision(market=market.id, price=price))
+    assert trade['size'] == str(marketsTrading.apply_position_precision(market=market.id, size=size))
 
     # wait for certianty that market data has been updated before checking all prices/sizes
-    assert marketsTrading.wait_for_market_data_update(marketId, 'markPrice', str(marketsTrading.apply_market_precision(market=marketId, price=price)))
-    md = marketsTrading.get_market_data(marketId=marketId)
-    assert md['bestBidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=900))
-    assert md['bestBidVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
-    assert md['bestOfferPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1200))
-    assert md['bestOfferVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
-    assert md['bestStaticBidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=900))
-    assert md['bestStaticBidVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
-    assert md['bestStaticOfferPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1200))
-    assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=marketId, size=5))
-    assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=marketId, price=1050))
-    assert marketsTrading.wait_for_market_data_update(marketId,'openInterest', str(marketsTrading.apply_position_precision(market=marketId, size=15)))
+    assert marketsTrading.wait_for_market_data_update(market.id, 'markPrice', str(marketsTrading.apply_market_precision(market=market.id, price=price)))
+    md = marketsTrading.get_market_data(marketId=market.id)
+    assert md['bestBidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=900))
+    assert md['bestBidVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
+    assert md['bestOfferPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1200))
+    assert md['bestOfferVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
+    assert md['bestStaticBidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=900))
+    assert md['bestStaticBidVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
+    assert md['bestStaticOfferPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1200))
+    assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
+    assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1050))
+    assert marketsTrading.wait_for_market_data_update(market.id,'openInterest', str(marketsTrading.apply_position_precision(market=market.id, size=15)))
     assert md['targetStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 4047.228))
     assert md['suppliedStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
     assert md['marketValueProxy'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
@@ -214,23 +217,14 @@ def test_user_offsets_precision(context):
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer, dec=6, pos_dec=6, assetId=context['asset_precision_12'])
-    marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders = context['market_traders'])
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
     tr1 = context['market_traders'][0]
-    md = marketsTrading.get_market_data(marketId=marketId)
-    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=marketId)['liquidityProvisions']
+    md = marketsTrading.get_market_data(marketId=market.id)
+    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)['liquidityProvisions']
     # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=market.liqProv['shape'][0][2]))
-    assert lp_orders[0]['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=market.liqProv['bshape'][0][2]))
-
-    peggedOffset = 1000.123456
-    order_profile_dict = [{"market": marketId,  'pegOffset':peggedOffset, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':tr1, 'tforce':'GTC','confirm_status':'Parked'}]
-    pegged_results = prep_data.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
-    pegged_orders = ordersMod.GetOrdersByParty(context['pubkeys'][tr1], expected=True)
-    # asset pegged order offsets using market precision
-    for pg in pegged_orders['orders']:
-        if pg['id'] == pegged_results[0][1]:
-            assert pg['peggedOrder']['offset'] == str(marketsTrading.apply_market_precision(marketId, price=peggedOffset))
+    assert lp_orders[0]['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['shape'][0][2]))
+    assert lp_orders[0]['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['bshape'][0][2]))
 
 
 @pytest.fixture
@@ -247,10 +241,10 @@ def price_bounds_precision_market_and_traders(context):
                     auctExt=[10],
                     probability=['0.95'])
 
-    marketId = market.propose(proposer)[0]
-    ordersMod.reset_market(context, marketId, asset_to_use='asset_precision_12', traders=context['market_traders'])
-    assert marketsTrading.market_check(marketId=marketId) is None
-    return marketId, context['market_traders']
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
+    assert marketsTrading.market_check(marketId=market.id) is None
+    return market.id, context['market_traders']
 
 
 def get_price_monitoring_value(market_id, trade_price):
@@ -286,7 +280,6 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
     marketId, [tr1, tr2] = price_bounds_precision_market_and_traders
     price = get_price_monitoring_value(marketId, trade_price)
 
-
     order_profile_dict = [
         {"market": marketId, 'price': price, 'side': 'Buy', 'size': 1, 'trader': tr1, 'tforce': 'GTC',
          'already_scaled': True},
@@ -317,3 +310,4 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
         assert order_dataBuy['status'] == 'STATUS_ACTIVE'
         assert order_dataSell['status'] == 'STATUS_ACTIVE'
         assert marketsTrading.market_check(marketId=marketId, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None
+

@@ -29,7 +29,7 @@ def setup_asset_proposals(context):
     0028-GOVE-018
     """
     prep_data.traders(context, 3, trader_type='no_tokens')
-    vote_token = governMod.token_threshold(type='asset')
+    vote_token = governMod.token_threshold(type='Asset')
     stake_holder_profiles = [
         ('asset_threshold_proposer', 4, vote_token)]
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)

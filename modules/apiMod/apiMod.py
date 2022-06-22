@@ -3,7 +3,7 @@ import grpc
 import logging
 import sys
 import time
-from modules.apiMod import apiMod
+
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import contractMod
@@ -276,15 +276,16 @@ def GetNetworkParams():
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     return jsons
 
+
 def return_network_param(key):
-    resp = apiMod.GetNetworkParams()
+    resp = GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
     return paramVal[0]
 
 
 def return_network_limit(key):
-    resp = apiMod.get_network_limits()
+    resp = get_network_limits()
     if key in resp['networkLimits']:
         return resp['networkLimits'][key]
     else:
