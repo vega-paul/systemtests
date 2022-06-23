@@ -1145,7 +1145,8 @@ def Delegate_Submission(context,
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
-    logging.info(f"Delegate Submission {req} in block {apiMod.get_api_statistics().statistics.block_height} epoch {apiMod.getEpochData().epoch.seq}")
+    logging.info(
+        f"Delegate Submission {req} in block {apiMod.get_api_statistics().statistics.block_height} epoch {apiMod.getEpochData().epoch.seq}")
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("Delegate Submission signed" % req)
@@ -1479,7 +1480,7 @@ def all_nodes_undelegate(context):
         if n_staked_total > 0:
             node_idx = get_node_idx_for_node(node_detail['pubKey'])
             results.append(self_undelegate(context, node_idx, n_staked_total, already_scaled=False))
-    
+
     return results
 
 
@@ -1496,7 +1497,8 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
-    logging.info(f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
+    logging.info(
+        f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
                      int(scaled_tokens),
                      eth_account=node_idx,
@@ -1516,7 +1518,8 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")
             break
         time.sleep(0.1)
-    assert int(updated_stakedByOperator) == start_stake + int(scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
+    assert int(updated_stakedByOperator) == start_stake + int(
+        scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, int(scaled_tokens)
 
 
@@ -1549,7 +1552,8 @@ def self_undelegate(context, node_idx, tokens, already_scaled=True):
             break
         time.sleep(0.1)
     remaining_node_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
-    assert int(updated_stakedByOperator) == start_stake - int(str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
+    assert int(updated_stakedByOperator) == start_stake - int(
+        str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
@@ -1574,7 +1578,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
 
                 if c % 20 == 0:
                     if old_stake_object != stake_object.stake_linkings:
-                            logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
+                        logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:
@@ -1980,7 +1984,8 @@ def get_withdrawal_vega_approval(withdrawal_id):
     logging.info(f'Core approval check finished, took {now - begin_time}s')
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
     logging.info(f"Received core response ERC20WithdrawalApproval {response_erc20_vega}")
-    assert len(response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
+    assert len(
+        response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
     return response_erc20_vega
 
 
@@ -2022,7 +2027,7 @@ def remove_node_from_multisig_contract(to_remove):
     all available signers
     """
 
-     # remove it from the multisig control contract
+    # remove it from the multisig control contract
     logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
     node_home = to_remove.get_vega_home()
     submitter = to_remove.get_ethereum_address()
@@ -2032,7 +2037,7 @@ def remove_node_from_multisig_contract(to_remove):
     contract = MultiSigControlContract(priv_key, submitter)
     if not contract.is_valid_signer(signer_to_remove):
         logging.info("node is currently not on the contract, nothing to do")
-        return # never made to as a signer, nothing to do
+        return  # never made to as a signer, nothing to do
 
     signature_bundle = '0x'
     logging.info(f"building signature bundle from all validators")
@@ -2045,7 +2050,8 @@ def remove_node_from_multisig_contract(to_remove):
         signature_bundle += signature[2:].strip('\n')
 
     contract.remove_signer(signer_to_remove, nonce, signature_bundle)
-    logging.info(f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+    logging.info(
+        f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
 
 
 def add_node_to_multisig_contract(to_add):
@@ -2054,7 +2060,7 @@ def add_node_to_multisig_contract(to_add):
     all available signers
     """
 
-     # remove it from the multisig control contract
+    # remove it from the multisig control contract
     logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
     node_home = to_add.get_vega_home()
     submitter = to_add.get_ethereum_address()
@@ -2064,7 +2070,7 @@ def add_node_to_multisig_contract(to_add):
     contract = MultiSigControlContract(priv_key, submitter)
     if contract.is_valid_signer(signer_to_add):
         logging.info("node is already on the contract, nothing to do")
-        return # never removed, nothing to do
+        return  # never removed, nothing to do
 
     signature_bundle = '0x'
     logging.info(f"building signature bundle from all validators")

@@ -387,16 +387,3 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
 
     assert proposal_response['wallet_exception'] is None, f"Invalid proposal return for party {party} {proposal_response} - is party still blocked?"
     assert governMod.GetProposalByID(propID=proposal_response['id'])['data']['proposal']['partyId'] == party, f"Proposal returned does not contain unblcoked party {party}"
-
-
-
-
-
-
-
-
-
-
-
-
-
