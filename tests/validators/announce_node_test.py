@@ -141,6 +141,7 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
 @pytest.mark.big_network
 @pytest.mark.validators
+@pytest.mark.network_infra
 def test_validator_announce_and_kicked(context, with_new_node):
     """
     0069-VCBS-028

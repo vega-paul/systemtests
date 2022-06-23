@@ -57,6 +57,7 @@ def with_dropped_node(context, require_five_nodes):
 
 @pytest.mark.validators
 @pytest.mark.big_network
+@pytest.mark.network_infra
 def test_multisig_scores(context, with_dropped_node):
     """
     0069-VCBS-012 Tendermint validators missing signature test 1
@@ -145,6 +146,7 @@ def test_multisig_scores(context, with_dropped_node):
     
 @pytest.mark.validators
 @pytest.mark.big_network
+@pytest.mark.network_infra
 def test_multisig_forced_remove(context, require_five_nodes):
     """
     0069-VCBS-051 Test that if we remove a node's eth key from the multisig contract that it'll get a score of zero
