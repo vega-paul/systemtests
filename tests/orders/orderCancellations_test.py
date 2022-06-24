@@ -551,6 +551,7 @@ def test_CancelGTCOrder(context
     User Submits a GTC order.
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
+    An order cancelled by orderID+marketID+partyID will be removed from the order book and an order update message will be emitted (0033-OCAN-001)
     """
     ordersMod.reset_market(context, market=context["MarketID"])
     logging.info("Step1. Submit Limit Buy GTC order")

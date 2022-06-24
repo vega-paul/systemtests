@@ -36,16 +36,19 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
+    reached_epoch = False
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
-    while time.time() < epoch_expiry + max_wait:
+    while time.time() < epoch_expiry + max_wait and not reached_epoch:
+        logging.debug(f"time.time()={int(time.time())} epoch_expiry={epoch_expiry} max_wait={max_wait}")
         epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
         if (new_epoch - cur_epoch) == no_epochs:
             logging.info("Reached new epoch %s" % new_epoch)
-            break
-        else:
-            time.sleep(0.2)
+            reached_epoch = True
+
+
+    new_epoch = int(epoch_data.epoch.seq)
     assert (
             new_epoch == cur_epoch + no_epochs
     ), f"Did not reach epoch {cur_epoch + no_epochs}."
@@ -605,9 +608,8 @@ def staked_vega_eth_account_lookup(stakeholder):
 
 
 def market_profile(profile):
-    profiles = []
     profile.append = {"closeTimeOffset": 6, "enactTimeOffset": 8}
-    return p
+    return profile
 
 
 def pm_market_profile():

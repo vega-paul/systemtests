@@ -487,10 +487,10 @@ def test_ProposeMarketWithdrawTokens(
     logging.info(f"Proposer {proposer_pubkey} stake balance was {staked_bal}")
     assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, proposer_pubkey, proposer_ethkey)[
                0].status == 1
-    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
-    logging.info(f"Proposer {proposer_pubkey} stake balance now {new_staked_bal}")
-    assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
+    staked_tokens = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
+    logging.info(f"Proposer {proposer_pubkey} stake balance now {staked_tokens}")
+    assert staked_tokens == 0, f"Staked balance after un-staking is not zero"
+    assert contractMod.confirm_stake_available(proposer_pubkey, exp_bal=staked_tokens)
     proposal.vote(voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
@@ -638,20 +638,23 @@ def test_Vote_WithdrawAllDuringVote(
     voter_pubkey = voter_details[1]
     voter_ethkey = voter_details[2]
     staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
-    # Now we're ready to do the test.
     logging.info(f"Voter {voter_pubkey} stake balance is {staked_bal}")
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
                             valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=60, enactTimeOffset=62)
+                            closeTimeOffset=40, enactTimeOffset=42)
+    now = time.time()
     proposal.propose(proposer, state='Open')
     proposal.vote(voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
     assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)[
                0].status == 1
-    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
-    logging.info(f"Bridge contract balance now {new_staked_bal} for pubkey {voter_pubkey}")
-    assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_stake_balance(voter_pubkey, new_staked_bal)
-    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
+    staked_tokens = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
+    logging.info(f"Bridge contract balance now {staked_tokens} for pubkey {voter_pubkey}")
+    assert staked_tokens == 0, f"Staked balance after un-staking is not zero"
+    assert contractMod.confirm_stake_available(voter_pubkey, exp_bal=staked_tokens)
+    then = time.time()
+    logging.info(f"Proposal/Vote/Remove stake elapsed time={then-now}s")
+    final_state = governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=30)
+    assert final_state == True
 
 
 @pytest.mark.full
@@ -711,10 +714,10 @@ def test_WithdrawYesVoteFundsDuringVote(
     logging.info(f"Voter {voter_pubkey} stake balance was {staked_bal}")
     assert fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)[
                0].status == 1
-    new_staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
-    logging.info(f"Proposer {voter_pubkey} stake balance now {new_staked_bal}")
-    assert new_staked_bal == 0, f"Staked balance after un-staking is not zero"
-    assert contractMod.confirm_stake_balance(voter_pubkey, exp_bal=new_staked_bal)
+    staked_tokens = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
+    logging.info(f"Proposer {voter_pubkey} stake balance now {staked_tokens}")
+    assert staked_tokens == 0, f"Staked balance after un-staking is not zero"
+    assert contractMod.confirm_stake_available(voter_pubkey, exp_bal=staked_tokens)
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=40)
 
 

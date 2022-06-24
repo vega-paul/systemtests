@@ -112,7 +112,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
     undelegated = node_details[0]["pubKey"]
-    contractMod.self_undelegate(context, contractMod.get_node_idx_for_node(undelegated), 1000, already_scaled=True)
+    contractMod.self_undelegate(context, contractMod.get_node_idx_for_node(undelegated), 1000)
 
     utils.pause_until_new_epoch()
 
@@ -142,12 +142,13 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     utils.pause_until_new_epoch()
 
+
     node_details = apiMod.get_node_details()
     for node_detail in node_details:
         delegated = node_id_to_delegated[node_detail["id"]]
         expected_stake = delegated/total_delegated
         stake_score = float(node_detail["rankingScore"]["stakeScore"])
-        assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
+        assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node_detail['id']}"
 
 
 

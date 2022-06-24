@@ -1423,6 +1423,7 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
+                logging.debug(jsons)
                 if rejectReason:
                     if not jsons["data"]["proposal"]["reason"] == proposalErrDict.get(rejectReason)["Name"]:
                         continue
