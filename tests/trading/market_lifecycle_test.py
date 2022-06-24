@@ -39,12 +39,12 @@ def test_market_rejected(
                               termination_value="True",
                               )
     _market = governMod.Market(context, proposer=proposer, assetId=context['lifecycle_asset'], oracle=oracle)
-    marketId, end_state = _market.propose(proposer, vote_profile='N', confirm_vote=True, state='Declined')
+    _market.propose(proposer, vote_profile='N', confirm_vote=True, state='Declined')
 
     with pytest.raises(AssertionError, match=r".*Unable to.*"):
         failed_order = ordersMod.limit_order_submit(
             context,
-            market=marketId,
+            market=_market.id,
             size=5,
             price=1300,
             side="Buy",
@@ -79,13 +79,13 @@ def test_market_lifecycle(
                               termination_value="True",
                               )
     _market = governMod.Market(context, proposer=proposer, assetId=context['lifecycle_asset'], oracle=oracle)
-    marketId, end_state = _market.propose(proposer, state="Enacted")
+    _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, marketId, keep_orders=True,
+    ordersMod.reset_market(context, _market.id, keep_orders=True,
                            asset_to_use='lifecycle_asset')  # We have no orders to keep, but saves a few seconds.
     order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=5,
         price=tradeprice,
         side="Buy",
@@ -94,7 +94,7 @@ def test_market_lifecycle(
     )
     order2ref, order2id = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=5,
         price=tradeprice,
         side="Sell",
@@ -105,25 +105,25 @@ def test_market_lifecycle(
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
     wait_for_balances_greater([traders[0], traders[1]], [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset,
-                              market=marketId)
+                              market=_market.id)
 
     logging.info("\nSend the market to liquidity monitoring auction state by placing three orders and filling sell side orders on the book")
     for _ in range(3):
         order_3 = ordersMod.limit_order_submit(
             context,
-            market=marketId,
+            market=_market.id,
             size=10,
             price=unusual_price,
             side="Buy",
             trader=traders[2],
             tforce="GTC",
         )
-    wait_for_market_state(marketId, 'STATE_SUSPENDED')
+    wait_for_market_state(_market.id, 'STATE_SUSPENDED')
 
     logging.info("\nMarket is now suspended! Let's place some crossing GFA orders in AUCTION mode:\n")
     cross_order1 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=1100,
         side="Buy",
@@ -132,7 +132,7 @@ def test_market_lifecycle(
     )
     cross_order2 = ordersMod.limit_order_submit(
         context,
-        market=marketId,
+        market=_market.id,
         size=1,
         price=1050,
         side="Sell",
@@ -140,13 +140,13 @@ def test_market_lifecycle(
         tforce="GFA",
     )
     logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
-    ordersMod.submit_orders_to_add_price_liquidity(context, marketId)
-    wait_for_market_state(marketId, 'STATE_ACTIVE')
+    ordersMod.submit_orders_to_add_price_liquidity(context, _market.id)
+    wait_for_market_state(_market.id, 'STATE_ACTIVE')
 
     logging.info("Terminate trading")
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(marketId)
+    wait_for_market_terminated(_market.id)
 
     logging.info("Settle the market")
     oracle.send_settlement_price('1300')
-    wait_for_market_settled(marketId)
+    wait_for_market_settled(_market.id)

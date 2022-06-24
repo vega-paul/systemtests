@@ -22,8 +22,6 @@ from managers import layer
 from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
 from modules.vegacapsule.network import Network
-from tests.validators.validator_utils import get_epoch, wait_for_node_types, wait_for_validator_update, \
-    assert_node_status, wait_for_node_removal
 from modules.vegacapsule import vega_commands
 
 genesis = Genesis()
@@ -635,7 +633,6 @@ def test_rewards_validator_delegation_share(context):
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
-@pytest.mark.big_network
 @pytest.mark.testrewards
 def test_rewards_five_validator_tm_ersatz_pending(context):
     """
@@ -680,7 +677,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
                            valChange="4")
 
-    wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
+    utils.wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
 
     # Once again get the number of signers after the node has been removed
     new_multisig_valid_signers = multisig.get_valid_signer_count()
@@ -727,7 +724,6 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
-@pytest.mark.big_network
 @pytest.mark.testrewards
 def test_rewards_five_validator_no_multisig_for_ersatz(context):
     """
@@ -791,7 +787,7 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context):
     utils.pause_until_new_epoch()
 
     # Wait for the nodes to be updated
-    wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
+    utils.wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
 
     # Now, there will be 3 TM , 1 ersatz and 1 pending validator
     # Identify the ersatz validator and remove their multisig key
@@ -864,7 +860,6 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context):
                                              asset_id=vega_asset_id)
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
-@pytest.mark.big_network
 @pytest.mark.testrewards
 def test_validator_score_competition_level(context):
     """

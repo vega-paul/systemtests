@@ -126,7 +126,6 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
 
 
 @pytest.mark.validator_performance
-@pytest.mark.big_network
 def test_validator_performance_score_with_removed_validator(context):
     """
     Test to satisfy Acceptance Criteria - 0064-VALP-003

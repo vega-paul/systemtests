@@ -42,6 +42,7 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     0052-FPOS-002 - An order created on the client with a price of 1 results in an order being created with a price of 1 * 10^[Market.DecimalPlaces]
     0001-MKTF-001 - Details of a market's instrument must be available for each market through the API
     0019-MCAL-008 - Margins are correctly calculated for markets with PDP > 0
+    0025-OCRE-001 - An order's size must be valid according to the Fractional Order Size spec
     """
     proposer = proposer
     trader_start_balance = 2000

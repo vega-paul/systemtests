@@ -290,7 +290,7 @@ def test_NoFundsSubmitGTTOrder(
     """
     Trader has no funds in the wallet and submits
     an order. Order is Rejected.
-    Acceptance Criteria - 0025-OCRE-additional-tests
+    If sufficient margin cannot be reserved, the order will have a status of REJECTED (0025-OCRE-003)
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])

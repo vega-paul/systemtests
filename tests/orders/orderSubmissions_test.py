@@ -27,6 +27,48 @@ def setup(context):
     return
 
 
+@pytest.mark.orders
+@pytest.mark.full
+def test_margin_taken_before_event():
+    """
+    Margin will taken before the order is entered in to the book (0025-OCRE-002)
+    """
+    marketId = prep_data.context['MarketID']
+    depth = marketsTrading.get_marketDepth(marketId)
+    logging.info(f"Depth before test is {depth}")
+
+    tr1 = prep_data.context['traders'][0]
+    tr2 = prep_data.context['traders'][1]
+    price = 976
+    scaled_price = marketsTrading.apply_market_precision(market=marketId, price=price)
+    size = 10
+    buy_depth = depth['buy']
+    for bd in buy_depth:
+        assert bd['price'] != scaled_price, f"market depth already contains volume at price {scaled_price}"
+
+    margin_before = accountsMod.GetPartyAccountBal(prep_data.context, tr1, "Margin", prep_data.context["AssetID"])
+    assert int(margin_before) == 0, f"Margin of trader {tr1} is not zero?"
+
+    # submit price at volume 10 to add to market depth
+    order_profile_dict = [{"market": marketId, 'size':size, 'price':price, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'}]
+    orders = prep_data.submit_to_pool(prep_data.context, ordersMod.limit_order_submit, order_profile_dict)
+
+    check_finish = False
+    market_depth_updated = False
+    now = time.time()
+
+    while now + 20 > time.time():
+        margin_after = accountsMod.GetPartyAccountBal(prep_data.context, tr1, "Margin", prep_data.context["AssetID"])
+        depth_after = marketsTrading.get_marketDepth(marketId)['buy']
+        if int(margin_after) > 0:
+            if market_depth_updated == True:
+                raise AssertionError(f"Market Depth updated before margin")
+            else:
+                logging.info(f"Margin {margin_after} taken before the order is entered in to the book (market depth {depth_after}")
+                break
+        if scaled_price in depth_after:
+            market_depth_updated = True
+
 # @pytest.mark.parametrize(
 #     "order_param",
 #     ([200, "Sell", traders[2], "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),

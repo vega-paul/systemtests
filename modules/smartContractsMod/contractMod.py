@@ -1153,7 +1153,8 @@ def Delegate_Submission(context,
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
-    logging.info(f"Delegate Submission {req} in block {apiMod.get_api_statistics().statistics.block_height} epoch {apiMod.getEpochData().epoch.seq}")
+    logging.info(
+        f"Delegate Submission {req} in block {apiMod.get_api_statistics().statistics.block_height} epoch {apiMod.getEpochData().epoch.seq}")
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("Delegate Submission signed" % req)
@@ -1162,6 +1163,8 @@ def Delegate_Submission(context,
     try:
         txHash = resp['txHash']
     except KeyError:
+        pass
+    except TypeError:
         pass
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
@@ -1243,6 +1246,8 @@ def undelegate_Submission(context,
     try:
         txHash = resp['txHash']
     except KeyError:
+        pass
+    except TypeError:
         pass
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
@@ -1470,6 +1475,23 @@ def all_nodes_self_delegate(context, initial_only=False):
     return results
 
 
+def all_nodes_undelegate(context):
+    """
+    Undelegate all self delegations from all nodes
+    """
+
+    # TODO work out how to pool this because it takes *so long*
+    results = []
+    node_details = apiMod.get_node_details()
+    for node_detail in node_details:
+        n_staked_total = int(node_detail["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = get_node_idx_for_node(node_detail['pubKey'])
+            results.append(self_undelegate(context, node_idx, n_staked_total, already_scaled=False))
+
+    return results
+
+
 def self_delegate(context, node_idx, tokens, already_scaled=False):
     if not already_scaled:
         token = Token()
@@ -1483,7 +1505,8 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
-    logging.info(f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
+    logging.info(
+        f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
                      int(scaled_tokens),
                      eth_account=node_idx,
@@ -1503,7 +1526,8 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")
             break
         time.sleep(0.1)
-    assert int(updated_stakedByOperator) == start_stake + int(scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
+    assert int(updated_stakedByOperator) == start_stake + int(
+        scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, int(scaled_tokens)
 
 
@@ -1536,7 +1560,8 @@ def self_undelegate(context, node_idx, tokens, already_scaled=True):
             break
         time.sleep(0.1)
     remaining_node_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
-    assert int(updated_stakedByOperator) == start_stake - int(str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
+    assert int(updated_stakedByOperator) == start_stake - int(
+        str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
@@ -1561,7 +1586,7 @@ def confirm_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
 
                 if c % 20 == 0:
                     if old_stake_object != stake_object.stake_linkings:
-                            logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
+                        logging.info(f"Protocol Stake Linking {stake_object.stake_linkings}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:
@@ -1967,7 +1992,8 @@ def get_withdrawal_vega_approval(withdrawal_id):
     logging.info(f'Core approval check finished, took {now - begin_time}s')
     assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
     logging.info(f"Received core response ERC20WithdrawalApproval {response_erc20_vega}")
-    assert len(response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
+    assert len(
+        response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
     return response_erc20_vega
 
 
@@ -2055,3 +2081,68 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
         abi=abi
     )
     return token, tx_receipt
+
+
+def remove_node_from_multisig_contract(to_remove):
+    """
+    Given a Network node, forcible remove it from the multisig contract by signing it out by
+    all available signers
+    """
+
+    # remove it from the multisig control contract
+    logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
+    node_home = to_remove.get_vega_home()
+    submitter = to_remove.get_ethereum_address()
+    priv_key = to_remove.get_ethereum_private_key()
+    signer_to_remove = to_remove.get_ethereum_address()
+
+    contract = MultiSigControlContract(priv_key, submitter)
+    if not contract.is_valid_signer(signer_to_remove):
+        logging.info("node is currently not on the contract, nothing to do")
+        return  # never made to as a signer, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_remove_signer(
+            node_home, signer_to_remove, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.remove_signer(signer_to_remove, nonce, signature_bundle)
+    logging.info(
+        f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+
+
+def add_node_to_multisig_contract(to_add):
+    """
+    Given a Network node, forcible add it to the multisig contract by signing it in by
+    all available signers
+    """
+
+    # remove it from the multisig control contract
+    logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
+    node_home = to_add.get_vega_home()
+    submitter = to_add.get_ethereum_address()
+    priv_key = to_add.get_ethereum_private_key()
+    signer_to_add = to_add.get_ethereum_address()
+
+    contract = MultiSigControlContract(priv_key, submitter)
+    if contract.is_valid_signer(signer_to_add):
+        logging.info("node is already on the contract, nothing to do")
+        return  # never removed, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_add_signer(
+            node_home, signer_to_add, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.add_signer(signer_to_add, nonce, signature_bundle)
+    logging.info(f"eth-address {signer_to_add} successfully added from the multisig control contract, nonce: {nonce}")

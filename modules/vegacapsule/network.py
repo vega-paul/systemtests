@@ -83,7 +83,6 @@ class Network:
         """
         vegacapsule.remove_validator(node.get_name())
 
-
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
         """

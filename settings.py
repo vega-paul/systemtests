@@ -930,6 +930,10 @@ busEventTypeDict = {
         "Name": events.events.BusEventType.Name(
             events.events.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT
         ),
+    },
+    "ERC20SignerEvent": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
+        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT),
     }
 }
 

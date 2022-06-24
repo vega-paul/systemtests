@@ -166,10 +166,10 @@ class Proposal:
             if self.first_state == 'STATE_REJECTED':
                 self.rejection_reason = self.event['proposal']['reason']
                 self.error_details = self.event['proposal']['errorDetails']
-                self.success = True if self.first_state == reqd_state else False
+                self.success = True if self.first_state == utils.propstate(reqd_state) else False
                 return
             if self.first_state == 'STATE_DECLINED':
-                self.success = True if self.first_state == reqd_state else False
+                self.success = True if self.first_state == utils.propstate(reqd_state) else False
                 return
             if reqd_state == 'Open' and self.first_state == 'STATE_OPEN':
                 logging.info(
@@ -279,12 +279,6 @@ class Proposal:
                     f"Found VOTE event from voter {voter} proposal {self.id} containing [{vote_search1},{vote_search2}]")
             else:
                 self.vote_wallet_exception = self.wallet_exception
-
-        # vote_response = vote(self, voter_profile, vote_profile, vote_closure_time, confirm_vote,
-        #                      vote_exception_expected)
-
-        #
-        # return vote_response
 
     def submit_proposal(self):
         req = {

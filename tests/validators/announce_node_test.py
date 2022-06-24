@@ -16,7 +16,7 @@ from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from managers.layer import Prep_data
 
-from .validator_utils import get_epoch, wait_for_node_types, wait_for_validator_update, assert_node_status, wait_for_node_removal  
+from .validator_utils import get_epoch, wait_for_validator_update, assert_node_status
 from settings import *
 
 prep_data = Prep_data()
@@ -100,7 +100,7 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
 
     # 0069-VCBS-034
-    wait_for_node_types(5, 0, 1)
+    utils.wait_for_node_types(5, 0, 1)
     assert_node_status(node_wallet_pk, 'VALIDATOR_NODE_STATUS_PENDING', 'VALIDATOR_NODE_STATUS_PENDING')
 
     # self delegate to get the positive performance score and wait for some heartbeats to be sent
@@ -111,12 +111,12 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
     n_wait = from_epoch + 1 - int(apiMod.getEpochData().epoch.seq) 
     if n_wait > 0:
         utils.pause_until_new_epoch(no_epochs=n_wait)
-    wait_for_node_types(5, 1, 0)
+    utils.wait_for_node_types(5, 1, 0)
 
 
     # 0069-VCBS-036
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
-    wait_for_node_types(4, 2, 0)
+    utils.wait_for_node_types(4, 2, 0)
 
     # 0069-VCBS-010 0069-VCBS-015 0069-VCBS-014  Verify scores as as expected
     epoch_data = get_epoch(seq=int(get_epoch()["seq"]) - 1)
@@ -134,13 +134,14 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
     # 0069-VCBS-037 
     governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.25")
-    _, ersatz, pending = wait_for_node_types(4, 1, 1)
+    _, ersatz, pending = utils.wait_for_node_types(4, 1, 1)
     assert ersatz[0]["rankingScore"]["rankingScore"] > pending[0]["rankingScore"]["rankingScore"]
 
 
 
 @pytest.mark.big_network
 @pytest.mark.validators
+@pytest.mark.network_infra
 def test_validator_announce_and_kicked(context, with_new_node):
     """
     0069-VCBS-028
@@ -165,7 +166,7 @@ def test_validator_announce_and_kicked(context, with_new_node):
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     node_id = validator_update['validatorUpdate']['nodeId']
-    wait_for_node_types(5, 0, 1)
+    utils.wait_for_node_types(5, 0, 1)
 
     # now wait for it to be kicked out
-    wait_for_node_removal(node_id)
+    utils.wait_for_node_removal(node_id)

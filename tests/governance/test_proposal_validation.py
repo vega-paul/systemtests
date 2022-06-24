@@ -363,7 +363,7 @@ def test_vote_yn_No_funds_proposal(
                   vote_profile=['Y', 'N', 'Y'],
                   vote_closure_time=10,
                   vote_exception_expected={'2': True})
-    assert proposal.wallet_exception == {"error":"InvalidArgument - party has insufficient tokens to submit votes in this epoch"}
+    assert proposal.wallet_exception == '{"error":"InvalidArgument - party has insufficient tokens to submit votes in this epoch"}'
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
 
 
