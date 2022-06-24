@@ -256,13 +256,25 @@ def require_five_nodes():
     if len(nodes) != 5:
         pytest.skip("test requires 5 validator network")
 
+    # Once nodes are restarted, check if all nodes are up and running
+    utils.pause_until_new_epoch(no_epochs=2)
+    utils.wait_for_node_types(n_tendermint=5, n_ersatz=0, n_pending=0)
+
     # assert all nodes are TM validators (any tests that change this *need* to put them back in that state again)
+    nodes = apiMod.get_node_details()
     for n in nodes:
         assert n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT", "5 node setup expected to have 5 TM validators"
     logging.info("network has required 5 nodes all with status VALIDATOR_NODE_STATUS_TENDERMINT")
 
 
     yield
+
+    # Make sure all nodes are started
+    node_details = Network.list_nodes()
+    for node in node_details:
+        node.start()
+
+    utils.pause_until_new_epoch(no_epochs=2)
 
     assert len(apiMod.get_node_details()) == 5, f"test did not restore network to 5 validators, have {len(apiMod.get_node_details())}"
 

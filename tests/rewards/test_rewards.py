@@ -632,11 +632,14 @@ def test_rewards_validator_delegation_share(context):
     undelegate_all_delegator_delegations(context=context, amount=tokens_to_delegate)
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_rewards_five_validator_tm_ersatz_pending(context):
+def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-001
+    Rewards payment when TM validator goes offline but the multi sig key NOT removed
+    i.e. spare key on the multi sig contract
     """
     # Change network param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
@@ -677,6 +680,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
                            valChange="4")
 
+    utils.pause_until_new_epoch(no_epochs=1)
     utils.wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
 
     # Once again get the number of signers after the node has been removed
@@ -722,15 +726,21 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                              asset_id=vega_asset_id, expected_events=0)
 
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="5")
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_rewards_five_validator_no_multisig_for_ersatz(context):
+def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nodes):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-006
+    Reward payments when multisig contract NOT updated after a validator set change
     """
-    # Retrieve and store the delegator share
-    val_rewards_delegation_share = float(apiMod.return_network_param("reward.staking.delegation.delegatorShare"))
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="0")
 
     # Delegate to nodes the same amounts
     tokens_above_min_validator_stake = 3.89
@@ -840,36 +850,48 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context):
     epoch_seq = apiMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
-    # Iterate through the node details and ensure NO reward payouts are made for the promoted ersatz validator
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+    # Ensure reward payouts are made for the demoted node i.e. the new ersatz validator
+    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-                                     asset_id=vega_asset_id, expected_events=0)
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     asset_id=vega_asset_id)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
-                                     asset_id=vega_asset_id, expected_events=0)
+                                     asset_id=vega_asset_id)
 
     # Iterate through the node details and ensure reward payouts are made for all validators except
     # for the promoted ersatz validator who does not have the mutlisig key
+    node_details = apiMod.get_node_details()
     for n in node_details:
-        if n["pubKey"] != ersatz_validator_pub_key:
+        if n["pubKey"] != validator_to_be_demoted_pk:
             check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-                                             asset_id=vega_asset_id)
+                                             asset_id=vega_asset_id, expected_events=0)
             check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
-                                             asset_id=vega_asset_id)
+                                             asset_id=vega_asset_id, expected_events=0)
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="5")
+
+
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_validator_score_competition_level(context):
+def test_validator_score_competition_level(context, require_five_nodes):
     """
-    Test to satisfy Acceptance Criteria - 0061-REWP-008, 0061-REWP-009
+    Test to satisfy Acceptance Criteria
+    0061-REWP-008 - Change of network parameter reward.staking.delegation.competitionLevel
+    will change the level of competition of the validators
+    0061-REWP-009 - Change of network parameter reward.staking.delegation.minimumValidatorStake
+    will change minimum amount required for own stake a validator has.
     """
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="8000000000000000000")
 
+    utils.pause_until_new_epoch(no_epochs=2)
     epoch_seq = apiMod.getEpochData().epoch.seq
-    utils.pause_until_new_epoch()
-    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
 
     for validator in epoch_details["epoch"]["validators"]:
         assert float(validator["rewardScore"]["validatorScore"]) == 0

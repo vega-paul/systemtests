@@ -126,12 +126,14 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
 
 
 @pytest.mark.validator_performance
-def test_validator_performance_score_with_removed_validator(context):
+@pytest.mark.network_infra
+@pytest.mark.big_network
+def test_validator_performance_score_with_removed_validator(context, require_five_nodes):
     """
-    Test to satisfy Acceptance Criteria - 0064-VALP-003
+    Test to satisfy Acceptance Criteria
+    0064-VALP-003 - Performance score update when Tendermint validator is down
+    0064-VALP-004 - Performance score update duration
     """
-    # Retrieve and store the network param - reward.staking.delegation.minimumValidatorStake
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
 
     # Change network param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
@@ -167,28 +169,21 @@ def test_validator_performance_score_with_removed_validator(context):
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == node_id_to_remove:
             node_ranking_perf_score = float(validator["rankingScore"]["performanceScore"])
-            # assert node_ranking_perf_score > 0.9
             node_rewards_perf_score = float(validator["rewardScore"]["performanceScore"])
-            assert node_rewards_perf_score > 0.9
 
-    # Then remove Node
+    # Then stop Node
     node_detail = Network.get_node(node_pk_to_remove)
-    Network.remove_node(node_detail)
+    node_detail.stop()
 
-    # Wait for an epoch to finish
-    utils.pause_until_new_epoch()
-    epoch_seq = apiMod.getEpochData().epoch.seq
-    # Now get the epoch data for the prev epoch and check the scores
-    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
-    logging.info(f"Epoch details with perf score less than prev {epoch_details}")
-    for validator in epoch_details["epoch"]["validators"]:
-        if validator["id"] == node_id_to_remove:
-            # assert node_ranking_perf_score > float(validator["rankingScore"]["performanceScore"])
-            assert node_rewards_perf_score > float(validator["rewardScore"]["performanceScore"])
+    # Now calculate the amount of time we need to wait for the score to reach 0
+    epoch_length = (apiMod.return_network_param("validators.epoch.length"))
+    epoch_length = int(epoch_length[:-1])
+    num_blocks = max(min(50, epoch_length), epoch_length * 0.01)
+    num_blocks_needed = (1/0.1) * num_blocks
+    epochs_needed = int(num_blocks_needed/epoch_length) + 2
 
-    # Now wait for another epoch , the perf score should be 0 as per spec
-    # BUT the perf score goes down only until 0.05 - Check with DEV
-    utils.pause_until_new_epoch(no_epochs=12)
+    # Now wait for the above number of calculated epoch , the perf score should be 0 as per spec
+    utils.pause_until_new_epoch(no_epochs=epochs_needed+1)
     epoch_seq = apiMod.getEpochData().epoch.seq
 
     epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
@@ -197,6 +192,7 @@ def test_validator_performance_score_with_removed_validator(context):
         if validator["id"] == node_id_to_remove:
             assert float(validator["rankingScore"]["performanceScore"]) == 0
             assert float(validator["rewardScore"]["performanceScore"]) == 0
+            break
 
 
 @pytest.mark.validator_performance

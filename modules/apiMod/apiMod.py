@@ -300,8 +300,7 @@ def getEpochData(id=0, return_json=False):
             response = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-    else:
-        return response
+    return response
 
 def get_api_epoch_data(id=0):
     """
