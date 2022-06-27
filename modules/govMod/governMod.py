@@ -120,14 +120,15 @@ class Proposal:
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
-        vote_closure_time = time.time() + self.closeTimeOffset
-        enactment_time = time.time() + self.enactTimeOffset
-
-        self.apply_proposal_offsets()
         logging.info(
             f"{type(self).__name__} proposal PENDING ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
         self.save_param_change(limit)
+
+        # Set the expected closure times etc as late before the proposal as possible.
+        vote_closure_time = time.time() + self.closeTimeOffset
+        enactment_time = time.time() + self.enactTimeOffset
+        self.apply_proposal_offsets()
         self.submit_proposal()
         self.check_wallet_exception(wallet_exception_expected)
         if self.wallet_exception is not None: return self.wallet_exception
@@ -1894,7 +1895,7 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
             break
         logging.info(f"Did not find expected number of proposal votes.")
         time.sleep(0.2)
-        prop = GetProposalByID()
+        prop = GetProposalByID(prop_id)
     logging.info(f"Found {len(prop['data']['no'])} no and {len(prop['data']['no'])} no votes.")
     assert len(prop['data']['no']) == no and len(prop['data']['yes']) == yes
 

@@ -96,7 +96,7 @@ class Network:
         immediate = immediate or checkpoint_file  # If checkpoint file is specified, also no need to wait.
         latest = Network.stop_network_ready_for_checkpoint_restore(immediate)
         checkpoint_file = checkpoint_file if checkpoint_file is not None else latest
-        Network.start_network_from_checkpoint(checkpoint_file)
+        return Network.start_network_from_checkpoint(checkpoint_file)
 
     @staticmethod
     def stop_network_ready_for_checkpoint_restore(immediate=False):
@@ -142,13 +142,25 @@ class Network:
         """
         Waits for the vega network to be ready to interact with.
         """
-        ready = False
         start = time.time()
-        while not ready and time.time() < start + timeout:
+        # First wait for the network to be live.
+        while time.time() < start + timeout:
             if Network.network_up():
                 break
             time.sleep(0.2)
         assert Network.network_up()
+
+        now = int(time.time() * 10000000)
+        # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
+        while time.time() < start + timeout:
+            timestamps = apiMod.get_api_epoch_data()["timestamps"]
+            now = int(time.time() * 1000000000)
+            epoch_start = int(timestamps['startTime'])
+            epoch_expiry = int(timestamps['expiryTime'])
+            if now > epoch_start and now < epoch_expiry:
+                break
+            time.sleep(0.2)
+        assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
 
     @staticmethod

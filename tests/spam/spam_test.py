@@ -151,8 +151,13 @@ def test_reject_max_delegation(delegator_more_than_spam):
         assert 'txHash' in response
 
     utils.wait_next_block()
-    delegate_resp = contractMod.Delegate_Submission(prep_data.context, node_id,
-                                                    delegator, np.spam_protection_delegation_min_tokens)
+    delegate_resp = contractMod.Delegate_Submission(
+        prep_data.context,
+        node_id,
+        delegator,
+        np.spam_protection_delegation_min_tokens,
+        wallet_err="InvalidArgument - party has already proposed the maximum number of delegation requests per epoch",
+    )
     assert delegate_resp == '{"error":"InvalidArgument - party has already proposed the maximum number of delegation requests per epoch"}'
 
 
@@ -170,8 +175,13 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
     tokens_staked = staking_bridge.stakingBridgeBalance(delegator_less_than_one_token[2], delegator_less_than_one_token[1])
     ruser, node_wallet_pk = contractMod.wallet_return_token(1)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
-    delegate_resp = contractMod.Delegate_Submission(prep_data.context, node_id,
-                                                    delegator_less_than_one_token[0], str(tokens_staked))
+    delegate_resp = contractMod.Delegate_Submission(
+        prep_data.context,
+        node_id,
+        delegator_less_than_one_token[0],
+        str(tokens_staked),
+        wallet_err="InvalidArgument - party has insufficient tokens to submit delegation request in this epoch",
+    )
     assert delegate_resp == '{"error":"InvalidArgument - party has insufficient tokens to submit delegation request in this epoch"}'
 
 

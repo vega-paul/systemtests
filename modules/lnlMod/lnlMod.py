@@ -294,6 +294,7 @@ def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
             for trader in traders:
                 party_id = prep_data.context["pubkeys"][trader]
                 t_dels = [d for d in active_delegations if d['party'] == party_id]
+                assert len(t_dels) > 0, f"Trader {party_id} delegations were not found in checkpoint delegations: {active_delegations}"
                 rewards = apiMod.get_api_rewards(partyId=party_id)["rewards"]
                 # For each epoch, check we have a reward of each type.
                 for e_num in range(restart_epoch, current_epoch):
@@ -571,6 +572,7 @@ def get_latest_checkpoint(resume_cp_dir=False, disable_log=False):
     if resume_cp_dir:
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
+    assert len(files) > 0, f"Did not find any checkpoint files."
     if not disable_log:
         logging.info(f"Found files {files}")
     return files[-1]

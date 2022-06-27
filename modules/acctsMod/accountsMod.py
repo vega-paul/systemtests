@@ -93,7 +93,8 @@ def get_balances(traders,
     asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
-    assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
+    if asset:
+        assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
         assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
     for trader in traders:

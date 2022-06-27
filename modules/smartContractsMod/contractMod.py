@@ -1140,8 +1140,11 @@ def ContractEventStreamCheck(ebus_events, objectref, field_dict):
 def Delegate_Submission(context,
                         node_id,
                         trader,
-                        amount):
-    submission = cmd.DelegateSubmission(node_id=node_id, amount=amount)
+                        amount,
+                        wallet_err=None,
+                        tx_err=None,
+                        ):
+    submission = cmd.DelegateSubmission(node_id=node_id, amount=str(int(amount)))
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
@@ -1152,6 +1155,7 @@ def Delegate_Submission(context,
     logging.info("Delegate Submission signed" % req)
 
     # check for tx_error
+    txerr_event = None
     try:
         txHash = resp['txHash']
     except KeyError:
@@ -1161,6 +1165,12 @@ def Delegate_Submission(context,
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
+    if (not wallet_err or tx_err):
+        assert "txHash" in resp, f"Got error delegating submission. Wallet resp: {resp}, TXERROR: {txerr_event}"
+    elif wallet_err:
+        assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
+    else:
+        assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
     return resp
 
 
@@ -1319,6 +1329,10 @@ def set_stake_holder(context,
 
 def return_VEGA_asset_details():
     return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"  # VEGA
+
+
+def return_VEGA_asset_id():
+    return "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
 
 
 def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):

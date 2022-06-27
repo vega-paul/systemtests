@@ -144,9 +144,9 @@ def get_parties_stake_linkings(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_rewards(partyId=None):
+def get_api_rewards(partyId=None, asset_id=contractMod.return_VEGA_asset_id()):
     try:
-        request = trd.GetRewardsRequest(party_id=partyId)
+        request = trd.GetRewardsRequest(party_id=partyId, asset_id=asset_id)
         response = grpc_stub_trd_data().GetRewards(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
