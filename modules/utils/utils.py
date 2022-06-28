@@ -36,22 +36,32 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
-    reached_epoch = False
+    # Have to wait at least 30 seconds after expected epoch expiry, or now, whichever is latest.
+    # It is possible for data node to report an earlier epoch during checkpoint restart, and report
+    # an epoch old enough that we'd otherwise immediately jump the loop.
+    now = time.time()
+    wait_time = max(epoch_expiry, now) + max_wait
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
-    while time.time() < epoch_expiry + max_wait and not reached_epoch:
-        logging.debug(f"time.time()={int(time.time())} epoch_expiry={epoch_expiry} max_wait={max_wait}")
+    target_epoch = cur_epoch + no_epochs
+    while time.time() < wait_time:
         epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
-        if (new_epoch - cur_epoch) == no_epochs:
-            logging.info("Reached new epoch %s" % new_epoch)
-            reached_epoch = True
+        if new_epoch == target_epoch:
+            logging.info(f"Reached target epoch {target_epoch}")
+            break
+        elif new_epoch != cur_epoch:
+            cur_epoch = new_epoch
+            # Reset wait time, we're at least making progress.
+            wait_time = max(epoch_expiry, now) + max_wait
+            logging.info(f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+        time.sleep(0.2)
 
 
     new_epoch = int(epoch_data.epoch.seq)
     assert (
-            new_epoch == cur_epoch + no_epochs
-    ), f"Did not reach epoch {cur_epoch + no_epochs}."
+            new_epoch == target_epoch
+    ), f"Did not reach epoch {target_epoch}."
 
 
 def pause_for_n_blocks(n_blocks):
