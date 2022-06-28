@@ -41,6 +41,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     # an epoch old enough that we'd otherwise immediately jump the loop.
     now = time.time()
     wait_time = max(epoch_expiry, now) + max_wait
+    logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
     while time.time() < wait_time:
@@ -486,14 +487,14 @@ def pause_until_scanner_ready(event_type, max_wait=10):
         time.sleep(0.2)
 
 
-def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
+def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     """
     Wait until the data-node reports the given number of each validator type
     """
     logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
 
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() < now + 90:
         found_tendermint = []
         found_ersatz = []
         found_pending = []
@@ -512,6 +513,9 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
             return found_tendermint, found_ersatz, found_pending
         time.sleep(1)
 
+    if not do_assert:
+        return found_tendermint, found_ersatz, found_pending
+        
     assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 

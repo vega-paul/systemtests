@@ -51,8 +51,9 @@ def validator_rewards_setup(context):
     yield
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange=old_value_min_validator_stake)
-    governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange=old_value_epoch_length)
+    utils.reset_epoch(context, epoch_len=old_value_epoch_length)
+    context["param_changes"] = []
+    
     contractMod.all_nodes_self_delegate(context, initial_only=True)
 
 
@@ -938,7 +939,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
     epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
-            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
+            assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
 
     # Amend the competition level network param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.competitionLevel",
@@ -956,7 +957,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
     epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
-            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
+            assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 @pytest.mark.testrewards

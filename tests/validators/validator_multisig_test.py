@@ -66,7 +66,6 @@ def test_multisig_scores(context, with_dropped_node):
 
     0069-VCBS-050 not on contract not a top signer score of 1
     """
-
     # the dropped node will be reannounce and then known as the new node
     new_node, node_wallet_pk = with_dropped_node
 
@@ -84,14 +83,16 @@ def test_multisig_scores(context, with_dropped_node):
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     new_node_id = validator_update['validatorUpdate']['nodeId']
-    utils.wait_for_node_types(4, 0, 1)
 
     # self delegate 
-    contractMod.self_delegate(context, validator_index, 100000)
     logging.info(f"waiting for the first first heartbeat...")
     n_wait = from_epoch + 1 - int(apiMod.getEpochData().epoch.seq) 
     if n_wait > 0:
         utils.pause_until_new_epoch(no_epochs=n_wait)
+    utils.wait_for_node_types(4, 0, 1)
+    
+    contractMod.self_delegate(context, validator_index, 100000)
+
     utils.wait_for_node_types(5, 0, 0)
     utils.pause_until_new_epoch() # we need to pause for another epoch because we look at the previous and the promoted node may still be pending in that epoch
 

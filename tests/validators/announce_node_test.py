@@ -166,6 +166,8 @@ def test_validator_announce_and_kicked(context, with_new_node):
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     node_id = validator_update['validatorUpdate']['nodeId']
+    while int(apiMod.get_api_epoch_data()['seq']) < int(from_epoch):
+        utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 0, 1)
 
     # now wait for it to be kicked out
