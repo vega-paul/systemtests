@@ -144,7 +144,6 @@ def test_upd_mkt_risk_models():
 
 @pytest.mark.full
 @pytest.mark.updatemarket
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5488')
 def test_upd_mkt_oracle():
     """
     Verify that an enacted market change proposal that changes trading terminated oracle
@@ -169,8 +168,8 @@ def test_upd_mkt_oracle():
 
     market = Market(prep_data.context, proposer, oracle=oracle, assetId=assetId, dec=0, pos_dec=0)
     market.propose(proposer)
-    insurance_pool_post_market_propose = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
-    initial_rewards_account_balance = apiMod.get_api_asset_reward_pool()
+    # insurance_pool_post_market_propose = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
+    # initial_rewards_account_balance = apiMod.get_api_asset_reward_pool()
     market_details = marketsTrading.get_market(marketId=market.id)
     assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
 
@@ -199,7 +198,7 @@ def test_upd_mkt_oracle():
     orders = prep_data.submit_to_pool(prep_data.context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[1][0])
 
-    insurance_pool_post_trade = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
+    # insurance_pool_post_trade = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
 
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(prep_data.context, market.id, proposer,
@@ -214,36 +213,14 @@ def test_upd_mkt_oracle():
 
     # proposer attempts settlement with price exceeding updated settlement condition
     oracle.send_settlement_price(1)
-    insurance_pool_post_settle = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
-    initial_rewards_account_balance_post_settle = get_api_asset_reward_pool(assetId)
-
+    # insurance_pool_post_settle = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
+    # initial_rewards_account_balance_post_settle = apiMod.get_api_statistics(assetId)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
                               rows_reqd=1)[0])['trade']
     seller_infrastructure_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['infrastructureFee']))
     seller_makerFee_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['makerFee']))
     seller_liquidityFee_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['liquidityFee']))
-
-    # get liquidity commitment provider balance
-    proposer_balance = accountsMod.GetPartyAccountBal(prep_data.context, trader=proposer, accType='General',
-                                           asset=prep_data.context['AssetID'])
-
-    buyer_gen = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr1, accType='General',
-                                           asset=prep_data.context['AssetID'])
-    buyer_mar = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr1, accType='Margin',
-                                           asset=prep_data.context['AssetID'])
-    buyer_bond = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr1, accType='Bond',
-                                           asset=prep_data.context['AssetID'])
-
-    seller_gen = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr2, accType='General',
-                                           asset=prep_data.context['AssetID'])
-    seller_mar = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr2, accType='Margin',
-                                           asset=prep_data.context['AssetID'])
-    seller_bond = accountsMod.GetPartyAccountBal(prep_data.context, trader=tr2, accType='Bond',
-                                           asset=prep_data.context['AssetID'])
-
-    insurance_pool = accountsMod.GetMarketAcctBal(market.id, "Insurance", prep_data.context['AssetID'])
-
 
     scaled_tradeval = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=tradeval)
     buyer_diff = (scaled_tradeval - seller_makerFee_fee - seller_infrastructure_fee) * -1

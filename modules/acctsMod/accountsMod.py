@@ -352,3 +352,14 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
         accbal = (GetPartyAccountBal(context, party, accType, assetId))
         if i > 75:
             assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"
+
+
+def calc_trade_impact(buyer_pubkey, seller_pubkey, trade):
+    """
+    Buyers new bal = starting bal - scaled trade value (38800) + maker fee (156) + scaled settlement value (40)
+    Sellers new bal = starting bal + scaled trade value (38800) - (infra fee 39 + liq fee 11640 + make fee 156) - scaled settlement value (40)
+    """
+    buyer_fees = trade['buyerFee'].values()
+    seller_fees = trade['sellerFee'].values()
+
+

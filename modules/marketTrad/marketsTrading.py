@@ -4,6 +4,8 @@ import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+
+from modules.acctsMod import accountsMod
 from modules.utils import utils
 from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -1280,6 +1282,56 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
                 if not jsons: continue
             return jsons["trades"]
     raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
+
+
+def check_buy_sell_fees(context, market, test_trade):
+    """
+    A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
+    (after the trade definitely happened) (0029-FEES-010)
+    """
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
+    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
+
+    trade_value = int(test_trade['price']) * int(test_trade['size'])
+
+    # Check the passive/price maker does not pay fees
+    all(int(value) == 0 for value in buyer_fees.values())
+
+    mfee = int(trade_value * context['fee_factors']['maker_fee'])
+    ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
+    lfee = int(trade_value * GetFeeFactorForMarket(market)[1])
+
+    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
+    adjust_mfee = apply_market_precision(price=mfee, override_market_precision=(diff_precision))
+    adjust_ifee = apply_market_precision(price=ifee, override_market_precision=(diff_precision))
+    adjust_lfee = apply_market_precision(price=lfee, override_market_precision=(diff_precision))
+
+    assert int(seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
+    assert int(seller_fees['infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
+    assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
+
+
+def calc_balance_diffs(buyer, seller, assetId, trade):
+    aggressor = trade['aggressor']
+    trade_price = int(trade['price'])
+    trade_size = int(trade['size'])
+    trade_buyer_fees = trade['buyerFee']
+    trade_seller_fees = trade['sellerFee']
+    trade_maker_fee = int(trade_buyer_fees['makerFee'])
+    trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
+    trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
+    trade_value = trade_size * trade_price
+    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=trade_value)
+    if aggressor == "SIDE_BUY":
+        trade_maker_fee = int(trade_buyer_fees['makerFee'])
+        trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
+        trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
+        buyer_change = (scaled_trade_value * -1) + trade_maker_fee +
+
+
+
+
 
 def FindTradeInEventBus(
         context,
