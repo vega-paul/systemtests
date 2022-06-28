@@ -480,7 +480,7 @@ def get_erc20_multisig_signer_added_bundles(new_node_id):
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
     now = time.time()
     while time.time() < now + 60:
-        node_details = apiMod.get_node_details(node=node["id"])
+        node_details = get_node_details(node=node["id"])
         n_performance_score = float(node_details["rankingScore"]["performanceScore"])
         if n_performance_score > float(expected_value):
             logging.info(f"Validator perf score is {n_performance_score} for node {node['id']}")

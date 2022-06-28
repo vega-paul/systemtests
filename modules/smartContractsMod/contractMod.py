@@ -24,6 +24,7 @@ from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
 from web3 import Web3
 from decorators import timefunc
+from google.protobuf.empty_pb2 import Empty
 
 
 def eth_create_account(token, tokens=0):
@@ -1484,13 +1485,14 @@ def all_nodes_self_delegate(context, initial_only=False):
 def all_nodes_undelegate(context):
     """
     Undelegate all self delegations from all nodes
+    Undelegate all delegator delegators from all nodes
     """
 
     # TODO work out how to pool this because it takes *so long*
     results = []
     node_details = apiMod.get_node_details()
     for node_detail in node_details:
-        n_staked_total = int(node_detail["stakedTotal"])
+        n_staked_total = int(node_detail["stakedByOperator"])
         if n_staked_total > 0:
             node_idx = get_node_idx_for_node(node_detail['pubKey'])
             results.append(self_undelegate(context, node_idx, n_staked_total, already_scaled=True))
@@ -2124,11 +2126,14 @@ def add_node_to_multisig_contract(to_add):
 
 def undelegate_all_existing_parties(context, node_id=None):
     nodes = apiMod.get_node_details()
+    epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
     for node in nodes:
         if node_id is not None:
             if node['id'] != node_id:
                 continue
         delegator_delegations = node['delegations']
+        logging.info(f"Attempting to undelegate delegator stake from node {node['id']} epoch {epoch}")
+
         if len(delegator_delegations) > 0:
             for d in delegator_delegations:
                 party = d['party']
@@ -2139,10 +2144,14 @@ def undelegate_all_existing_parties(context, node_id=None):
 
     # check if successful
     utils.pause_until_new_epoch()
+    epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
+    logging.info(f"Confirming no delegations for node {node['id']} epoch {epoch}")
+    nodes = apiMod.get_node_details()
     now = time.time()
     while now+20 > time.time():
         stakedByDelegates = 0
         for node in nodes:
+            logging.info(f"Delegtions found {node['delegations']}")
             stakedByDelegates += int(node['stakedByDelegates'])
         if stakedByDelegates == 0:
             logging.info("Successfully undelegated from all nodes")

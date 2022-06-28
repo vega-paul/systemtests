@@ -189,6 +189,7 @@ def with_delegation_restore(context):
     default amount
     """
     modules.smartContractsMod.contractMod.all_nodes_undelegate(context)
+    modules.smartContractsMod.contractMod.undelegate_all_existing_parties(context)
     yield
     modules.smartContractsMod.contractMod.all_nodes_undelegate(context)
     modules.smartContractsMod.contractMod.all_nodes_self_delegate(context)

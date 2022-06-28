@@ -58,7 +58,6 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             logging.info(f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
         time.sleep(0.2)
 
-
     new_epoch = int(epoch_data.epoch.seq)
     assert (
             new_epoch == target_epoch
@@ -606,7 +605,11 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
-    trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    try:
+        trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    except StopIteration:
+        logging.info(f"Cant reverse lookup trader from pubkey {pubkey}")
+        trader = None
     return trader
 
 
