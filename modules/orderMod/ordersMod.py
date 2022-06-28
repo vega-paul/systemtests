@@ -420,9 +420,9 @@ def wait_for_last_order_in_data_node():
             logging.info(f"Found order ref: {o_ref}")
 
 
-def cancel_market_orders(context, market):
+def cancel_all_market_orders(context, market):
     now = time.time()
-    logging.info(f"Cancel orders for market {market}")
+    logging.info(f"Cancel all applicable orders for market {market}")
     orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
     if len(orders) == 0:
         logging.info(f"No orders found for market")
@@ -430,61 +430,47 @@ def cancel_market_orders(context, market):
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
         logging.info(f"cancelling {ord['id']} status {ord['status']}")
-        # if ord['status'] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
         trader = utils.inverse_trader_lookup(context, ord['partyId'])
-        cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'])
-
+        cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
-    time.sleep(3)  # have to sleep to allow data-node to refresh the order status
-    orders = marketsTrading.GetOrdersByMarket(market)["orders"]
-    for o in orders:
-        if o["status"] not in [
-            "STATUS_CANCELLED",
-            "STATUS_REJECTED",
-            "STATUS_FILLED",
-            "STATUS_EXPIRED",
-        ]:
-            logging.info(f"*********order still open {o}")
 
 
 def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel=False):
-    assert trader is not None, f"Trader must not be None"
     cancellation = cmd.OrderCancellation()
     if market:
         cancellation.market_id = market
     if orderId:
+        order_status = Get_Order_ById(orderId)["status"]
+        if order_status in [
+            "STATUS_FILLED",
+            "STATUS_CANCELLED",
+            "STATUS_REJECTED",
+            "STATUS_STOPPED",
+            "STATUS_EXPIRED",
+        ]:
+            logging.info(f"Order to cancel is not correct status {order_status}")
+            return False
         cancellation.order_id = orderId
-    order_status = Get_Order_ById(orderId)["status"]
-    if order_status not in [
-        "STATUS_FILLED",
-        "STATUS_CANCELLED",
-        "STATUS_REJECTED",
-        "STATUS_STOPPED",
-        "STATUS_EXPIRED",
-    ]:
-        req = {
-            "orderCancellation": MessageToDict(
-                cancellation, including_default_value_fields=True
-            )
-        }
-        logging.info(f"Cancelling order for trader {trader} {req}")
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.debug(f"{wallet_response}")
-        assert (
-            "txHash" in wallet_response
-        ), f"unable to sign cancel order via wallet {wallet_response}"
-        if orderId is not None and confirm_cancel:
-            order_status = None
-            now = time.time()
-            while order_status != "STATUS_CANCELLED" and now + 10 > time.time():
-                order_status = Get_Order_ById(orderId)["status"]
-                if order_status == "STATUS_FILLED":
-                    logging.info(f"Order filled during cancellation {orderId}")
-                    break
-
-            logging.info(f"Confirmed STATUS_CANCELLED status on data-node")
+    req = {
+        "orderCancellation": MessageToDict(
+            cancellation, including_default_value_fields=True
+        )
+    }
+    logging.info(f"Cancelling order for trader {trader} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.debug(f"{wallet_response}")
+    assert ("txHash" in wallet_response), f"unable to sign cancel order via wallet {wallet_response}"
+    if orderId is not None and confirm_cancel:
+        order_status = None
+        now = time.time()
+        while order_status != "STATUS_CANCELLED" and now + 10 > time.time():
+            order_status = Get_Order_ById(orderId)["status"]
+            if order_status == "STATUS_FILLED":
+                logging.info(f"Order filled during cancellation {orderId}")
+                break
+        logging.info(f"Confirmed STATUS_CANCELLED status on data-node")
     else:
-        logging.info(f"Due to status {order_status}, will not cancel {orderId}")
+        logging.info(f"Did not confirm order cancel status on data-node")
     return
 
 

@@ -284,6 +284,13 @@ def scan_events(
                                     and row_check(row, marketId)
                             ):
                                 if not version or row_check(row, version_string):
+                                    if len(search_list) > 0 and not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
                                     add_row = True
                                     if (
                                             OnlyFirstOrder
