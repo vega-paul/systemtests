@@ -41,6 +41,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     # an epoch old enough that we'd otherwise immediately jump the loop.
     now = time.time()
     wait_time = max(epoch_expiry, now) + max_wait
+    logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
     while time.time() < wait_time:
@@ -56,6 +57,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             wait_time = max(epoch_expiry, now) + max_wait
             logging.info(f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
         time.sleep(0.2)
+
     new_epoch = int(epoch_data.epoch.seq)
     assert (
             new_epoch == target_epoch
