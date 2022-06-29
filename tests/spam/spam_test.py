@@ -138,9 +138,9 @@ def test_reject_max_delegation(delegator_more_than_spam):
     token = contractMod.Token()
 
     utils.reset_epoch(prep_data.context, epoch_len='30s' )
-
+    utils.pause_until_new_epoch() # start trx in new epoch
     start_epoch = apiMod.getEpochData().epoch.seq
-
+    utils.wait_next_block()
     for t in range(int(np.spam_protection_max_delegations)):
         new_epoch = apiMod.getEpochData().epoch.seq
         logging.info(f"Current EPOCH for delegation is {new_epoch}")
@@ -214,7 +214,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     utils.pause_until_new_epoch()  # epochs now at 20s
 
     _asset = governMod.Asset(prep_data.context)
-    logging.info(f'Going to submit proposal with {proposer_less_than_spam} {prep_data.context}')
+    logging.info(f'Going to submit proposal with {proposer_less_than_spam}')
     nps = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in nps["networkParameters"] if x["key"] == 'spam.protection.proposal.min.tokens']
     logging.info(f"balance of spam.protection.proposal.min.tokens {paramVal}")
@@ -255,7 +255,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_sp
     """
     _asset = governMod.Asset(prep_data.context)
     max = int(np.spam_protection_max_proposals)
-    utils.reset_epoch(prep_data.context, '30s')
+    utils.reset_epoch(prep_data.context, '40s')
     utils.pause_until_new_epoch()
     start_epoch = apiMod.getEpochData().epoch.seq
     logging.info(f"Submitting {max} proposals in epoch {start_epoch}")
@@ -267,6 +267,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_sp
     submit_to_pool = prep_data.submit_to_pool(prep_data.context, prep_data.create_asset, proposal_dict)
     assert len(submit_to_pool) == 3
 
+    utils.wait_next_block()
     _asset.propose(proposer=prep_data.context['valid_proposer'][0][0], wallet_exception_expected=True)
     assert _asset.wallet_response == '{"error":"InvalidArgument - party has already proposed the maximum number of proposal requests per epoch"}'
     utils.pause_until_new_epoch()
@@ -368,6 +369,8 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     proposer = prep_data.context['valid_np_proposer'][0]
     party = prep_data.context['valid_np_proposer'][1]
 
+    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
+        governMod.param_change(prep_data.context, 'spam.protection.max.proposals', '3')
 
     utils.reset_epoch(prep_data.context, '15s')
     utils.pause_until_new_epoch()

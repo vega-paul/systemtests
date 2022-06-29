@@ -189,6 +189,7 @@ def with_delegation_restore(context):
     default amount
     """
     modules.smartContractsMod.contractMod.all_nodes_undelegate(context)
+    modules.smartContractsMod.contractMod.undelegate_all_existing_parties(context)
     yield
     modules.smartContractsMod.contractMod.all_nodes_undelegate(context)
     modules.smartContractsMod.contractMod.all_nodes_self_delegate(context)
@@ -253,28 +254,34 @@ def with_new_node_cleanup(context, with_new_node):
 def require_five_nodes():
 
     nodes = apiMod.get_node_details()
-    if len(nodes) != 5:
-        pytest.skip("test requires 5 validator network")
+    assert len(nodes) == 5, f"cannot run the test, requires 5 nodes -- it is either running with the wrong tag or a previous test has no restored state"
 
-    # Once nodes are restarted, check if all nodes are up and running
-    utils.pause_until_new_epoch(no_epochs=2)
-    utils.wait_for_node_types(n_tendermint=5, n_ersatz=0, n_pending=0)
+    logging.info("waiting for 5 Tendermint nodes to return in the network before we can start the test....")
+    n_tendermint, _, _ = utils.wait_for_node_types(n_tendermint=5, n_ersatz=0, n_pending=0, do_assert=False)
+    if len(n_tendermint) != 5:
+        utils.pause_until_new_epoch(no_epochs=2)
+        utils.wait_for_node_types(n_tendermint=5, n_ersatz=0, n_pending=0)
 
-    # assert all nodes are TM validators (any tests that change this *need* to put them back in that state again)
-    nodes = apiMod.get_node_details()
-    for n in nodes:
-        assert n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT", "5 node setup expected to have 5 TM validators"
     logging.info("network has required 5 nodes all with status VALIDATOR_NODE_STATUS_TENDERMINT")
-
 
     yield
 
+    # make sure 5 nodes exist and are started
+    network_nodes = Network.list_nodes("validator")
+    assert len(network_nodes) == 5, f"network has not been cleaned up, a node has been completely removed"
+
+
+    # make sure everyone has at least some self-delegations
+    modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, True)
+
     # Make sure all nodes are started
-    node_details = Network.list_nodes()
-    for node in node_details:
+    for node in Network.list_nodes():
+        # TODO make it start from a snapshot
         node.start()
 
-    utils.pause_until_new_epoch(no_epochs=2)
+    for node in Network.list_nodes():
+        node.wait_until_ready()
+        
 
     assert len(apiMod.get_node_details()) == 5, f"test did not restore network to 5 validators, have {len(apiMod.get_node_details())}"
 

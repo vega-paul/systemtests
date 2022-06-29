@@ -71,6 +71,7 @@
 - [820](https://github.com/vegaprotocol/system-tests/pull/820) - Add test coverage for `0062-SPAM-spam_protection.md`
 - [844](https://github.com/vegaprotocol/system-tests/pull/844) - Save event stream to file
 - [863](https://github.com/vegaprotocol/system-tests/pull/863) - Add test coverage for `0025-OCRE-order_submission.md`
+- [877](https://github.com/vegaprotocol/system-tests/pull/877) - Add test coverage for `0033-OCAN-cancel_orders.md`
 
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.

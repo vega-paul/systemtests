@@ -283,6 +283,13 @@ def scan_events(
                                     and row_check(row, marketId)
                             ):
                                 if not version or row_check(row, version_string):
+                                    if len(search_list) > 0 and not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
                                     add_row = True
                                     if (
                                             OnlyFirstOrder
@@ -486,14 +493,14 @@ def pause_until_scanner_ready(event_type, max_wait=10):
         time.sleep(0.2)
 
 
-def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
+def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     """
     Wait until the data-node reports the given number of each validator type
     """
     logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
 
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() < now + 90:
         found_tendermint = []
         found_ersatz = []
         found_pending = []
@@ -512,6 +519,9 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
             return found_tendermint, found_ersatz, found_pending
         time.sleep(1)
 
+    if not do_assert:
+        return found_tendermint, found_ersatz, found_pending
+        
     assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 
@@ -595,7 +605,11 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
-    trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    try:
+        trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    except StopIteration:
+        logging.info(f"Cant reverse lookup trader from pubkey {pubkey}")
+        trader = None
     return trader
 
 

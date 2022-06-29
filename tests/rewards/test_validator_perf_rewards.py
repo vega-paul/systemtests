@@ -28,8 +28,8 @@ def validator_performance_score_setup(context):
     yield
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange=old_value_min_validator_stake)
-    governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange=old_value_epoch_length)
+    utils.reset_epoch(context, epoch_len=old_value_epoch_length)
+    context["param_changes"] = []
 
 
 @pytest.mark.validator_performance

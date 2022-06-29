@@ -54,6 +54,7 @@ def setup(context):
     ],
     indirect=True,
 )
+@pytest.mark.cancelorders
 @pytest.mark.full
 def test_BulkCancelActivePeggedForTrader(
         order_param,
@@ -62,6 +63,7 @@ def test_BulkCancelActivePeggedForTrader(
     """
     Bulk Cancel large number of Active Pegged orders for a
     specific trader. Assert margin is released back to general acc.
+    Margins must be recalculated after a cancel event (0033-OCAN-007)
     """
     ordersMod.reset_market(context, market=context["MarketID"])
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
@@ -116,7 +118,101 @@ def test_BulkCancelActivePeggedForTrader(
     assert marginBal == 0, f"Margin account for party {pubKey} should be zero after cancellations  {marginBal}"
 
 
+@pytest.mark.cancelorders
+@pytest.mark.full
+def test_cancel_all_orders_for_party(context):
+    """
+    All orders for a given party across all markets will be removed from the vega system w
+    hen a cancel all orders message is sent (0033-OCAN-003)
+    """
+    marketID1 = context['MarketID']
+    prep_data.market(context, prefix='Market2')
+    marketID2 = context['Market2']
+    tr1 = context['whales'][0]
+    order_profile_dict = [
+        {"market": marketID1, 'size': 5, 'price': 1020, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": marketID2, 'size': 5, 'price': 1021, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'}]
+    order_list_limit = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
+    order_profile_dict = [
+        {"market": marketID1, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'pegOffset':100, 'pegRef':'bestBidPrice'},
+        {"market": marketID2, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'pegOffset':100, 'pegRef':'bestBidPrice'}]
+    order_list_pegged = prep_data.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
+    order_list = order_list_limit + order_list_pegged
+    order_len = len(order_list)
+    ordersMod.cancel_order(context, trader=tr1) # should cancel two orders from two markets
+    refs = [ref[0] for ref in order_list]
+    party = context['pubkeys'][tr1]
+    ebus_evnts = utils.scan_events(
+        busEventTypeDict.get("Order")["Name"],
+        search_list=refs,
+        tmout=time.time() + 10,
+        trader=party,
+        state='STATUS_CANCELLED',
+        OnlyFirstOrder=False
+    )
+    assert len(ebus_evnts) == order_len, f"Failed to find {order_len} cancelled orders for two markets {refs} party {party}"
+    logging.info(f"User cancelled {order_len} orders on two markets refs {refs} party {party}")
+
+
+@pytest.mark.cancelorders
+@pytest.mark.full
+def test_cancel_all_orders_for_party_single_market(context):
+    """
+    All orders for a given partyID will be removed from a single market if a cancel all
+    party orders per market message is sent (0033-OCAN-002)
+    """
+    marketID1 = context['MarketID']
+    tr1 = context['whales'][0]
+    order_profile_dict = [
+        {"market": marketID1, 'size': 5, 'price': 1020, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'}]
+    order_list_limit = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    order_profile_dict = [
+        {"market": marketID1, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'pegOffset':100, 'pegRef':'bestBidPrice'}]
+    order_list_pegged = prep_data.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
+    order_list = order_list_limit + order_list_pegged
+    order_len = len(order_list)
+    ordersMod.cancel_order(context, trader=tr1) # should cancel two orders from market
+    refs = [ref[0] for ref in order_list]
+    party = context['pubkeys'][tr1]
+    ebus_evnts = utils.scan_events(
+        busEventTypeDict.get("Order")["Name"],
+        search_list=refs,
+        tmout=time.time() + 10,
+        trader=party,
+        state='STATUS_CANCELLED',
+        OnlyFirstOrder=False
+    )
+    assert len(ebus_evnts) == order_len, f"Failed to find {order_len} cancelled orders for one market {refs} party {party}"
+    logging.info(f"User cancelled {order_len} orders on one market refs {refs} party {party}")
+
+
+@pytest.mark.cancelorders
+@pytest.mark.full
+def test_cancel_unmatched_party(context):
+    """
+    A cancellation for a party that does not match the party on the order will be rejected (0033-OCAN-005)
+    """
+    marketID1 = context['MarketID']
+    tr1 = context['traders'][0]
+    party = context['pubkeys'][tr1]
+    cancelling_tr = context['traders'][1]
+    order_profile_dict = [
+        {"market": marketID1, 'size': 5, 'price': 1020, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'}]
+    order_list = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    ordersMod.cancel_order(context, orderId=order_list[0][1], trader=cancelling_tr) # should cancel two orders from market
+
+    # check that order is still active
+    ebus_evnts = utils.scan_events(
+        busEventTypeDict.get("Order")["Name"],
+        tmout=time.time() + 10,
+        trader=party,
+        ref=order_list[0][0],
+        state='STATUS_ACTIVE',
+        OnlyFirstOrder=False
+    )
+    assert len(ebus_evnts) == 1, f"Order is no longer active after cancelling using a different pubkey?"
+    logging.info(f"A different pubkey to the order cannot cancel the order")
 
 
 @pytest.mark.parametrize(
