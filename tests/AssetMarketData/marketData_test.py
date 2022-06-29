@@ -309,7 +309,7 @@ def test_get_markets_by_id(context):
     Details of a market's instrument must be available for each market through the API (0001-MKTF-001)
     Details of a market's product must be available for each market through the API (0001-MKTF-002)
     Details of a market's tradable instrument must be available for each market through the API (0001-MKTF-003)
-    Market framework can report position decimal places 0001-MTMF-004
+    Market framework can report position decimal places 0001-MKTF-004
     """
     marketList = []
     try:
