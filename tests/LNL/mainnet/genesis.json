@@ -402,8 +402,7 @@
     },
     "network_limits": {
       "propose_market_enabled": false,
-      "propose_asset_enabled": false,
-      "bootstrap_block_count": 900
+      "propose_asset_enabled": false
     },
     "checkpoint": {
       "load_hash": "6be2ad37b3adc87aefcf929faa77e317820ad705a38648d882c46c8b289e8123"
