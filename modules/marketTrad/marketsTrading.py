@@ -1,5 +1,7 @@
 import math
 import time
+from decimal import Decimal
+
 import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
@@ -1312,25 +1314,41 @@ def check_buy_sell_fees(context, market, test_trade):
     assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
-def calc_balance_diffs(buyer, seller, assetId, trade):
+def calc_balance_diffs(assetId, trade, settlement_price=0):
+    """
+    This function calculates the expected balance changes for buyer and seller depending on
+    aggressor, fees, trade value and settlement price if supplied
+
+    Trade should be the trade object from the event row
+    settlement_price should be supplied scaled (market precision) if applicable to test
+    """
+    buyer_change = seller_change = 0
     aggressor = trade['aggressor']
     trade_price = int(trade['price'])
     trade_size = int(trade['size'])
     trade_buyer_fees = trade['buyerFee']
     trade_seller_fees = trade['sellerFee']
-    trade_maker_fee = int(trade_buyer_fees['makerFee'])
-    trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
-    trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
-    trade_value = trade_size * trade_price
-    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=trade_value)
-    if aggressor == "SIDE_BUY":
+    amount_to_scale = abs(trade_price - settlement_price) * trade_size
+    market_details = get_market(marketId=trade['marketId'])
+    market_precision = int(market_details['decimalPlaces'])
+    position_precision = int(market_details['positionDecimalPlaces'])
+    asset_precision = int(astsMod.get_asset_by_id(asset=assetId)['details']['decimals'])
+    diff_precision = asset_precision - (market_precision + position_precision)
+    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=Decimal(amount_to_scale), override_asset_precision=diff_precision)
+
+    if aggressor == "SIDE_SELL":
+        trade_maker_fee = int(trade_seller_fees['makerFee'])
+        trade_infra_fee = int(trade_seller_fees['infrastructureFee'])
+        trade_liq_fee = int(trade_seller_fees['liquidityFee'])
+        buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_price))
+        seller_change = Decimal(scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_price))
+    else:
         trade_maker_fee = int(trade_buyer_fees['makerFee'])
         trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
         trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
-        buyer_change = (scaled_trade_value * -1) + trade_maker_fee +
-
-
-
+        buyer_change = Decimal(scaled_trade_value + trade_infra_fee + trade_liq_fee + trade_maker_fee) * -1
+        seller_change = Decimal(scaled_trade_value + (trade_maker_fee))
+    return buyer_change, seller_change
 
 
 def FindTradeInEventBus(

@@ -166,10 +166,8 @@ def test_upd_mkt_oracle():
                               termination_value="False",
                               )
 
-    market = Market(prep_data.context, proposer, oracle=oracle, assetId=assetId, dec=0, pos_dec=0)
+    market = Market(prep_data.context, proposer, oracle=oracle, assetId=assetId, dec=3, pos_dec=3)
     market.propose(proposer)
-    # insurance_pool_post_market_propose = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
-    # initial_rewards_account_balance = apiMod.get_api_asset_reward_pool()
     market_details = marketsTrading.get_market(marketId=market.id)
     assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
 
@@ -184,27 +182,21 @@ def test_upd_mkt_oracle():
     # submit some orders to cross to create position
     tr1 = prep_data.context['mktupd_traders'][0]
     tr2 = prep_data.context['mktupd_traders'][1]
-    # price = 970.1
-    # size = 4.1
-    price = 970
-    size = 4
-    tradeval = marketsTrading.apply_market_precision(market=market.id, price=price) * \
-               marketsTrading.apply_position_precision(market=market.id, size=size)
-
+    price = 970.1
+    size = 4.1
+    settlement_price = 1
     order_profile_dict = [
-        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC'}]
+        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC', 'already_scaled': False},
+        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC', 'already_scaled': False}]
 
     orders = prep_data.submit_to_pool(prep_data.context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[1][0])
-
-    # insurance_pool_post_trade = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
 
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(prep_data.context, market.id, proposer,
                                   oracle_settlement_condition="Equals",
                                   oracle_settlement_value='1',
-                                  # We should pay attention to all settlement values from this oracle which equal 500
+                                  # We should pay attention to all settlement values from this oracle which equal 1
                                   oracle_termination_value='True')
     updated_market.propose(proposer)
 
@@ -212,22 +204,14 @@ def test_upd_mkt_oracle():
     marketsTrading.wait_for_market_terminated(market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
-    oracle.send_settlement_price(1)
-    # insurance_pool_post_settle = accountsMod.GetMarketAcctBal(market.id, "Insurance", assetId)
-    # initial_rewards_account_balance_post_settle = apiMod.get_api_statistics(assetId)
+    oracle.send_settlement_price(settlement_price, already_scaled=False)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
                               rows_reqd=1)[0])['trade']
-    seller_infrastructure_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['infrastructureFee']))
-    seller_makerFee_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['makerFee']))
-    seller_liquidityFee_fee = marketsTrading.apply_market_precision(market=market.id, price=int(trade['sellerFee']['liquidityFee']))
 
-    scaled_tradeval = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=tradeval)
-    buyer_diff = (scaled_tradeval - seller_makerFee_fee - seller_infrastructure_fee) * -1
-    seller_diff = scaled_tradeval - seller_liquidityFee_fee - seller_makerFee_fee - seller_infrastructure_fee
+    set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_price)
+    buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_price=set_price)
     # Market settles and balances/fees transferred - confirms settlement was successfull
-
-
     CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=5,
                      asset=assetId)
 
