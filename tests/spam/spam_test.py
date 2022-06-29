@@ -249,6 +249,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
 
 @pytest.mark.spam
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/874')
 def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_spam):
     """
     Making more than 3 proposals in one epoch (spam.protection.max.proposals) (0062-SPAM-004)

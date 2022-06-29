@@ -72,6 +72,7 @@ def test_validators_ranking_scores_general(context):
 
 @pytest.mark.full
 @pytest.mark.validators
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/885')
 def test_validators_ranking_scores_stake(context, with_delegation_restore):
     """
     0069-VCBS-029
