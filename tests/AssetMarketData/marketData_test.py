@@ -301,10 +301,15 @@ def test_MarketDataByID(context):
             assert False
 
 
-def test_get_marketsByID(context):
+@pytest.mark.full
+def test_get_markets_by_id(context):
     """
     Gets all markets with MarketByID and checks
     that all fields are present.
+    Details of a market's instrument must be available for each market through the API (0001-MKTF-001)
+    Details of a market's product must be available for each market through the API (0001-MKTF-002)
+    Details of a market's tradable instrument must be available for each market through the API (0001-MKTF-003)
+    Market framework can report position decimal places 0001-MTMF-004
     """
     marketList = []
     try:
@@ -320,85 +325,90 @@ def test_get_marketsByID(context):
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons["markets"])):
             marketList.append(jsons["markets"][i]["id"])
+    found_at_least_one_market = False
     for market in marketList:
         request = trd.MarketByIDRequest(market_id=market)
-        response = grpc_stub_trd_data().MarketByID(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            assert "id" in jsons["market"]
-            assert "tradableInstrument" in jsons["market"]
-            assert "instrument" in jsons["market"]["tradableInstrument"]
-            assert "id" in jsons["market"]["tradableInstrument"]["instrument"]
-            assert "code" in jsons["market"]["tradableInstrument"]["instrument"]
-            assert "metadata" in jsons["market"]["tradableInstrument"]["instrument"]
-            assert "future" in jsons["market"]["tradableInstrument"]["instrument"]
-            assert (
-                "maturity"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "settlementAsset"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "oracleSpec"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "id"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "pubKeys"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "filters"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "conditions"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]["filters"][0]
-            )
-            assert (
-                "key"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]["filters"][0]
-            )
-            assert (
-                "oracleSpecBinding"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "settlementPriceProperty"
-                in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecBinding"
-                ]
-            )
-            assert "logNormalRiskModel" in jsons["market"]["tradableInstrument"]
-            assert (
-                "riskAversionParameter"
-                in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-            )
-            assert "tau" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-            assert (
-                "params" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-            )
-            assert "decimalPlaces" in jsons["market"]
-            assert "tickSize" in jsons["market"]["continuous"]
-        else:
-            assert False
+        try:
+            response = grpc_stub_trd_data().MarketByID(request)
+        except grpc.RpcError as grpc_error:
+            if grpc_error.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(grpc_error)
+            else:
+                raise err
+        except Exception as err:
+            raise err
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True)
+        )
+        found_at_least_one_market = True
+        assert "id" in jsons["market"]
+        assert "tradableInstrument" in jsons["market"]
+        assert "instrument" in jsons["market"]["tradableInstrument"]
+        assert "id" in jsons["market"]["tradableInstrument"]["instrument"]
+        assert "code" in jsons["market"]["tradableInstrument"]["instrument"]
+        assert "metadata" in jsons["market"]["tradableInstrument"]["instrument"]
+        assert "future" in jsons["market"]["tradableInstrument"]["instrument"]
+        assert (
+            "settlementAsset"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+            "oracleSpecForSettlementPrice"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+            "oracleSpecForTradingTermination"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+            "oracleSpecBinding"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+            "id"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
+                "oracleSpecForSettlementPrice"
+            ]
+        )
+        assert (
+            "pubKeys"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
+                "oracleSpecForSettlementPrice"
+            ]
+        )
+        assert (
+            "filters"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
+                "oracleSpecForSettlementPrice"
+            ]
+        )
+        assert (
+            "conditions"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
+                "oracleSpecForSettlementPrice"
+            ]["filters"][0]
+        )
+        assert (
+            "key"
+            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
+                "oracleSpecForSettlementPrice"
+            ]["filters"][0]
+        )
+        assert "logNormalRiskModel" in jsons["market"]["tradableInstrument"]
+        assert (
+            "riskAversionParameter"
+            in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
+        )
+        assert "tau" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
+        assert (
+            "params" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
+        )
+        assert "decimalPlaces" in jsons["market"]
+        assert "settlementPriceDecimals" in jsons["market"]["tradableInstrument"]["instrument"]["future"]
+        assert "positionDecimalPlaces" in jsons["market"]
+        logging.info(f"Verified market content {jsons['market']['id']}")
+    if not found_at_least_one_market:
+        raise AssertionError(f"No markets returned for checking")
 
 
 
