@@ -1,6 +1,5 @@
-
-
 from modules.marketTrad.marketsTrading import *
+from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import *
 from modules.apiMod import apiMod
 from modules.genMod import genesis
@@ -36,10 +35,12 @@ def test_checkpoint_loaded():
     network_params = checkpoint_json["network_parameters"]["params"]
     delegates = checkpoint_json["delegate"]
     epoch = checkpoint_json["epoch"]
+    stake_linkings = checkpoint_json["staking"]
 
     check_balances(balances)
+    broken_party_totals = check_stake_linkings(stake_linkings)
+    check_active_delegates(delegates, broken_party_totals)
     check_assets(assets)
-    check_active_delegates(delegates)
     check_epoch(epoch)
     # auto/pending delegates can only be checked by inspecting the new checkpoint, plus we can do some other checks.
     check_new_checkpoint(balances, delegates)
@@ -56,6 +57,16 @@ def check_balances(balances):
         balance = party['balance']
         asset = party['asset']
         logging.info(f"Expect party {party_id} has balance {balance}")
+        if party_id == "*":
+            # reward pool
+            reward_balance = apiMod.get_api_asset_reward_pool(asset)
+            assert int(balance) == reward_balance
+            continue
+        elif party_id == "*ACCOUNT_TYPE_FEES_INFRASTRUCTURE":
+            # infra pool
+            infra_balance = accountsMod.GetInfraAccountBal(asset)
+            assert int(balance) == infra_balance
+            continue
         account = apiMod.get_api_accounts(party_id)
         logging.info(account)
         assert len(account["accounts"]) == 1, "Found party with multiple accounts. This might be fine, but this script is not coded to cope!"
@@ -132,7 +143,7 @@ def check_network_params(network_params):
     assert not any([lost_params, differing_params, unexplained_params]), "Found network param mismatches. Please check above!"
 
 
-def check_active_delegates(delegates):
+def check_active_delegates(delegates, broken_party_totals):
     epoch_num=delegates['active'][0]['epochSeq']
     active_delegates = delegates['active']
     logging.info("Checking delegates.")
@@ -160,11 +171,24 @@ def check_active_delegates(delegates):
         except AssertionError:
             broken.append((delegation, found))
 
-        if broken:
-            for delegation, found in broken:
-                logging.info(f"Failed comparing: {delegation} with {found}")
-            assert False, f"Failed comparing {len(broken)} delegations."
-        
+    if broken:
+        really_broken = []
+        for delegation, found in broken:
+            logging.info(f"Failed comparing: {delegation} with {found}")
+            party = delegation["party"]
+            if party in broken_party_totals:
+                logging.info("Party delegation affected by staking duplication.")
+                stake_available = broken_party_totals[party]
+                delegations = apiMod.get_api_delegations(party=party, epoch_seq=epoch_num)["delegations"]
+                total_delegated = sum([int(d["amount"]) for d in delegations])
+                if total_delegated == stake_available:
+                    logging.info(f"Party {party} corrected for duplicate events. Total delegated matches available stake: {total_delegated}")
+                else:
+                    really_broken.append(delegation, found)
+
+
+        assert not really_broken, f"Failed comparing {len(broken)} delegations."
+
     # Check the number last, since *what* we found might help
     assert len(active_delegates) == len(live_delegates), "Did not find the expected number of delegates."
 
@@ -205,3 +229,61 @@ def check_new_checkpoint(balances, delegates):
     with open(new_checkpoint_path, 'r') as checkpoint_file:
         after_checkpoint_load_json = json.load(checkpoint_file)
     assert balances == after_checkpoint_load_json["collateral"]["balances"]
+
+def check_stake_linkings(stake_linkings):
+    staking_totals = {}
+    party_events = {}
+
+    def is_dupe_event(event):
+        party = event["party"]
+        if party in party_events:
+            for e in party_events[party]:
+                if event["amount"] == e["amount"] and event["blockHeight"] == e["blockHeight"] and event["txHash"] == e["txHash"]:
+                    return True
+        return False
+
+    dupe_events = []
+    for sl in stake_linkings["accepted"]:
+        # Vega ignores dupe events
+        # TODO: Assert that there are no dupe events after 0.50.4
+        if is_dupe_event(sl):
+            logging.info(f"Detected duplicate stake linking event: {sl}.")
+            dupe_events.append(sl)
+            continue
+
+        # Record the event for each party, so that we can log useful errors later if there are discrepancies
+        party = sl["party"]
+        if party in party_events:
+            party_events[party].append(sl)
+        else:
+            party_events[party] = [sl]
+
+        # Now work keep track of the running total.
+        if sl["type"] == "TYPE_LINK":
+            if party not in staking_totals:
+                staking_totals[party] = int(sl["amount"])
+            else:
+                staking_totals[party] += int(sl["amount"])
+        elif sl["type"] == "TYPE_UNLINK":
+            if party not in staking_totals:
+                staking_totals[party] = -int(sl["amount"])
+            else:
+                staking_totals[party] -= int(sl["amount"])
+
+    # Now that we have the expected totals, compare to the API.
+    broken_parties = []
+    for party, expected_total in staking_totals.items():
+        party_api_total = int(apiMod.get_parties_stake(partyId=party)["currentStakeAvailable"])
+        if expected_total != party_api_total:
+            logging.info(f"Party {party} expected api total {expected_total} does not match api total: {party_api_total}")
+            broken_parties.append(party)
+        else:
+            logging.info(f"Party {party} has expected stake")
+    if broken_parties:
+        for party in broken_parties:
+            logging.error(f"Did not find expected stake total for party: {party}. Staking events: {party_events[party]}")
+    assert not broken_parties, "Some parties did not have expected totals. See logs."
+    dupe_parties = set(e["party"] for e in dupe_events)
+    dupe_party_totals = {party:total for party, total in staking_totals.items() if party in dupe_parties}
+    # Return these totals, since it will affect the amount delegated.
+    return dupe_party_totals
