@@ -40,10 +40,10 @@ def test_checkpoint_loaded():
     check_balances(balances)
     broken_party_totals = check_stake_linkings(stake_linkings)
     check_active_delegates(delegates, broken_party_totals)
+    check_new_checkpoint(balances, delegates, broken_party_totals)
     check_assets(assets)
     check_epoch(epoch)
     # auto/pending delegates can only be checked by inspecting the new checkpoint, plus we can do some other checks.
-    check_new_checkpoint(balances, delegates)
     # Check network params last, since it's quite common to fail if there are new, *unexpected* parameters...
     # Later, might choose to change behaviour, but for now it seems useful to force us to consider these...
     # Can always remove the failures by adding into the checkpoint file, or adding to genesis and coding
@@ -192,7 +192,7 @@ def check_active_delegates(delegates, broken_party_totals):
     # Check the number last, since *what* we found might help
     assert len(active_delegates) == len(live_delegates), "Did not find the expected number of delegates."
 
-def check_pending_and_auto_delegates(delegates):
+def check_pending_and_auto_delegates(delegates, broken_party_totals):
     logging.info("Comparing pending and auto delegations from before and after checkpoint load.")
     with open(new_checkpoint_path, 'r') as checkpoint_file:
         after_checkpoint_load_json = json.load(checkpoint_file)
@@ -205,7 +205,15 @@ def check_pending_and_auto_delegates(delegates):
     # Now compare the lists.
     if "pending" in delegates:
         assert delegates["pending"] == after_checkpoint_load_json["delegate"]["pending"]
-    assert delegates["autoDelegation"] == after_checkpoint_load_json["delegate"]["autoDelegation"]
+    difference = set(delegates["autoDelegation"]).difference(set(after_checkpoint_load_json["delegate"]["autoDelegation"]))
+    logging.info(f"Found differences in expected/resultant autodelegation.")
+    while len(difference) > 0:
+        party = difference.pop()
+        if party in broken_party_totals:
+            logging.info(f"Party {party} was in adjusted stake/delegation list, so no autodelegation is fine.")
+            continue
+        raise AssertionError(f"Issue with party autodelegation: {party}")
+
 
 def check_epoch(epoch):
     live_epoch = apiMod.getEpochData().epoch
@@ -213,7 +221,7 @@ def check_epoch(epoch):
     assert int(epoch['startTime']) == live_epoch.timestamps.start_time
     assert int(epoch['expireTime']) == live_epoch.timestamps.expiry_time
 
-def check_new_checkpoint(balances, delegates):
+def check_new_checkpoint(balances, delegates, broken_party_totals):
 
     # Checkpoints should be taken every 5 minutes. Wait up to 6 for the file to appear...
     timeout = 60 * 6
@@ -223,7 +231,7 @@ def check_new_checkpoint(balances, delegates):
         time.sleep(5)
     assert new_checkpoint_path.exists(), "Could not complete test. No file found for checkpoint after resume."
 
-    check_pending_and_auto_delegates(delegates)
+    check_pending_and_auto_delegates(delegates, broken_party_totals)
 
     # Also, for belt and braces, we can check that in the new checkpoint file everything matches exactly.
     with open(new_checkpoint_path, 'r') as checkpoint_file:
