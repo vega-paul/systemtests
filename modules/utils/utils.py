@@ -55,7 +55,8 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             cur_epoch = new_epoch
             # Reset wait time, we're at least making progress.
             wait_time = max(epoch_expiry, now) + max_wait
-            logging.info(f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
         time.sleep(0.2)
 
     new_epoch = int(epoch_data.epoch.seq)
@@ -521,7 +522,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
 
     if not do_assert:
         return found_tendermint, found_ersatz, found_pending
-        
+
     assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 
@@ -673,7 +674,7 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context, context_param='param_changes'):
+def reset_network_params(context, context_param='param_changes', clear_context=True):
     if context_param in context:
         l = len(context[context_param][0])
         logging.info(f"Module level Network Param reset - checking {l} changes]")
@@ -683,7 +684,8 @@ def reset_network_params(context, context_param='param_changes'):
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
-        context[context_param] = []
+        if clear_context:
+            context[context_param] = []
 
 
 def formatNumber(num):
