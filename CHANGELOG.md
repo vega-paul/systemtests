@@ -94,3 +94,4 @@
 - [841](https://github.com/vegaprotocol/system-tests/pull/841) - Fix timing issues seen when data node is run with snapshot support
 - [834](https://github.com/vegaprotocol/system-tests/pull/834) - Fix order submission test library functions to check more errors.
 - [867](https://github.com/vegaprotocol/system-tests/pull/867) - Fix new checkpoint tests now that they run on CI.
+- [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test

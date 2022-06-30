@@ -1028,10 +1028,13 @@ class Oracle:
                                             self.settlement_value,
                                             )
 
-    def send_settlement_price(self, price, precision=None):
-        if precision is None:
-            precision = self.market_precision
-        scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+    def send_settlement_price(self, price, precision=None, already_scaled=False):
+        if not already_scaled:
+            if precision is None:
+                precision = self.market_precision
+            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        else:
+            scaled_price = price
         self.send_message({self.settlement_key_name: str(scaled_price)})
 
     @property
