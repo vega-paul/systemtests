@@ -245,8 +245,9 @@ def all_module_setup_teardown(request, context):
     logging.info(st)
     logging.info("*"*len(st))
     # store all network params from genesis which are our network startup values
+    logging.info(f"Storing genesis params {genesis_network_params.genesis['app_state']['network_parameters']}")
     context[network_params] = [genesis_network_params.genesis['app_state']['network_parameters']]
-    context[network_params][0].pop('blockchains.ethereumConfig')
+    context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
     logging.info("*"*len(st))
     logging.info(st_end)
