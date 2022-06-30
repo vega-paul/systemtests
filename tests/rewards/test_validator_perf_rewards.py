@@ -178,7 +178,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     # Now calculate the amount of time we need to wait for the score to reach 0
     epoch_length = (apiMod.return_network_param("validators.epoch.length"))
     epoch_length = int(epoch_length[:-1])
-    num_blocks = max(min(50, epoch_length), epoch_length * 0.01)
+    num_blocks = max(50, epoch_length * 0.01)
     num_blocks_needed = (1/0.1) * num_blocks
     epochs_needed = int(num_blocks_needed/epoch_length) + 2
 
