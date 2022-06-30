@@ -673,17 +673,17 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context):
-    if "param_changes" in context:
-        l = len(context['param_changes'])
-        logging.info(f"Resetting {l} network param changes if required....")
-        for dict_list_item in context['param_changes']:
+def reset_network_params(context, context_param='param_changes'):
+    if context_param in context:
+        l = len(context[context_param][0])
+        logging.info(f"Module level Network Param reset - checking {l} changes]")
+        for dict_list_item in context[context_param]:
             for key, val in dict_list_item.items():
-                logging.info(f"Ensuring network param is reset: {key} : {val}")
+                logging.info(f"Comparing param {key} : {val}")
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
-        context['param_changes'] = []
+        context[context_param] = []
 
 
 def formatNumber(num):

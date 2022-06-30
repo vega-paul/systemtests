@@ -1,6 +1,7 @@
 import pathlib
 import pkgutil
 import pytest
+from settings import ROOT_DIR, VEGATOOLS
 import glob
 import inspect
 import json
@@ -11,14 +12,17 @@ import subprocess
 import sys
 import time
 import pytest
-from settings import ROOT_DIR, VEGATOOLS
 import modules.utils.utils
-from settings import *
+from decorators import timefunc
 
+
+from modules.genMod.genesis import Genesis
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
 
+genesis_network_params = Genesis()
+network_params = 'app_state.network_parameters'
 
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
@@ -146,22 +150,6 @@ def check_scanners_for_errors(popens):
     logging.info(f"All scanners started successfully.")
 
 
-@pytest.fixture(scope="session", autouse=True)
-def set_up(request):
-    # Open the connection to vega.
-    modules.refresh_channels()
-    logging.info(f"Scanner cleanup")
-    assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
-    logging.info(f"Using vegatools found at: {VEGATOOLS}")
-    kill_vegatools()
-    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    # Use the same python binary we're using to run the tests.
-    start_scanners()
-    yield
-    kill_scanners()
-    flush_logging()
-
-
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
@@ -230,20 +218,61 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def set_up(request):
+    # logging.info("*"*len(st))
+    # logging.info(st_end)
+    # logging.info("*"*len(st))
+    # Open the connection to vega.
+    modules.refresh_channels()
+    logging.info(f"Scanner cleanup")
+    assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
+    logging.info(f"Using vegatools found at: {VEGATOOLS}")
+    kill_vegatools()
+    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+    # Use the same python binary we're using to run the tests.
+    start_scanners()
+    yield
+    kill_scanners()
+    flush_logging()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def all_module_setup_teardown(request, context):
+    st = f"Setup Top Level Root Module {request.node.name}"
+    st_end =  f"Teardown Top Level Root Module {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
+    # store all network params from genesis which are our network startup values
+    context[network_params] = [genesis_network_params.genesis['app_state']['network_parameters']]
+    context[network_params][0].pop('blockchains.ethereumConfig')
+    yield
+    logging.info("*"*len(st))
+    logging.info(st_end)
+    logging.info("*"*len(st))
+    # reset all network params to network startup values from context
+    modules.utils.utils.reset_network_params(context, context_param=network_params)
+
+
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
+# @timefunc
 def all_test_setup_teardown(request, context):
-    logging.info("*"*60)
-    logging.info(f"Start {request.node.name}")
-    logging.info("*"*60)
+    st = f"Setup Function {request.node.name}"
+
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
     test_start_time = time.time()
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
     test_finish_time = time.time()
-    logging.info("*"*60)
-    logging.info(f"End {request.node.name} {round(test_finish_time-test_start_time,2)}s")
-    logging.info("*"*60)
+    st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
     if request.node.failed:
         logging.info("Saving logs for failed test")
     # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
