@@ -1965,8 +1965,19 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, limit
     return proposal
 
 
-def just_propose_market(context, proposer, state, ref=None, **kwargs):
-    _market = Market(context, proposer=proposer)
+def reset_network_params(context):
+    if "param_changes" in context:
+        l = len(context['param_changes'])
+        logging.info(f"Resetting {l} network param changes if required....")
+        for dict_list_item in context['param_changes']:
+            for key, val in dict_list_item.items():
+                if apiMod.return_network_param(key) != val:
+                    logging.info(f"Resetting param {key} to {val}")
+                    param_change(context, key, val)
+
+
+def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
+    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
     _market.propose(proposer=proposer, state=state, ref=ref, **kwargs)
     response = {"id": _market.id,
                 "event": _market.event,

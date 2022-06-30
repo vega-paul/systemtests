@@ -1,7 +1,7 @@
 import logging
 import time
 import json
-
+from datetime import datetime
 import pytest
 
 from modules.orderMod import ordersMod
@@ -140,7 +140,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
 
 ):
     """
-    0068-MATC-023, 0026-AUCT-005
+    0068-MATC-023, 0026-AUCT-004
     LIMIT orders are placed into the book and no matching takes place
     """
     ordersMod.reset_market(context, market=context["MarketID"],
@@ -188,8 +188,20 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     """
     0068-MATC-024, 0026-AUCT-006
     The indicative price and volume values are updated after every change to the order book.
+    As a user, I can get information about the trading mode of the market (through the market framework) (0026-AUCT-005)
+    As a user, the market depth API provides the same data that would be sent during continuous trading (0026-AUCT-007)
+    As an API user, I can identify if and why a market is in Auction, auction start and end times (0026-AUCT-008)
     """
     prep_data.market(context, create_new=True)
+
+    # Now that we have a market in Continuous trading mode
+    # Get market data and assert the data elements to satisfy acceptance criteria
+    market_data = marketsTrading.get_market_data(marketId=context["MarketID"])
+    marketsTrading.check_market_response_elements(market_data=market_data)
+
+    # Retrieve the market depth data and assert the data elements to satisfy acceptance criteria
+    market_depth = marketsTrading.get_marketDepth(marketId=context["MarketID"])
+    marketsTrading.check_market_depth_response_elements(market_depth=market_depth)
 
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -229,6 +241,15 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
+
+    # Now that we have a market in Auction mode
+    # Get market data and assert the data elements to satisfy acceptance criteria
+    market_data = marketsTrading.get_market_data(marketId=context["MarketID"])
+    marketsTrading.check_market_response_elements(market_data=market_data)
+
+    # # Retrieve the market depth data and assert the data elements to satisfy acceptance criteria
+    market_depth = marketsTrading.get_marketDepth(marketId=context["MarketID"])
+    marketsTrading.check_market_depth_response_elements(market_depth=market_depth)
 
 
 @pytest.mark.parametrize(
@@ -742,9 +763,36 @@ def test_create_new_market_opening_auction(context):
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_create_new_market_rejected(context):
+def test_create_new_market_opening_auction_duration(context):
     """
     0026-AUCT-002
+    Create a new market and check for Opening Auction and Opening Auction Duration
+    """
+    # Create a standard Market with the enactment time offset set to the auction call duration
+    auction_call_duration = 30
+    proposal_response = governMod.just_propose_market(prep_data.context, proposer=context["valid_proposer"][0][0],
+                                                      state='Passed', enactTimeOffset=auction_call_duration)
+
+    # Check if data node has been refreshed and the auction start time has been updated
+    market_data = get_updated_market_data(market_id=proposal_response["id"], market_data="auctionStart",
+                                          expected_data=auction_call_duration)
+
+    # Now get the updated market data and assert the auction duration
+    market_data = marketsTrading.get_market_data(marketId=proposal_response["id"])
+
+    auction_open_time = int(market_data["auctionStart"])
+    auction_close_time = int(market_data["auctionEnd"])
+
+    # Time difference is in nanoseconds , so covert to seconds before checking
+    auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
+    assert auction_call_duration - auction_open_duration <= 1
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_create_new_market_rejected(context):
+    """
+    0026-AUCT-003
     Reject market proposal if the duration of the auction period at market creation is below the
     minimum auction period defined within the network
     """
@@ -771,34 +819,6 @@ def test_create_new_market_rejected(context):
     # Reset the network param to its original value
     if reset_network_param:
         governMod.param_change(context, "market.auction.minimumDuration", min_auction_duration)
-
-
-@pytest.mark.skip(reason="Specs being reviewed - to be completed when specs are finalised")
-def test_market_details(context):
-    """
-    0026-AUCT-007, 0026-AUCT-008
-    Create a new market and check if market details and market data returned are correct
-    This test is NOT complete - to be revisited when specs are finalised
-    """
-    prep_data.market(context=context, create_new=True, )
-    market_id = context["MarketID"]
-
-    ordersMod.reset_market(context, market=market_id,
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    # API Calls
-    market = marketsTrading.get_market(marketId=market_id)
-
-    # Core Rest API Call - Markets
-    markets_core = apiMod.get_core_rest_api_markets()
-
-    # Datanode Rest API Call - Markets
-    markets_datanode = apiMod.get_datanode_rest_api_markets()
-
-    # Datanode Rest API Call - Market
-    market_datanode = apiMod.get_datanode_rest_api_market(market_id=market_id)
-
-    # Datanode Rest API Call - Market Data
-    market_data = apiMod.get_datanode_rest_api_market_data(market_id=market_id)
 
 
 def check_auction_events_for_opening_auction(context):
