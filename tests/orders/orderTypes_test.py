@@ -26,7 +26,7 @@ def setup(context):
     prep_data.market(context, create_new=True)
     prep_data.context = context['MarketID']
     prep_data.context = context
-    return
+
 
 
 @pytest.mark.full

@@ -1,6 +1,19 @@
 import pathlib
 import pkgutil
 import pytest
+import glob
+import inspect
+import json
+import logging
+import os
+import psutil
+import subprocess
+import sys
+import time
+import pytest
+from settings import ROOT_DIR, VEGATOOLS
+import modules.utils.utils
+from settings import *
 
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
@@ -24,22 +37,7 @@ assert_rewrite_files.extend(get_modules(pathlib.Path(current_dir, "modules")))
 assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
-
-import glob
-import inspect
-import json
-import logging
-import os
-import psutil
-import subprocess
-import sys
-import time
-import pytest
-from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
-
-
-import modules.utils.utils
 
 
 

@@ -38,7 +38,6 @@ context
     prep_data.traders(context, count=5, deposit=True, trader_type='traders')
     prep_data.market(context, reset=True)
 
-    return
 
 
 def test_CheckDepositsForParties(context):

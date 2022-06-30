@@ -47,7 +47,7 @@ def auction_trading_setup(context):
     prep_data.traders(context, count=2, deposit=True)
     prep_data.market(context)
     prep_data.context = context
-    return
+
 
 
 @pytest.mark.parametrize(

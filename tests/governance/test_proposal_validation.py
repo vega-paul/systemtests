@@ -43,8 +43,6 @@ def proposals_setup(context):
     context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
     context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
 
-    return
-
 
 @pytest.mark.smoke
 @pytest.mark.full

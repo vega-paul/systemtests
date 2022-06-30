@@ -16,7 +16,6 @@ prep_data = layer.Prep_data()
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.create_asset(context)
-    return
 
 
 @pytest.mark.full

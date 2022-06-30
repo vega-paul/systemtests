@@ -193,8 +193,6 @@ def setup(context):
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
 
 
-    return
-
     #
     # @pytest.fixture(autouse=True)
     # def create_Test_Proposals(

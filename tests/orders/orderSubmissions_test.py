@@ -24,7 +24,7 @@ def setup(context):
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context
-    return
+
 
 
 @pytest.mark.orders

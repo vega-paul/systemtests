@@ -14,7 +14,7 @@ prep_data = layer.Prep_data()
 def setup(context):
     prep_data.traders(context, count=5, deposit=False, trader_type='traders')
     prep_data.stakeholders(context, deposit=True)
-    return
+
 
 
 @pytest.mark.smoke
