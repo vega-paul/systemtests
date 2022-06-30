@@ -1671,3 +1671,76 @@ def return_price_bounds(marketId):
     maxValidPrice = bounds['maxValidPrice']
     minValidPrice = bounds['minValidPrice']
     return minValidPrice, maxValidPrice
+
+def check_market_response_elements(market_data=None):
+    """
+    Assert all the data elements for market returned by the API
+    """
+    assert "markPrice" in market_data
+    assert "bestBidPrice" in market_data
+    assert "bestBidVolume" in market_data
+    assert "bestOfferPrice" in market_data
+    assert "bestOfferVolume" in market_data
+    assert "bestStaticBidPrice" in market_data
+    assert "bestStaticBidVolume" in market_data
+    assert "bestStaticOfferPrice" in market_data
+    assert "bestStaticOfferVolume" in market_data
+    assert "midPrice" in market_data
+    assert "staticMidPrice" in market_data
+    assert "market" in market_data
+    assert "timestamp" in market_data
+    assert "openInterest" in market_data
+    assert "auctionEnd" in market_data
+    assert "auctionStart" in market_data
+    assert "indicativePrice" in market_data
+    assert "indicativeVolume" in market_data
+    assert "marketTradingMode" in market_data
+    assert "trigger" in market_data
+    assert "extensionTrigger" in market_data
+    assert "targetStake" in market_data
+    assert "suppliedStake" in market_data
+    assert "marketValueProxy" in market_data
+    assert "liquidityProviderFeeShare" in market_data
+    assert "party" in market_data["liquidityProviderFeeShare"][0]
+    assert "equityLikeShare" in market_data["liquidityProviderFeeShare"][0]
+    assert "averageEntryValuation" in market_data["liquidityProviderFeeShare"][0]
+    assert "priceMonitoringBounds" in market_data
+
+
+def check_market_depth_response_elements(market_depth=None):
+    """
+    Assert all the data elements for market depth returned by the API
+    """
+    assert "marketId" in market_depth
+    assert "buy" in market_depth
+    assert "price" in market_depth["buy"][0]
+    assert "numberOfOrders" in market_depth["buy"][0]
+    assert "volume" in market_depth["buy"][0]
+    assert "sell" in market_depth
+    assert "price" in market_depth["sell"][0]
+    assert "numberOfOrders" in market_depth["sell"][0]
+    assert "volume" in market_depth["sell"][0]
+    assert "lastTrade" in market_depth
+    assert "id" in market_depth["lastTrade"]
+    assert "marketId" in market_depth["lastTrade"]
+    assert "price" in market_depth["lastTrade"]
+    assert "size" in market_depth["lastTrade"]
+    assert "buyer" in market_depth["lastTrade"]
+    assert "seller" in market_depth["lastTrade"]
+    assert "aggressor" in market_depth["lastTrade"]
+    assert "buyOrder" in market_depth["lastTrade"]
+    assert "sellOrder" in market_depth["lastTrade"]
+    assert "timestamp" in market_depth["lastTrade"]
+    assert "type" in market_depth["lastTrade"]
+    assert "buyerFee" in market_depth["lastTrade"]
+    assert "makerFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "infrastructureFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "liquidityFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "sellerFee" in market_depth["lastTrade"]
+    assert "makerFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "infrastructureFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "liquidityFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "buyerAuctionBatch" in market_depth["lastTrade"]
+    assert "sellerAuctionBatch" in market_depth["lastTrade"]
+    assert "sequenceNumber" in market_depth
+

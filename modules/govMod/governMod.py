@@ -1976,8 +1976,8 @@ def reset_network_params(context):
                     param_change(context, key, val)
 
 
-def just_propose_market(context, proposer, state, ref=None, **kwargs):
-    _market = Market(context, proposer=proposer)
+def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
+    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
     _market.propose(proposer=proposer, state=state, ref=ref, **kwargs)
     response = {"id": _market.id,
                 "event": _market.event,
