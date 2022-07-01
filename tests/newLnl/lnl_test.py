@@ -376,7 +376,7 @@ def delegate_stake_for_default_proposers():
 
 
 @pytest.mark.network_infra_smoke
-def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov):
+def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     """
     Market proposals ignored when restoring twice from same checkpoint (0073-LIMN-014)
     Case dictates that we propose a market after first restore, then restore again and check that there is no market,
