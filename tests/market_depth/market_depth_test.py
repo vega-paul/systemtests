@@ -108,8 +108,8 @@ def test_order_amend_visible_via_depth_api(context, size_delta):
 
     # make sure the price is amended and scaled correctly
     for item in amended_depth['buy']:
-        if item['price'] == precision_price:
-            assert item['size'] == precision_size + precision_delta
+        if item['price'] == str(precision_price):
+            assert item['volume'] == str(precision_size + precision_delta)
             break
 
 
@@ -163,8 +163,8 @@ def test_order_amend_visible_via_depth_api(context):
 
     # make sure the price is amended and scaled correctly
     for item in depth_traded['buy']:
-        if item['price'] == precision_price:
-            assert item['size'] == precision_size + precision_delta
+        if item['price'] == str(precision_price):
+            assert item['volume'] == str(abs(precision_delta))
             break
     # add block to check last trade
 
