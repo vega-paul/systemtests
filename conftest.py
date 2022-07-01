@@ -21,8 +21,9 @@ from modules.genMod.genesis import Genesis
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
 
-genesis_network_params = Genesis()
+genesis_network_settings = Genesis()
 network_params = 'app_state.network_parameters'
+network_limits = 'app_state.network_limits'
 
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
@@ -245,15 +246,15 @@ def all_module_setup_teardown(request, context):
     logging.info(st)
     logging.info("*"*len(st))
     # store all network params from genesis which are our network startup values
-    logging.info(f"Storing genesis params {genesis_network_params.genesis['app_state']['network_parameters']}")
-    context[network_params] = [genesis_network_params.genesis['app_state']['network_parameters']]
+    logging.info(f"Storing startup genesis params/limits")
+    context[network_params] = [genesis_network_settings.genesis['app_state']['network_parameters']]
     context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
     logging.info("*"*len(st_end))
     logging.info(st_end)
     logging.info("*"*len(st_end))
     # reset all network params to network startup values from context
-    modules.utils.utils.reset_network_params(context, context_param=network_params, clear_context=False)
+    modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.

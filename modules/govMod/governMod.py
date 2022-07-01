@@ -108,7 +108,7 @@ class Proposal:
         self.vote_wallet_exception = None
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
-                limit=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
+                no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
                 vote_exception_expected=None):
         if vote_exception_expected is None:
             vote_exception_expected = {}
@@ -123,7 +123,7 @@ class Proposal:
         logging.info(
             f"{type(self).__name__} proposal PENDING ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
-        self.save_param_change(limit)
+        self.save_param_change()
 
         # Set the expected closure times etc as late before the proposal as possible.
         vote_closure_time = time.time() + self.closeTimeOffset
@@ -287,20 +287,18 @@ class Proposal:
         tokens_staked = staking_bridge.stakingBridgeBalance(proposer_eth_address, proposer_pubkey)
         logging.info(f"Proposer has {tokens_staked} tokens staked for proposal ref {self.ref} threshold is {threshold}")
 
-    def save_param_change(self, limit):
+    def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
         if type(self).__name__ == 'NetworkParam':
             # determine if np or network limit
-            if not limit:
-                old_val = apiMod.return_network_param(self.keyChange)
-            else:
-                old_val = apiMod.return_network_limit(self.keyChange)
-
+            network_defaults = self.context['app_state.network_parameters']
+            param_default = network_defaults[0][self.keyChange]
+            context_key = 'param_changes'
             self.context.setdefault('param_changes', [])
-            if not any(self.keyChange in d for d in self.context.setdefault('param_changes')):
-                param_dict = {self.keyChange: old_val}
-                logging.info(f"Storing old value in context for {self.keyChange}: {old_val}")
-                self.context['param_changes'].append(param_dict)
+            if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
+                param_dict = {self.keyChange: param_default}
+                logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
+                self.context[context_key].append(param_dict)
 
     def apply_proposal_offsets(self):
         self.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + self.closeTimeOffset
@@ -1952,7 +1950,7 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, limit=False, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
     if proposer is None:
         prep_data.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
@@ -1960,7 +1958,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, limit
     else:
         voter_profile = voter
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
-    proposal.propose(proposer, voter_profile=voter_profile, state='Enacted', limit=limit)
+    proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
     CheckNetworkParam(keyChange, valChange)
     return proposal
 

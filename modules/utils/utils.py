@@ -674,20 +674,19 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context, context_param='param_changes', clear_context=True):
-    if context_param in context:
-        if type(context[context_param]) != list:
-            raise AssertionError(f'context param for checking is not a list {context[context_param]}')
+def reset_network_params(context, param_key='param_changes', clear_context=True):
+    if param_key in context:
+        if type(context[param_key]) != list:
+            raise AssertionError(f'context param for checking is not a list {context[param_key]}')
         logging.info(f"Module level Network Param reset")
-        for dict_list_item in context[context_param]:
+        for dict_list_item in context[param_key]:
             for key, val in dict_list_item.items():
-                logging.info(f"Comparing param {key} : {val}")
+                logging.debug(f"Comparing param {key} : {val}")
                 if apiMod.return_network_param(key) != val:
                     logging.info(f"Resetting param {key} to {val}")
                     governMod.param_change(context, key, val)
         if clear_context:
-            context[context_param] = []
-
+            context[param_key] = []
 
 def formatNumber(num):
     if num % 1 == 0:
