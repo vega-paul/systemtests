@@ -1,3 +1,5 @@
+import time
+
 import modules.smartContractsMod.contractMod
 from modules.marketTrad import marketsTrading
 import logging
@@ -27,6 +29,11 @@ def setup_module(module):
 
 @pytest.fixture(scope='session', autouse=True)
 def test_run_setup(request, context):
+    session_start_time = time.time()
+    st = f"Setup Test Level Session {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
     # Store the current context on the class object, so that anything can grab the current context without necessarily
     # having to pass it around
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
@@ -38,13 +45,12 @@ def test_run_setup(request, context):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
-    logging.info("*"*60)
-    logging.info(f"Setup Test Level Session {request.node.name}")
-    logging.info("*"*60)
     yield
-    logging.info("*"*60)
-    logging.info(f"Teardown Test Level Session {request.node.name}")
-    logging.info("*"*60)
+    session_finish_time = time.time()
+    st_end = f"Teardown Test Levek Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
 
 
 def pytest_bdd_before_scenario(request, feature, scenario):
