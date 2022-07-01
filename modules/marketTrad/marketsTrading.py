@@ -534,12 +534,23 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
     raise AssertionError("Market depth check has failed")
 
 
-def get_marketDepth(marketId):
+def get_marketDepth(marketId, timeout=10):
     request = trd.MarketDepthRequest(
         market_id=marketId,
     )
-    response = grpc_stub_trd_data().MarketDepth(request)
-    return json.loads(MessageToJson(response, including_default_value_fields=True))
+    now = time.time()
+    while time.time() < now + timeout:
+        try:
+            response = grpc_stub_trd_data().MarketDepth(request)
+            if response:
+                jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                return jsons
+        except AssertionError as e:
+            if time.time() < now + timeout - 0.5:
+                time.sleep(0.5)
+            else:
+                raise e
+        raise AssertionError("Market depth check has failed")
 
 
 @pytest.fixture(scope="module")
@@ -1620,9 +1631,9 @@ def party_positions_sub(pubKey):
     return grpc_stub_trd_data().PositionsSubscribe(ppos_req, timeout=20)
 
 
-def mdepth_sub(marketId):
+def mdepth_sub(marketId, timeout=15):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=15)
+    return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
 
 
 def transfers_subscribe_req():
