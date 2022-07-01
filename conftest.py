@@ -221,9 +221,11 @@ def pytest_runtest_call(item):
 
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request):
-    # logging.info("*"*len(st))
-    # logging.info(st_end)
-    # logging.info("*"*len(st))
+    st = f"Setup Session {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
+    session_start_time = time.time()
     # Open the connection to vega.
     modules.refresh_channels()
     logging.info(f"Scanner cleanup")
@@ -236,26 +238,33 @@ def set_up(request):
     yield
     kill_scanners()
     flush_logging()
+    session_finish_time = time.time()
+    st_end = f"Teardown Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
 
 
 @pytest.fixture(scope="module", autouse=True)
 def all_module_setup_teardown(request, context):
     st = f"Setup Top Level Root Module {request.node.name}"
-    st_end =  f"Teardown Top Level Root Module {request.node.name}"
     logging.info("*"*len(st))
     logging.info(st)
     logging.info("*"*len(st))
+    module_start_time = time.time()
     # store all network params from genesis which are our network startup values
     logging.info(f"Storing startup genesis params/limits")
     context[network_params] = [genesis_network_settings.genesis['app_state']['network_parameters']]
     context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
-    logging.info("*"*len(st_end))
-    logging.info(st_end)
-    logging.info("*"*len(st_end))
     # reset all network params to network startup values from context
     if request.node.get_closest_marker("lnl_create") is None:
         modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
+    module_finish_time = time.time()
+    st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
@@ -263,7 +272,6 @@ def all_module_setup_teardown(request, context):
 # @timefunc
 def all_test_setup_teardown(request, context):
     st = f"Setup Function {request.node.name}"
-
     logging.info("*"*len(st))
     logging.info(st)
     logging.info("*"*len(st))
@@ -271,11 +279,6 @@ def all_test_setup_teardown(request, context):
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
-    test_finish_time = time.time()
-    st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
-    logging.info("*"*len(st_end))
-    logging.info(st_end)
-    logging.info("*"*len(st_end))
     if request.node.failed:
         logging.info("Saving logs for failed test")
     # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
@@ -287,7 +290,11 @@ def all_test_setup_teardown(request, context):
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         modules.utils.utils.reset_network_params(context)
-
+    test_finish_time = time.time()
+    st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
 
 def get_last_log_lines():
     """Get the last complete log lines from each log file, so that we know which log lines were new for this test.
