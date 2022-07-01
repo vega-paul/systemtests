@@ -254,7 +254,8 @@ def all_module_setup_teardown(request, context):
     logging.info(st_end)
     logging.info("*"*len(st_end))
     # reset all network params to network startup values from context
-    modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
+    if request.node.get_closest_marker("lnl_create") is None:
+        modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.

@@ -682,8 +682,9 @@ def reset_network_params(context, param_key='param_changes', clear_context=True)
         for dict_list_item in context[param_key]:
             for key, val in dict_list_item.items():
                 logging.debug(f"Comparing param {key} : {val}")
-                if apiMod.return_network_param(key) != val:
-                    logging.info(f"Resetting param {key} to {val}")
+                current_val = apiMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)
         if clear_context:
             context[param_key] = []
