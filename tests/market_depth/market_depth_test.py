@@ -113,8 +113,9 @@ def test_order_amend_visible_via_depth_api(context, size_delta):
             break
 
 
+@pytest.mark.market_full
 @pytest.mark.market_depth
-def test_order_amend_visible_via_depth_api(context):
+def test_order_partial_fill_visible_via_depth_api(context):
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
 
@@ -166,7 +167,8 @@ def test_order_amend_visible_via_depth_api(context):
         if item['price'] == str(precision_price):
             assert item['volume'] == str(abs(precision_delta))
             break
-    # add block to check last trade
+
+    assert depth_traded['lastTrade']['aggressor'] == 'SIDE_SELL'
 
 
     # todo: mark this overlap in Paul's cancellation tests
