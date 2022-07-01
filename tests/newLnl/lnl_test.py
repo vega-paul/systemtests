@@ -265,8 +265,6 @@ def test_recurring_rewards_transfer(context):
     """
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0073-LIMN-022)
     """
-    pytest.skip("temporarily turned off while we stablise the pipe")
-    
     utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
     vega_asset_id = contractMod.return_VEGA_asset_details()[1]
     transfer_amount = 1 * 10 ** 18
@@ -313,6 +311,7 @@ def test_recurring_rewards_transfer(context):
                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
+    t.transfer_cancel()
 
 
 def test_pending_delegations(context):
