@@ -143,7 +143,7 @@ def test_order_amend_visible_via_depth_api(context):
     logging.info(f'DEPTH\n{depth}')
 
     # place matching order and partially fill the first order
-    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
         context,
         market=market_id,
         size=size,
