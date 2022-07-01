@@ -258,7 +258,7 @@ def all_module_setup_teardown(request, context):
     context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
     # reset all network params to network startup values from context
-    if request.node.get_closest_marker("lnl_create") is None:
+    if not "LNL" in request.node.fspath.dirname:
         modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
     module_finish_time = time.time()
     st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
