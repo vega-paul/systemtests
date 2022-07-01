@@ -168,7 +168,7 @@ def test_order_partial_fill_visible_via_depth_api(context):
             assert item['volume'] == str(abs(precision_delta))
             break
 
-    # assert depth_traded['lastTrade']['aggressor'] == 'SIDE_SELL'
+    assert depth_traded['lastTrade']['aggressor'] == 'SIDE_SELL'
 
     # CANCEL the remaining order and check market depth API
     ordersMod.cancel_order(context, market_id, traders[0], ord_id1, True)
