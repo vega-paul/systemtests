@@ -31,6 +31,7 @@ def lnl_module_setup(context):
     pass
 
 
+@pytest.mark.network_infra_smoke
 def test_restart_from_checkpoint_basic():
     """
     Happy path restart from checkpoint case. (0073-LIMN-003)
@@ -191,6 +192,7 @@ def test_rejected_market_proposal_not_restored(context,
     governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
 
+@pytest.mark.network_infra_smoke
 @pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
@@ -258,6 +260,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
                                               marketsTrading.apply_position_precision(market=market, size=1))
 
 
+@pytest.mark.network_infra_smoke
 def test_recurring_rewards_transfer(context):
     """
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0073-LIMN-022)
@@ -372,6 +375,7 @@ def delegate_stake_for_default_proposers():
     return proposers
 
 
+@pytest.mark.network_infra_smoke
 def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov):
     """
     Market proposals ignored when restoring twice from same checkpoint (0073-LIMN-014)
@@ -429,6 +433,7 @@ def test_restore_twice_from_same_checkpoint(context, trader, proposer, liq_prov)
     governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
 
 
+@pytest.mark.network_infra_smoke
 def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_instance):
     """
     Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and

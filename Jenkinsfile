@@ -147,21 +147,17 @@ pipeline {
 
         stage(' ') {
             parallel {
-                stage('LNL System Tests') {
+                stage('System Tests Network Smoke') {
                     steps {
                         script {
-                            systemTestsLNL systemTests: commitHash,
-                                testDirectory: 'tests',
-                                testLnlLoadTimeout: params.SYSTEM_TESTS_LNL_LOAD_TIMEOUT,
+                            systemTestsCapusle systemTests: commitHash,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 vegawallet: params.VEGAWALLET_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
-                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 protos: params.PROTOS_BRANCH,
-                                validators: params.VALIDATOR_NODE_COUNT,
-                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG
+                                systemTestsMark: "network_infra_smoke"
                         }
                     }
                 }
