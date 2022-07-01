@@ -156,7 +156,7 @@ pipeline {
                                 vegawallet: params.VEGAWALLET_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 protos: params.PROTOS_BRANCH,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
                                 systemTestsMark: "network_infra_smoke"
                         }
                     }
