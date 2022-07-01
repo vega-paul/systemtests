@@ -168,13 +168,14 @@ def test_order_partial_fill_visible_via_depth_api(context):
             assert item['volume'] == str(abs(precision_delta))
             break
 
-    assert depth_traded['lastTrade']['aggressor'] == 'SIDE_SELL'
+    # assert depth_traded['lastTrade']['aggressor'] == 'SIDE_SELL'
 
-
-    # todo: mark this overlap in Paul's cancellation tests
-    # CANCEL orders of all types, except auction orders(tested separately)
-    # ordersMod.cancel_order()
-    # check market data API and event bus
+    # CANCEL the remaining order and check market depth API
+    ordersMod.cancel_order(context, market_id, traders[0], ord_id1, True)
+    depth_canceled = marketsTrading.get_marketDepth(market_id)
+    buy_depth_canceled = len(depth_canceled['buy'])
+    logging.info(f'DEPTH AFTER CANCELATION\n{depth_canceled}')
+    assert buy_depth_canceled == buy_depth_traded - 1
 
 @pytest.mark.WIP
 def test_orders_created_updates_via_stream(context):
