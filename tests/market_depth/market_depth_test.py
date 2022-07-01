@@ -146,7 +146,7 @@ def test_order_amend_visible_via_depth_api(context):
     ord_ref2, ord_id2 = ordersMod.limit_order_submit(
         context,
         market=market_id,
-        size=size,
+        size=size+size_delta,
         price=price,
         side="Sell",
         trader=traders[1],
