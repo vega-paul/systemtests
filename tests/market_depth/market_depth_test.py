@@ -115,7 +115,7 @@ def test_order_amend_visible_via_depth_api(context, size_delta):
 
 @pytest.mark.market_full
 @pytest.mark.market_depth
-def test_order_partial_fill_visible_via_depth_api(context):
+def test_order_partial_fill__and_cancelation_visible_via_depth_api(context):
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
 
@@ -176,6 +176,7 @@ def test_order_partial_fill_visible_via_depth_api(context):
     buy_depth_canceled = len(depth_canceled['buy'])
     logging.info(f'DEPTH AFTER CANCELATION\n{depth_canceled}')
     assert buy_depth_canceled == buy_depth_traded - 1
+
 
 @pytest.mark.WIP
 def test_orders_created_updates_via_stream(context):
