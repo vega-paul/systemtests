@@ -150,14 +150,14 @@ pipeline {
                 stage('System Tests Network Smoke') {
                     steps {
                         script {
-                            systemTestsCapusle systemTests: commitHash,
+                            systemTestsCapsule systemTests: commitHash,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 vegawallet: params.VEGAWALLET_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 protos: params.PROTOS_BRANCH,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                systemTestsMark: "network_infra_smoke"
+                                testMark: "network_infra_smoke"
                         }
                     }
                 }
