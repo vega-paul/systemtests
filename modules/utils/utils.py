@@ -676,9 +676,9 @@ def find_tx_errors(search_string):
 
 def reset_network_params(context, context_param='param_changes', clear_context=True):
     if context_param in context:
-        logging.info(context[context_param])
-        no_of_params = len(context[context_param][0])
-        logging.info(f"Module level Network Param reset - checking {no_of_params} changes]")
+        if type(context[context_param]) != list:
+            raise AssertionError(f'context param for checking is not a list {context[context_param]}')
+        logging.info(f"Module level Network Param reset")
         for dict_list_item in context[context_param]:
             for key, val in dict_list_item.items():
                 logging.info(f"Comparing param {key} : {val}")

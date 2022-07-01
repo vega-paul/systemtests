@@ -249,9 +249,9 @@ def all_module_setup_teardown(request, context):
     context[network_params] = [genesis_network_params.genesis['app_state']['network_parameters']]
     context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
-    logging.info("*"*len(st))
+    logging.info("*"*len(st_end))
     logging.info(st_end)
-    logging.info("*"*len(st))
+    logging.info("*"*len(st_end))
     # reset all network params to network startup values from context
     modules.utils.utils.reset_network_params(context, context_param=network_params, clear_context=False)
 
