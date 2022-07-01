@@ -75,6 +75,7 @@
 - [877](https://github.com/vegaprotocol/system-tests/pull/877) - Add test coverage for `0033-OCAN-cancel_orders.md`
 - [889](https://github.com/vegaprotocol/system-tests/pull/889) - Add test coverage for `0001-MKTF-market_framework.md`
 - [893](https://github.com/vegaprotocol/system-tests/pull/893) - Update mainnet test job to check stake linkings.
+- [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
 
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
