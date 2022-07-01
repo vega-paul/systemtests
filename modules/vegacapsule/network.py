@@ -94,27 +94,29 @@ class Network:
                                      checkpoint, if checkpoint_file is not set.
         """
         immediate = immediate or checkpoint_file  # If checkpoint file is specified, also no need to wait.
-        latest = Network.stop_network_ready_for_checkpoint_restore(immediate)
+        latest = Network.stop_network_ready_for_checkpoint_restore(immediate, require_checkpoint=not checkpoint_file)
         checkpoint_file = checkpoint_file if checkpoint_file is not None else latest
         return Network.start_network_from_checkpoint(checkpoint_file)
 
     @staticmethod
-    def stop_network_ready_for_checkpoint_restore(immediate=False):
+    def stop_network_ready_for_checkpoint_restore(immediate=False, require_checkpoint=True):
         """
         Stops the vegacapsule network, moving the latest checkpoint to a reusable location, ready to be restarted from
         that checkpoint. Optionally waits for a new checkpoint first.
         parameters:
             immediate(boolean):      Wait for a new checkpoint if true, otherwise stop the network immediately.
         """
-        if not immediate:
+        if not immediate and require_checkpoint:
             lnlMod.wait_for_new_checkpoint()
-        checkpoint_file = lnlMod.get_latest_checkpoint()
-        # The restart commands wipe the directory, so have to copy this cp somewhere safe.
-        if not CHECKPOINT_SAVE_DIR.exists():
-            os.mkdir(CHECKPOINT_SAVE_DIR)
-        new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
-        shutil.copy(checkpoint_file, new_cp_file)
-        checkpoint_file = new_cp_file
+        checkpoint_file = None
+        if require_checkpoint:
+            checkpoint_file = lnlMod.get_latest_checkpoint()
+            # The restart commands wipe the directory, so have to copy this cp somewhere safe.
+            if not CHECKPOINT_SAVE_DIR.exists():
+                os.mkdir(CHECKPOINT_SAVE_DIR)
+            new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
+            shutil.copy(checkpoint_file, new_cp_file)
+            checkpoint_file = new_cp_file
 
         logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
         # Stop the network, reset all nodes, then instruct to load checkpoint.
@@ -153,13 +155,19 @@ class Network:
         now = int(time.time() * 10000000)
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
         while time.time() < start + timeout:
-            timestamps = apiMod.get_api_epoch_data()["timestamps"]
-            now = int(time.time() * 1000000000)
-            epoch_start = int(timestamps['startTime'])
-            epoch_expiry = int(timestamps['expiryTime'])
-            if now > epoch_start and now < epoch_expiry:
-                break
-            time.sleep(0.2)
+            try:
+                timestamps = apiMod.get_api_epoch_data()["timestamps"]
+                now = int(time.time() * 1000000000)
+                epoch_start = int(timestamps['startTime'])
+                epoch_expiry = int(timestamps['expiryTime'])
+                if now > epoch_start and now < epoch_expiry:
+                    break
+                time.sleep(0.2)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.UNAVAILABLE:
+                    logging.info(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
+                else:
+                    logging.exception(f"Network not ready due to Data node RPC error.")
         assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
 
