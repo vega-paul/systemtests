@@ -675,8 +675,8 @@ def find_tx_errors(search_string):
 
 
 def reset_network_params(context, context_param='param_changes', clear_context=True):
-    logging.info(context[context_param])
     if context_param in context:
+        logging.info(context[context_param])
         l = len(context[context_param][0])
         logging.info(f"Module level Network Param reset - checking {l} changes]")
         for dict_list_item in context[context_param]:
