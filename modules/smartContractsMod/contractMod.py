@@ -8,7 +8,7 @@ import sys
 import random
 import time
 import requests
-from solcx import install_solc, compile_source
+from solcx import install_solc, compile_source, set_solc_version
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
 from modules.acctsMod import accountsMod
@@ -2135,7 +2135,11 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     # First install deps.
     logging.info("Deploying token contract")
     logging.info("Ensuring solenity compiler installed")
-    install_solc(version='0.8.8')
+    solc_binary_path = f"{ROOT_DIR}/solc_binary"
+    if not os.path.exists(solc_binary_path):
+        os.mkdir(solc_binary_path)
+    install_solc(version='0.8.8', solcx_binary_path=solc_binary_path)
+    set_solc_version('0.8.8', solcx_binary_path=solc_binary_path)
     # Need to be in current dir to do the compilation, since the contracts relatively reference each other for imports.
     cur_dir = os.getcwd()
     os.chdir(CURR_DIR)
