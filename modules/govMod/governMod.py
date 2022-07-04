@@ -10,6 +10,8 @@ from decimal import Decimal
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from types import SimpleNamespace
+
+from decorators import timefunc
 from modules import grpc_stub_trd, exceptionHandler, grpc_stub_trd_data
 import modules.smartContractsMod.contractMod
 from modules.apiMod import apiMod
@@ -291,14 +293,14 @@ class Proposal:
         # if proposal is network param update then save in context for tear down reset if necessary
         if type(self).__name__ == 'NetworkParam':
             # determine if np or network limit
-            network_defaults = self.context['app_state.network_parameters']
-            param_default = network_defaults[0][self.keyChange]
-            context_key = 'param_changes'
-            self.context.setdefault('param_changes', [])
+            network_defaults = self.context[network_params]
+            param_default = network_defaults[self.keyChange]
+            context_key = test_level_param_changes
+            self.context.setdefault(test_level_param_changes, {})
             if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
                 param_dict = {self.keyChange: param_default}
                 logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
-                self.context[context_key].append(param_dict)
+                self.context[context_key].update(param_dict)
 
     def apply_proposal_offsets(self):
         self.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + self.closeTimeOffset
@@ -1617,17 +1619,23 @@ def Exception_NewBuiltInAsset_Proposal(
     logging.info(f"New asset proposal {ref} submitted {req} with {err}")
 
 
-def CheckNetworkParam(key, val, wait=0):
-    logging.info(f"Checking network param {key} = {val}")
+@timefunc
+def CheckNetworkParam(key, val, wait=20):
+    """
+    We need to wait time for node to refresh API data to return expected param
+    value after proposal
+    """
+    logging.info(f"Checking network param {key} = {val} (waiting max {wait}s)")
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     now = time.time()
     while time.time() < now + wait:
-        if len(paramVal) > 0:
-            break
-        time.sleep(0.2)
         resp = apiMod.GetNetworkParams()
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+        if val == paramVal[0]:
+            break
+        else:
+            time.sleep(0.2)
     assert len(paramVal) > 0, f"Network param not found: {key}"
     logging.info(f"Found network param set to: {paramVal[0]}")
     return val == paramVal[0]
@@ -1959,7 +1967,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwa
         voter_profile = voter
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    CheckNetworkParam(keyChange, valChange)
+    assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param was not reset?"
     return proposal
 
 

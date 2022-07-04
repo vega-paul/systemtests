@@ -1,6 +1,8 @@
 import pathlib
 import pkgutil
 import pytest
+from settings import *
+from modules.apiMod import apiMod
 from settings import ROOT_DIR, VEGATOOLS
 import glob
 import inspect
@@ -13,7 +15,6 @@ import sys
 import time
 import pytest
 import modules.utils.utils
-from decorators import timefunc
 
 
 from modules.genMod.genesis import Genesis
@@ -21,9 +22,6 @@ from modules.genMod.genesis import Genesis
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
 
-genesis_network_settings = Genesis()
-network_params = 'app_state.network_parameters'
-network_limits = 'app_state.network_limits'
 
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
@@ -219,8 +217,9 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
+
 @pytest.fixture(scope="session", autouse=True)
-def set_up(request):
+def set_up(request, context):
     st = f"Setup Session {request.node.name}"
     logging.info("*"*len(st))
     logging.info(st)
@@ -235,6 +234,9 @@ def set_up(request):
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
     # Use the same python binary we're using to run the tests.
     start_scanners()
+    # store all network params from genesis which are our network startup values
+    logging.info(f"Storing startup genesis network params")
+    context[network_params] = {d['key']:d['value'] for d in apiMod.GetNetworkParams()['networkParameters']}
     yield
     kill_scanners()
     flush_logging()
@@ -252,10 +254,6 @@ def all_module_setup_teardown(request, context):
     logging.info(st)
     logging.info("*"*len(st))
     module_start_time = time.time()
-    # store all network params from genesis which are our network startup values
-    logging.info(f"Storing startup genesis params/limits")
-    context[network_params] = [genesis_network_settings.genesis['app_state']['network_parameters']]
-    context[network_params][0].pop("blockchains.ethereumConfig", None)
     yield
     # reset all network params to network startup values from context
     if not "LNL" in request.node.fspath.dirname:
