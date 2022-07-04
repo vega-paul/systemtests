@@ -1,11 +1,29 @@
 import pathlib
 import pkgutil
 import pytest
+from settings import ROOT_DIR, VEGATOOLS
+import glob
+import inspect
+import json
+import logging
+import os
+import psutil
+import subprocess
+import sys
+import time
+import pytest
+import modules.utils.utils
+from decorators import timefunc
 
+
+from modules.genMod.genesis import Genesis
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
 
+genesis_network_settings = Genesis()
+network_params = 'app_state.network_parameters'
+network_limits = 'app_state.network_limits'
 
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
@@ -24,22 +42,7 @@ assert_rewrite_files.extend(get_modules(pathlib.Path(current_dir, "modules")))
 assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
-
-import glob
-import inspect
-import json
-import logging
-import os
-import psutil
-import subprocess
-import sys
-import time
-import pytest
-from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
-
-
-import modules.utils.utils
 
 
 
@@ -148,22 +151,6 @@ def check_scanners_for_errors(popens):
     logging.info(f"All scanners started successfully.")
 
 
-@pytest.fixture(scope="session", autouse=True)
-def set_up(request):
-    # Open the connection to vega.
-    modules.refresh_channels()
-    logging.info(f"Scanner cleanup")
-    assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
-    logging.info(f"Using vegatools found at: {VEGATOOLS}")
-    kill_vegatools()
-    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    # Use the same python binary we're using to run the tests.
-    start_scanners()
-    yield
-    kill_scanners()
-    flush_logging()
-
-
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
@@ -232,20 +219,66 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def set_up(request):
+    st = f"Setup Session {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
+    session_start_time = time.time()
+    # Open the connection to vega.
+    modules.refresh_channels()
+    logging.info(f"Scanner cleanup")
+    assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
+    logging.info(f"Using vegatools found at: {VEGATOOLS}")
+    kill_vegatools()
+    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+    # Use the same python binary we're using to run the tests.
+    start_scanners()
+    yield
+    kill_scanners()
+    flush_logging()
+    session_finish_time = time.time()
+    st_end = f"Teardown Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def all_module_setup_teardown(request, context):
+    st = f"Setup Top Level Root Module {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
+    module_start_time = time.time()
+    # store all network params from genesis which are our network startup values
+    logging.info(f"Storing startup genesis params/limits")
+    context[network_params] = [genesis_network_settings.genesis['app_state']['network_parameters']]
+    context[network_params][0].pop("blockchains.ethereumConfig", None)
+    yield
+    # reset all network params to network startup values from context
+    if not "LNL" in request.node.fspath.dirname:
+        modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
+    module_finish_time = time.time()
+    st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
+
+
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
+# @timefunc
 def all_test_setup_teardown(request, context):
-    logging.info("*"*60)
-    logging.info(f"Start {request.node.name}")
-    logging.info("*"*60)
+    st = f"Setup Function {request.node.name}"
+    logging.info("*"*len(st))
+    logging.info(st)
+    logging.info("*"*len(st))
     test_start_time = time.time()
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
-    test_finish_time = time.time()
-    logging.info("*"*60)
-    logging.info(f"End {request.node.name} {round(test_finish_time-test_start_time,2)}s")
-    logging.info("*"*60)
     if request.node.failed:
         logging.info("Saving logs for failed test")
     # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.
@@ -257,7 +290,11 @@ def all_test_setup_teardown(request, context):
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
         modules.utils.utils.reset_network_params(context)
-
+    test_finish_time = time.time()
+    st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
+    logging.info("*"*len(st_end))
+    logging.info(st_end)
+    logging.info("*"*len(st_end))
 
 def get_last_log_lines():
     """Get the last complete log lines from each log file, so that we know which log lines were new for this test.

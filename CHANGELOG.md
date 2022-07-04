@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [895](https://github.com/vegaprotocol/system-tests/pull/895) - Add test coverage for `0026-AUCT-auctions.md`
 - [855](https://github.com/vegaprotocol/system-tests/pull/855) - Add test coverage for `0061-REWP-pos_rewards.md`
 - [858](https://github.com/vegaprotocol/system-tests/pull/858) - Enforce to have GOBIN set in the scripts Makefile
 - [854](https://github.com/vegaprotocol/system-tests/pull/854) - Add coverage for `0043-MKTL-market_lifecycle.md`
@@ -71,6 +72,10 @@
 - [820](https://github.com/vegaprotocol/system-tests/pull/820) - Add test coverage for `0062-SPAM-spam_protection.md`
 - [844](https://github.com/vegaprotocol/system-tests/pull/844) - Save event stream to file
 - [863](https://github.com/vegaprotocol/system-tests/pull/863) - Add test coverage for `0025-OCRE-order_submission.md`
+- [877](https://github.com/vegaprotocol/system-tests/pull/877) - Add test coverage for `0033-OCAN-cancel_orders.md`
+- [889](https://github.com/vegaprotocol/system-tests/pull/889) - Add test coverage for `0001-MKTF-market_framework.md`
+- [893](https://github.com/vegaprotocol/system-tests/pull/893) - Update mainnet test job to check stake linkings.
+- [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
 
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
@@ -90,3 +95,5 @@
 - [825](https://github.com/vegaprotocol/system-tests/pull/825) - Fix flaky liquidity tests again.
 - [841](https://github.com/vegaprotocol/system-tests/pull/841) - Fix timing issues seen when data node is run with snapshot support
 - [834](https://github.com/vegaprotocol/system-tests/pull/834) - Fix order submission test library functions to check more errors.
+- [867](https://github.com/vegaprotocol/system-tests/pull/867) - Fix new checkpoint tests now that they run on CI.
+- [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test

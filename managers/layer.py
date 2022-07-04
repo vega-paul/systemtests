@@ -146,9 +146,12 @@ class Prep_data:
         force_new=False,
         top_up_stake=False,
         asset_to_deposit="AssetID",
-        deposit=True,
+        deposit=None,
         deposit_amount=100000000,
     ):
+        """
+        When deposit is None, will deposit for new stakeholders, or as needed for existing stakeholders.
+        """
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         force_new = force_new and not USE_CACHE
         deposit = deposit and not USE_CACHE
@@ -173,27 +176,25 @@ class Prep_data:
             else:
                 tokens_normalised = tokens_supplied
             tokens_str = int(tokens_normalised)
-            if deposit:
-                try:
-                    deposit_amount = int(stake_tuple[3])
-                except IndexError:
-                    # if profile does not contain deposit amount then we use default
-                    deposit_amount = deposit_amount
-            else:
-                deposit_amount = None
 
             # check if new stakeholder type or top-up existing
             # if deposit is not required then not necessary
             existing_stakeholders = context.get(stakeholder_type, [])
-
-            if deposit:
-                if existing_stakeholders and asset_to_deposit is not None:
-                # For safety, make sure the stakeholders have some usable funds.
-                    self.top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
             if len(existing_stakeholders) < number_stake_holder and not top_up_stake:
+                # Clear existing, so that we have exactly the right number stored at the end.
+                context[stakeholder_type] = []
                 logging.info(
                     f"Process stakeholders - Extending stakeholder set {stakeholder_type}"
                 )
+                # Positive or None deposit means deposit.
+                if deposit or deposit is None:
+                    try:
+                        deposit_amount = int(stake_tuple[3])
+                    except IndexError:
+                        # if profile does not contain deposit amount then we use default
+                        deposit_amount = deposit_amount
+                else:
+                    deposit_amount = None
                 # type, tokens to issue/stake, eth_account, pubkey, bal deposit
                 processing_list.extend(
                     [
@@ -202,6 +203,9 @@ class Prep_data:
                     ]
                 )
             else:
+                if (deposit or deposit is None) and existing_stakeholders and asset_to_deposit is not None:
+                    # For safety, make sure the stakeholders have some usable funds.
+                    self.top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
                 if top_up_stake:
                     logging.info(
                         f"Process stakeholders - Top-up existing stakeholder set {stakeholder_type}"

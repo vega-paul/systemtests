@@ -36,19 +36,33 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
+    # Have to wait at least 30 seconds after expected epoch expiry, or now, whichever is latest.
+    # It is possible for data node to report an earlier epoch during checkpoint restart, and report
+    # an epoch old enough that we'd otherwise immediately jump the loop.
+    now = time.time()
+    wait_time = max(epoch_expiry, now) + max_wait
+    logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
-    while time.time() < epoch_expiry + max_wait:
+    target_epoch = cur_epoch + no_epochs
+    while time.time() < wait_time:
         epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
-        if (new_epoch - cur_epoch) == no_epochs:
-            logging.info("Reached new epoch %s" % new_epoch)
+        if new_epoch == target_epoch:
+            logging.info(f"Reached target epoch {target_epoch}")
             break
-        else:
-            time.sleep(0.2)
+        elif new_epoch != cur_epoch:
+            cur_epoch = new_epoch
+            # Reset wait time, we're at least making progress.
+            wait_time = max(epoch_expiry, now) + max_wait
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+        time.sleep(0.2)
+
+    new_epoch = int(epoch_data.epoch.seq)
     assert (
-            new_epoch == cur_epoch + no_epochs
-    ), f"Did not reach epoch {cur_epoch + no_epochs}."
+            new_epoch == target_epoch
+    ), f"Did not reach epoch {target_epoch}."
 
 
 def pause_for_n_blocks(n_blocks):
@@ -270,6 +284,13 @@ def scan_events(
                                     and row_check(row, marketId)
                             ):
                                 if not version or row_check(row, version_string):
+                                    if len(search_list) > 0 and not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
                                     add_row = True
                                     if (
                                             OnlyFirstOrder
@@ -473,14 +494,14 @@ def pause_until_scanner_ready(event_type, max_wait=10):
         time.sleep(0.2)
 
 
-def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
+def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     """
     Wait until the data-node reports the given number of each validator type
     """
     logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
 
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() < now + 90:
         found_tendermint = []
         found_ersatz = []
         found_pending = []
@@ -498,6 +519,9 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending):
             logging.info("node types as expected")
             return found_tendermint, found_ersatz, found_pending
         time.sleep(1)
+
+    if not do_assert:
+        return found_tendermint, found_ersatz, found_pending
 
     assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
@@ -582,7 +606,11 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
-    trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    try:
+        trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
+    except StopIteration:
+        logging.info(f"Cant reverse lookup trader from pubkey {pubkey}")
+        trader = None
     return trader
 
 
@@ -605,9 +633,8 @@ def staked_vega_eth_account_lookup(stakeholder):
 
 
 def market_profile(profile):
-    profiles = []
     profile.append = {"closeTimeOffset": 6, "enactTimeOffset": 8}
-    return p
+    return profile
 
 
 def pm_market_profile():
@@ -647,18 +674,20 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context):
-    if "param_changes" in context:
-        l = len(context['param_changes'])
-        logging.info(f"Resetting {l} network param changes if required....")
-        for dict_list_item in context['param_changes']:
+def reset_network_params(context, param_key='param_changes', clear_context=True):
+    if param_key in context:
+        if type(context[param_key]) != list:
+            raise AssertionError(f'context param for checking is not a list {context[param_key]}')
+        logging.info(f"Module level Network Param reset")
+        for dict_list_item in context[param_key]:
             for key, val in dict_list_item.items():
-                logging.info(f"Ensuring network param is reset: {key} : {val}")
-                if apiMod.return_network_param(key) != val:
-                    logging.info(f"Resetting param {key} to {val}")
+                logging.debug(f"Comparing param {key} : {val}")
+                current_val = apiMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)
-        context['param_changes'] = []
-
+        if clear_context:
+            context[param_key] = []
 
 def formatNumber(num):
     if num % 1 == 0:

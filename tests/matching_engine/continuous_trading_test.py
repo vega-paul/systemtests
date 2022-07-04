@@ -23,7 +23,7 @@ def continuous_setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.market(context, create_new=True)
     prep_data.context = context
-    return
+
 
 
 @pytest.mark.full
@@ -1014,6 +1014,7 @@ def test_cancelActiveAndParkedOrdersInTrading(
     """
     0068-MATC-033, 0037-OPEG-007
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
+    Orders which are not currently on the orderbook but are parked due to being in auction should also be affected by cancels. (0033-OCAN-004)
     """
     ordersMod.reset_market(context, market=marketId)
     active_GTC, active_GTC_id = ordersMod.limit_order_submit(context,

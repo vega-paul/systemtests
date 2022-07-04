@@ -144,9 +144,9 @@ def get_parties_stake_linkings(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_rewards(partyId=None):
+def get_api_rewards(partyId=None, asset_id=contractMod.return_VEGA_asset_id()):
     try:
-        request = trd.GetRewardsRequest(party_id=partyId)
+        request = trd.GetRewardsRequest(party_id=partyId, asset_id=asset_id)
         response = grpc_stub_trd_data().GetRewards(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
@@ -300,8 +300,7 @@ def getEpochData(id=0, return_json=False):
             response = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-    else:
-        return response
+    return response
 
 def get_api_epoch_data(id=0):
     """
@@ -481,7 +480,7 @@ def get_erc20_multisig_signer_added_bundles(new_node_id):
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
     now = time.time()
     while time.time() < now + 60:
-        node_details = apiMod.get_node_details(node=node["id"])
+        node_details = get_node_details(node=node["id"])
         n_performance_score = float(node_details["rankingScore"]["performanceScore"])
         if n_performance_score > float(expected_value):
             logging.info(f"Validator perf score is {n_performance_score} for node {node['id']}")

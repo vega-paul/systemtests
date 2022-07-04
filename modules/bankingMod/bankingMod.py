@@ -113,6 +113,7 @@ class Transfers:
                                                 '"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}',
                                             ])
         assert len(transfer_events) == 1
+        self.transfer_id = json.loads(transfer_events[0])["transfer"]["id"]
         return resp
 
     def transfer_recurring_with_dispatch_strategy(self,
@@ -173,6 +174,8 @@ class Transfers:
         return resp
 
     def transfer_cancel(self, transfer_id=None):
+        if transfer_id is None:
+            transfer_id = self.transfer_id
         cancel_req = cmd.CancelTransfer(
             transfer_id=transfer_id
         )

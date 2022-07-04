@@ -24,7 +24,7 @@ def setup_order_exceptions_tests(context):
     prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
     prep_data.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
     prep_data.market(context, create_new=True)
-    return
+
 
 
 @pytest.mark.parametrize(

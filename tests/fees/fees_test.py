@@ -4,7 +4,6 @@ import time
 import pytest
 
 from managers import layer
-from modules.apiMod import apiMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.genMod import genesis
@@ -64,13 +63,7 @@ def fees_setup(context):
     e_length = apiMod.return_network_param('validators.epoch.length')
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.wait_until_epoch_length_updated(30)
-    # Make sure each test doesn't attempt to reset this setting.
-    context['param_changes'] = []
     yield
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange=e_length)
-    # Make sure the *next* test doesn't try to set it back to 30s in the cleanup
-    context['param_changes'] = []
-
     # Unless prepdata cancel traders to save other tests.
     layer.Prep_data.cancel_traders = None
     
@@ -195,17 +188,7 @@ def test_fee_collection(context,
     seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
     assert infra_balance_latest == infra_balance + int(seller_infrastructure_fee), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"
     # Another legacy test simply requires another test to have run, so run it at the end of this one.
-    check_buy_sell_fees(context, market, test_trade)
-
-
-def aprec(amount, asset=None, ovr=None):
-    asset = prep_data.context['AssetID'] if asset is None else asset
-    return astsMod.remove_asset_precision(asset=asset, precision_amount=amount, override_asset_precision=ovr)
-
-
-def mprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
-    return marketsTrading.remove_market_precision(market=market, precision_amount=amount, override_market_precision=ovr)
+    marketsTrading.check_buy_sell_fees(context, market, test_trade)
 
 
 @pytest.mark.skip("Looks like this test never worked as intended. Claims to try to trade in auction, but orders never succeed, since they don't uncross. Presumably the AC doesn't want uncrossing anyway, but rather scheduled auctions? Formerly, the test incorrectly passed because it accidentally grabbed data from a previous test.")
@@ -691,33 +674,6 @@ def test_change_network_params(context, order_param, market):
 
 
 
-
-def check_buy_sell_fees(context, market, test_trade):
-    """
-    A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
-    (after the trade definitely happened) (0029-FEES-010)
-    """
-    buyer_fees = test_trade['buyerFee']
-    seller_fees = test_trade['sellerFee']
-    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
-
-    trade_value = int(test_trade['price']) * int(test_trade['size'])
-
-    # Check the passive/price maker does not pay fees
-    all(int(value) == 0 for value in buyer_fees.values())
-
-    mfee = int(trade_value * context['fee_factors']['maker_fee'])
-    ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
-    lfee = int(trade_value * marketsTrading.GetFeeFactorForMarket(market)[1])
-
-    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
-    adjust_mfee = marketsTrading.apply_market_precision(price=mfee, override_market_precision=(diff_precision))
-    adjust_ifee = marketsTrading.apply_market_precision(price=ifee, override_market_precision=(diff_precision))
-    adjust_lfee = marketsTrading.apply_market_precision(price=lfee, override_market_precision=(diff_precision))
-
-    assert int(seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
-    assert int(seller_fees['infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
-    assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
 @pytest.mark.full

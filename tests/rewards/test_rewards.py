@@ -13,7 +13,7 @@ from modules.utils import utils
 from modules.smartContractsMod import contractMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
-from modules import grpc_stub_trd_data
+from modules import grpc_stub_trd_data, smartContractsMod
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
@@ -47,13 +47,10 @@ def validator_rewards_setup(context):
                                              contractMod.get_eth_accounts()[8],
                                              deposit_vega_tokens,
                                              True, True)
-    context["param_changes"] = []
     yield
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange=old_value_min_validator_stake)
-    governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange=old_value_epoch_length)
-    contractMod.all_nodes_self_delegate(context, initial_only=True)
+    # check if we need to self delegate again after tests
+    smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
+
 
 
 @pytest.mark.delegator_rewards
@@ -345,7 +342,6 @@ def test_epoch_main_loop(context):
 
 @pytest.mark.full
 @pytest.mark.testrewards
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 def test_rewards_minimum_validator_stake(context):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-002
@@ -444,7 +440,6 @@ def test_rewards_minimum_validator_stake(context):
 
 @pytest.mark.full
 @pytest.mark.testrewards
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 def test_rewards_validator_delegation_share(context):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-003, 0061-REWP-004, 0061-REWP-005
@@ -632,11 +627,14 @@ def test_rewards_validator_delegation_share(context):
     undelegate_all_delegator_delegations(context=context, amount=tokens_to_delegate)
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_rewards_five_validator_tm_ersatz_pending(context):
+def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-001
+    Rewards payment when TM validator goes offline but the multi sig key NOT removed
+    i.e. spare key on the multi sig contract
     """
     # Change network param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
@@ -677,6 +675,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
                            valChange="4")
 
+    utils.pause_until_new_epoch(no_epochs=1)
     utils.wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
 
     # Once again get the number of signers after the node has been removed
@@ -722,15 +721,21 @@ def test_rewards_five_validator_tm_ersatz_pending(context):
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                              asset_id=vega_asset_id, expected_events=0)
 
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="5")
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_rewards_five_validator_no_multisig_for_ersatz(context):
+def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nodes):
     """
     Test to satisfy Acceptance Criteria - 0061-REWP-006
+    Reward payments when multisig contract NOT updated after a validator set change
     """
-    # Retrieve and store the delegator share
-    val_rewards_delegation_share = float(apiMod.return_network_param("reward.staking.delegation.delegatorShare"))
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="0")
 
     # Delegate to nodes the same amounts
     tokens_above_min_validator_stake = 3.89
@@ -840,36 +845,48 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context):
     epoch_seq = apiMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
-    # Iterate through the node details and ensure NO reward payouts are made for the promoted ersatz validator
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+    # Ensure reward payouts are made for the demoted node i.e. the new ersatz validator
+    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-                                     asset_id=vega_asset_id, expected_events=0)
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+                                     asset_id=vega_asset_id)
+    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
-                                     asset_id=vega_asset_id, expected_events=0)
+                                     asset_id=vega_asset_id)
 
     # Iterate through the node details and ensure reward payouts are made for all validators except
     # for the promoted ersatz validator who does not have the mutlisig key
+    node_details = apiMod.get_node_details()
     for n in node_details:
-        if n["pubKey"] != ersatz_validator_pub_key:
+        if n["pubKey"] != validator_to_be_demoted_pk:
             check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-                                             asset_id=vega_asset_id)
+                                             asset_id=vega_asset_id, expected_events=0)
             check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
-                                             asset_id=vega_asset_id)
+                                             asset_id=vega_asset_id, expected_events=0)
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+                           valChange="5")
+
+
+@pytest.mark.network_infra
+@pytest.mark.big_network
 @pytest.mark.testrewards
-def test_validator_score_competition_level(context):
+def test_validator_score_competition_level(context, require_five_nodes):
     """
-    Test to satisfy Acceptance Criteria - 0061-REWP-008, 0061-REWP-009
+    Test to satisfy Acceptance Criteria
+    0061-REWP-008 - Change of network parameter reward.staking.delegation.competitionLevel
+    will change the level of competition of the validators
+    0061-REWP-009 - Change of network parameter reward.staking.delegation.minimumValidatorStake
+    will change minimum amount required for own stake a validator has.
     """
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+    # Change network param
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
+                           valChange="8000000000000000000")
 
+    utils.pause_until_new_epoch(no_epochs=2)
     epoch_seq = apiMod.getEpochData().epoch.seq
-    utils.pause_until_new_epoch()
-    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
 
     for validator in epoch_details["epoch"]["validators"]:
         assert float(validator["rewardScore"]["validatorScore"]) == 0
@@ -916,7 +933,7 @@ def test_validator_score_competition_level(context):
     epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
-            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
+            assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
 
     # Amend the competition level network param
     governMod.param_change(context=context, keyChange="reward.staking.delegation.competitionLevel",
@@ -934,9 +951,8 @@ def test_validator_score_competition_level(context):
     epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
-            assert n_linear_score == float(validator["rewardScore"]["rawValidatorScore"])
+            assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
 @pytest.mark.testrewards
 def test_no_cap_delegation_amount(context,
                                   ):
@@ -1028,94 +1044,6 @@ def test_no_cap_delegation_amount(context,
         f"Node total stake before large self delegation {before_stakedByOperator}, after delegating {user_delegated_tokens} tokens total now {after_stakedByOperator}")
     # assert before_stakedByOperator + operator_delegated_tokens == after_stakedByOperator, "Large value self delegation unsuccessful"
 
-
-    # Reset network params to original values
-    # TODO: To be revisited during refactor
-    if reset_epoch_length == True:
-        reset_network_param("validators.epoch.length", validators_epoch_length, context)
-
-
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/data-node/issues/697')
-@pytest.mark.testrewards
-def test_validator_self_staking_delegation(context,
-                                           ):
-    """
-    Validator Self staking and delegation
-    """
-    reset_epoch_length = False
-    # Get the Network Params, check and update them as appropriate
-    params = apiMod.GetNetworkParams()
-    nps = params["networkParameters"]
-
-    validators_epoch_length = \
-        [x["value"] for x in nps if
-         x["key"] == "validators.epoch.length"][0]
-    if validators_epoch_length != "1m":
-        utils.reset_epoch(context, '1m')
-
-    # Set up the config for the Web 3 instances to mint, stake and delegate tokens
-    main_eth_account = contractMod.get_eth_accounts()[0]
-    test_eth_account1 = contractMod.get_eth_accounts()[1]
-    test_eth_account2 = contractMod.get_eth_accounts()[2]
-    context['test_eth_account1'] = test_eth_account1
-    context['test_eth_account2'] = test_eth_account2
-    context['main_eth_account'] = main_eth_account
-    token = contractMod.Token()
-
-    # Get the validator node details from the node wallet
-    validator_pub_key, validator_node_id = contractMod.get_validator_details_from_nodewallet()
-
-    # Get and store Validator delegation to check against later
-    staked_by_validator = 0
-
-    node_details = apiMod.get_node_details()
-    for n in node_details:
-        n_id = n["id"]
-        if n_id == validator_node_id:
-            staked_by_validator = int(n["stakedByOperator"])
-
-    logging.info(f"Self stake by validator is {staked_by_validator}")
-
-    # Set up the stakeholders to delegate tokens to the node
-    stake_holders = []
-    stake_holderskeys = {}
-    staked_tokens = token.erc20_token_formatter(fixed=100)
-    for sh in range(2):
-        start = time.time()
-        logging.info("Setup stakeholder - start %s " % time.time())
-        stake_holder, pub_wallet, test_eth_account1, no_tokens = contractMod.set_stake_holder(context,
-                                                                                              staked_tokens,
-                                                                                              pub_wallet=validator_pub_key,
-                                                                                              stake_holder=
-                                                                                              VALIDATOR_CONSTANTS[
-                                                                                                  "validator_node0_wallet"])
-        stake_holder = VALIDATOR_CONSTANTS["validator_node0_wallet"]
-        pk = validator_pub_key
-        context["pubkeys"][stake_holder] = pk
-        logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
-        stake_holderskeys[stake_holder] = pk
-        stake_holders.append(stake_holder)
-        user_delegated_tokens = token.erc20_token_formatter(fixed=1)
-        submit_delegation(context, user_delegated_tokens, validator_node_id,
-                          stake_holders[0])
-
-    # Pause for an epoch to ensure the delegations are processed
-    utils.pause_until_new_epoch()
-
-    # Get node details and once again store the validator self stake
-    staked_by_validator_after_delegation = 0
-
-    node_details = apiMod.get_node_details()
-    for n in node_details:
-        n_id = n["id"]
-        if n_id == validator_node_id:
-            staked_by_validator_after_delegation = int(n["stakedByOperator"])
-            staked_by_validator_after_delegation += int(n["pendingStake"])
-            break
-
-    logging.info(
-        f"Total staked by validator {n_id} before is {staked_by_validator} and after is {staked_by_validator_after_delegation}")
-    assert staked_by_validator_after_delegation > staked_by_validator, f"Self delegation to node {n_id} unsuccessful"
 
     # Reset network params to original values
     # TODO: To be revisited during refactor
@@ -1310,7 +1238,7 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
             assert reward_payout["rewardPayout"]["epochSeq"] == str(epoch_seq)
             assert reward_payout["rewardPayout"]["rewardType"] == reward_type
             if amount is not None:
-                assert reward_payout["rewardPayout"]["amount"] == str(amount)
+                assert reward_payout["rewardPayout"]["amount"] == str(amount), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
             if percentage_reward is not None:
                 assert reward_payout["rewardPayout"]["percentOfTotalReward"] == str(percentage_reward)
 

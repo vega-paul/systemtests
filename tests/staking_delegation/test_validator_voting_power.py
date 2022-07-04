@@ -18,6 +18,7 @@ np = genesis.Genesis()
 
 @pytest.mark.votingpower
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_equal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-001
@@ -32,27 +33,24 @@ def test_validator_voting_power_equal_delegation(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     tokens_to_delegate = 2000.345
     number_of_validators = 0
+
     for n in node_details:
+        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         number_of_validators += 1
-        n_staked_total = int(n["stakedTotal"])
-        if n_staked_total > 0:
-            node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-            # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        # if only self delegation exists - self undelegate them
+        if int(n['stakedByOperator']) > 0:
+            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
 
         # Delegate pre-determined nuber of tokens to each node
         contractMod.self_delegate(context, node_idx, tokens_to_delegate)
-
-    # Now that the delegations are done , wait for a fresh epoch and then
-    # check for the voting power of the nodes
-    utils.pause_until_new_epoch()
-
     # Check and assert the voting power
     check_validator_tendermint_voting_power(number_of_validators)
 
 
 @pytest.mark.votingpower
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_unequal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-002
@@ -69,28 +67,24 @@ def test_validator_voting_power_unequal_delegation(context):
     number_of_validators = 0
     for n in node_details:
         number_of_validators += 1
-        n_staked_total = int(n["stakedTotal"])
+        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        # if only self delegation exists - self undelegate them
+        if int(n['stakedByOperator']) > 0:
+            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
         if node_idx == 0:
             tokens_to_delegate = float(tokens_to_delegate / 2)
         else:
             tokens_to_delegate = tokens_to_delegate * 2
 
         contractMod.self_delegate(context, node_idx, tokens_to_delegate)
-
-    # Now that the delegations are done , wait for a fresh epoch and then
-    # check for the voting power of the nodes
-    utils.pause_until_new_epoch()
-
     # Check and assert the voting power
     check_validator_tendermint_voting_power(number_of_validators)
-
+    
 
 @pytest.mark.votingpower
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegation_for_one_node(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-003
@@ -105,19 +99,14 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
     # Iterate through the node details and perform delegations to nodes
     tokens_to_delegate = 3482.78
     for n in node_details:
-        n_id = n["id"]
-        n_staked_total = int(n["stakedTotal"])
+        contractMod.undelegate_all_existing_parties(context, node_id=n['id'])
         node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        # if only self delegation exists - self undelegate them
+        if int(n['stakedByOperator']) > 0:
+            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
         if node_idx != 0:
             contractMod.self_delegate(context, node_idx, tokens_to_delegate)
-
-    # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
-    utils.pause_until_new_epoch()
-
     node_details = apiMod.get_node_details()
     for n in node_details:
         n_id = n["id"]
@@ -136,6 +125,7 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegations_all_nodes(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-005
@@ -149,11 +139,11 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
 
     # Iterate through the node details and un delegate all tokens from all nodes
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
+        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        # if only self delegation exists - self undelegate them
+        if int(n['stakedByOperator']) > 0:
+            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
 
     # Once again retrieve the delegations and ensure total stake is 0 for all nodes
     # And assert if the voting power have been updated to 10
@@ -173,8 +163,12 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
 
 def check_validator_tendermint_voting_power(number_of_validators):
     now = time.time()
+    voting_validator_power_match = False
+    voting_tm_voting_power_match = False
+    node_details = apiMod.get_node_details()
+    no_of_nodes = len(node_details)
     while time.time() < now + 10:
-        node_details = apiMod.get_node_details()
+        nodes_match = 0
         for n in node_details:
             n_tm_pub_key = n["tmPubKey"]
             n_performance_score = float(n["rankingScore"]["performanceScore"])
@@ -186,11 +180,16 @@ def check_validator_tendermint_voting_power(number_of_validators):
                 # Calculate abd assert the validator voting power
                 calculated_validator_voting_power = calculate_validator_voting_power(node_details, number_of_validators,
                                                                                      n_performance_score)
-                assert calculated_validator_voting_power == n_voting_power, f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
-                assert int(tm_voting_power[
-                               n_tm_pub_key]) == n_voting_power, f"Validator voting power don't match {tm_voting_power[n_tm_pub_key]} vs {n_voting_power}"
+                voting_validator_power_match = (calculated_validator_voting_power == n_voting_power)
+                assert voting_validator_power_match,f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
+                voting_tm_voting_power_match = (int(tm_voting_power[
+                               n_tm_pub_key]) == n_voting_power)
+                assert voting_tm_voting_power_match, f"Validator voting power don't match {tm_voting_power[n_tm_pub_key]} vs {n_voting_power}"
                 logging.info(f"Voting power MATCH - TM {tm_voting_power} == API {n_voting_power}")
-                break
+                nodes_match += 1
+        if nodes_match == no_of_nodes:
+            break
+        else:
             time.sleep(0.2)
 
 

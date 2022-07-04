@@ -24,7 +24,7 @@ def setup(context):
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     prep_data.context = context
-    return
+
 
 
 @pytest.mark.orders
@@ -51,12 +51,11 @@ def test_margin_taken_before_event():
 
     # submit price at volume 10 to add to market depth
     order_profile_dict = [{"market": marketId, 'size':size, 'price':price, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'}]
-    orders = prep_data.submit_to_pool(prep_data.context, ordersMod.limit_order_submit, order_profile_dict)
+    prep_data.submit_to_pool(prep_data.context, ordersMod.limit_order_submit, order_profile_dict)
 
-    check_finish = False
     market_depth_updated = False
     now = time.time()
-
+    success = False
     while now + 20 > time.time():
         margin_after = accountsMod.GetPartyAccountBal(prep_data.context, tr1, "Margin", prep_data.context["AssetID"])
         depth_after = marketsTrading.get_marketDepth(marketId)['buy']
@@ -65,9 +64,13 @@ def test_margin_taken_before_event():
                 raise AssertionError(f"Market Depth updated before margin")
             else:
                 logging.info(f"Margin {margin_after} taken before the order is entered in to the book (market depth {depth_after}")
+                success = True
                 break
         if scaled_price in depth_after:
             market_depth_updated = True
+    if not success:
+        raise AssertionError(f"Unable to validate margin taken before order book updated")
+
 
 # @pytest.mark.parametrize(
 #     "order_param",

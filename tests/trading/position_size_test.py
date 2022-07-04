@@ -14,7 +14,7 @@ context = {}
 def positions_setup(context):
     prep_data.market(context, create_new=True)
     prep_data.context = context
-    return
+
 
 
 @pytest.fixture()

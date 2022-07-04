@@ -1,9 +1,13 @@
 import math
 import time
+from decimal import Decimal
+
 import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+
+from modules.acctsMod import accountsMod
 from modules.utils import utils
 from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -1281,6 +1285,72 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
             return jsons["trades"]
     raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
 
+
+def check_buy_sell_fees(context, market, test_trade):
+    """
+    A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
+    (after the trade definitely happened) (0029-FEES-010)
+    """
+    buyer_fees = test_trade['buyerFee']
+    seller_fees = test_trade['sellerFee']
+    logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
+
+    trade_value = int(test_trade['price']) * int(test_trade['size'])
+
+    # Check the passive/price maker does not pay fees
+    all(int(value) == 0 for value in buyer_fees.values())
+
+    mfee = int(trade_value * context['fee_factors']['maker_fee'])
+    ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
+    lfee = int(trade_value * GetFeeFactorForMarket(market)[1])
+
+    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
+    adjust_mfee = apply_market_precision(price=mfee, override_market_precision=(diff_precision))
+    adjust_ifee = apply_market_precision(price=ifee, override_market_precision=(diff_precision))
+    adjust_lfee = apply_market_precision(price=lfee, override_market_precision=(diff_precision))
+
+    assert int(seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
+    assert int(seller_fees['infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
+    assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
+
+
+def calc_balance_diffs(assetId, trade, settlement_price=0):
+    """
+    This function calculates the expected balance changes for buyer and seller depending on
+    aggressor, fees, trade value and settlement price if supplied
+
+    Trade should be the trade object from the event row
+    settlement_price should be supplied scaled (market precision) if applicable to test
+    """
+    buyer_change = seller_change = 0
+    aggressor = trade['aggressor']
+    trade_price = int(trade['price'])
+    trade_size = int(trade['size'])
+    trade_buyer_fees = trade['buyerFee']
+    trade_seller_fees = trade['sellerFee']
+    amount_to_scale = abs(trade_price - settlement_price) * trade_size
+    market_details = get_market(marketId=trade['marketId'])
+    market_precision = int(market_details['decimalPlaces'])
+    position_precision = int(market_details['positionDecimalPlaces'])
+    asset_precision = int(astsMod.get_asset_by_id(asset=assetId)['details']['decimals'])
+    diff_precision = asset_precision - (market_precision + position_precision)
+    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=Decimal(amount_to_scale), override_asset_precision=diff_precision)
+
+    if aggressor == "SIDE_SELL":
+        trade_maker_fee = int(trade_seller_fees['makerFee'])
+        trade_infra_fee = int(trade_seller_fees['infrastructureFee'])
+        trade_liq_fee = int(trade_seller_fees['liquidityFee'])
+        buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_price))
+        seller_change = Decimal(scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_price))
+    else:
+        trade_maker_fee = int(trade_buyer_fees['makerFee'])
+        trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
+        trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
+        buyer_change = Decimal(scaled_trade_value + trade_infra_fee + trade_liq_fee + trade_maker_fee) * -1
+        seller_change = Decimal(scaled_trade_value + (trade_maker_fee))
+    return buyer_change, seller_change
+
+
 def FindTradeInEventBus(
         context,
         trdsList,
@@ -1601,3 +1671,76 @@ def return_price_bounds(marketId):
     maxValidPrice = bounds['maxValidPrice']
     minValidPrice = bounds['minValidPrice']
     return minValidPrice, maxValidPrice
+
+def check_market_response_elements(market_data=None):
+    """
+    Assert all the data elements for market returned by the API
+    """
+    assert "markPrice" in market_data
+    assert "bestBidPrice" in market_data
+    assert "bestBidVolume" in market_data
+    assert "bestOfferPrice" in market_data
+    assert "bestOfferVolume" in market_data
+    assert "bestStaticBidPrice" in market_data
+    assert "bestStaticBidVolume" in market_data
+    assert "bestStaticOfferPrice" in market_data
+    assert "bestStaticOfferVolume" in market_data
+    assert "midPrice" in market_data
+    assert "staticMidPrice" in market_data
+    assert "market" in market_data
+    assert "timestamp" in market_data
+    assert "openInterest" in market_data
+    assert "auctionEnd" in market_data
+    assert "auctionStart" in market_data
+    assert "indicativePrice" in market_data
+    assert "indicativeVolume" in market_data
+    assert "marketTradingMode" in market_data
+    assert "trigger" in market_data
+    assert "extensionTrigger" in market_data
+    assert "targetStake" in market_data
+    assert "suppliedStake" in market_data
+    assert "marketValueProxy" in market_data
+    assert "liquidityProviderFeeShare" in market_data
+    assert "party" in market_data["liquidityProviderFeeShare"][0]
+    assert "equityLikeShare" in market_data["liquidityProviderFeeShare"][0]
+    assert "averageEntryValuation" in market_data["liquidityProviderFeeShare"][0]
+    assert "priceMonitoringBounds" in market_data
+
+
+def check_market_depth_response_elements(market_depth=None):
+    """
+    Assert all the data elements for market depth returned by the API
+    """
+    assert "marketId" in market_depth
+    assert "buy" in market_depth
+    assert "price" in market_depth["buy"][0]
+    assert "numberOfOrders" in market_depth["buy"][0]
+    assert "volume" in market_depth["buy"][0]
+    assert "sell" in market_depth
+    assert "price" in market_depth["sell"][0]
+    assert "numberOfOrders" in market_depth["sell"][0]
+    assert "volume" in market_depth["sell"][0]
+    assert "lastTrade" in market_depth
+    assert "id" in market_depth["lastTrade"]
+    assert "marketId" in market_depth["lastTrade"]
+    assert "price" in market_depth["lastTrade"]
+    assert "size" in market_depth["lastTrade"]
+    assert "buyer" in market_depth["lastTrade"]
+    assert "seller" in market_depth["lastTrade"]
+    assert "aggressor" in market_depth["lastTrade"]
+    assert "buyOrder" in market_depth["lastTrade"]
+    assert "sellOrder" in market_depth["lastTrade"]
+    assert "timestamp" in market_depth["lastTrade"]
+    assert "type" in market_depth["lastTrade"]
+    assert "buyerFee" in market_depth["lastTrade"]
+    assert "makerFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "infrastructureFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "liquidityFee" in market_depth["lastTrade"]["buyerFee"]
+    assert "sellerFee" in market_depth["lastTrade"]
+    assert "makerFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "infrastructureFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "liquidityFee" in market_depth["lastTrade"]["sellerFee"]
+    assert "buyerAuctionBatch" in market_depth["lastTrade"]
+    assert "sellerAuctionBatch" in market_depth["lastTrade"]
+    assert "sequenceNumber" in market_depth
+

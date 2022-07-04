@@ -121,7 +121,7 @@ class Proposal:
         raise NotImplementedError("Must implement this function in subclass")
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
-                limit=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
+                no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
                 vote_exception_expected=None):
         if vote_exception_expected is None:
             vote_exception_expected = {}
@@ -133,14 +133,15 @@ class Proposal:
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
-        vote_closure_time = time.time() + self.closeTimeOffset
-        enactment_time = time.time() + self.enactTimeOffset
-
-        self.apply_proposal_offsets()
         logging.info(
             f"{type(self).__name__} proposal PENDING ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
-        self.save_param_change(limit)
+        self.save_param_change()
+
+        # Set the expected closure times etc as late before the proposal as possible.
+        vote_closure_time = time.time() + self.closeTimeOffset
+        enactment_time = time.time() + self.enactTimeOffset
+        self.apply_proposal_offsets()
         self.submit_proposal()
         self.check_wallet_exception(wallet_exception_expected)
         if self.wallet_exception is not None: return self.wallet_exception
@@ -299,20 +300,18 @@ class Proposal:
         tokens_staked = staking_bridge.stakingBridgeBalance(proposer_eth_address, proposer_pubkey)
         logging.info(f"Proposer has {tokens_staked} tokens staked for proposal ref {self.ref} threshold is {threshold}")
 
-    def save_param_change(self, limit):
+    def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
         if type(self).__name__ == 'NetworkParam':
             # determine if np or network limit
-            if not limit:
-                old_val = apiMod.return_network_param(self.keyChange)
-            else:
-                old_val = apiMod.return_network_limit(self.keyChange)
-
+            network_defaults = self.context['app_state.network_parameters']
+            param_default = network_defaults[0][self.keyChange]
+            context_key = 'param_changes'
             self.context.setdefault('param_changes', [])
-            if not any(self.keyChange in d for d in self.context.setdefault('param_changes')):
-                param_dict = {self.keyChange: old_val}
-                logging.info(f"Storing old value in context for {self.keyChange}: {old_val}")
-                self.context['param_changes'].append(param_dict)
+            if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
+                param_dict = {self.keyChange: param_default}
+                logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
+                self.context[context_key].append(param_dict)
 
     def apply_proposal_offsets(self):
         self.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + self.closeTimeOffset
@@ -1197,10 +1196,13 @@ class Oracle:
                                             self.settlement_value,
                                             )
 
-    def send_settlement_price(self, price, precision=None):
-        if precision is None:
-            precision = self.market_precision
-        scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+    def send_settlement_price(self, price, precision=None, already_scaled=False):
+        if not already_scaled:
+            if precision is None:
+                precision = self.market_precision
+            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        else:
+            scaled_price = price
         self.send_message({self.settlement_key_name: str(scaled_price)})
 
     @property
@@ -1593,6 +1595,7 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
+                logging.debug(jsons)
                 if rejectReason:
                     if not jsons["data"]["proposal"]["reason"] == proposalErrDict.get(rejectReason)["Name"]:
                         continue
@@ -2052,7 +2055,7 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
             break
         logging.info(f"Did not find expected number of proposal votes.")
         time.sleep(0.2)
-        prop = GetProposalByID()
+        prop = GetProposalByID(prop_id)
     logging.info(f"Found {len(prop['data']['no'])} no and {len(prop['data']['no'])} no votes.")
     assert len(prop['data']['no']) == no and len(prop['data']['yes']) == yes
 
@@ -2106,7 +2109,7 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, limit=False, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
     if proposer is None:
         prep_data.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
@@ -2114,20 +2117,9 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, limit
     else:
         voter_profile = voter
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
-    proposal.propose(proposer, voter_profile=voter_profile, state='Enacted', limit=limit)
+    proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
     CheckNetworkParam(keyChange, valChange)
     return proposal
-
-
-def reset_network_params(context):
-    if "param_changes" in context:
-        l = len(context['param_changes'])
-        logging.info(f"Resetting {l} network param changes if required....")
-        for dict_list_item in context['param_changes']:
-            for key, val in dict_list_item.items():
-                if apiMod.return_network_param(key) != val:
-                    logging.info(f"Resetting param {key} to {val}")
-                    param_change(context, key, val)
 
 
 def get_list_asset_bundle(proposal_id):
@@ -2138,8 +2130,8 @@ def get_list_asset_bundle(proposal_id):
     return jsons
 
 
-def just_propose_market(context, proposer, state, ref=None, **kwargs):
-    _market = Market(context, proposer=proposer)
+def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
+    _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
     _market.propose(proposer=proposer, state=state, ref=ref, **kwargs)
     response = {"id": _market.id,
                 "event": _market.event,

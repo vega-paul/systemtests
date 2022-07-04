@@ -174,6 +174,8 @@ EOT
 		"network.validators.minimumEthereumEventsForNewValidator": "0",
 		"network.validators.multisig.numberOfSigners": "5",
 		"snapshot.interval.length": "12",
+		"spam.protection.max.proposals": "10",
+		"spam.protection.max.votes": "10",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",

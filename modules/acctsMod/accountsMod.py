@@ -1,6 +1,7 @@
 import json
 import math
 import time
+from decimal import Decimal
 
 import grpc
 import pandas as pd
@@ -93,7 +94,8 @@ def get_balances(traders,
     asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
-    assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
+    if asset:
+        assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
         assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
     for trader in traders:
@@ -169,7 +171,9 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
     if diff is None:
         diff = [0]*len(start_balances)
     assert len(start_balances) == len(new_balances) == len(diff)
-    expected_balances = [b + d for b, d in zip(start_balances, diff)]
+    balance_decimal = [Decimal(bal) for bal in start_balances]
+    diff_decimal = [Decimal(dif) for dif in diff]
+    expected_balances = [b + d for b, d in zip(balance_decimal, diff_decimal)]
     logging.info(f"Expecting {expected_balances} to equal {new_balances}")
     now = time.time()
     c = 0
@@ -354,3 +358,14 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
         accbal = (GetPartyAccountBal(context, party, accType, assetId))
         if i > 75:
             assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"
+
+
+def calc_trade_impact(buyer_pubkey, seller_pubkey, trade):
+    """
+    Buyers new bal = starting bal - scaled trade value (38800) + maker fee (156) + scaled settlement value (40)
+    Sellers new bal = starting bal + scaled trade value (38800) - (infra fee 39 + liq fee 11640 + make fee 156) - scaled settlement value (40)
+    """
+    buyer_fees = trade['buyerFee'].values()
+    seller_fees = trade['sellerFee'].values()
+
+
