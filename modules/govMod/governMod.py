@@ -903,7 +903,7 @@ class ERC20Asset(BaseAsset):
         status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() < now + 20 and status != expected_status:
+        while time.time() < now + 10 and status != expected_status:
             if status == expected_status:
                 break
             time.sleep(0.2)

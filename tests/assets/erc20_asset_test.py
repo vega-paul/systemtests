@@ -1,3 +1,5 @@
+import pytest
+
 from modules.govMod import governMod
 
 
@@ -6,6 +8,9 @@ def get_new_test_asset_symbol():
     return "tUSDC"
 
 
+@pytest.mark.full
+@pytest.mark.erc20
+@pytest.mark.smoke
 def test_propose_new_erc20_token(context, proposer, traders):
     """
     As a user I can submit a new proposal asset to be used in vega (0027-ASSP-001)
@@ -40,11 +45,6 @@ def test_propose_new_erc20_token(context, proposer, traders):
     # Now deposit some tokens for this asset
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
-    erc20_asset.deposit_asset(to_vega_wallet=trader2_pubkey,
-                              amount=trader_deposit)
-    erc20_asset.deposit_asset(to_vega_wallet=proposer_pubkey,
-                              amount=proposer_deposit)
-
 
 
 # Additional Cases:
