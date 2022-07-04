@@ -25,6 +25,9 @@ from modules.vegacapsule.network import Network
 from web3 import Web3
 from decorators import timefunc
 from google.protobuf.empty_pb2 import Empty
+from managers import layer
+
+prep_data = layer.Prep_data()
 
 
 def eth_create_account(token, tokens=0):
@@ -1482,22 +1485,64 @@ def all_nodes_self_delegate(context, initial_only=False):
     return results
 
 
-def all_nodes_undelegate(context):
+def all_nodes_undelegate():
     """
     Undelegate all self delegations from all nodes
     Undelegate all delegator delegators from all nodes
     """
 
-    # TODO work out how to pool this because it takes *so long*
-    results = []
-    node_details = apiMod.get_node_details()
-    for node_detail in node_details:
+    profiles = []
+    for node_detail in apiMod.get_node_details():
         n_staked_total = int(node_detail["stakedByOperator"])
         if n_staked_total > 0:
             node_idx = get_node_idx_for_node(node_detail['pubKey'])
-            results.append(self_undelegate(context, node_idx, n_staked_total, already_scaled=True))
+            profiles.append(
+                {
+                    "node_idx": node_idx,
+                    "tokens": n_staked_total,
+                    "already_scaled": True
+                }
+            )
+    if len(profiles) == 0:
+        logging.info(f"all stakedByOperator already 0, nothing to do")
+        return
 
-    return results
+    prep_data.submit_to_pool(prep_data.context, self_undelegate, profiles)
+
+
+def remove_self_stake(context, node_detail):
+
+    staking_bridge = StakingBridge()
+    node_wallet_pk = node_detail["pubKey"]
+    node_idx = get_node_idx_for_node(node_detail['pubKey'])
+    account = get_eth_accounts()[node_idx]
+
+    current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
+    if current_balance == 0:
+        return
+    logging.info(f"found postive balance {current_balance} eth {account} vegakey {node_wallet_pk} nodeid {node_detail['id']}")
+    staking_bridge.removeStakeFromStakingBridge(current_balance, node_wallet_pk, account)
+    balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
+    assert balance == 0, f"expected 0 balance got {balance} for {account}"
+
+
+def all_nodes_remove_self_stake():
+    """
+    Remove all stake from the bridge that was added during self-delegations
+    """
+    
+    # generate input profile
+    profiles = []
+    for node in apiMod.get_node_details():
+        profiles.append(
+            {
+                "node_detail": node,
+            }
+        )
+
+    # pool it
+    prep_data.submit_to_pool(prep_data.context, remove_self_stake, profiles)
+
 
 
 def self_delegate(context, node_idx, tokens, already_scaled=False):
@@ -2146,16 +2191,19 @@ def undelegate_all_existing_parties(context, node_id=None):
     utils.pause_until_new_epoch()
     epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
     logging.info(f"Confirming no delegations for node {node['id']} epoch {epoch}")
-    nodes = apiMod.get_node_details()
     now = time.time()
     while now+20 > time.time():
+        nodes = apiMod.get_node_details()
         stakedByDelegates = 0
         for node in nodes:
+            if node_id is not None and node['id'] != node_id:
+                continue
             logging.info(f"Delegtions found {node['delegations']}")
             stakedByDelegates += int(node['stakedByDelegates'])
         if stakedByDelegates == 0:
             logging.info("Successfully undelegated from all nodes")
             return
+        time.sleep(1)
     raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
 
 

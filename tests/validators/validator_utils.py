@@ -107,7 +107,7 @@ def log_node_changes(from_epoch):
             i = all_nodes_ever.index(node_id)
             if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT":
                 tendermint.append(i)
-            if n["rankingScore"]["status"] == "VALIDATOR__NODE_STATUS_ERSATZ":
+            if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ":
                 ersatz.append(i)
             if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
                 pending.append(i)

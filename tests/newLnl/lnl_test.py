@@ -352,6 +352,9 @@ def test_pending_delegations(context):
     deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 2)["delegations"]
     assert len(deles) == 1
 
+    # now undelegate again to not upset downstream tests
+    contractMod.undelegate_all_for_party(proposers[0])
+
 
 def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
     restart_epoch = int(cp_json['epoch']['seq'])
@@ -482,6 +485,8 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     contractMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
     contractMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
 
+    # tidy up the delegations
+    contractMod.undelegate_all_existing_parties(context)
 
 def ensure_available_stake_and_undelegated(proposers):
     amounts = []

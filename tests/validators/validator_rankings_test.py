@@ -131,7 +131,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
 
     logging.info("(0069-VCBS-031) delegate different amounts to all nodes")
-    contractMod.all_nodes_undelegate(context)
+    contractMod.all_nodes_undelegate()
     total_delegated = 0
     node_id_to_delegated = dict()
     for i, node_detail in enumerate(node_details):

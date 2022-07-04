@@ -46,7 +46,6 @@ def test_non_validator_announces():
     assert "node is not a validator" in stderr, f"unexpected stderr {stderr}"
 
 
-
 @pytest.mark.big_network
 @pytest.mark.validators
 def test_validator_promotion_demotion(context, with_new_node_cleanup):
@@ -136,7 +135,6 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
     governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.25")
     _, ersatz, pending = utils.wait_for_node_types(4, 1, 1)
     assert ersatz[0]["rankingScore"]["rankingScore"] > pending[0]["rankingScore"]["rankingScore"]
-
 
 
 @pytest.mark.big_network

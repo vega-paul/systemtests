@@ -1238,7 +1238,7 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
             assert reward_payout["rewardPayout"]["epochSeq"] == str(epoch_seq)
             assert reward_payout["rewardPayout"]["rewardType"] == reward_type
             if amount is not None:
-                assert reward_payout["rewardPayout"]["amount"] == str(amount)
+                assert reward_payout["rewardPayout"]["amount"] == str(amount), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
             if percentage_reward is not None:
                 assert reward_payout["rewardPayout"]["percentOfTotalReward"] == str(percentage_reward)
 
