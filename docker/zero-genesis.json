@@ -41,6 +41,7 @@
       "spam.protection.proposal.min.tokens": "1000000000000000000",
       "spam.protection.max.delegations": "3",
       "spam.protection.delegation.min.tokens": "1000000000000000000",
+      "spam.protection.maxUserTransfersPerEpoch": "20",
       "reward.staking.delegation.competitionLevel": "1.1",
       "reward.staking.delegation.delegatorShare": "0.883",
       "reward.staking.delegation.maxPayoutPerParticipant": "0",
@@ -105,7 +106,10 @@
       "governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015",
       "blockchains.ethereumConfig": "{\"chain_id\": \"1440\", \"network_id\": \"1441\", \"collateral_bridge_contract\": { \"address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\" }, \"staking_bridge_contract\": {\"address\": \"0xE4c9fB5955bAa8a7965D000afdCEFF25cfe0E8a3\"}, \"multisig_control_contract\": {\"address\": \"0xa956B5c58B4Ac8Dd1D44Ade3e8972A16e9C917E4\"}, \"confirmations\": 1}",
       "spam.pow.difficulty": "4",
-      "spam.pow.numberOfTxPerBlock": "100"
+      "spam.pow.numberOfTxPerBlock": "100",
+      "network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
+      "transfer.fee.factor": "0.001",
+      "transfer.minTransferQuantumMultiple": "0.1"
     },
     "network_limits": {
       "propose_market_enabled": true,

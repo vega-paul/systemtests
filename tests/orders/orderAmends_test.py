@@ -27,7 +27,7 @@ def setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
-    return
+
 
 @pytest.fixture(scope='module')
 def traders(context):

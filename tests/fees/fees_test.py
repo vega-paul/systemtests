@@ -63,13 +63,7 @@ def fees_setup(context):
     e_length = apiMod.return_network_param('validators.epoch.length')
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.wait_until_epoch_length_updated(30)
-    # Make sure each test doesn't attempt to reset this setting.
-    context['param_changes'] = []
     yield
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange=e_length)
-    # Make sure the *next* test doesn't try to set it back to 30s in the cleanup
-    context['param_changes'] = []
-
     # Unless prepdata cancel traders to save other tests.
     layer.Prep_data.cancel_traders = None
     

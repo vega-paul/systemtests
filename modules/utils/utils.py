@@ -55,7 +55,8 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             cur_epoch = new_epoch
             # Reset wait time, we're at least making progress.
             wait_time = max(epoch_expiry, now) + max_wait
-            logging.info(f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
         time.sleep(0.2)
 
     new_epoch = int(epoch_data.epoch.seq)
@@ -521,7 +522,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
 
     if not do_assert:
         return found_tendermint, found_ersatz, found_pending
-        
+
     assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 
@@ -673,18 +674,20 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context):
-    if "param_changes" in context:
-        l = len(context['param_changes'])
-        logging.info(f"Resetting {l} network param changes if required....")
-        for dict_list_item in context['param_changes']:
+def reset_network_params(context, param_key='param_changes', clear_context=True):
+    if param_key in context:
+        if type(context[param_key]) != list:
+            raise AssertionError(f'context param for checking is not a list {context[param_key]}')
+        logging.info(f"Module level Network Param reset")
+        for dict_list_item in context[param_key]:
             for key, val in dict_list_item.items():
-                logging.info(f"Ensuring network param is reset: {key} : {val}")
-                if apiMod.return_network_param(key) != val:
-                    logging.info(f"Resetting param {key} to {val}")
+                logging.debug(f"Comparing param {key} : {val}")
+                current_val = apiMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)
-        context['param_changes'] = []
-
+        if clear_context:
+            context[param_key] = []
 
 def formatNumber(num):
     if num % 1 == 0:

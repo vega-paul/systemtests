@@ -249,15 +249,17 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
 
 @pytest.mark.spam
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/874')
 def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_spam):
     """
     Making more than 3 proposals in one epoch (spam.protection.max.proposals) (0062-SPAM-004)
     """
-    _asset = governMod.Asset(prep_data.context)
-    max = int(np.spam_protection_max_proposals)
+
+    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
+        governMod.param_change(prep_data.context, 'spam.protection.max.proposals', '3')
     utils.reset_epoch(prep_data.context, '40s')
     utils.pause_until_new_epoch()
+    max = apiMod.return_network_param('spam.protection.max.proposals')
+    _asset = governMod.Asset(prep_data.context)
     start_epoch = apiMod.getEpochData().epoch.seq
     logging.info(f"Submitting {max} proposals in epoch {start_epoch}")
 
@@ -301,10 +303,11 @@ def test_spam_voting_exceeds_max_votes(voter_more_than_spam):
     Above thresholds are exceeded in one block, leading to a post-block-reject (0062-SPAM-007)
     Any rejection due to spam protection is reported to the user upon transaction submission detailing which criteria the key exceeded / not met (0062-SPAM-013)
     """
-    max_votes = np.spam_protection_max_votes
-    utils.pause_until_new_epoch()
-    utils.reset_epoch(prep_data.context, '20s')
 
+    if not governMod.CheckNetworkParam('spam.protection.max.votes', '3'):
+        governMod.param_change(prep_data.context, 'spam.protection.max.votes', '3')
+    utils.reset_epoch(prep_data.context, '20s')
+    max_votes = apiMod.return_network_param('spam.protection.max.votes')
     proposer = prep_data.context['valid_np_proposer'][0]
     voter = proposer
     _asset = governMod.Asset(prep_data.context, closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch

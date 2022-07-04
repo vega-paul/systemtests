@@ -15,21 +15,11 @@ np = genesis.Genesis()
 
 @pytest.fixture(autouse=True, scope='module')
 def validator_performance_score_setup(context):
-    # Reset network param to something reasonable - reward.staking.delegation.minimumValidatorStake
-    old_value_min_validator_stake = apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake")
-    old_value_epoch_length = apiMod.return_network_param("validators.epoch.length")
-
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange="3000000000000000000")
     governMod.param_change(context=context, keyChange="validators.epoch.length",
                            valChange="30s")
-    context["param_changes"] = []
     utils.pause_until_new_epoch()
-    yield
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange=old_value_min_validator_stake)
-    utils.reset_epoch(context, epoch_len=old_value_epoch_length)
-    context["param_changes"] = []
 
 
 @pytest.mark.validator_performance
