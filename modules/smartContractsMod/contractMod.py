@@ -489,21 +489,19 @@ class ERC20Bridge:
         self.address = instance.address
         self.main_eth_address = get_eth_accounts()[0]
 
-    def list_asset(self,
-                   asset_source,
-                   vega_asset_id,
-                   lifetime_limit,
-                   withdraw_threshold):
-        """
-        List a new asset on the ERC20 bridge
-        """
-        logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
+    def build_list_asset_bundle(self,
+                                asset_source,
+                                lifetime_limit,
+                                withdraw_threshold,
+                                ):
+        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
+        the API to collect the automatically prepared bundle)"""
         nonce = make_nonce()
-        # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
         node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
+        # build signature bundle using private node keys
         for n in nodes:
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
             signature = vega_commands.vega_bridge_erc20_list_asset(
@@ -516,6 +514,21 @@ class ERC20Bridge:
                 str(withdraw_threshold))
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
+
+    def list_asset(self,
+                   asset_source,
+                   vega_asset_id,
+                   lifetime_limit,
+                   withdraw_threshold,
+                   signature_bundle,
+                   nonce,
+                   ):
+        """
+        List a new asset on the ERC20 bridge.
+        Signature bundle and nonce are as supplied by Data node list_asset API (or manually generated via nodes).
+        """
+        logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
+
         try:
             txn_hash = self.instance.functions.list_asset(
                 asset_source,
@@ -523,7 +536,7 @@ class ERC20Bridge:
                 int(lifetime_limit),
                 int(withdraw_threshold),
                 int(nonce),
-                signature_bundle_bytes).transact({'from': self.main_eth_address})
+                signature_bundle).transact({'from': self.main_eth_address})
         except exceptions.SolidityError as exc:
             raise Exception(
                 f"failed to list asset: {exc}"
@@ -540,6 +553,7 @@ class ERC20Bridge:
             time.sleep(0.2)
             count += 1
         assert receipt_status == 1, f"Failed to get a successful receipt status for listing asset"
+        logging.info(f"Receipt was {receipt}")
         return receipt, txn_hash
 
     def remove_asset(self, asset_source):

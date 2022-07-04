@@ -870,23 +870,47 @@ class ERC20Asset(BaseAsset):
         self.token = contractMod.Token(erc20_token=self.name, contract_instance=token)
         self.contract_address = tx_receipt.contractAddress
 
-    def list_asset(self, collect_api_bundle=True):
+    def list_asset(self):
         """
         List the asset on the bridge contract, collecting the bundle from vega first.
         collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
                                 from individual vega nodes.
         """
-        if collect_api_bundle:
-            bundle = get_list_asset_bundle(self.id)
-        else:
+        # Signature bundle may be empty until data node catches up with core
+        timeout = 5
+        now = time.time()
+        result = None
+        while time.time() < now + timeout:
+            result = get_list_asset_bundle(self.id)
+            assert "signatures" in result
+            if len(result["signatures"]) <= 2:
+                logging.info(f"Waiting for valid signature bundle in data node.")
+                time.sleep(0.2)
+            else:
+                break
+        bundle = result["signatures"]
+        nonce = result["nonce"]
+        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
+        bridge = contractMod.ERC20Bridge()
+        bridge.list_asset(
+            asset_source=self.contract_address,
+            vega_asset_id=self.vega_asset_id,
+            lifetime_limit=self.lifetime_limit,
+            withdraw_threshold=self.withdraw_threshold,
+            signature_bundle=bundle,
+            nonce=nonce,
+        )
 
-            bridge = contractMod.ERC20Bridge()
-            bridge.list_asset(
-                asset_source=self.contract_address,
-                vega_asset_id=self.vega_asset_id,
-                lifetime_limit=self.lifetime_limit,
-                withdraw_threshold=self.withdraw_threshold,
-            )
+        status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        expected_status = "STATUS_ENABLED"
+        now = time.time()
+        while time.time() < now + 20 and status != expected_status:
+            if status == expected_status:
+                break
+            time.sleep(0.2)
+            status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+
+        assert status == expected_status
 
     def deposit_asset(self,
                       to_vega_wallet,
