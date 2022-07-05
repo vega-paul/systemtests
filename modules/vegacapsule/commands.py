@@ -73,9 +73,15 @@ def start_node(to_start):
     parameters:
         to_start(Node): node to start
     """
+
     command = [VEGACAPSULE_BIN, "nodes", "start", "--name", to_start, "--home-path", str(NETWORK_HOME_PATH)]
-    logging.info(" ".join(command))
-    subprocess.check_call(command)
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
 
 
 def stop_node(to_stop):
@@ -123,25 +129,14 @@ def unsafe_reset_all():
     logging.info(output.stderr)
 
 
-def stop_network():
+def stop_network(nodes_only=False):
     """
     Stops a vegacapsule network.
     """
     command = [VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH)]
-    logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
-    logging.info(output.stdout)
-    logging.info(output.stderr)
+    if nodes_only:
+        command.append("--nodes-only")
 
-
-def stop_nodes():
-    """
-    Stops all nodes on a vegacapsule network.
-    """
-    command = [VEGACAPSULE_BIN, "network", "stop", "--home-path", str(NETWORK_HOME_PATH), "--nodes-only"]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

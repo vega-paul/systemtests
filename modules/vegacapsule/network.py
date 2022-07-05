@@ -8,6 +8,7 @@ import toml
 
 import grpc
 from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
 import modules.vegacapsule.commands as vegacapsule
 
 from modules.utils import tendermint
@@ -16,6 +17,7 @@ from modules.apiMod import apiMod
 import conftest
 from modules.lnlMod import lnlMod
 from settings import *
+
 
 class Network:
     """
@@ -83,6 +85,7 @@ class Network:
         """
         vegacapsule.remove_validator(node.get_name())
 
+
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
         """
@@ -112,19 +115,15 @@ class Network:
         if require_checkpoint:
             checkpoint_file = lnlMod.get_latest_checkpoint()
             # The restart commands wipe the directory, so have to copy this cp somewhere safe.
-            if not CHECKPOINT_SAVE_DIR.exists():
-                os.mkdir(CHECKPOINT_SAVE_DIR)
-            new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
-            shutil.copy(checkpoint_file, new_cp_file)
-            checkpoint_file = new_cp_file
+            checkpoint_file = lnlMod.store_checkpoint(checkpoint_file)
 
         logging.info(f"Ready to restart from checkpoint: {checkpoint_file}")
         # Stop the network, reset all nodes, then instruct to load checkpoint.
-        vegacapsule.stop_nodes()  # Stop the nodes, but leave ganache running.
+        vegacapsule.stop_network(nodes_only=True)  # Stop the nodes, but leave ganache running.
         return checkpoint_file
 
     @staticmethod
-    def start_network_from_checkpoint(checkpoint_file=None):
+    def start_network_from_checkpoint(checkpoint_file=None, timeout=60, check_ready=True, network_nodes=[]):
         """
         Starts the vegacapsule network from checkpoint, including resetting test processes/env if/as necessary.
         parameters:
@@ -133,24 +132,44 @@ class Network:
         """
         vegacapsule.unsafe_reset_all()
         vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
-        # Finally, start the network again.
-        vegacapsule.start_network()
-        conftest.restart_scanners()
-        Network.wait_for_network_ready()
+        
+        # Finally, start the network again. If network_nodes is non-empty then we restart
+        # a partial network
+        if len(network_nodes) != 0:
+            for node in network_nodes:
+                node.start()
+        else:
+            vegacapsule.start_network()
+
+
+        if check_ready:
+            conftest.restart_scanners()
+            Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
+            
         return lnlMod.convert_to_json(checkpoint_file)
 
     @staticmethod
-    def wait_for_network_ready(timeout=60):
+    def wait_for_network_ready(timeout=60, network_nodes=None):
         """
         Waits for the vega network to be ready to interact with.
         """
+        if network_nodes is None:
+            network_nodes = Network.list_nodes() # check them all
+
         start = time.time()
-        # First wait for the network to be live.
+        def _network_up():
+            for node in network_nodes:
+                if not Network.node_up(node):
+                    return False
+            return True
+
+
+        # First wait for all nodes in the network to be live
         while time.time() < start + timeout:
-            if Network.network_up():
+            if _network_up():
                 break
-            time.sleep(0.2)
-        assert Network.network_up()
+            time.sleep(1)
+        assert _network_up()
 
         now = int(time.time() * 10000000)
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
@@ -172,30 +191,31 @@ class Network:
         logging.info("Network is ready.")
 
     @staticmethod
-    def network_up():
+    def node_up(network_node):
         """Returns whether the network is up, available, and ready to be interacted with."""
         try:
-            stats = apiMod.get_api_statistics(as_json=True)['statistics']
+            
+            stats = network_node.statistics(as_json=True)
             logging.info(stats)
             status_in_stats = "status" in stats
             if status_in_stats:
-                chain_conneced = stats['status'] == "CHAIN_STATUS_CONNECTED"
-                block_height = int(stats['blockHeight']) > 0
-                logging.info(f"Chain connected: {chain_conneced}. Block height > 0: {block_height}")
-                if chain_conneced and block_height:
+                chain_connected = stats['status'] == "CHAIN_STATUS_CONNECTED"
+                block_height = int(stats['blockHeight'])
+                logging.info(f"{network_node.get_name()} Chain connected: {chain_connected}. Block height > 0: {block_height}")
+                if chain_connected and block_height > 0:
                     return True
-            logging.info("Network not ready: 'status' not in reported statistics.")
+            logging.info(f"{network_node.get_name()} not ready: 'status' not in reported statistics.")
             return False
 
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.UNAVAILABLE:
-                logging.info(f"Network not ready: RPC 'UNAVAILABLE' error.")
+                logging.info(f"{network_node.get_name()} Node not ready: RPC 'UNAVAILABLE' error.")
             else:
-                logging.exception(f"Network not ready due to RPC error.")
+                logging.exception(f"{network_node.get_name()} Node not ready due to RPC error.")
         except KeyError:
-            logging.info(f"Network not ready: No block height returned from statistics API.")
+            logging.info(f"{network_node.get_name()} Node not ready: No block height returned from statistics API.")
         except Exception as e:
-            logging.exception(f"Error encountered while waiting for network ready")
+            logging.exception(f"{network_node.get_name()} Error encountered while waiting for node ready")
         return False
 
 
@@ -311,9 +331,12 @@ class Node:
         self._conn = None
 
 
-    def statistics(self):
+    def statistics(self, as_json=False):
         stub = self.core_connection()
-        return stub.Statistics(Empty()).statistics
+        response = stub.Statistics(Empty()).statistics
+        if as_json:
+            response = json.loads(MessageToJson(response))
+        return response
 
 
     def wait_until_ready(self):

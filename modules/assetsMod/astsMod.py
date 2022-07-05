@@ -257,6 +257,8 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
     amount = Decimal(amount)
     if asset is None: return amount
     if override_asset_precision is None:
+        asset_full = get_asset_by_id(asset=asset)
+        assert asset_full is not None, f"could not find asset {asset} to be able to scale decimal places"
         asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     else:
         asset_precision = override_asset_precision
