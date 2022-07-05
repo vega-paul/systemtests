@@ -66,6 +66,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
     Immediate or Delayed Transfer
 
     The transfers and margin requirements are in asset precision. ( 0070-MKTD-008)
+    Only transfer requests move money between accounts. (0013-ACCT-002)
     """
 
     # Immediate OR Delayed One Off Transfer
@@ -335,6 +336,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     0057-TRAN-006, 0057-TRAN-008
     As a user I cannot transfer funds from accounts I own but from the type is not supported (e.g. margin, staking).
     Immediate OR Delayed Transfer
+    Cannot transfer into or out of a margin account where there's no position / position size = 0 and no active orders. (0013-ACCT-010)
     """
     # Set up the users
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True,

@@ -12,6 +12,7 @@ from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
@@ -64,6 +65,9 @@ def test_BulkCancelActivePeggedForTrader(
     Bulk Cancel large number of Active Pegged orders for a
     specific trader. Assert margin is released back to general acc.
     Margins must be recalculated after a cancel event (0033-OCAN-007)
+    Every party that submits an order on a market will have a margin account for that market created. (0013-ACCT-007)
+    Each party should only have one margin account per market. (0013-ACCT-008)
+    Cannot have a non-zero balance on a margin account where there's no position / position size = 0 and no active orders. (0013-ACCT-009)
     """
     ordersMod.reset_market(context, market=context["MarketID"])
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
@@ -74,6 +78,11 @@ def test_BulkCancelActivePeggedForTrader(
         accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])
         or 0
     )
+    pre_margin_balance = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"])
+        or 0
+    )
+    assert pre_margin_balance == 0, f"Expected 0 Margin Balance , received {pre_margin_balance}"
 
     for i in range(0, 2):
         oref1, oref1_id = ordersMod.pegged_order_submit(
@@ -101,6 +110,18 @@ def test_BulkCancelActivePeggedForTrader(
     time.sleep(3)
     orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
     assert len(orders) == 4
+    # Once the orders are placed, margin accounts are created and assets moved into the margin account
+    margin_balance_after_orders = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"])
+        or 0
+    )
+    assert margin_balance_after_orders > pre_margin_balance, f"Margin balance validation failed"
+    # Retrieve and check that only one margin account per party / per asset / per market is created
+    trader_margin_accounts = apiMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_MARGIN",
+                                                     asset=context["AssetID"])["accounts"]
+    assert len(
+        trader_margin_accounts) == 1, f"Expected 1 account for party, received {len(trader_margin_accounts)} accounts"
+
     ordersMod.cancel_traders_orders(context, [ruser])
     cancelled_orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
     assert len(cancelled_orders) == 4

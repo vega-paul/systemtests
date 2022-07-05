@@ -3,6 +3,7 @@ import pytest
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
 from modules.acctsMod import accountsMod
+from modules.apiMod import apiMod
 from modules.utils import utils
 from settings import *
 import managers.layer
@@ -23,6 +24,10 @@ def setup(context):
 def test_Withdraw_Enacted_BuiltIn_Asset(context):
     """
     Withdraw funds of the newly created (Enacted) Asset
+    Every party that deposits an asset on Vega will have an asset account created for that asset. (0013-ACCT-003)
+    Only one general asset account exists per party per asset. (0013-ACCT-004)
+    When a party deposits collateral onto Vega, the asset account will increase in balance by the same amount. (0013-ACCT-005)
+    When a party withdraws collateral onto Vega, the asset account for that asset will decrease in balance by the same amount. (0013-ACCT-006)
     """
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
@@ -31,6 +36,11 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     astsMod.DepositAsset(
         context=context, partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=200
     )
+    # Retrieve party accounts to asset one general account for the party for the asset has been created
+    trader_accounts = apiMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+        "accounts"]
+    assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
+
     logging.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
     astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount="100")
     logging.info("Step2. Check asset balance = 100")
@@ -44,3 +54,9 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
         accbal = int((accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])))
         if i > 30:
             assert False, f"General acc bal: {accbal}, Exp: {expbal}"
+
+    # Once again retrieve party accounts to asset one general account for the party for the asset has been created
+    trader_accounts = apiMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+        "accounts"]
+    assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
+
