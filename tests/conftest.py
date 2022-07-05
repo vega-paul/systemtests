@@ -41,6 +41,7 @@ def test_run_setup(request, context):
     # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
     if not MAINNET_TEST_CASE:
         modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
+
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
@@ -261,7 +262,7 @@ def with_new_node_cleanup(context, with_new_node):
 
 
 @pytest.fixture
-def require_five_nodes():
+def require_five_nodes(context):
 
     nodes = apiMod.get_node_details()
     assert len(nodes) == 5, f"cannot run the test, requires 5 nodes -- it is either running with the wrong tag or a previous test has no restored state"

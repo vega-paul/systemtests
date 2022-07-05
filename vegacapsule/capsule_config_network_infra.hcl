@@ -364,6 +364,8 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
 
+  persistent_peers_max_dial_period = "5s"
+
 
 [mempool]
   size = 10000
@@ -600,6 +602,8 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
+
+  persistent_peers_max_dial_period = "5s"
 
 [mempool]
   size = 10000

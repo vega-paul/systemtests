@@ -596,3 +596,14 @@ def wait_for_new_checkpoint(timeout=65, last_seen=None):
     assert checkpoint != new_checkpoint, "Didn't find a new checkpoint"
     logging.info(f"Found new checkpoint at: {new_checkpoint}")
     return new_checkpoint
+
+def store_checkpoint(checkpoint_file):
+    """
+    Store the given checkpoint file somewhere safe so that it does not get lost during unsafe-reset-all's
+    and return the path to the stored file
+    """
+    if not CHECKPOINT_SAVE_DIR.exists():
+        os.mkdir(CHECKPOINT_SAVE_DIR)
+    new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
+    shutil.copy(checkpoint_file, new_cp_file)
+    return new_cp_file
