@@ -563,15 +563,17 @@ def vegatools(args):
     return str(output)
 
 
-def get_latest_checkpoint(resume_cp_dir=False, disable_log=False):
+def get_latest_checkpoint(resume_cp_dir=False, disable_log=False, can_be_none=False):
+    logging.info(f"Looking for checkpoints at: {CHECKPOINT_DIR}")
     files = CHECKPOINT_DIR.glob("*")
     # Makes it easier to rerun a test without taking later checkpoints made by vega.
     # Once you've created the checkpoint once, edit the caller to send "True" here and
     # we'll update the checkpoint originally selected instead.
-    logging.info(f"Looking for checkpoints at: {CHECKPOINT_DIR}")
     if resume_cp_dir:
         files = RESUME_CP_DIR.glob("*")
     files = sorted(files)
+    if can_be_none and len(files) == 0:
+        return None
     assert len(files) > 0, f"Did not find any checkpoint files."
     if not disable_log:
         logging.info(f"Found files {files}")
@@ -582,7 +584,7 @@ def wait_for_new_checkpoint(timeout=65, last_seen=None):
     """Waits for the next new checkpoint after the function is called, thereby ensuring all changes up until this point
     can be expected to be present."""
     if not last_seen:
-        checkpoint = get_latest_checkpoint()
+        checkpoint = get_latest_checkpoint(can_be_none=True)
     else:
         checkpoint = last_seen
     now = time.time()
@@ -590,7 +592,7 @@ def wait_for_new_checkpoint(timeout=65, last_seen=None):
     new_checkpoint = checkpoint
     while new_checkpoint == checkpoint and now + timeout > time.time():
         time.sleep(0.2)
-        new_checkpoint = get_latest_checkpoint(disable_log=True)
+        new_checkpoint = get_latest_checkpoint(disable_log=True, can_be_none=True)
     assert checkpoint != new_checkpoint, "Didn't find a new checkpoint"
     logging.info(f"Found new checkpoint at: {new_checkpoint}")
     return new_checkpoint
