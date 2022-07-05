@@ -1094,4 +1094,5 @@ oracleSpecStatus = {
 }
 
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
-
+network_params = 'app_state.network_parameters'
+test_level_param_changes = 'param_changes'

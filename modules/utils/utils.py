@@ -4,6 +4,7 @@ import uuid
 from logging.handlers import QueueHandler, QueueListener
 from google.protobuf.empty_pb2 import Empty
 import modules
+from decorators import timefunc
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.walletMod import walletsMod
@@ -674,20 +675,22 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
-def reset_network_params(context, param_key='param_changes', clear_context=True):
+@timefunc
+def reset_network_params(context, param_key=test_level_param_changes, clear_context=True):
     if param_key in context:
-        if type(context[param_key]) != list:
-            raise AssertionError(f'context param for checking is not a list {context[param_key]}')
-        logging.info(f"Module level Network Param reset")
-        for dict_list_item in context[param_key]:
-            for key, val in dict_list_item.items():
-                logging.debug(f"Comparing param {key} : {val}")
-                current_val = apiMod.return_network_param(key)
-                if current_val != val:
-                    logging.info(f"Resetting param {key} to {val} was {current_val}")
-                    governMod.param_change(context, key, val)
+        if type(context[param_key]) != dict:
+            raise AssertionError(f'context param for checking is not a dict {context[param_key]}')
+        logging.info(f"Module level Network Param reset - starting")
+        for key,val in context[param_key].items():
+            logging.debug(f"Comparing param {key} : {val}")
+            current_val = apiMod.return_network_param(key)
+            if current_val != val:
+                logging.info(f"Resetting param {key} to {val} was {current_val}")
+                governMod.param_change(context, key, val)
         if clear_context:
-            context[param_key] = []
+            context[param_key] = {}
+        logging.info(f"Module level Network Param reset - completed")
+
 
 def formatNumber(num):
     if num % 1 == 0:

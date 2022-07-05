@@ -24,7 +24,9 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
                                          token,
                                          trader,
                                          trader_eth,
-                                         amount_to_mint)
+                                         amount_to_mint,
+                                         True,
+                                         True)
     assert isinstance(deposit_logs['txn_hash'], str)
     assert deposit_logs['eth_token_balance'] == 0
 

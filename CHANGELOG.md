@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [907](https://github.com/vegaprotocol/system-tests/pull/907) - Add test coverage for `0013-ACCT-accounts.md`
 - [895](https://github.com/vegaprotocol/system-tests/pull/895) - Add test coverage for `0026-AUCT-auctions.md`
 - [855](https://github.com/vegaprotocol/system-tests/pull/855) - Add test coverage for `0061-REWP-pos_rewards.md`
 - [858](https://github.com/vegaprotocol/system-tests/pull/858) - Enforce to have GOBIN set in the scripts Makefile
