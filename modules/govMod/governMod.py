@@ -902,17 +902,25 @@ class ERC20Asset(BaseAsset):
             nonce=nonce,
         )
 
-        status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
+        # TODO: When fixed, revert to single API call. Will clean up test code.
+        # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        assets = apiMod.get_api_assets()["assets"]
+        if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+            status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() < now + 10 and status != expected_status:
+        while time.time() < now + 30 and status != expected_status:
             if status == expected_status:
                 break
             time.sleep(0.2)
-            status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+            # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+            assets = apiMod.get_api_assets()["assets"]
+            if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+                status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
 
-        # Disabled final assert due to https://github.com/vegaprotocol/data-node/issues/768
-        # assert status == expected_status
+
+        assert status == expected_status
 
     def deposit_asset(self,
                       to_vega_wallet,
