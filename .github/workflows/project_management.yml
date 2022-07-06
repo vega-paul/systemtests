@@ -33,9 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions: write-all
     steps:
-    #######
-    ## Gather data, reopen closed issues and ensure work item is on the board
-    #######
+      #######
+      ## Gather data, reopen closed issues and ensure work item is on the board
+      #######
       # yamllint disable rule:line-length
       - name: 'Get linked issue id and state'
         id: linked-issue
@@ -67,8 +67,8 @@ jobs:
       - name: 'Check for linked issue'
         id: linked
         if: |
-          env.LINKED_ISSUE_ID != '' && 
-          contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) != true
+          env.LINKED_ISSUE_ID != '' &&
+           contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) != true
         uses: actions/github-script@v6.1.0
         with:
           github-token: ${{secrets.GITHUB_TOKEN}}
@@ -78,8 +78,8 @@ jobs:
       - name: 'Check for linked issue exclusion label'
         id: exclude-linked
         if: |
-          steps.bot-pr.outcome == 'success' || env.LINKED_ISSUE_ID == '' && 
-          contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) == true
+          steps.bot-pr.outcome == 'success' || env.LINKED_ISSUE_ID == '' &&
+           contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) == true
         uses: actions/github-script@v6.1.0
         with:
           github-token: ${{secrets.GITHUB_TOKEN}}
@@ -189,8 +189,8 @@ jobs:
       - name: 'Add linked issue to the project'
         id: issue-to-project
         if: |
-          env.LINKED_ISSUE_ID != '' && 
-          contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) != true
+          env.LINKED_ISSUE_ID != '' &&
+           contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) != true
         run: |
           issue_item_id="$( gh api graphql -f query='
             mutation($project:ID!, $issue:ID!) {
@@ -204,8 +204,8 @@ jobs:
       - name: 'Add exclusion labeled PR to the project'
         id: pr-to-project
         if: |
-          env.BOT_PR == true || steps.issue-to-project.outcome == 'skipped' && 
-          contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) == true
+          env.BOT_PR == true || steps.issue-to-project.outcome == 'skipped' &&
+           contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) == true
         run: |
           pr_item_id="$( gh api graphql -f query='
             mutation($project:ID!, $pr:ID!) {
@@ -244,16 +244,16 @@ jobs:
       - name: 'Set work item for review required column'
         id: review-required
         if: |
-          github.event.action == 'ready_for_review' || 
-          env.IS_PR_DRAFT != 'true' && env.REVIEWS_COUNT == 'null'
+          github.event.action == 'ready_for_review' ||
+           env.IS_PR_DRAFT != 'true' && env.REVIEWS_COUNT == 'null'
         run: |
           echo 'ITEM_ID='${{  env.BOARD_ITEM_ID }} >> $GITHUB_ENV
           echo 'CURRENT_STATUS='${{ env.REVIEW_REQUIRED_COLUMN }} >> $GITHUB_ENV
       - name: 'Set work item for in review column' 
         id: changes-requested
         if: |
-          steps.draft-pr.outcome == 'skipped' && env.REVIEWS_COUNT != 'null' &&  
-          env.REVIEW_DECISION == '"CHANGES_REQUESTED"' || env.LATEST_REVIEW_STATE == '"COMMENTED"'
+          steps.draft-pr.outcome == 'skipped' && env.REVIEWS_COUNT != 'null' &&
+           env.REVIEW_DECISION == '"CHANGES_REQUESTED"' || env.LATEST_REVIEW_STATE == '"COMMENTED"'
         run: |
           echo 'ITEM_ID='${{  env.BOARD_ITEM_ID }} >> $GITHUB_ENV
           echo 'CURRENT_STATUS='${{ env.IN_REVIEW_COLUMN }} >> $GITHUB_ENV
@@ -335,8 +335,8 @@ jobs:
               -f iteration_value=${{ env.CURRENT_ITERATION }}
   verify-changelog-updated:
     if: |
-      startsWith(github.head_ref, 'renovate/') != true && github.event.pull_request.draft != true 
-      && contains(github.event.pull_request.labels.*.name, 'no-changelog') != true
+      startsWith(github.head_ref, 'renovate/') != true && github.event.pull_request.draft != true
+       && contains(github.event.pull_request.labels.*.name, 'no-changelog') != true
     name: Verify CHANGELOG Updated
     runs-on: ubuntu-latest
     steps:
