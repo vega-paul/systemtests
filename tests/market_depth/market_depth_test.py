@@ -1,16 +1,13 @@
+import asyncio
 import json
 import logging
-import time
-
-import pytest
 from google.protobuf.json_format import MessageToJson
-
+import pytest
+from concurrent.futures import ThreadPoolExecutor
 from managers import layer
-from modules import grpc_stub_trd_data
-from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.marketTrad.marketsTrading import wait_for_market_state
 from modules.orderMod import ordersMod
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
 prep_data = layer.Prep_data()
 
@@ -63,9 +60,10 @@ def test_orders_created_updates_via_api(context, order_type, expiry, new_depth_i
     assert updated_sell_depth == sell_depth + new_depth_items_count
 
 
+@pytest.mark.full
 @pytest.mark.market_depth
 @pytest.mark.parametrize('size_delta', [-3, 10])
-def test_order_amend_visible_via_depth_api(context, size_delta):
+def test_order_amend_visible_via_api(context, size_delta):
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
 
@@ -115,7 +113,7 @@ def test_order_amend_visible_via_depth_api(context, size_delta):
 
 @pytest.mark.market_full
 @pytest.mark.market_depth
-def test_order_partial_fill__and_cancelation_visible_via_depth_api(context):
+def test_order_partial_fill_and_cancelation_visible_via_api(context):
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
 
@@ -178,24 +176,160 @@ def test_order_partial_fill__and_cancelation_visible_via_depth_api(context):
     assert buy_depth_canceled == buy_depth_traded - 1
 
 
-@pytest.mark.WIP
-def test_orders_created_updates_via_stream(context):
+@pytest.mark.full
+@pytest.mark.market_depth
+def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api(context):
+    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    traders = prep_data.traders(context, 2)
+    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+
+    depth = marketsTrading.get_marketDepth(market_id)
+    logging.info(f"DEPTH empty market\n{depth}")
+    buy_depth = len(depth['buy'])
+    sell_depth = len(depth['sell'])
+
+    # CREATE a GFN order to increase depth on book
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=11,
+        price=1115,
+        side="Buy",
+        trader=traders[0],
+        tforce='GFN',
+        expireInSecs=None
+    )
+
+    # add some GTC orders to eat the sell side (default profile) and go to auction
+    order_profile_dict = [
+        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
+    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    wait_for_market_state(market_id, 'STATE_SUSPENDED')
+
+    orders_depth = marketsTrading.get_marketDepth(market_id)
+    updated_sell_depth = len(orders_depth['sell'])
+
+    # sell side is empty
+    assert updated_sell_depth == 0
+
+    # GFN order has been cancelled
+    ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
+                                          trader=context["traders"][0],
+                                          size=11,
+                                          price=1115,
+                                          status="Cancelled",
+                                          ordRef=ord_ref1,
+                                          tforce='GFN',
+                                          ordtype="Limit")
+
+    # GFN order has been removed from the book on market depth response
+    scaled_buy_price = str(marketsTrading.apply_market_precision(market_id, 1115))
+    for item in orders_depth['buy']:
+        assert item['price'] != scaled_buy_price
+
+
+@pytest.mark.full
+@pytest.mark.market_depth
+def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api(context):
+    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    traders = prep_data.traders(context, 2)
+    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+
+    # move to auction immediately for GFA
+    ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
+
+    depth = marketsTrading.get_marketDepth(market_id)
+    buy_depth = len(depth['buy'])
+    sell_depth = len(depth['sell'])
+
+    # CREATE orders to increase depth on book
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=11,
+        price=1115,
+        side="Buy",
+        trader=traders[0],
+        tforce='GFA',
+        expireInSecs=None
+    )
+
+    # place non matching order on the other side
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=20,
+        price=1400,
+        side="Sell",
+        trader=traders[1],
+        tforce='GFA',
+        expireInSecs=None
+    )
+
+    # make sure orders are on the book
+    depth = marketsTrading.get_marketDepth(market_id)
+    buy_gfa_depth = len(depth['buy'])
+    sell_gfa_depth = len(depth['sell'])
+    assert buy_depth == buy_gfa_depth - 1
+    assert sell_depth == sell_gfa_depth - 1
+
+    # make sure the orders are cancelled when moving back to regular trading
+    ordersMod.reset_market(context, market_id, keep_orders=True)
+
+    ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
+                                          trader=context["traders"][0],
+                                          size=11,
+                                          price=1115,
+                                          status="Cancelled",
+                                          ordRef=ord_ref1,
+                                          tforce='GFA',
+                                          ordtype="Limit")
+    ordersMod.find_and_verify_order_event(context,
+                                          market=context["MarketID"],
+                                          trader=context["traders"][0],
+                                          size=20,
+                                          price=1400,
+                                          status="Cancelled",
+                                          ordRef=ord_ref2,
+                                          tforce='GFA',
+                                          ordtype="Limit")
+
+
+@pytest.mark.asyncio
+async def test_orders_created_updates_via_stream(context):
+    _executor = ThreadPoolExecutor(3)
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context)
 
-    # start market depth streaming
-    mdstream = marketsTrading.mdepth_sub(market_id)
-    # sttr = marketsTrading.MarketDepthStream(mdstream)
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm_upd = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
     order_profile_dict = [
-        {"market": market_id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        # {"market": market_id, 'size': 1, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        # {"market": market_id, 'size': 1, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        # {"market": market_id, 'size': 15, 'price': 1500, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        # {"market": market_id, 'size': 1, 'price': 400, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        # {"market": market_id, 'size': 15, 'price': 400, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 444, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 555, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 1333, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 3, 'price': 1533, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
     ]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    logging.info(f"STREAM DATA\n{mdstream}")  # this is returning <_MultiThreadedRendezvous object> todo: how serialize this into string output?
-
+    # now let's collect non-repeated data from streams
+    messages = []
+    updates = []
+    try:
+        for snapshot, upd in zip(mdstrm, mdstrm_upd):
+            message = MessageToJson(snapshot)
+            message = json.loads(message)
+            if message not in messages:  # store only new values
+                messages.append(message)
+            update = MessageToJson(upd)
+            update = json.loads(update)
+            if update not in updates:  # store only new values
+                updates.append(update)
+    except Exception as e:
+        logging.info(f'\nMARKET DEPTH MESSAGES\n{messages}\nMARKET DEPTH UPDATES\n{updates}')
