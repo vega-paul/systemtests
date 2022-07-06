@@ -124,23 +124,6 @@ pipeline {
 
         stage(' ') {
             parallel {
-                stage('LNL System Tests') {
-                    steps {
-                        script {
-                            systemTestsLNL systemTests: commitHash,
-                                testLnlLoadTimeout: params.SYSTEM_TESTS_LNL_LOAD_TIMEOUT,
-                                vegaCore: params.VEGA_CORE_BRANCH,
-                                dataNode: params.DATA_NODE_BRANCH,
-                                vegawallet: params.VEGAWALLET_BRANCH,
-                                vegatools: params.VEGATOOLS_BRANCH,
-                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
-                                protos: params.PROTOS_BRANCH,
-                                validators: params.VALIDATOR_NODE_COUNT,
-                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
-                        }
-                    }
-                }
                 stage('Capsule System Tests') {
                     steps {
                         script {

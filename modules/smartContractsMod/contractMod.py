@@ -3,10 +3,12 @@ import uuid
 from math import floor
 
 import grpc
+import os
 import sys
 import random
 import time
 import requests
+from solcx import install_solc, compile_source, set_solc_version
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
 from modules.acctsMod import accountsMod
@@ -29,6 +31,9 @@ from managers import layer
 
 prep_data = layer.Prep_data()
 
+
+CURR_DIR = pathlib.Path(__file__).parent
+BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
 
 def eth_create_account(token, tokens=0):
     """
@@ -103,10 +108,13 @@ class Token:
     Class that instantiates a token
     """
 
-    def __init__(self, erc20_token='VEGA'):
-        instance, _ = web3_instance(erc20_token, 'Base_Faucet_Token_ABI')
-        self.instance = instance
-        self.address = instance.address
+    def __init__(self, erc20_token='VEGA', contract_instance=None, contract_address=None):
+        assert not (contract_instance and contract_address), "Please provide one of address/instance - or none for VEGA"
+        if not contract_instance:
+            self.instance = web3_instance(erc20_token, 'Base_Faucet_Token_ABI')[0]
+        else:
+            self.instance = contract_instance
+        self.address = self.instance.address
         self.token_name = erc20_token
 
     def transfer_eth_to_address(self, to_eth_account, tokens=0):
@@ -485,21 +493,19 @@ class ERC20Bridge:
         self.address = instance.address
         self.main_eth_address = get_eth_accounts()[0]
 
-    def list_asset(self,
-                   asset_source,
-                   vega_asset_id,
-                   lifetime_limit,
-                   withdraw_threshold):
-        """
-        List a new asset on the ERC20 bridge
-        """
-        logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
+    def build_list_asset_bundle(self,
+                                asset_source,
+                                lifetime_limit,
+                                withdraw_threshold,
+                                ):
+        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
+        the API to collect the automatically prepared bundle)"""
         nonce = make_nonce()
-        # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
         node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
+        # build signature bundle using private node keys
         for n in nodes:
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
             signature = vega_commands.vega_bridge_erc20_list_asset(
@@ -512,6 +518,21 @@ class ERC20Bridge:
                 str(withdraw_threshold))
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
+
+    def list_asset(self,
+                   asset_source,
+                   vega_asset_id,
+                   lifetime_limit,
+                   withdraw_threshold,
+                   signature_bundle,
+                   nonce,
+                   ):
+        """
+        List a new asset on the ERC20 bridge.
+        Signature bundle and nonce are as supplied by Data node list_asset API (or manually generated via nodes).
+        """
+        logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
+
         try:
             txn_hash = self.instance.functions.list_asset(
                 asset_source,
@@ -519,7 +540,7 @@ class ERC20Bridge:
                 int(lifetime_limit),
                 int(withdraw_threshold),
                 int(nonce),
-                signature_bundle_bytes).transact({'from': self.main_eth_address})
+                signature_bundle).transact({'from': self.main_eth_address})
         except exceptions.SolidityError as exc:
             raise Exception(
                 f"failed to list asset: {exc}"
@@ -536,6 +557,7 @@ class ERC20Bridge:
             time.sleep(0.2)
             count += 1
         assert receipt_status == 1, f"Failed to get a successful receipt status for listing asset"
+        logging.info(f"Receipt was {receipt}")
         return receipt, txn_hash
 
     def remove_asset(self, asset_source):
@@ -891,15 +913,15 @@ class ERC20Bridge:
 
     def depositTokentoVegaWallet(self,
                                  asset_source,
-                                 new_balance,
+                                 amount,
                                  wallet_public_key,
                                  eth_account):
-        logging.info(f"Contract function to deposit {new_balance} tokens to vega wallet {wallet_public_key}")
+        logging.info(f"Contract function to deposit {amount} tokens to vega wallet {wallet_public_key}")
         deposit_receipt = None
         try:
             txn_hash = self.instance.functions.deposit_asset(
                 asset_source,
-                new_balance,
+                amount,
                 wallet_public_key).transact(
                 {'from': eth_account})
         except exceptions.SolidityError as exc:
@@ -2104,6 +2126,61 @@ def get_node_idx_for_node(node_pubkey=None):
             return node_idx
 
 
+def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
+    """
+    Deploys a new token contract to ethereum, according to specified params.
+    """
+    if not faucet_amount:
+        faucet_amount = int(total_supply/10)
+    # First install deps.
+    logging.info("Deploying token contract")
+    logging.info("Ensuring solenity compiler installed")
+    install_solc(version='0.8.8')
+    set_solc_version('0.8.8')
+    # Need to be in current dir to do the compilation, since the contracts relatively reference each other for imports.
+    cur_dir = os.getcwd()
+    os.chdir(CURR_DIR)
+    logging.info("Compiling token contract")
+    try:
+        # Compile source
+        with open(BASE_TOKEN_SOL_SOURCE, 'r') as base_sol:
+            base_token_compiled = compile_source(base_sol.read(), output_values=['abi', 'bin'])
+    finally:
+        os.chdir(cur_dir)
+
+    # Returns contract info for the contract we asked and parents.
+    contract_id, contract_interface = None, None
+    for key, value in base_token_compiled.items():
+        if "Base_Faucet_Token" in key:
+            contract_id = key
+            contract_interface = value
+            break
+    assert all([contract_id, contract_interface]), "Did not find expected compiled outputs."
+
+    # Store the contract interface and abi
+    bytecode = contract_interface['bin']
+    abi = contract_interface['abi']
+    TokenContract = w3.eth.contract(abi=abi, bytecode=bytecode)
+    logging.info("Deploying token contract")
+    tx_hash = TokenContract.constructor(
+        name,
+        symbol,
+        decimals,
+        total_supply,
+        faucet_amount,
+    ).transact({
+        'from': w3.eth.accounts[0],
+    })
+    tx_receipt = w3.eth.waitForTransactionReceipt(tx_hash)
+    logging.info(f"Receipt for deploying token contract: {tx_receipt}")
+    assert "contractAddress" in tx_receipt
+    token = w3.eth.contract(
+        address=tx_receipt.contractAddress,
+        abi=abi
+    )
+    return token, tx_receipt
+
+
 def remove_node_from_multisig_contract(to_remove):
     """
     Given a Network node, forcible remove it from the multisig contract by signing it out by
@@ -2205,8 +2282,3 @@ def undelegate_all_existing_parties(context, node_id=None):
             return
         time.sleep(1)
     raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
-
-
-
-
-

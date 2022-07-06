@@ -17,6 +17,7 @@ prep_data = Prep_data()
 logger = logging.getLogger()
 queue_listener = None
 worker_init_lock = multiprocessing.Lock()
+worker_init_exception = None
 
 
 def return_queue_listener():
@@ -99,20 +100,35 @@ def setup_quick_user(context):
 
 def worker_init(q):
     """Used to initialise workers in the pool. Sets up logging and the connections to the vega network."""
-    worker_init_lock.acquire()
-    # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
-    # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
-    # can do nothing.
-    if modules.data_channel is None:
-        handler = QueueHandler(q)
-        logger.handlers.clear()
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        # In the new context, one thread needs to open a connection to the nodes.
-        # A future improvement might have each worker manager their own connection, but that's a bigger rework.
-        modules.refresh_channels()
-    worker_init_lock.release()
-
+    # If this function ever fails, Python enters an infinite retry loop where it attempts to repopulate
+    # the worker pool with another thread to attempt to complete the remaining tasks. If that happens, store the
+    # exception so that other threads (and their tasks) can stop attempting to succeed in the init, and allow their
+    # tasks to fail with whatever error.
+    # This seems to be about the best we can do.
+    # https://stackoverflow.com/questions/47586645/how-to-handle-initializer-error-in-multiprocessing-pool
+    global worker_init_exception
+    try:
+        worker_init_lock.acquire()
+        if worker_init_exception is not None:
+            logging.error(f"A previous thread failed with {worker_init_exception}. Not attempting worker init.")
+            return
+        # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
+        # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
+        # can do nothing.
+        if modules.data_channel is None:
+            handler = QueueHandler(q)
+            logger.handlers.clear()
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
+            logging.info(f"Logging set up for worker threads")
+            # In the new context, one thread needs to open a connection to the nodes.
+            # A future improvement might have each worker manager their own connection, but that's a bigger rework.
+            modules.refresh_channels()
+        worker_init_lock.release()
+    except BaseException as e:
+        worker_init_exception = e
+        logging.exception(f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
+        raise
 
 def logger_init(context):
     global queue_listener

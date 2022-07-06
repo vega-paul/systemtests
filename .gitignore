@@ -93,6 +93,8 @@ test_logs/*
 ../../.config/JetBrains/PyCharmCE2021.3/scratches/addresses.json
 /addresses.json
 
+# Solc
+solc_binary
 
 # protos
 *_.proto

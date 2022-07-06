@@ -209,7 +209,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     proposer_less_than_spam = prep_data.context['proposer_less_than_spam'][0]
     if not governMod.CheckNetworkParam('validators.epoch.length', '20s'):
         param_response = governMod.param_change(prep_data.context, 'validators.epoch.length', '20s')
-        assert 'STATE_ENACTED' in param_response.event
+        assert param_response.event["proposal"]["state"] == 'STATE_ENACTED'
 
     utils.pause_until_new_epoch()  # epochs now at 20s
 
