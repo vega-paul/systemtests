@@ -1,28 +1,30 @@
 import calendar
 import datetime
-import json
-import random
 import sys
 import time
+from decimal import Decimal
+from types import SimpleNamespace
+
 import grpc
 import pytest
-from decimal import Decimal
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from types import SimpleNamespace
 
 from decorators import timefunc
-from modules import grpc_stub_trd, exceptionHandler, grpc_stub_trd_data
 import modules.smartContractsMod.contractMod
+from modules import grpc_stub_trd, exceptionHandler, grpc_stub_trd_data, grpc_stub_trd_data_v2
+from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
-from modules.orderMod import ordersMod
+from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
-from modules.assetsMod import astsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.data_node.api.v2 import trading_data as trdv2
 from vegaapiclient.generated.vega import (
     governance as gov,
     markets as mrkt,
@@ -31,6 +33,7 @@ from vegaapiclient.generated.vega import (
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
+
 from managers import layer
 
 prep_data = layer.Prep_data()
@@ -105,9 +108,19 @@ class Proposal:
         self.enactTimeOffset = None
         self.closeTimeOffset = None
         self.tx_error = None
-        self.submission = None
+        self._submission = None
         self.voter_responses = None
         self.vote_wallet_exception = None
+
+    @property
+    def submission(self):
+        if not self._submission:
+            self._submission = self.generate_submission
+        return self._submission
+
+    @property
+    def generate_submission(self):
+        raise NotImplementedError("Must implement this function in subclass")
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
@@ -185,7 +198,7 @@ class Proposal:
                                                      rows_reqd=1) # refresh proposal.event
                 self.check_event_exception(post_vote_events, proposal_exception_expected, event_type='Proposal')
                 if self.tx_error is not None: return
-                self.event = post_vote_events[0]
+                self.event = json.loads(post_vote_events[0])
                 if self.state == reqd_event_state:
                     self.success = True
                     self.enacted = True if self.state == 'STATE_ENACTED' else False
@@ -401,16 +414,19 @@ class NetworkParam(Proposal):
         self.valTimeOffset = valTimeOffset
         self.keyChange = keyChange
         self.valChange = valChange
-        self.submission = cmd.ProposalSubmission(
-            terms=gov.ProposalTerms(
-                update_network_parameter=gov.UpdateNetworkParameter(
-                    changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
-                ),
+
+    @property
+    def generate_submission(self):
+        return cmd.ProposalSubmission(
+        terms=gov.ProposalTerms(
+            update_network_parameter=gov.UpdateNetworkParameter(
+                changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
             ),
-            rationale=gov.ProposalRationale(
-                description="Update network parameter"
-            )
+        ),
+        rationale=gov.ProposalRationale(
+            description="Update network parameter"
         )
+    )
 
 
 class UpdateMarket(Proposal):
@@ -600,18 +616,20 @@ class UpdateMarket(Proposal):
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle,
+            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle,
                                market_precision)
         else:
-            fut = None
+            self.fut = None
 
-        self.submission = cmd.ProposalSubmission(
+    @property
+    def generate_submission(self):
+        return cmd.ProposalSubmission(
 
             terms=gov.ProposalTerms(
                 update_market=gov.UpdateMarket(
                     market_id=self.marketId,
                     changes=gov.UpdateMarketConfiguration(
-                        instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=fut),
+                        instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=self.fut),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
                             tau=self.rmod_tau,
@@ -693,15 +711,17 @@ class Market(Proposal):
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle, self.dec)
+            self.fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle, self.dec)
         else:
-            fut = None
+            self.fut = None
 
-        self.submission = cmd.ProposalSubmission(
+    @property
+    def generate_submission(self):
+        return cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
-                        instrument=gov.InstrumentConfiguration(code=self.ins_code, name=self.ins_name, future=fut),
+                        instrument=gov.InstrumentConfiguration(code=self.ins_code, name=self.ins_name, future=self.fut),
                         log_normal=mrkt.LogNormalRiskModel(
                             risk_aversion_parameter=self.rmod_ravp,
                             tau=self.rmod_tau,
@@ -727,7 +747,7 @@ class Market(Proposal):
         )
 
 
-class Asset(Proposal):
+class BaseAsset(Proposal):
     def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9,
                  name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
         super().__init__()
@@ -746,7 +766,15 @@ class Asset(Proposal):
             self.ref = utils.stringRand(10)
         else:
             self.ref = ref
-        self.submission = cmd.ProposalSubmission(
+
+    @property
+    def builtin_asset(self):
+        raise NotImplementedError("Must implement this function in subclass")
+
+    @property
+    def generate_submission(self):
+
+        sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -760,9 +788,6 @@ class Asset(Proposal):
                         total_supply=str(self.totalSupply),
                         decimals=self.decimals,
                         quantum="1",
-                        builtin_asset=assets.BuiltinAsset(
-                            max_faucet_amount_mint=self.maxDeposit,
-                        )
                     )
                 ),
             ),
@@ -770,10 +795,164 @@ class Asset(Proposal):
                 description="New asset"
             )
         )
-        self.submission.reference = self.ref
+        # Subclasses will define either the builtin asset fields, or the erc20 asset fields.
+        if self.builtin_asset:
+            sub.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = self.maxDeposit
+        else:
+            sub.terms.new_asset.changes.erc20.contract_address = self.contract_address
+            if self.lifetime_limit:
+                sub.terms.new_asset.changes.erc20.lifetime_limit = str(self.lifetime_limit)
+            if self.withdraw_threshold:
+                sub.terms.new_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
+        sub.reference = self.ref
+        return sub
 
 
-#
+class BuiltinAsset(BaseAsset):
+    """
+    Class which assists with the creation of a built-in asset in vega.
+    """
+    @property
+    def builtin_asset(self):
+        return True
+
+
+class Asset(BuiltinAsset):
+    """Default asset for testing is a built-in asset."""
+    pass
+
+
+class ERC20Asset(BaseAsset):
+    """
+    Class which assists with the creation of an ERC20 Asset in both ganache and vega network.
+    """
+
+    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+                 name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000,
+                 faucet_amount=1000000000000000000,
+                 contract_address=None,  # None if token is not yet deployed.
+                 lifetime_limit=None,
+                 withdraw_threshold=None,
+                 vega_asset_id=None,
+                 **kwargs,
+                 ):
+        super().__init__(context, closeTimeOffSec=closeTimeOffSec, enactTimeOffSec=enactTimeOffSec,
+                       validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
+                       decimals=decimals, maxDeposit=maxDeposit, **kwargs)
+        self.faucet_amount = faucet_amount
+        self.contract_address = contract_address
+        if self.contract_address:
+            self.token = contractMod.Token(erc20_token=self.sym, contract_address=contract_address)
+        self.lifetime_limit = lifetime_limit
+        self.withdraw_threshold = withdraw_threshold
+        self._vega_asset_id = vega_asset_id
+
+    @property
+    def builtin_asset(self):
+        return False
+
+    @property
+    def vega_asset_id(self):
+        if self._vega_asset_id is not None:
+            return self._vega_asset_id
+        elif self.id is not None:
+            return self.id
+        raise Exception("Asset ID not set. You must either set it, or propose the asset in vega if a new asset.")
+
+    def deploy_contract(self):
+        """Deploys the ERC20 contract by calling Vega Capsule with appropriate parameters."""
+        assert not self.contract_address, "Contract address supplied or already made. Does deploying a new contract make sense?"
+        token, tx_receipt = contractMod.register_new_token_to_ethereum(name=self.name,
+                                                                       symbol=self.sym,
+                                                                       decimals=self.decimals,
+                                                                       total_supply=self.totalSupply,
+                                                                       faucet_amount=self.faucet_amount,
+                                                                       )
+        self.token = contractMod.Token(erc20_token=self.name, contract_instance=token)
+        self.contract_address = tx_receipt.contractAddress
+
+    def list_asset(self):
+        """
+        List the asset on the bridge contract, collecting the bundle from vega first.
+        collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
+                                from individual vega nodes.
+        """
+        # Signature bundle may be empty until data node catches up with core
+        timeout = 5
+        now = time.time()
+        result = None
+        while time.time() < now + timeout:
+            result = get_list_asset_bundle(self.id)
+            assert "signatures" in result
+            if len(result["signatures"]) <= 2:
+                logging.info(f"Waiting for valid signature bundle in data node.")
+                time.sleep(0.2)
+            else:
+                break
+        bundle = result["signatures"]
+        nonce = result["nonce"]
+        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
+        bridge = contractMod.ERC20Bridge()
+        bridge.list_asset(
+            asset_source=self.contract_address,
+            vega_asset_id=self.vega_asset_id,
+            lifetime_limit=self.lifetime_limit,
+            withdraw_threshold=self.withdraw_threshold,
+            signature_bundle=bundle,
+            nonce=nonce,
+        )
+
+        # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
+        # TODO: When fixed, revert to single API call. Will clean up test code.
+        # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        assets = apiMod.get_api_assets()["assets"]
+        if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+            status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
+        expected_status = "STATUS_ENABLED"
+        now = time.time()
+        while time.time() < now + 30 and status != expected_status:
+            if status == expected_status:
+                break
+            time.sleep(0.2)
+            # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+            assets = apiMod.get_api_assets()["assets"]
+            if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+                status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
+
+
+        assert status == expected_status
+
+    def deposit_asset(self,
+                      to_vega_wallet,
+                      amount,
+                      from_eth_acc=None,
+                      add_precision=False,
+                      ):
+        """
+        Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
+        the account used to deploy the contract if not specified). By default adds decimal precision to listed amount.
+        """
+        logging.info(f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet}")
+        if from_eth_acc is None:
+            from_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
+        if add_precision:
+            amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
+                                                           amount=amount)
+        trader = utils.inverse_trader_lookup(prep_data.context,
+                                             pubkey=to_vega_wallet)
+
+        balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
+        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
+        bridge = contractMod.ERC20Bridge()
+        bridge.erc20_deposit_workflow(
+            self.token,
+            wallet_public_key=to_vega_wallet,
+            test_eth_account=from_eth_acc,
+            no_of_tokens_to_mint_override=amount
+        )
+        accountsMod.CheckAccBalances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
+
+
 def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):
     if vote_profile is None:
@@ -1510,56 +1689,45 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         return True
 
 
-@pytest.fixture(scope="module")
 def NewERC20Asset_Proposal_Chain_Submission(
-        grpc_stub_trd,
-        grpc_stub_trd_data,
-        wallet_sign_submit_txn_v2,
-):
-    async def _NewAsset_Proposal_Chain_Submission(
-            trader,
-            ref,
-            closeTimeOffSec,
-            enactTimeOffSec,
-            validTimeOffSec,
-            name,
-            sym,
-            totalSupply,
-            decimals,
-            maxDeposit,
-            context
+        context,
+        trader,
+        ref,
+        closeTimeOffSec,
+        enactTimeOffSec,
+        validTimeOffSec,
+        name,
+        sym,
+        totalSupply,
+        decimals,
+        maxDeposit,
+
     ):
-        submission = cmd.ProposalSubmission(
-            terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                enactment_timestamp=calendar.timegm(time.gmtime())
-                                    + enactTimeOffSec,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
-                new_asset=gov.NewAsset(
-                    changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
-                ),
+    submission = cmd.ProposalSubmission(
+        terms=gov.ProposalTerms(
+            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+            enactment_timestamp=calendar.timegm(time.gmtime())
+                                + enactTimeOffSec,
+            validation_timestamp=calendar.timegm(time.gmtime())
+                                 + validTimeOffSec,
+            new_asset=gov.NewAsset(
+                changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
             ),
-            rationale=gov.ProposalRationale(
-                description="New asset"
-            )
+        ),
+        rationale=gov.ProposalRationale(
+            description="New asset"
         )
+    )
 
-        if ref:
-            submission.reference = ref
+    if ref:
+        submission.reference = ref
 
-        req = {
-            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
-        }
+    req = {
+        'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+    }
 
-        if trader not in context["pubkeys"]:
-            trader = random.choice(list(context["pubkeys"].keys()))
-
-        wallet_sign_submit_txn_v2(trader, req)
-        logging.info("New ERC20 asset proposal signed and submitted")
-
-    return _NewAsset_Proposal_Chain_Submission
-
+    walletsMod.wallet_sign_submit_txn_v2(trader, req)
+    logging.info("New ERC20 asset proposal signed and submitted")
 
 def Exception_NewBuiltInAsset_Proposal(
         context, trader=None,
@@ -1969,6 +2137,14 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwa
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
     assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param was not reset?"
     return proposal
+
+
+def get_list_asset_bundle(proposal_id):
+    """Returns the bundle for the given (enacted) proposal id for an ERC20 asset."""
+    req = trdv2.GetERC20ListAssetBundleRequest(asset_id=proposal_id)
+    resp = grpc_stub_trd_data_v2().GetERC20ListAssetBundle(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    return jsons
 
 
 def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
