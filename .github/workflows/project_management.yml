@@ -74,7 +74,7 @@ jobs:
           github-token: ${{secrets.GITHUB_TOKEN}}
           script: |
             console.log("Linked Issue Found!");
-      
+
       - name: 'Check for linked issue exclusion label'
         id: exclude-linked
         if: |
@@ -249,7 +249,7 @@ jobs:
         run: |
           echo 'ITEM_ID='${{  env.BOARD_ITEM_ID }} >> $GITHUB_ENV
           echo 'CURRENT_STATUS='${{ env.REVIEW_REQUIRED_COLUMN }} >> $GITHUB_ENV
-      - name: 'Set work item for in review column' 
+      - name: 'Set work item for in review column'
         id: changes-requested
         if: |
           steps.draft-pr.outcome == 'skipped' && env.REVIEWS_COUNT != 'null' &&
