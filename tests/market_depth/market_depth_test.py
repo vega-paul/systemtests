@@ -1,6 +1,8 @@
 import asyncio
 import json
 import logging
+import time
+
 from google.protobuf.json_format import MessageToJson
 import pytest
 from concurrent.futures import ThreadPoolExecutor
@@ -298,7 +300,7 @@ def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api(contex
                                           tforce='GFA',
                                           ordtype="Limit")
 
-
+# this is WIP
 @pytest.mark.asyncio
 async def test_orders_created_updates_via_stream(context):
     _executor = ThreadPoolExecutor(3)
@@ -308,15 +310,28 @@ async def test_orders_created_updates_via_stream(context):
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
     mdstrm_upd = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
-    order_profile_dict = [
-        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 3, 'price': 444, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 3, 'price': 555, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 3, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 3, 'price': 1333, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 3, 'price': 1533, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-    ]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # order_profile_dict = [
+    #     {"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+    #     {"market": market_id, 'size': 3, 'price': 444, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+    #     # {"market": market_id, 'size': 3, 'price': 555, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+    #     # {"market": market_id, 'size': 3, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    #     # {"market": market_id, 'size': 3, 'price': 1333, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    #     # {"market": market_id, 'size': 3, 'price': 1533, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    # ]
+    # prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    for price in [1069, 444]:
+        ord_ref1, ord_id1 = ordersMod.limit_order_submit(
+            context,
+            market=market_id,
+            size=1,
+            price=price,
+            side="Buy",
+            trader=traders[0],
+            tforce="GTC",
+            expireInSecs=None
+        )
+        time.sleep(1)
 
     # now let's collect non-repeated data from streams
     messages = []
