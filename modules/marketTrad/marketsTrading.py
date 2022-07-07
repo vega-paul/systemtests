@@ -1631,12 +1631,12 @@ def party_positions_sub(pubKey):
     return grpc_stub_trd_data().PositionsSubscribe(ppos_req, timeout=20)
 
 
-def mdepth_sub(marketId, timeout=10):
+def mdepth_sub(marketId, timeout=30):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
     return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
 
 
-def mdepth_update_sub(marketId, timeout=10):
+def mdepth_update_sub(marketId, timeout=30):
     mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
     return grpc_stub_trd_data().MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
 

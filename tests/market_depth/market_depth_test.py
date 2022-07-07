@@ -3,6 +3,7 @@ import json
 import logging
 import time
 
+import grpc
 from google.protobuf.json_format import MessageToJson
 import pytest
 from concurrent.futures import ThreadPoolExecutor
@@ -26,7 +27,8 @@ prep_data = layer.Prep_data()
 def test_orders_created_updates_via_api(context, order_type, expiry, new_depth_items_count):
     """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    market_id = prep_data.market(context,
+                                 create_new=True)  # new market each time to keep test assertions test independent
 
     # send the market to auction mode to test for GFA orders
     if order_type == 'GFA':
@@ -40,13 +42,18 @@ def test_orders_created_updates_via_api(context, order_type, expiry, new_depth_i
     # CREATE orders to increase depth
     order_profile_dict = [
         # add three orders on one side, two of them with the same price but different size which will aggregate in the depth API response
-        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type, 'expireInSecs': expiry},
-        {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type, 'expireInSecs': expiry},
-        {"market": market_id, 'size': 33, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type, 'expireInSecs': expiry},
+        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type,
+         'expireInSecs': expiry},
+        {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type,
+         'expireInSecs': expiry},
+        {"market": market_id, 'size': 33, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type,
+         'expireInSecs': expiry},
 
         # add two orders with the same size but different price on one side, which will NOT aggregate in the depth API response
-        {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type, 'expireInSecs': expiry},
-        {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type, 'expireInSecs': expiry}]
+        {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type,
+         'expireInSecs': expiry},
+        {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type,
+         'expireInSecs': expiry}]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # check out of auction market state
@@ -147,7 +154,7 @@ def test_order_partial_fill_and_cancelation_visible_via_api(context):
     ord_ref2, ord_id2 = ordersMod.limit_order_submit(
         context,
         market=market_id,
-        size=size+size_delta,
+        size=size + size_delta,
         price=price,
         side="Sell",
         trader=traders[1],
@@ -183,7 +190,8 @@ def test_order_partial_fill_and_cancelation_visible_via_api(context):
 def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api(context):
     """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    market_id = prep_data.market(context,
+                                 create_new=True)  # new market each time to keep test assertions test independent
 
     depth = marketsTrading.get_marketDepth(market_id)
     logging.info(f"DEPTH empty market\n{depth}")
@@ -238,7 +246,8 @@ def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api(conte
 def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api(context):
     """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    market_id = prep_data.market(context,
+                                 create_new=True)  # new market each time to keep test assertions test independent
 
     # move to auction immediately for GFA
     ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -300,6 +309,7 @@ def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api(contex
                                           tforce='GFA',
                                           ordtype="Limit")
 
+
 # this is WIP
 @pytest.mark.asyncio
 async def test_orders_created_updates_via_stream(context):
@@ -307,44 +317,49 @@ async def test_orders_created_updates_via_stream(context):
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context)
 
+    # start listening to market depth and market depth update streams
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
     mdstrm_upd = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
-    # order_profile_dict = [
-    #     {"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-    #     {"market": market_id, 'size': 3, 'price': 444, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-    #     # {"market": market_id, 'size': 3, 'price': 555, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-    #     # {"market": market_id, 'size': 3, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-    #     # {"market": market_id, 'size': 3, 'price': 1333, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-    #     # {"market": market_id, 'size': 3, 'price': 1533, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-    # ]
-    # prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    # place some orders on the book
+    order_profile_dict = [
+        {"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},  # this will end up on the book
+        {"market": market_id, 'size': 3, 'price': 444, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GFN'},  # this will end up on the book
+        {"market": market_id, 'size': 3, 'price': 555, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTT', 'expireInSecs': 3},
+        {"market": market_id, 'size': 3, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'FOK'},
+        {"market": market_id, 'size': 3, 'price': 1333, 'side': 'Sell', 'trader': traders[1], 'tforce': 'IOC'},
+        {"market": market_id, 'size': 3, 'price': 1533, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},  # this will end up on the book
+    ]
+    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    for price in [1069, 444]:
-        ord_ref1, ord_id1 = ordersMod.limit_order_submit(
-            context,
-            market=market_id,
-            size=1,
-            price=price,
-            side="Buy",
-            trader=traders[0],
-            tforce="GTC",
-            expireInSecs=None
-        )
-        time.sleep(1)
-
-    # now let's collect non-repeated data from streams
+    # now let's collect non-repeated data from the two streams
     messages = []
     updates = []
     try:
         for snapshot, upd in zip(mdstrm, mdstrm_upd):
-            message = MessageToJson(snapshot)
-            message = json.loads(message)
-            if message not in messages:  # store only new values
+            if len(messages) >= 10 or len(updates) >= 10:
+                logging.info(f'Listening stopped! Enough messages collected!\nALL STREAM MESSAGES\n{messages}\nALL UPDATE MESSAGES\n{updates}')
+                break
+            message = json.loads(MessageToJson(snapshot))
+            if message not in messages:  # store only new values from market depth snapshot stream
                 messages.append(message)
-            update = MessageToJson(upd)
-            update = json.loads(update)
-            if update not in updates:  # store only new values
+            update = json.loads(MessageToJson(upd))
+            if update not in updates:  # store only new values from market depth update stream
                 updates.append(update)
-    except Exception as e:
-        logging.info(f'\nMARKET DEPTH MESSAGES\n{messages}\nMARKET DEPTH UPDATES\n{updates}')
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            logging.info(f'Listening timeout!\nALL STREAM MESSAGES\n{messages}\nALL UPDATE MESSAGES\n{updates}')
+            return None
+    finally:
+        logging.info('Asserting stuff:')
+        assert len(messages[0]['marketDepth']['buy']) == 3  # make sure the initial order book is as expected after default profile
+        assert len(messages[-1]['marketDepth']['buy']) == 5  # make sure last image of the order book contains the delta orders on buy side
+        # look out the extra order on the final image or order book
+        present = False
+        precision_price = marketsTrading.apply_market_precision(market_id, 1533)
+        for i in messages[-1]['marketDepth']['sell']:
+            if i['price'] == str(precision_price):
+                present = True
+        assert present
+
+        # todo: marketDepth update is a mess for multiple actions and will need step by step orchestration
