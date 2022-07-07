@@ -74,8 +74,8 @@ def test_mixed_oracles(context,
                        dsrf_asset):
     """
     Create two different oracles (external and internal) and propose two markets with the same filters
-    0048-DSRF-001 - make sure both oracles filter out invalid data
-    0048-DSRF-002 - settle markets with the same message
+    0047-DSRF-001 - make sure both oracles filter out invalid data
+    0047-DSRF-002 - settle markets with the same message
     """
     proposer = dsrf_proposer
     traders = dsrf_traders[:2]
