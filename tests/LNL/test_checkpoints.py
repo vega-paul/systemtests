@@ -31,6 +31,8 @@ def test_checkpoint_loaded():
     logging.info(f"Checkpoint file contains the following sections: {checkpoint_json.keys()}")
 
     balances = checkpoint_json["collateral"]["balances"]
+    correct_balances_for_issue_5546(balances)
+
     assets = checkpoint_json["assets"]["assets"]
     network_params = checkpoint_json["network_parameters"]["params"]
     delegates = checkpoint_json["delegate"]
@@ -50,8 +52,10 @@ def test_checkpoint_loaded():
     # the tests to ignore the genesis
     check_network_params(network_params)
 
+
 def check_balances(balances):
     logging.info("Checking balances.")
+
     for party in balances:
         party_id = party['party']
         balance = party['balance']
@@ -74,6 +78,7 @@ def check_balances(balances):
         assert account["owner"] == party_id
         assert account["balance"] == balance
         assert account["asset"] == asset
+
 
 def check_assets(assets):
     logging.info("Checking assets.")
@@ -295,3 +300,31 @@ def check_stake_linkings(stake_linkings):
     dupe_party_totals = {party:total for party, total in staking_totals.items() if party in dupe_parties}
     # Return these totals, since it will affect the amount delegated.
     return dupe_party_totals
+
+
+def correct_balances_for_issue_5546(balances):
+    # Have to correct the balances to account for:
+    # https://github.com/vegaprotocol/vega/issues/5546
+    # (We briefly stored some reward vega in another account. If found, it should be transferred to the other account)
+    lost_amount = 0
+    for i in range(len(balances)):
+        party = balances[i]
+        party_id = party['party']
+        balance = int(party['balance'])
+        if party_id == "*ACCOUNT_TYPE_GLOBAL_REWARD":
+            logging.info("Found lost vega from https://github.com/vegaprotocol/vega/issues/5546")
+            lost_amount = balance
+            balances.pop(i)
+            break
+    # Now add it to the correct account
+    if lost_amount == 0:
+        return
+    for i in range(len(balances)):
+        party = balances[i]
+        party_id = party['party']
+        balance = int(party['balance'])
+        if party_id == "*":
+            new_balance = str(balance + lost_amount)
+            logging.info(f"Now expecting {new_balance} in account: {party_id}")
+            balances[i]["balance"] = new_balance
+            break
