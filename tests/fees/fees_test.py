@@ -106,6 +106,7 @@ def test_fee_collection(context,
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
     0029-FEES-013 - Fees are scaled correctly to the decimal precision
+    Fees earned from liquidity provision are not paid in to this bond account (0013-ACCT-019)
     """
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
@@ -132,6 +133,10 @@ def test_fee_collection(context,
                                            asset=assetId)
     t1_bm = accountsMod.GetPartyAccountBal(context, trader=context['fees_trader_40000'][0], accType='Margin',
                                            asset=assetId)
+    # Retrieve and store the Liq providers bond account balance before the trade
+    liq_provider_bond_bal = accountsMod.GetPartyAccountBal(context, trader=context['valid_proposer'][0][0],
+                                                           accType='Bond',
+                                                           asset=assetId)
     t0_balance = t0_bg + t0_bm
     logging.info(f"Trader 1 balance General: {t1_bg}, Trader 1 balance Margin: {t1_bm}")
 
@@ -187,6 +192,12 @@ def test_fee_collection(context,
 
     seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
     assert infra_balance_latest == infra_balance + int(seller_infrastructure_fee), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"
+    # Retrieve the Liq providers bond account balance after the trade
+    liq_provider_bond_bal_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['valid_proposer'][0][0],
+                                                           accType='Bond',
+                                                           asset=assetId)
+    # Check that the bond account balance remains unchanged
+    assert liq_provider_bond_bal == liq_provider_bond_bal_post_trade, f"Liq provider bond account balance mismatch before trade {liq_provider_bond_bal} post trade {liq_provider_bond_bal_post_trade}"
     # Another legacy test simply requires another test to have run, so run it at the end of this one.
     marketsTrading.check_buy_sell_fees(context, market, test_trade)
 

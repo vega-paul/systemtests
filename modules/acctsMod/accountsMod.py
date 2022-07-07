@@ -266,6 +266,25 @@ def GetMarketAcctBal(marketId, acctype, asset):
     )
 
 
+def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
+    req = trd.MarketAccountsRequest(market_id=market_id, asset=asset_id)
+    response = grpc_stub_trd_data().MarketAccounts(req)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    if acct_type is None or asset_id is None:
+        return jsons["accounts"]
+
+    for i in range(0, len(jsons["accounts"])):
+        if (
+                jsons["accounts"][i]["type"]
+                == accTypeDict.get(acct_type)["Name"]
+                and jsons["accounts"][i]["asset"] == asset_id
+        ):
+            return jsons["accounts"][i]
+    assert False, "Account type: {} not found for market: {}, asset: {}".format(
+        acct_type, market_id, asset_id
+    )
+
+
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     assert asset is not None, f"Cannot search for balance and remove precision without asset"
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader], market_id=marketId)
