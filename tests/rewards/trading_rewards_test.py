@@ -208,7 +208,6 @@ def test_distribute_market_proposer_rewards_one_market(context):
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_two_markets(context):
     """
-    0056-REWA-004
     Disribute Market Proposer Rewards
     """
     # First set the network params

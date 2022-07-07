@@ -70,7 +70,6 @@ def test_full_balance_restored_if_no_position_exists(
         asset
 ):
     """
-    0002-STTL-011
     When active market receives termination signal/price from oracle, if no trade has happened, the full amount is
     returned to general account balance
     """

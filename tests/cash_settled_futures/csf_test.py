@@ -84,7 +84,7 @@ def market_oracle(context, csf_proposer, csf_asset):
 @pytest.mark.skip("Cannot change the asset currently, as it is immutable. Test body preserved if later changes will allow for this")
 @pytest.mark.csf
 def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
-    """0051-PFUT-005 - It is not possible to change settlement asset via governance"""
+    """0016-PFUT-005 - It is not possible to change settlement asset via governance"""
     # create asset
     asset1 = prep_data.create_asset(context)
     # create proposer
