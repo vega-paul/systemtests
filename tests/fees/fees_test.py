@@ -12,6 +12,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.apiMod import apiMod
+from settings import test_level_param_changes
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 
@@ -61,7 +62,7 @@ def fees_setup(context):
     # infra account are as expected. Tests will still need to make sure
 
     e_length = apiMod.return_network_param('validators.epoch.length')
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s", reset_param=False)
     utils.wait_until_epoch_length_updated(30)
     yield
     # Unless prepdata cancel traders to save other tests.

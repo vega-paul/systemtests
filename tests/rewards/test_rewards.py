@@ -35,9 +35,9 @@ def validator_rewards_setup(context):
     old_value_epoch_length = apiMod.return_network_param("validators.epoch.length")
 
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange="3000000000000000000")
+                           valChange="3000000000000000000", reset_param=False)
     governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange="30s")
+                           valChange="30s", reset_param=False)
     prep_data.stakeholders(context, force_new=True,
                            stakeholder_type=('rewards_trader', 2, governMod.token_threshold(type='NetworkParam')))
     # Deposit Vega tokens for the trader to be used for the rewards transfer

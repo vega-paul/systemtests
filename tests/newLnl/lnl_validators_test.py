@@ -71,7 +71,7 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     # start the network and check that it never comes back up
     network.Network.start_network_from_checkpoint(checkpoint_file, check_ready=False, network_nodes=network_nodes)
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() <= now + 30:
         if any([network.Network.node_up(node) for node in network_nodes]):
             assert False, f"expected network to stay dead but it was producing blocks"
         time.sleep(1)
