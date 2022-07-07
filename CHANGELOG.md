@@ -77,6 +77,7 @@
 - [889](https://github.com/vegaprotocol/system-tests/pull/889) - Add test coverage for `0001-MKTF-market_framework.md`
 - [893](https://github.com/vegaprotocol/system-tests/pull/893) - Update mainnet test job to check stake linkings.
 - [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
+- [916](https://github.com/vegaprotocol/system-tests/pull/916) - Add test coverage for `0007-POSN-non_core_positions_api.md`
 - [859](https://github.com/vegaprotocol/system-tests/pull/859) - Add initial coverage for `0027-ASSP-asset_proposal.md`, `0031-ETHB-ethereum_bridge_spec` and `0040-ASSF-asset_framework.md`
 
 ### 🔨 Chores
