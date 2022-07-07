@@ -318,6 +318,8 @@ async def test_orders_created_updates_via_stream(context):
     market_id = prep_data.market(context)
 
     # start listening to market depth and market depth update streams
+    # these objects are iterable but non-countable (endless streams)
+    # streams cannot be stopped, no kill switch available
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
     mdstrm_upd = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
@@ -337,7 +339,7 @@ async def test_orders_created_updates_via_stream(context):
     updates = []
     try:
         for snapshot, upd in zip(mdstrm, mdstrm_upd):
-            if len(messages) >= 10 or len(updates) >= 10:
+            if len(messages) >= 10 or len(updates) >= 10:  # these may help if we can accurately predict the number of updates test will produce, to avoid waiting for timeout
                 logging.info(f'Listening stopped! Enough messages collected!\nALL STREAM MESSAGES\n{messages}\nALL UPDATE MESSAGES\n{updates}')
                 break
             message = json.loads(MessageToJson(snapshot))
@@ -348,7 +350,7 @@ async def test_orders_created_updates_via_stream(context):
                 updates.append(update)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            logging.info(f'Listening timeout!\nALL STREAM MESSAGES\n{messages}\nALL UPDATE MESSAGES\n{updates}')
+            logging.info(f'Listening TIMEOUT reached! Messages collected:\nALL STREAM MESSAGES\n{messages}\nALL UPDATE MESSAGES\n{updates}')
             return None
     finally:
         logging.info('Asserting stuff:')
@@ -362,4 +364,178 @@ async def test_orders_created_updates_via_stream(context):
                 present = True
         assert present
 
-        # todo: marketDepth update is a mess for multiple actions and will need step by step orchestration
+        # todo: marketDepth update stream data is a mess for multiple actions and will need step by step orchestration
+        #  actions to be monitored here must be performed at more than 100ms each, so messages are different and predictable
+        #  sample output from this test here:
+        # [
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "sequenceNumber": "1657206810623706080",
+        #             "previousSequenceNumber": "1657206810623706080"
+        #         }
+        #     },
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "buy": [
+        #                 {
+        #                     "price": "106900000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "300000"
+        #                 },
+        #                 {
+        #                     "price": "89900000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "44400000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "300000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "55500000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "300000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 }
+        #             ],
+        #             "sell": [
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "153300000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "300000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000"
+        #                 }
+        #             ],
+        #             "sequenceNumber": "1657206814850327201",
+        #             "previousSequenceNumber": "1657206810623706080"
+        #         }
+        #     },
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "buy": [
+        #                 {
+        #                     "price": "106800000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "154764311"
+        #                 }
+        #             ],
+        #             "sell": [
+        #                 {
+        #                     "price": "120100000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "135720924"
+        #                 }
+        #             ],
+        #             "sequenceNumber": "1657206814850327217",
+        #             "previousSequenceNumber": "1657206814850327201"
+        #         }
+        #     },
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "sequenceNumber": "1657206814850327217",
+        #             "previousSequenceNumber": "1657206814850327217"
+        #         }
+        #     },
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "buy": [
+        #                 {
+        #                     "price": "55500000"
+        #                 },
+        #                 {
+        #                     "price": "106800000"
+        #                 },
+        #                 {
+        #                     "price": "106800000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "154764311"
+        #                 }
+        #             ],
+        #             "sell": [
+        #                 {
+        #                     "price": "120100000"
+        #                 },
+        #                 {
+        #                     "price": "120100000",
+        #                     "numberOfOrders": "1",
+        #                     "volume": "135720924"
+        #                 }
+        #             ],
+        #             "sequenceNumber": "1657206817908671051",
+        #             "previousSequenceNumber": "1657206814850327217"
+        #         }
+        #     },
+        #     {
+        #         "update": {
+        #             "marketId": "555c7a95fa380ac4d010124a065f227b06f37fc7e92ea6a9bf28c4e3d8ebff68",
+        #             "sequenceNumber": "1657206817908671051",
+        #             "previousSequenceNumber": "1657206817908671051"
+        #         }
+        #     }
+        # ]
+
