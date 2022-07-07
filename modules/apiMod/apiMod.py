@@ -197,7 +197,7 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
     bal = 0
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
         assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
         if len(assetPoolResp.accounts) == 0:
@@ -320,7 +320,7 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
     """
     url = f"{BASE_URL['tendermint_node']}/validators"
     now = time.time()
-    while time.time() <= now + 90:
+    while time.time() < now + 90:
         response = get(url)
         assert response.status_code == 200, f"{url} responded with status {response.status_code}"
         validators = response.json()['result']['validators']
@@ -417,7 +417,7 @@ def get_datanode_rest_api_market_data(market_id=None):
 
 def get_api_key_rotations_for_node(node_id=None):
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         request = trd.GetKeyRotationsByNodeRequest(node_id=node_id)
         response = grpc_stub_trd_data().GetKeyRotationsByNode(request)
         if response:
@@ -461,7 +461,7 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
 def get_erc20_multisig_signer_added_bundles(new_node_id):
 
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         request = trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=new_node_id)
         response = grpc_stub_trd_data_v2().GetERC20MultiSigSignerAddedBundles(request)
         if response:
@@ -479,7 +479,7 @@ def get_erc20_multisig_signer_added_bundles(new_node_id):
 
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
     now = time.time()
-    while time.time() <= now + 60:
+    while time.time() < now + 60:
         node_details = get_node_details(node=node["id"])
         n_performance_score = float(node_details["rankingScore"]["performanceScore"])
         if n_performance_score > float(expected_value):
@@ -493,7 +493,7 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
 def get_erc20_multisig_signer_removed_bundles(old_node_id, submitter):
 
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         request = trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=old_node_id, submitter=submitter)
         response = grpc_stub_trd_data_v2().GetERC20MultiSigSignerRemovedBundles(request)
         if response:

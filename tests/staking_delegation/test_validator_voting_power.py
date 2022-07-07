@@ -167,7 +167,7 @@ def check_validator_tendermint_voting_power(number_of_validators):
     voting_tm_voting_power_match = False
     node_details = apiMod.get_node_details()
     no_of_nodes = len(node_details)
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         nodes_match = 0
         for n in node_details:
             n_tm_pub_key = n["tmPubKey"]

@@ -487,7 +487,7 @@ def get_best_bid__price(marketId=None, expectedPrice=None):
     # Get the markPrice for the market
     now = time.time()
     best_bid_price = None
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         best_bid_price = str(marketsTrading.get_market_data(marketId=marketId, marketData="bestBidPrice"))
         if expectedPrice is not None and best_bid_price != str(expectedPrice):
             time.sleep(0.2)

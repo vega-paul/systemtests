@@ -46,7 +46,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
-    while time.time() <= wait_time:
+    while time.time() < wait_time:
         epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
@@ -76,7 +76,7 @@ def pause_for_n_blocks(n_blocks):
     block_height = int(stats.statistics.block_height) + n_blocks
 
     logging.info(f"waiting until block height {block_height}")
-    while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
+    while time.time() < timeout and int(stats.statistics.block_height) < block_height:
         time.sleep(1)
         stats = apiMod.get_api_statistics()
 
@@ -518,7 +518,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
 
     now = time.time()
-    while time.time() <= now + 90:
+    while time.time() < now + 90:
         found_tendermint = []
         found_ersatz = []
         found_pending = []

@@ -217,7 +217,7 @@ def get_transfer_requests_for_party(party_id=None, is_to=None, is_from=None, exp
                                     expected_status=None):
     jsons = None
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         request = trd.TransfersRequest(pubkey=party_id, is_from=is_from, is_to=is_to)
         response = grpc_stub_trd_data().Transfers(request)
         if response:

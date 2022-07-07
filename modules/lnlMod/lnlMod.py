@@ -488,7 +488,7 @@ def check_can_accrue_new_rewards(context, checkpoint_delegations):
     timeout=30
     now = time.time()
     new_reward_result = False
-    while time.time() <= now + timeout and not new_reward_result:
+    while time.time() < now + timeout and not new_reward_result:
         new_reward_result = check_the_rewards(
             0,
             _convert_chk_deles_to_unique_current_set(checkpoint_delegations, new_epoch),

@@ -238,7 +238,7 @@ def get_orders_for_party(pubKey=None, expectedNoOfOrders=None):
     # Get the orders for the party
     now = time.time()
     party_orders = '?'
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         party_orders = ordersMod.GetOrdersByParty(pubKey)
         if expectedNoOfOrders is not None and (party_orders["orders"]) != expectedNoOfOrders:
             time.sleep(0.2)
@@ -253,7 +253,7 @@ def get_mark_price(marketId=None, expectedPrice=None):
     # Get the markPrice for the market
     now = time.time()
     mark_price = '?'
-    while time.time() <= now + 10:
+    while time.time() < now + 10:
         mark_price = marketsTrading.get_market_data(marketId=marketId, marketData="markPrice")
         if expectedPrice is not None and mark_price != expectedPrice:
             time.sleep(0.2)

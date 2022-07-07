@@ -333,7 +333,7 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
     uncrossed generate the trades
     """
     start = time.time()
-    while time.time() - start <= 360:
+    while time.time() - start < 360:
         ordersMod.limit_order_submit(context,
             market=context["MarketID"],
             size=random.randint(1, 6),

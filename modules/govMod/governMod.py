@@ -91,7 +91,6 @@ class Proposal:
     voter_responses = None
 
     def __init__(self):
-        self.reset_param = True
         self.tx_error_msg = None
         self.first_state = None
         self.state = None
@@ -306,18 +305,15 @@ class Proposal:
     def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
         if type(self).__name__ == 'NetworkParam':
-            if self.reset_param:
-                # determine if np or network limit
-                network_defaults = self.context[network_params]
-                param_default = network_defaults[self.keyChange]
-                context_key = test_level_param_changes
-                self.context.setdefault(test_level_param_changes, {})
-                if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
-                    param_dict = {self.keyChange: param_default}
-                    logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
-                    self.context[context_key].update(param_dict)
-            else:
-                logging.info(f"Test has been configured to not reset param {self.keychange}")
+            # determine if np or network limit
+            network_defaults = self.context[network_params]
+            param_default = network_defaults[self.keyChange]
+            context_key = test_level_param_changes
+            self.context.setdefault(test_level_param_changes, {})
+            if not any(self.keyChange in d for d in self.context.setdefault(context_key)):
+                param_dict = {self.keyChange: param_default}
+                logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
+                self.context[context_key].update(param_dict)
 
     def apply_proposal_offsets(self):
         self.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + self.closeTimeOffset
@@ -885,7 +881,7 @@ class ERC20Asset(BaseAsset):
         timeout = 5
         now = time.time()
         result = None
-        while time.time() <= now + timeout:
+        while time.time() < now + timeout:
             result = get_list_asset_bundle(self.id)
             assert "signatures" in result
             if len(result["signatures"]) <= 2:
@@ -914,7 +910,7 @@ class ERC20Asset(BaseAsset):
             status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() <= now + 30 and status != expected_status:
+        while time.time() < now + 30 and status != expected_status:
             if status == expected_status:
                 break
             time.sleep(0.2)
@@ -1562,7 +1558,7 @@ def GetNewMarketIdFromPropStream(context, ref=None, state=None, tmout=None, prop
 def GetBusErrStream(estream=None):
     logging.info("Reading for Err Stream...")
     start = time.time()
-    while time.time() - start <= max_wait:
+    while time.time() - start < max_wait:
         try:
             for eprop in estream:
                 eevts = eprop.events
@@ -1602,7 +1598,7 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                             max_wait=max_wait):
     start = time.time()
     logging.info(f"Checking final proposal state is {state} propID {propId} or for ref {ref} waiting {max_wait}s")
-    while time.time() - start <= max_wait:
+    while time.time() - start < max_wait:
         try:
             if propId:
                 req = trd.GetProposalByIDRequest(proposal_id=propId)
@@ -1801,17 +1797,16 @@ def CheckNetworkParam(key, val, wait=20):
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     now = time.time()
-    matched = False
-    while time.time() <= now + wait and not matched:
+    while time.time() < now + wait:
         resp = apiMod.GetNetworkParams()
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
-        if str(val) == str(paramVal[0]):
-            matched = True
+        if val == paramVal[0]:
+            break
         else:
             time.sleep(0.2)
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    logging.info(f"Found network param set to: {paramVal[0]}, matched expected={matched}")
-    return matched
+    logging.info(f"Found network param set to: {paramVal[0]}")
+    return val == paramVal[0]
 
 
 def check_network_limits(key, val, wait=0):
@@ -1823,7 +1818,7 @@ def check_network_limits(key, val, wait=0):
         logging.info(f"{key} does not exist in the network limits response")
         return False
     now = time.time()
-    while time.time() <= now + wait:
+    while time.time() < now + wait:
         if len(paramVal) > 0:
             break
         time.sleep(0.2)
@@ -2052,7 +2047,7 @@ def NewFreeFormProposal_Chain_Submission(
 def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
     req = trd.GetProposalByIDRequest(proposal_id=propID)
     now = time.time()
-    while time.time() <= now + (extra_wait + 10):
+    while time.time() < now + (extra_wait + 10):
         try:
             resp = grpc_stub_trd_data().GetProposalByID(req)
             jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -2072,7 +2067,7 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
 def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
     now = time.time()
     prop = GetProposalByID(prop_id)
-    while time.time() <= now + wait:
+    while time.time() < now + wait:
         if len(prop['data']['no']) == no and len(prop['data']['yes']) == yes:
             break
         logging.info(f"Did not find expected number of proposal votes.")
@@ -2086,7 +2081,7 @@ def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
     now = time.time()
     prop = GetProposalByID(prop_id)
     c = 0
-    while time.time() <= now + wait:
+    while time.time() < now + wait:
         if prop['data']['proposal']['state'] == state:
             break
         c = + 1
@@ -2131,7 +2126,7 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
+def param_change(context, keyChange, valChange, proposer=None, voter=None, **kwargs):
     if proposer is None:
         prep_data.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
@@ -2139,9 +2134,8 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     else:
         voter_profile = voter
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
-    proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
+    assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param was not reset?"
     return proposal
 
 

@@ -129,7 +129,7 @@ def check_scanners_for_errors(popens):
     # considered opened Until this has happened.
     scanner_log_files = glob.glob(eventscanner_path + "*")
     logging.info(f"Waiting up to {timeout} seconds for scanners to start. Waiting for all log files to appear.")
-    while time.time() <= now + timeout:
+    while time.time() < now + timeout:
         if len(scanner_log_files) == len(popens):
             break
         else:

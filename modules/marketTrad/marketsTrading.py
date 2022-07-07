@@ -99,7 +99,7 @@ def assert_market_price(marketId, marketData, val, scaled=False):
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):
     start = time.time()
-    while time.time() - start <= max_wait:
+    while time.time() - start < max_wait:
         request = trd.MarketsDataResponse()
         response = grpc_stub_trd_data().MarketsData(request)
         if response:
@@ -119,7 +119,7 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):
 def WaitTradeByOrderId(order_id, wait=5):
     now = time.time()
     trade = None
-    while time.time() <= now + wait:
+    while time.time() < now + wait:
         try:
             trade = CheckTradeByOrderId(
                 managers.layer.Prep_data.context, orderId=order_id
@@ -365,7 +365,7 @@ def get_positions(party, timeout=10):
         party_id=party,
     )
     now = time.time()
-    while time.time() <= now + timeout:
+    while time.time() < now + timeout:
         try:
             response = grpc_stub_trd_data().PositionsByParty(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -507,7 +507,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
         market_id=marketId,
     )
     now = time.time()
-    while time.time() <= now + timeout:
+    while time.time() < now + timeout:
         try:
             response = grpc_stub_trd_data().MarketDepth(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -594,7 +594,7 @@ def get_market_data(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = None
     now = time.time()
-    while time.time() <= now + 20:
+    while time.time() < now + 20:
         try:
             response = grpc_stub_trd_data().MarketDataByID(request)
         except grpc.RpcError as err:
@@ -621,7 +621,7 @@ def GetOrdersByMarket(marketId):
     request = trd.OrdersByMarketRequest(market_id=marketId)
     response = None
     now = time.time()
-    while time.time() <= now + 20:
+    while time.time() < now + 20:
         try:
             response = grpc_stub_trd_data().OrdersByMarket(request)
         except grpc.RpcError:
@@ -640,7 +640,7 @@ def GetOrdersByMarket(marketId):
 
 def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
-    while time.time() <= now + timeout:
+    while time.time() < now + timeout:
         try:
             market_orders = GetOrdersByMarket(market)["orders"]
             assert len(market_orders) == expected_count
@@ -862,7 +862,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
 
 def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
     start = time.time()
-    while time.time() - start <= max_wait:
+    while time.time() - start < max_wait:
         try:
             if partyId is None:
                 request = trd.LiquidityProvisionsRequest(market=marketId)
@@ -1482,7 +1482,7 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     request = trd.OrderByMarketAndIDRequest(market_id=market_Id, order_id=ord_Id)
     response = None
     now = time.time()
-    while time.time() <= now + timeout:
+    while time.time() < now + timeout:
         try:
             response = grpc_stub_trd_data().OrderByMarketAndID(request)
         except grpc.RpcError:
@@ -1508,7 +1508,7 @@ def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     logging.info(market_data)
     if market_data[param] == exp_value: return True
     logging.info(f"Market param {param} is currently: {market_data[param]}")
-    while time.time() <= start + timeout and {market_data[param]} != exp_value:
+    while time.time() < start + timeout and {market_data[param]} != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
         if market_data[param] == exp_value: return True
@@ -1526,7 +1526,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         state = market["state"]
     logging.info(f"State is currently: {state}")
     c = 0
-    while time.time() <= start + timeout and (state != expected_state and not wait_timeout):
+    while time.time() < start + timeout and (state != expected_state and not wait_timeout):
         time.sleep(0.2)
         c += 1
         market = get_market(market_id)

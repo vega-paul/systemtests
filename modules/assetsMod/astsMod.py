@@ -240,7 +240,7 @@ def GetERC20AssetId(symbol=None):
 def get_asset_by_id(asset):
     now = time.time()
     request = trd.AssetByIDRequest(id=asset)
-    while time.time() <= now + 20:
+    while time.time() < now + 20:
         try:
             response = grpc_stub_trd_data().AssetByID(request)
             jsons = json.loads(
