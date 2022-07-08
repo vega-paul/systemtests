@@ -354,9 +354,9 @@ async def test_orders_created_updates_via_stream(context):
             return None
     finally:
         logging.info('Asserting stuff:')
-        assert len(messages[0]['marketDepth']['buy']) == 3  # make sure the initial order book is as expected after default profile
+        assert len(messages[0]['marketDepth']['buy']) == 3  # make sure the initial order book is as expected after default profile is applied
         assert len(messages[-1]['marketDepth']['buy']) == 5  # make sure last image of the order book contains the delta orders on buy side
-        # look out the extra order on the final image or order book
+        # look out the extra order on the final image of order book
         present = False
         precision_price = marketsTrading.apply_market_precision(market_id, 1533)
         for i in messages[-1]['marketDepth']['sell']:

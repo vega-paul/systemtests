@@ -837,11 +837,13 @@ def CheckMrktDataStream(
     return None
 
 
-def MarketDepthStreamCheck(actdepth, expdepth):
+def market_depth_stream_equals(actual_depth: dict,
+                              expected_depth: dict) -> bool:
+    """Pass in two market depth snapshots and """
     if (
-            actdepth.price == expdepth["price"]
-            and actdepth.number_of_orders == expdepth["numberOfOrders"]
-            and actdepth.volume == expdepth["volume"]
+            actual_depth.price == expected_depth["price"]
+            and actual_depth.number_of_orders == expected_depth["numberOfOrders"]
+            and actual_depth.volume == expected_depth["volume"]
     ):
         return True
     return False
@@ -852,7 +854,6 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
     blist = []
     try:
         for md in md_strm:
-            # print(md)
             if hasattr(md.market_depth, "sell") and sdepth:
                 for i in range(len(md.market_depth.sell)):
                     slist.append(
@@ -866,7 +867,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
             if sdepth:
                 assert any(slist) is True
             if bdepth:
-                assert any(bdepth) is True
+                assert any(blist) is True
             return None
     return None
 
@@ -1369,6 +1370,7 @@ def calc_balance_diffs(assetId, trade, settlement_price=0):
     return buyer_change, seller_change
 
 
+
 def FindTradeInEventBus(
         context,
         trdsList,
@@ -1849,3 +1851,4 @@ class Position:
     # This would be the product.value() method on the product (for futures, value of one at price P == P)
     def product_value(self, price):
         return price
+
