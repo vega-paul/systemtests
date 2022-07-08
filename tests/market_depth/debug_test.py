@@ -13,7 +13,7 @@ from modules.orderMod import ordersMod
 prep_data = layer.Prep_data()
 
 
-@pytest.mark.market_depth
+@pytest.mark.market_depth_zohar
 @pytest.mark.asyncio
 async def test_depth_streams_with_orders_within_100ms(context):
     _executor = ThreadPoolExecutor(3)
