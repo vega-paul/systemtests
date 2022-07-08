@@ -165,7 +165,7 @@ class Network:
 
 
         # First wait for all nodes in the network to be live
-        while time.time() < start + timeout:
+        while time.time() <= start + timeout:
             if _network_up():
                 break
             time.sleep(1)
@@ -173,7 +173,7 @@ class Network:
 
         now = int(time.time() * 10000000)
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
-        while time.time() < start + timeout:
+        while time.time() <= start + timeout:
             try:
                 timestamps = apiMod.get_api_epoch_data()["timestamps"]
                 now = int(time.time() * 1000000000)
@@ -351,7 +351,7 @@ class Node:
         end_time = time.time() + block_height
         replay_finished = False
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {block_height} seconds")
-        while time.time() < end_time and not replay_finished:
+        while time.time() <= end_time and not replay_finished:
             time.sleep(1)
             stats = self.statistics()
             logging.info(f"chain status {stats.status}")

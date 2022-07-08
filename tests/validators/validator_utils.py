@@ -51,7 +51,7 @@ def assert_node_status(pubkey, current, previous, voting_power=None):
     """
 
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() <= now + 30:
         all_nodes = apiMod.get_node_details()
         node_details = next((item for item in all_nodes if item["pubKey"] == pubkey), None)
 

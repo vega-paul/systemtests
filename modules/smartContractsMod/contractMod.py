@@ -1238,7 +1238,7 @@ def undelegate_all_for_party(party):
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
     now = time.time()
-    while time.time() < now + 10:
+    while time.time() <= now + 10:
         found = False
         for node in nodes:
             deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
@@ -2034,7 +2034,7 @@ def submit_vega_withdraw_asset(context,
         logging.info(f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}")
         logging.info(f"Checking datanode for party withdrawal state {pubkey}")
         now = time.time()
-        while time.time() < now + 20:
+        while time.time() <= now + 20:
             try:
                 req = trd.WithdrawalsRequest(party_id=pubkey)
                 resp = grpc_stub_trd_data().Withdrawals(req)
