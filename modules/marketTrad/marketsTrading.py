@@ -870,10 +870,10 @@ def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict
             if message not in stream_data:
                 stream_data.append(message)  # collect unique messages for timeout debugging
             # scan and compare all key-value pairs for matching data
-            if sdepth:
+            if sdepth and "sell" in depth:
                 for i in range(len(depth["sell"])):
                     slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
-            if bdepth:
+            if bdepth and "buy" in depth:
                 for i in range(len(depth["buy"])):
                     blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
             # continue the loop only if a data match hasn't been found
