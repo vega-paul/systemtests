@@ -15,27 +15,30 @@ from modules.orderMod import ordersMod
 prep_data = layer.Prep_data()
 
 
-@pytest.mark.market_depth
 @pytest.mark.asyncio
 @pytest.mark.full
-@pytest.mark.parametrize('executor_function, checking_function', [
-    pytest.param(marketsTrading.mdepth_sub, marketsTrading.market_depth_stream_check_matches, marks=pytest.mark.smoke, id='snapshot'),  # we need a smoke test for any stream
-    pytest.param(marketsTrading.mdepth_update_sub, marketsTrading.market_depth_update_stream_check_matches, id='update')
-])
-async def test_market_depth_streams(context, executor_function, checking_function):
-    _executor = ThreadPoolExecutor(2)
-    traders = prep_data.traders(context,1)
-    market_id = prep_data.market(context,create_new=True)
+@pytest.mark.market_depth
+async def test_multiple_clients_can_listen_to_stream(context):
+    """0039-MKTD-004 - All subscribed clients must receive all the data necessary to build their own view of the market depth"""
+    traders = prep_data.traders(context, 2)
+    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, executor_function, market_id)
+    _executor = ThreadPoolExecutor(5)
+    # subscribe two users on snapshot stream
+    mdstrm1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    mdstrm2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+    # subscribe two users on update stream
+    mdstrm_upd1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
+    mdstrm_upd2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
-    order_profile_dict = [
-        {"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-    ]
+    order_profile_dict =[{"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     buy_depth = {'price': '106900000', 'numberOfOrders': '1', 'volume': '300000'}
 
-    assert checking_function(mdstrm, bdepth=buy_depth)
+    assert marketsTrading.market_depth_stream_check_matches(mdstrm1, bdepth=buy_depth)
+    assert marketsTrading.market_depth_stream_check_matches(mdstrm2, bdepth=buy_depth)
+    assert marketsTrading.market_depth_stream_check_matches(mdstrm_upd1, bdepth=buy_depth, is_update_stream=True)
+    assert marketsTrading.market_depth_stream_check_matches(mdstrm_upd2, bdepth=buy_depth, is_update_stream=True)
 
 
 @pytest.mark.asyncio
@@ -98,6 +101,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 @pytest.mark.market_depth
 @pytest.mark.parametrize('size_delta', [-3, 10])
 async def test_order_amend_visible_via_api_and_stream(context, size_delta):
+    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -158,6 +162,7 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
 @pytest.mark.market_full
 @pytest.mark.market_depth
 async def test_order_partial_fill_and_cancelation_visible_via_api_and_stream(context):
+    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -227,7 +232,7 @@ async def test_order_partial_fill_and_cancelation_visible_via_api_and_stream(con
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api_and_stream(context):
-    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
@@ -290,7 +295,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
-    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
@@ -367,29 +372,3 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
                                           ordRef=ord_ref2,
                                           tforce='GFA',
                                           ordtype="Limit")
-
-
-@pytest.mark.asyncio
-@pytest.mark.full
-@pytest.mark.market_depth
-async def test_multiple_clients_can_listen_to_stream(context):
-    """0039-MKTD-004 - All subscribed clients must receive all the data necessary to build their own view of the market depth"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
-
-    _executor = ThreadPoolExecutor(5)
-    # subscribe two users on snapshot stream
-    mdstrm1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
-    mdstrm2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
-    # subscribe two users on update stream
-    mdstrm_upd1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
-    mdstrm_upd2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
-
-    order_profile_dict =[{"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    buy_depth = {'price': '106900000', 'numberOfOrders': '1', 'volume': '300000'}
-
-    assert marketsTrading.market_depth_stream_check_matches(mdstrm1, bdepth=buy_depth)
-    assert marketsTrading.market_depth_stream_check_matches(mdstrm2, bdepth=buy_depth)
-    assert marketsTrading.market_depth_update_stream_check_matches(mdstrm_upd1, bdepth=buy_depth)
-    assert marketsTrading.market_depth_update_stream_check_matches(mdstrm_upd2, bdepth=buy_depth)

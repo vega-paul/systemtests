@@ -853,20 +853,22 @@ def market_depth_stream_equals(actual_depth: dict,
     return False
 
 
-def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None) -> bool:
+def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None, is_update_stream=False) -> bool:
     """
     Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
     md_strm - GRPC stream object
     bdepth - buy side depth items intended for checking against
     sdepth - sell side depth items intended for checking against
+    is_update_stream - set to true to get only updates on market depth from a differently shaped json
     """
     slist = []
     blist = []
     stream_data = []
+    root_key = 'update' if is_update_stream else 'marketDepth'
     try:
         for md in md_strm:  # iterate through every message incoming on stream
             message = json.loads(MessageToJson(md))
-            depth = message['marketDepth']
+            depth = message[root_key]
             if message not in stream_data:
                 stream_data.append(message)  # collect unique messages for timeout debugging
             # scan and compare all key-value pairs for matching data
@@ -876,53 +878,6 @@ def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict
             if bdepth and "buy" in depth:
                 for i in range(len(depth["buy"])):
                     blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
-            # continue the loop only if a data match hasn't been found
-            if sdepth and not bdepth:
-                if not any(slist):
-                    continue
-                else:
-                    return True
-            elif bdepth and not sdepth:
-                if not any(blist):
-                    continue
-                else:
-                    return True
-            elif sdepth and bdepth:
-                if not (any(slist) and any(blist)):
-                    continue
-                else:
-                    return True
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
-            return False
-
-
-def market_depth_update_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None) -> bool:
-    """
-    Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
-    md_strm - GRPC stream object
-    bdepth - buy side depth items intended for checking against
-    sdepth - sell side depth items intended for checking against
-    """
-    slist = []
-    blist = []
-    stream_data = []
-    try:
-        for md in md_strm:  # iterate through every message incoming on stream
-            message = json.loads(MessageToJson(md))
-            depth = message['update']
-            if message not in stream_data:
-                stream_data.append(message)  # collect unique messages for timeout debugging
-            # scan and compare all key-value pairs for matching data
-            if sdepth:
-                if "sell" in depth:
-                    for i in range(len(depth["sell"])):
-                        slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
-            if bdepth:
-                if "buy" in depth:
-                    for i in range(len(depth["buy"])):
-                        blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
             # continue the loop only if a data match hasn't been found
             if sdepth and not bdepth:
                 if not any(slist):
