@@ -838,38 +838,111 @@ def CheckMrktDataStream(
 
 
 def market_depth_stream_equals(actual_depth: dict,
-                              expected_depth: dict) -> bool:
-    """Pass in two market depth snapshots and """
-    if (
-            actual_depth.price == expected_depth["price"]
-            and actual_depth.number_of_orders == expected_depth["numberOfOrders"]
-            and actual_depth.volume == expected_depth["volume"]
+                               expected_depth: dict) -> bool:
+    """Checks if two market depth snapshot datasets are equal
+    Example dict shape:
+    {'price': '144400000', 'numberOfOrders': '1', 'volume': '300000'}"""
+    if ('price' in actual_depth
+            and 'numberOfOrders' in actual_depth
+            and 'volume' in actual_depth
+            and actual_depth["price"] == expected_depth["price"]
+            and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
+            and actual_depth["volume"] == expected_depth["volume"]
     ):
         return True
     return False
 
 
-def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
+def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None) -> bool:
+    """
+    Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
+    md_strm - GRPC stream object
+    bdepth - buy side depth items intended for checking against
+    sdepth - sell side depth items intended for checking against
+    """
     slist = []
     blist = []
+    stream_data = []
     try:
-        for md in md_strm:
-            if hasattr(md.market_depth, "sell") and sdepth:
-                for i in range(len(md.market_depth.sell)):
-                    slist.append(
-                        MarketDepthStreamCheck(md.market_depth.sell[i], sdepth)
-                    )
-            if hasattr(md.market_depth, "buy") and bdepth:
-                for i in range(len(md.market_depth.buy)):
-                    blist.append(MarketDepthStreamCheck(md.market_depth.buy[i], bdepth))
+        for md in md_strm:  # iterate through every message incoming on stream
+            message = json.loads(MessageToJson(md))
+            depth = message['marketDepth']
+            if message not in stream_data:
+                stream_data.append(message)  # collect unique messages for timeout debugging
+            # scan and compare all key-value pairs for matching data
+            if sdepth:
+                for i in range(len(depth["sell"])):
+                    slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
+            if bdepth:
+                for i in range(len(depth["buy"])):
+                    blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
+            # continue the loop only if a data match hasn't been found
+            if sdepth and not bdepth:
+                if not any(slist):
+                    continue
+                else:
+                    return True
+            elif bdepth and not sdepth:
+                if not any(blist):
+                    continue
+                else:
+                    return True
+            elif sdepth and bdepth:
+                if not (any(slist) and any(blist)):
+                    continue
+                else:
+                    return True
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
+            return False
+
+
+def market_depth_update_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None) -> bool:
+    """
+    Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
+    md_strm - GRPC stream object
+    bdepth - buy side depth items intended for checking against
+    sdepth - sell side depth items intended for checking against
+    """
+    slist = []
+    blist = []
+    stream_data = []
+    try:
+        for md in md_strm:  # iterate through every message incoming on stream
+            message = json.loads(MessageToJson(md))
+            depth = message['update']
+            if message not in stream_data:
+                stream_data.append(message)  # collect unique messages for timeout debugging
+            # scan and compare all key-value pairs for matching data
             if sdepth:
-                assert any(slist) is True
+                if "sell" in depth:
+                    for i in range(len(depth["sell"])):
+                        slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
             if bdepth:
-                assert any(blist) is True
-            return None
-    return None
+                if "buy" in depth:
+                    for i in range(len(depth["buy"])):
+                        blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
+            # continue the loop only if a data match hasn't been found
+            if sdepth and not bdepth:
+                if not any(slist):
+                    continue
+                else:
+                    return True
+            elif bdepth and not sdepth:
+                if not any(blist):
+                    continue
+                else:
+                    return True
+            elif sdepth and bdepth:
+                if not (any(slist) and any(blist)):
+                    continue
+                else:
+                    return True
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
+            return False
 
 
 def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
