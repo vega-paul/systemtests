@@ -18,7 +18,6 @@ np = genesis.Genesis()
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_equal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-001
@@ -50,7 +49,6 @@ def test_validator_voting_power_equal_delegation(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_unequal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-002
@@ -84,7 +82,6 @@ def test_validator_voting_power_unequal_delegation(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegation_for_one_node(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-003
@@ -125,7 +122,6 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegations_all_nodes(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-005
