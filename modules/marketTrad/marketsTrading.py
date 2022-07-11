@@ -535,9 +535,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
 
 
 def get_marketDepth(marketId, timeout=10):
-    request = trd.MarketDepthRequest(
-        market_id=marketId,
-    )
+    request = trd.MarketDepthRequest(market_id=marketId)
     now = time.time()
     while time.time() < now + timeout:
         try:
@@ -545,12 +543,10 @@ def get_marketDepth(marketId, timeout=10):
             if response:
                 jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
                 return jsons
-        except AssertionError as e:
-            if time.time() < now + timeout - 0.5:
-                time.sleep(0.5)
-            else:
-                raise e
-        raise AssertionError("Market depth check has failed")
+        except grpc.RpcError as err:
+            logging.info(f"Getting market depth has failed due to: {err}")
+        except Exception as e:
+            raise e
 
 
 @pytest.fixture(scope="module")
@@ -841,14 +837,11 @@ def market_depth_stream_equals(actual_depth: dict,
                                expected_depth: dict) -> bool:
     """Checks if two market depth snapshot datasets are equal
     Example dict shape:
-    {'price': '144400000', 'numberOfOrders': '1', 'volume': '300000'}"""
-    if ('price' in actual_depth
-            and 'numberOfOrders' in actual_depth
-            and 'volume' in actual_depth
-            and actual_depth["price"] == expected_depth["price"]
-            and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
-            and actual_depth["volume"] == expected_depth["volume"]
-    ):
+    {'price': '144400000', 'numberOfOrders': '1', 'volume': '3000000'}"""
+    if (actual_depth.keys() == expected_depth.keys()
+        and actual_depth["price"] == expected_depth["price"]
+        and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
+        and actual_depth["volume"] == expected_depth["volume"]):
         return True
     return False
 
@@ -1731,7 +1724,7 @@ def wait_for_trade(marketId, ord1, ord2, wait_time=30):
 
 
 def return_price_bounds(marketId):
-    md = marketsTrading.get_market_data(marketId=marketId)
+    md = get_market_data(marketId=marketId)
     logging.info(f"price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     bounds = md['priceMonitoringBounds'][0]

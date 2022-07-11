@@ -1,15 +1,9 @@
 import asyncio
-import json
 import logging
-import time
-
-import grpc
-from google.protobuf.json_format import MessageToJson
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 from managers import layer
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_state
 from modules.orderMod import ordersMod
 
 prep_data = layer.Prep_data()
@@ -31,8 +25,15 @@ async def test_multiple_clients_can_listen_to_stream(context):
     mdstrm_upd1 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
     mdstrm_upd2 = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_update_sub, market_id)
 
-    order_profile_dict =[{"market": market_id, 'size': 3, 'price': 1069, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=3,
+        price=1069,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
     buy_depth = {'price': '106900000', 'numberOfOrders': '1', 'volume': '300000'}
 
     assert marketsTrading.market_depth_stream_check_matches(mdstrm1, bdepth=buy_depth)
@@ -101,7 +102,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 @pytest.mark.market_depth
 @pytest.mark.parametrize('size_delta', [-3, 10])
 async def test_order_amend_visible_via_api_and_stream(context, size_delta):
-    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -161,8 +162,8 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
 @pytest.mark.asyncio
 @pytest.mark.market_full
 @pytest.mark.market_depth
-async def test_order_partial_fill_and_cancelation_visible_via_api_and_stream(context):
-    """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
+async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(context):
+    """MKTD-001 - The market depth builder must be able to handle all available order types"""
     traders = prep_data.traders(context, 2)
     market_id = prep_data.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -224,7 +225,7 @@ async def test_order_partial_fill_and_cancelation_visible_via_api_and_stream(con
     ordersMod.cancel_order(context, market_id, traders[0], ord_id1, True)
     depth_canceled = marketsTrading.get_marketDepth(market_id)
     buy_depth_canceled = len(depth_canceled['buy'])
-    logging.info(f'DEPTH AFTER CANCELATION\n{depth_canceled}')
+    logging.info(f'DEPTH AFTER CANCELLATION\n{depth_canceled}')
     assert buy_depth_canceled == buy_depth_traded - 1
 
 
@@ -262,11 +263,11 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 
     # add some GTC orders to eat the sell side (default profile) and go to auction
     order_profile_dict = [
-        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market_id, 'size': 20, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
+        {"market": market_id, 'size': 20, 'price': 3000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 20, 'price': 3000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 1, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
     prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    wait_for_market_state(market_id, 'STATE_SUSPENDED')
+    marketsTrading.wait_for_market_state(market_id, 'STATE_SUSPENDED')
 
     orders_depth = marketsTrading.get_marketDepth(market_id)
     updated_sell_depth = len(orders_depth['sell'])
