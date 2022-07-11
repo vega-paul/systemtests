@@ -537,7 +537,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
 def get_marketDepth(marketId, timeout=10):
     request = trd.MarketDepthRequest(market_id=marketId)
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             response = grpc_stub_trd_data().MarketDepth(request)
             if response:
