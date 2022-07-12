@@ -547,6 +547,7 @@ def wait_for_node_removal(node_id, max_epoch_wait=15):
     """
     Wait until the node is no longer registered with the network because its been inactive for too long
     """
+    logging.info(f"waiting for nodeid {node_id} to be removed due to inactivity")
     now = apiMod.get_api_epoch_data()["seq"]
     while True:
         epoch = apiMod.get_api_epoch_data()

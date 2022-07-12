@@ -184,6 +184,8 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
             assert float(validator["rewardScore"]["performanceScore"]) == 0
             break
 
+    node_detail.start()
+    node_detail.wait_until_ready()
 
 @pytest.mark.validator_performance
 @pytest.mark.full
