@@ -1,14 +1,18 @@
 import logging.handlers
+import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
+from multiprocessing.pool import Pool
+
 from google.protobuf.empty_pb2 import Empty
+
 import modules
 from decorators import timefunc
+from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.walletMod import walletsMod
-from modules import grpc_stub_trd_data
 from settings import *
 from managers.layer import Prep_data
 
@@ -98,8 +102,9 @@ def setup_quick_user(context):
     return user, pub_wallet
 
 
-def worker_init(q):
-    """Used to initialise workers in the pool. Sets up logging and the connections to the vega network."""
+def worker_init(q, context):
+    """Used to initialise workers in the pool. Sets up logging and the connections to the vega network, and sets the
+    context object, which can be used by worker threads."""
     # If this function ever fails, Python enters an infinite retry loop where it attempts to repopulate
     # the worker pool with another thread to attempt to complete the remaining tasks. If that happens, store the
     # exception so that other threads (and their tasks) can stop attempting to succeed in the init, and allow their
@@ -112,6 +117,8 @@ def worker_init(q):
         if worker_init_exception is not None:
             logging.error(f"A previous thread failed with {worker_init_exception}. Not attempting worker init.")
             return
+        if not hasattr(Prep_data, "context"):
+            Prep_data.context = context
         # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
         # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
         # can do nothing.
@@ -124,11 +131,14 @@ def worker_init(q):
             # In the new context, one thread needs to open a connection to the nodes.
             # A future improvement might have each worker manager their own connection, but that's a bigger rework.
             modules.refresh_channels()
-        worker_init_lock.release()
     except BaseException as e:
         worker_init_exception = e
-        logging.exception(f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
+        logging.exception(
+            f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
         raise
+    finally:
+        worker_init_lock.release()
+
 
 def logger_init(context):
     global queue_listener
@@ -162,15 +172,167 @@ def logger_init(context):
     return logging_queue
 
 
+def wrapped_worker_method(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
+                          wrap_exception=False):
+    try:
+        worker_init_lock.acquire()
+        logger = logging.getLogger()
+        if not isinstance(logger.handlers[0], QueueHandler):
+            handler = QueueHandler(initargs[0])
+            logger.handlers.clear()
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
+            logging.info(f"Logging set up for worker threads")
+    finally:
+        worker_init_lock.release()
+    logging.info(f"Running wrapped worker")
+    try:
+        return multiprocessing.pool.worker(inqueue, outqueue, initializer, initargs, maxtasks, wrap_exception)
+    except Exception as e:
+        logging.exception(f"Worker experienced error!")
+        raise
+
+
+class ReplacementPool(Pool):
+
+    def __init__(self, *args, **kwargs):
+        logging.info(f"Using Replacement pool.")
+        # Using this pool, storing the result, and *then* returning it allows us to see error information
+        # that we normally wouldn't.
+        result = super().__init__(*args, **kwargs)
+        logging.info(f"Used replacement pool. Result was: {result}")
+        return result
+
+    @staticmethod
+    def _repopulate_pool_static(ctx, Process, processes, pool, inqueue,
+                                outqueue, initializer, initargs,
+                                maxtasksperchild, wrap_exception):
+        """Bring the number of pool processes up to the specified number,
+        for use after reaping workers which have exited.
+        """
+        global worker_init_exception
+        try:
+            worker_init_lock.acquire()
+            logger = logging.getLogger()
+            if not isinstance(logger.handlers[0], QueueHandler):
+                handler = QueueHandler(initargs[0])
+                logger.handlers.clear()
+                logger.addHandler(handler)
+                logger.setLevel(logging.INFO)
+                logging.info(f"Logging set up for worker threads")
+        finally:
+            worker_init_lock.release()
+        for i in range(processes - len(pool)):
+            w = Process(ctx, target=multiprocessing.pool.worker,
+                        args=(inqueue, outqueue,
+                              initializer,
+                              initargs, maxtasksperchild,
+                              wrap_exception))
+            w.name = w.name.replace('Process', 'PoolWorker')
+            w.daemon = True
+            w.start()
+            pool.append(w)
+            multiprocessing.pool.util.debug('added worker')
+
+    @classmethod
+    def _handle_workers(cls, cache, taskqueue, ctx, Process, processes,
+                        pool, inqueue, outqueue, initializer, initargs,
+                        maxtasksperchild, wrap_exception, sentinels,
+                        change_notifier):
+        try:
+            worker_init_lock.acquire()
+            logger = logging.getLogger()
+            if not isinstance(logger.handlers[0], QueueHandler):
+                handler = QueueHandler(initargs[0])
+                logger.handlers.clear()
+                logger.addHandler(handler)
+                logger.setLevel(logging.INFO)
+                logging.info(f"Logging set up for worker threads")
+        finally:
+            worker_init_lock.release()
+        thread = multiprocessing.pool.threading.current_thread()
+
+        # Keep maintaining workers until the cache gets drained, unless the pool
+        # is terminated.
+        while thread._state == multiprocessing.pool.RUN or (cache and thread._state != multiprocessing.pool.TERMINATE):
+            cls._maintain_pool(ctx, Process, processes, pool, inqueue,
+                               outqueue, initializer, initargs,
+                               maxtasksperchild, wrap_exception)
+
+            current_sentinels = [*cls._get_worker_sentinels(pool), *sentinels]
+
+            cls._wait_for_updates(current_sentinels, change_notifier)
+        # send sentinel to stop workers
+        taskqueue.put(None)
+        multiprocessing.pool.threading.util.debug('worker handler exiting')
+
+    def join(self):
+        """
+        Overrides default Pool join implementation. This version still blocks until all underlying processes have
+        completed, but by iterating and yielding allows our cross-thread logging executor time to bubble up to the
+        surface and enable debugging.
+        """
+        multiprocessing.pool.util.debug('joining pool')
+        if self._state == multiprocessing.pool.RUN:
+            raise ValueError("Pool is still running")
+        elif self._state not in (multiprocessing.pool.CLOSE, multiprocessing.pool.TERMINATE):
+            raise ValueError("In unknown state")
+        handlers = [self._worker_handler, self._task_handler, self._result_handler]
+        now = 0
+        while len(handlers) > 0:
+            if time.time() > now + 30:
+                logging.info("Waiting for pool to finish")
+                now = time.time()
+            for i in range(len(handlers)):
+                handler = handlers[i]
+                result = handler.join(0)
+                if result is None and not handler.is_alive():
+                    logging.info("Handler finished")
+                    handlers.remove(handler)
+                    break
+                time.sleep(0)
+        for p in self._pool:
+            p.join()
+
+    @staticmethod
+    def _join_exited_workers(pool):
+        """Cleanup after any worker processes which have exited due to reaching
+        their specified lifetime.  Returns True if any workers were cleaned up.
+        """
+        cleaned = False
+        for i in reversed(range(len(pool))):
+            worker = pool[i]
+            if worker.exitcode is not None:
+                # worker exited
+                logging.info("One of the workers exited with an error!")
+                multiprocessing.pool.util.debug('cleaning up worker %d' % i)
+                worker.join()
+                cleaned = True
+                del pool[i]
+        return cleaned
+
+
+def _replacement_context_pool(self, processes=None, initializer=None, initargs=(), maxtasksperchild=None):
+    '''Returns a process pool object'''
+    return ReplacementPool(processes, initializer, initargs, maxtasksperchild,
+                           context=self.get_context())
+
+
+multiprocessing.context.SpawnContext.Pool = _replacement_context_pool
+
+
 def return_pool(workers=None):
     if workers is None:
         workers = multiprocessing.cpu_count() - 1
     logging.info(f"Returning a pool - number of workers {workers}")
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
-    return context.Pool(
-        workers, worker_init, [logging_queue]
+    multiprocessing.pool.worker = wrapped_worker_method
+
+    pool = context.Pool(
+        workers, worker_init, [logging_queue, Prep_data.context]
     )
+    return pool
 
 
 def AddSubVegaTime(secs):
@@ -632,6 +794,10 @@ def inverse_trader_lookup(context, pubkey):
     return trader
 
 
+def trader_lookup(trader_id):
+    return prep_data.context["pubkeys"][trader_id]
+
+
 def inverse_asset_lookup(context, assetId):
     trader = next(key for key, value in context.items() if value == assetId)
     return trader
@@ -698,7 +864,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         if type(context[param_key]) != dict:
             raise AssertionError(f'context param for checking is not a dict {context[param_key]}')
         logging.info(f"Module level Network Param reset - starting")
-        for key,val in context[param_key].items():
+        for key, val in context[param_key].items():
             logging.debug(f"Comparing param {key} : {val}")
             current_val = apiMod.return_network_param(key)
             if current_val != val:
