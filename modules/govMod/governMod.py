@@ -845,11 +845,22 @@ class ERC20Asset(BaseAsset):
                        decimals=decimals, maxDeposit=maxDeposit, **kwargs)
         self.faucet_amount = faucet_amount
         self.contract_address = contract_address
-        if self.contract_address:
-            self.token = contractMod.Token(erc20_token=self.sym, contract_address=contract_address)
         self.lifetime_limit = lifetime_limit
         self.withdraw_threshold = withdraw_threshold
         self._vega_asset_id = vega_asset_id
+        if self.contract_address:
+            self.token = contractMod.Token(erc20_token=self.sym, contract_address=contract_address)
+            asset = astsMod.get_asset_by_id(vega_asset_id)
+            # We were given the address for a token vega already knows about, load details.
+            if asset:
+                logging.info(f"Retrieving token details from vega.")
+                self.lifetime_limit = asset["details"]["erc20"]["lifetimeLimit"]
+                self.withdraw_threshold = asset["details"]["erc20"]["withdrawThreshold"]
+                self.name = asset["details"]["name"]
+                self.sym = asset["details"]["symbol"]
+                self.decimals = asset["details"]["decimals"]
+                self.quantum = asset["details"]["quantum"]
+                self.totalSupply = asset["details"]["totalSupply"]
 
     @property
     def builtin_asset(self):
@@ -930,15 +941,15 @@ class ERC20Asset(BaseAsset):
                       to_vega_wallet,
                       amount,
                       from_eth_acc=None,
-                      add_precision=False,
+                      add_precision=True,
                       ):
         """
         Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
-        the account used to deploy the contract if not specified). By default adds decimal precision to listed amount.
+        the account used to deploy the contract if not specified). By default, adds decimal precision to listed amount.
         """
-        logging.info(f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet}")
         if from_eth_acc is None:
             from_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
+        logging.info(f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
@@ -956,6 +967,37 @@ class ERC20Asset(BaseAsset):
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
+    def withdraw_asset(self,
+                       from_vega_wallet,
+                       amount,
+                       to_eth_acc=None,
+                       add_precision=True,
+                       ):
+        """
+        Makes an ERC20 withdrawal via the asset bridge, from the supplied vega wallet, to the supplied eth account (or
+        the account used to deploy the contract if not specified). By default adds decimal precision to listed amount.
+        """
+        if to_eth_acc is None:
+            to_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
+        logging.info(f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
+        if add_precision:
+            amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
+                                                           amount=amount)
+        trader = utils.inverse_trader_lookup(prep_data.context,
+                                             pubkey=from_vega_wallet)
+
+        balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
+        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
+        bridge = contractMod.ERC20Bridge()
+        bridge.erc20_withdrawals(
+            prep_data.context,
+            self.token,
+            trader=trader,
+            trader_eth=to_eth_acc,
+            amount=amount,
+            already_scaled=True,
+        )
+        accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
 
 def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):

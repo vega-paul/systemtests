@@ -548,9 +548,9 @@ context, order_param
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=800000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=800000
+                          )
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
 
     evtBusTypeList = [

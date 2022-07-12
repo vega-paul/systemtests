@@ -1051,7 +1051,7 @@ def test_Vote_TopUpSmallDuringVote(
     for trader in ["pt_7", "pt_8", "pt_9"]:
         pubKey = walletsMod.wallet_create_auth(trader, good_pass)
         tradersDict[trader] = pubKey
-    astsMod.DepositAsset(context, tDict=tradersDict, assetId="VOTE", amount=200)
+    astsMod.deposit_asset(context, t_dict=tradersDict, asset_id="VOTE", amount=200)
     votersList = [
         ("pt_13", "N"),
         ("pt_14", "N"),
@@ -1074,7 +1074,7 @@ def test_Vote_YN_NoFunds_Proposal(
     ref = utils.stringRand(15)
     pubKey = walletsMod.wallet_create_auth(ref, good_pass)
     context["walletsPubKeys"][ref] = pubKey
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     tm = calendar.timegm(time.gmtime())
     governMod.NewMarket_Proposal_Chain_Submission(context,
                                                   trader=context["valid_proposer"][0],
@@ -1521,7 +1521,7 @@ def test_Vote_No_Stake_OpenProposal(
     ref = utils.stringRand(15)
     pubKey = walletsMod.wallet_create_auth(ref, good_pass)
     context["walletsPubKeys"][ref] = pubKey
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="N")
     assert not governMod.CheckVoteForProposalId(context, ref, context["ProposalID_Open"], "no")
     governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="Y")
@@ -1539,9 +1539,9 @@ def test_Vote_No_Stake_AddFunds(
     ref = utils.stringRand(15)
     pubKey = walletsMod.wallet_create_auth(ref, good_pass)
     context["walletsPubKeys"][ref] = pubKey
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="N")
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=1000)
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=1000)
     assert governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="Y")
     assert governMod.CheckVoteForProposalId(context, ref, context["ProposalID_Open"], "yes")
 
@@ -1558,10 +1558,10 @@ def test_ProposeMarketWithdrawTokens(
     ref = utils.stringRand(15)
     pubKey = walletsMod.wallet_create_auth(ref, good_pass)
     context["walletsPubKeys"][ref] = pubKey
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=10)
-    astsMod.DepositAsset(context,
-                         partyId=ref, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-                         )
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=10)
+    astsMod.deposit_asset(context,
+                          trader_id=ref, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                          )
     tm = calendar.timegm(time.gmtime())
     prop_id = governMod.NewMarket(context,
                                   proposer=ref,
@@ -1738,10 +1738,10 @@ def test_SubmitProposalVote_Y_TaintKey(
     global liqProvDict
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    astsMod.DepositAsset(context, partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-                         )
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                          )
     ref = utils.stringRand(15)
     tm = calendar.timegm(time.gmtime())
     governMod.NewMarket_Proposal_Chain_Submission(context,
@@ -1858,12 +1858,12 @@ def test_SubmitEnactedGTCOrder(context):
     """
     A Limit order has been submitted on a newly Enacted market.
     """
-    astsMod.DepositAsset(context,
-                         partyId=context["valid_proposer"][0],
-                         pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
-                         assetId=context["AssetID"],
-                         amount=1000,
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=context["valid_proposer"][0],
+                          pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
+                          asset_id=context["AssetID"],
+                          amount=1000,
+                          )
     ord_ref_1 = ordersMod.limit_order_submit(context,
                                              market=context["MarketID"],
                                              size=21,
@@ -1902,7 +1902,7 @@ def test_HundredYesVoteProposal(
     for voter in voters:
         pubKey = walletsMod.wallet_create_auth(voter, good_pass)
         tradersDict[voter] = pubKey
-    astsMod.DepositAsset(context, tDict=tradersDict, assetId="VOTE", amount=1000)
+    astsMod.deposit_asset(context, t_dict=tradersDict, asset_id="VOTE", amount=1000)
     ref = utils.stringRand(15)
     tm = calendar.timegm(time.gmtime())
     governMod.NewMarket_Proposal_Chain_Submission(context,
@@ -2041,7 +2041,7 @@ def test_DeclineNoMajorityStake(
                                                 values=values)
     assert Evts is not [], 'No deposit STATUS_FINALIZED events found in vegatools stream'
     ref = utils.stringRand(15)
-    astsMod.DepositAsset(context, partyId=ref, pubKey=pubKey, assetId="VOTE", amount=1)
+    astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=1)
     governMod.NewMarket_Proposal_Chain_Submission(context,
                                                   trader=context["valid_proposer"][0],
                                                   ref=ref,
@@ -2174,12 +2174,12 @@ def test_ExpiredMarketSubmitOrders(
     - cancels Rejected Pegged order
     """
     global liqProvDict
-    astsMod.DepositAsset(context,
-                         partyId=context["valid_proposer"][0],
-                         pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
-                         assetId=context["AssetID"],
-                         amount=1000000,
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=context["valid_proposer"][0],
+                          pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
+                          asset_id=context["AssetID"],
+                          amount=1000000,
+                          )
     ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
@@ -2329,33 +2329,33 @@ def test_CloseOutMarketExpire(
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["walletsPubKeys"][ruser_4] = pubKey
-    astsMod.DepositAsset(context,
-                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=500000
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
+                          )
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["walletsPubKeys"][ruser_5] = pubKey
-    astsMod.DepositAsset(context,
-                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=100
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=100
+                          )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
     context["walletsPubKeys"][ruser_6] = pubKey
-    astsMod.DepositAsset(context,
-                         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
+                          )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["walletsPubKeys"][ruser_10] = pubKey
-    astsMod.DepositAsset(context,
-                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["walletsPubKeys"][ruser_11] = pubKey
-    astsMod.DepositAsset(context,
-                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                          )
     evtBusTypeList = [
         eBusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
         eBusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,

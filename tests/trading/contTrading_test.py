@@ -58,21 +58,21 @@ def setup_AccountsMarketAsset(
     for trader in traders:
         pubKey = walletsMod.walletsMod.wallet_create_auth(trader, good_pass)
         tradersDict[trader] = pubKey
-    astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId="VOTE", amount=1000)
+    astsMod.astsMod.deposit_asset(context, context, t_dict=tradersDict, asset_id="VOTE", amount=1000)
     # ENACTED Asset
     context["AssetID"] = governMod.NewAsset(context, traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = walletsMod.walletsMod.wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
-    astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId=context["AssetID"], amount=100000000)
+    astsMod.astsMod.deposit_asset(context, context, t_dict=tradersDict, asset_id=context["AssetID"], amount=100000000)
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=90000000
-                         )
-    astsMod.astsMod.DepositAsset(context,context, partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
+                                  )
+    astsMod.astsMod.deposit_asset(context, context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 20000000
@@ -107,35 +107,35 @@ def setup_AccountsMarketAsset(
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_pass)
     context["pubkeys"][users[0]] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[0], pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=users[0], pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                                  )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[1], good_pass)
     context["pubkeys"][users[1]] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[1], pubKey=pubKey, assetId=context["AssetID"], amount=500000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=users[1], pubKey=pubKey, asset_id=context["AssetID"], amount=500000
+                                  )
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[2], good_pass)
     context["pubkeys"][users[2]] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[2], pubKey=pubKey, assetId=context["AssetID"], amount=100
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=users[2], pubKey=pubKey, asset_id=context["AssetID"], amount=100
+                                  )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[4], good_pass)
     context["pubkeys"][users[4]] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[4], pubKey=pubKey, assetId=context["AssetID"], amount=100
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=users[4], pubKey=pubKey, asset_id=context["AssetID"], amount=100
+                                  )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[3], good_pass)
     context["pubkeys"][users[3]] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[3],
-                         pubKey=pubKey,
-                         assetId=context["AssetID"],
-                         amount=100000000,
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=users[3],
+                                  pubKey=pubKey,
+                                  asset_id=context["AssetID"],
+                                  amount=100000000,
+                                  )
     transferStrm = conftest.transfers_subscribe_req()
     yield
     assert marketsTrading.GetActiveNetworkOrder() is None
@@ -1064,45 +1064,45 @@ def test_MultiCloseOutTradersBuy(
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["pubkeys"][ruser_4] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=500000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
+                          )
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["pubkeys"][ruser_5] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=100
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=100
+                          )
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
     context["pubkeys"][ruser_x] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID"], amount=100
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_x, pubKey=pubKey, asset_id=context["AssetID"], amount=100
+                          )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
     context["pubkeys"][ruser_6] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
+                          )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
     context["pubkeys"][ruser_y] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_y, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
+                          )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["pubkeys"][ruser_10] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["pubkeys"][ruser_11] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                          )
 
     limit_order_submit(
         market=context["MarketID"],
@@ -1997,21 +1997,21 @@ def test_MultiMarketTrades(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                                  )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                                  )
     ruser_2 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_2, good_pass)
     context["pubkeys"][ruser_2] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                                  )
     smkrFee = math.ceil(float(pytest.Mfee * 10000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 10000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 10000 * 5))
@@ -2618,29 +2618,29 @@ def test_MultiMarketCloseOutTradersBuy(
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["pubkeys"][ruser_4] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=900000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=900000
+                                  )
     print(ruser_4, pubKey)
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["pubkeys"][ruser_5] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=2000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=2000
+                                  )
     print(ruser_5, pubKey)
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["pubkeys"][ruser_10] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                                  )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["pubkeys"][ruser_11] = pubKey
-    astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-                         )
+    astsMod.astsMod.deposit_asset(context, context,
+                                  trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                                  )
     # evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
     #                   conftest.busEventTypeDict.get('Trade')['Val'],
     #                   conftest.busEventTypeDict.get('Account')['Val']]

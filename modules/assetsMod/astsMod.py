@@ -1,24 +1,23 @@
-import json
-import logging
-import math
 import random
 import time
+from decimal import Decimal
 
 import grpc
 
 import modules
 import requests
 from google.protobuf.json_format import MessageToDict, MessageToJson
+
+import managers
 import modules.utils.utils as utils
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
-import modules.marketTrad as marketTrad
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from decimal import Decimal
+
 
 def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
@@ -68,42 +67,87 @@ def GetWithdrawalsForParty(context, partyId=None):
         assert False, "Unable to submit Withdrawals request for the party"
 
 
-def DepositAsset(context,
-                 tDict=None,
-                 partyId=None,
-                 pubKey=None,
-                 assetId=None,
-                 amount=None
-                 ):
+def deposit_asset(context=None,
+                  t_dict=None,
+                  trader_id=None,
+                  pubKey=None,
+                  asset_id=None,
+                  amount=None
+                  ):
+    if context is None:
+        context = managers.layer.get_context()
+    asset = get_asset_by_id(asset_id)
+    if 'builtinAsset' in asset["details"]:
+        return deposit_internal_asset(context, t_dict=t_dict, trader_id=trader_id, pubKey=pubKey, asset_id=asset_id,
+                                      amount=amount)
+    else:
+        assert not t_dict, "t_dict not supported for ERC20 assets. Please use deposit_assets() to parallelise."
+        return deposit_erc20_asset(trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount)
 
-    pre_balance = accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-    expected_final_bal = scale_to_asset_decimal_places(asset=assetId, amount=amount) + pre_balance
+
+def deposit_internal_asset(context,
+                           t_dict=None,
+                           trader_id=None,
+                           pubKey=None,
+                           asset_id=None,
+                           amount=None
+                           ):
+    pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
+    expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
-    if tDict:
-        for trdr, pkey in tDict.items():
-            assert faucet_mint(pkey, assetId, amount)
+    if t_dict:
+        for trdr, pkey in t_dict.items():
+            assert faucet_mint(pkey, asset_id, amount)
     else:
         if pubKey == None:
-            pubKey = context['pubkeys'][partyId]
-        response = faucet_mint(pubKey, assetId, str(amount))
+            pubKey = context['pubkeys'][trader_id]
+        response = faucet_mint(pubKey, asset_id, str(amount))
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
+            if trader_id is None:
+                trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
             while accBal != expected_final_bal and now + 40 > time.time():
-                accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, partyId, "General", assetId))
+                accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
             assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
-            return f"Deposit asset: {assetId} failed {response.text}"
+            return f"Deposit asset: {asset_id} failed {response.text}"
 
-    return pubKey, assetId, expected_final_bal
+    return pubKey, asset_id, expected_final_bal
+
+
+def deposit_erc20_asset(trader_id=None,
+                        pubKey=None,
+                        asset_id=None,
+                        amount=None,
+                        ):
+    assert not (trader_id and pubKey) and (trader_id or pubKey), "Please specify one of trader id and pubkey."
+    if trader_id:
+        pubKey = utils.trader_lookup(trader_id)
+    asset = get_asset_by_id(asset_id)
+    assert "erc20" in asset["details"], f"This doesn't appear to be an erc20 asset: ID: {asset_id} Asset: {asset}"
+    contract_address = asset["details"]["erc20"]["contractAddress"]
+    from modules.govMod import governMod
+    asset = governMod.ERC20Asset(managers.layer.get_context(), vega_asset_id=asset_id, contract_address=contract_address)
+    asset.deposit_asset(pubKey, amount)
+
+
+def deposit_assets(deposit_profile_dict):
+    """
+    Deposits assets to each account in parallel. Takes a dict with params for deposit_asset function.
+    """
+    for args in deposit_profile_dict:
+        deposit_asset(**args)
+
+    # return managers.layer.Prep_data().submit_to_pool(managers.layer.get_context(), deposit_asset, deposit_profile_dict)
 
 
 def deposit_to_treasury_account(
-                 pubKey: str,
-                 assetId: str,
-                 amount: int
-                 ):
+        pubKey: str,
+        assetId: str,
+        amount: int
+):
     """Deposit funds on a given asset's relevant treasury account
 
     Params:
@@ -255,7 +299,8 @@ def get_asset_by_id(asset):
 def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precision=None):
     if amount is None: return
     amount = Decimal(amount)
-    if asset is None: return amount
+    if asset is None and override_asset_precision is None:
+        return amount
     if override_asset_precision is None:
         asset_full = get_asset_by_id(asset=asset)
         assert asset_full is not None, f"could not find asset {asset} to be able to scale decimal places"
@@ -264,5 +309,3 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
         asset_precision = override_asset_precision
     precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
     return precision_amount
-
-

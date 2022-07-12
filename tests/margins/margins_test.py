@@ -85,9 +85,9 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
+                          )
 
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
@@ -149,9 +149,9 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
-                         )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
+                          )
 
     ord_ref_1, id = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
@@ -218,9 +218,9 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+                          )
 
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
@@ -291,9 +291,9 @@ context
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000
+                          )
 
     ord_ref_1, id = ordersMod.limit_order_submit(
         context,
@@ -715,12 +715,12 @@ context
     mpriceBef = int(marketsTrading.get_market_data(context["MarketID"], marketData="markPrice"))
     bestAsk = int(marketsTrading.get_market_data(context["MarketID"])['marketData']['bestOfferPrice'])
 
-    astsMod.DepositAsset(context,
-        partyId=traders[3], pubKey=context["pubkeys"][traders[3]], assetId=context["AssetID"], amount=100000000
-    )
-    astsMod.DepositAsset(context,
-        partyId=traders[4], pubKey=context["pubkeys"][traders[4]], assetId=context["AssetID"], amount=10000000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=traders[3], pubKey=context["pubkeys"][traders[3]], asset_id=context["AssetID"], amount=100000000
+                          )
+    astsMod.deposit_asset(context,
+                          trader_id=traders[4], pubKey=context["pubkeys"][traders[4]], asset_id=context["AssetID"], amount=10000000000
+                          )
     reset_ord = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=100,
@@ -858,9 +858,9 @@ def test_InsuffMarginUnParkedPegged(
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000
+                          )
 
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
@@ -970,9 +970,9 @@ context
 
     ruser_a = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_a, good_pass)
-    astsMod.DepositAsset(context,
-        partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID"], amount=100000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_a, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
+                          )
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=15)
@@ -1002,9 +1002,9 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
+                          )
     bal = accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"])
     print(bal)
     ordersMod.pegged_order_submit(context,
@@ -1019,9 +1019,9 @@ context
     ruser_b = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_b, good_pass)
     print(pubKey)
-    astsMod.DepositAsset(context,
-        partyId=ruser_b, pubKey=pubKey, assetId=context["AssetID"], amount=100000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser_b, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
+                          )
     ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=3,
@@ -1293,9 +1293,9 @@ def test_PosCloseNoCollateral(
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=17000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=17000
+                          )
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=10,
