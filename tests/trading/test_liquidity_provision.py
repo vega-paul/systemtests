@@ -5,6 +5,7 @@ from managers import layer
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.apiMod import apiMod
 from tests import conftest
 from modules.govMod import governMod
 from modules.utils import utils
@@ -141,6 +142,8 @@ def test_RepriceLPOrders(
     """
     Liquidity orders are repriced when reference price changes.
     All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
+    A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-017)
+    Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
     """
     # Setup trader
     ruser = prep_data.traders(
@@ -153,6 +156,12 @@ def test_RepriceLPOrders(
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
+
+    # Retrieve and check that NO Bond account exists for the party
+    trader_bond_accounts = apiMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+                                                     asset=context["AssetID"])["accounts"]
+    assert len(
+        trader_bond_accounts) == 0, f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
 
     # Check that market only has one order before submitting LP
     ordersMod.WaitForOrdersCount(market, 8)
@@ -178,6 +187,22 @@ def test_RepriceLPOrders(
     ordersMod.WaitForOrdersCount(market, 12)
 
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
+
+    # Retrieve and check that one Bond account is created for the party / asset / market combination
+    trader_bond_accounts = apiMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+                                                   asset=context["AssetID"])["accounts"]
+    assert len(
+        trader_bond_accounts) == 1, f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
+    assert trader_bond_accounts[0]["owner"] == pub_key
+    assert trader_bond_accounts[0]["marketId"] == market
+    assert trader_bond_accounts[0]["type"] == "ACCOUNT_TYPE_BOND"
+
+    # Retrieve the Bond account balance and assert the value
+    bond_balance_after_lp_orders = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"])
+        or 0
+    )
+    assert bond_balance_after_lp_orders > 0, f"Expected Bond account balance > 0 , found {bond_balance_after_lp_orders}"
 
     # Now submit a limit order on each side
     order_profile_dict = [

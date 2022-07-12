@@ -869,7 +869,7 @@ def get_updated_market_data(market_id=None, market_data=None, expected_data=None
     # Get the market data for the market from the data node
     # It may take sometime for data node to be refreshed and hence the retry loop
     now = time.time()
-    while time.time() < now + 10:
+    while time.time() <= now + 10:
         updated_data = marketsTrading.get_market_data(marketId=market_id, marketData=market_data)
         if expected_data is not None and updated_data != expected_data:
             time.sleep(0.2)

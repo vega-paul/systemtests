@@ -1238,7 +1238,7 @@ def undelegate_all_for_party(party):
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
     now = time.time()
-    while time.time() < now + 10:
+    while time.time() <= now + 10:
         found = False
         for node in nodes:
             deles = apiMod.get_api_delegations(pubkey, node_id=node['id'],
@@ -1481,7 +1481,7 @@ def wallet_return_token(node_idx):
     return get_wallet_token_dv(node_idx)
 
 
-def all_nodes_self_delegate(context, initial_only=False):
+def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_scaled=False):
     node_details = apiMod.get_node_details()
     if initial_only:
         total_stakedByOperator = sum(map(lambda dele: int(dele['stakedByOperator']), node_details))
@@ -1490,14 +1490,19 @@ def all_nodes_self_delegate(context, initial_only=False):
                 f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
             return
     node_count = len(node_details)
-    pool = utils.return_pool()
+    pool = utils.return_pool(workers=node_count)
     np = genesis.Genesis()
-    tokens = str(np.spam_protection_delegation_min_tokens)
+    
+    if tokens is None:
+        tokens = str(np.spam_protection_delegation_min_tokens)
+    elif not already_scaled:
+        token = Token()
+        tokens = token.erc20_token_formatter(tokens)
+
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
     func_calls = []
-    already_scaled = True
     for node_idx in range(node_count):
-        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, already_scaled))
+        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, True))
         func_calls.append(async_result)
     results = []
     for r in func_calls:
@@ -2034,7 +2039,7 @@ def submit_vega_withdraw_asset(context,
         logging.info(f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}")
         logging.info(f"Checking datanode for party withdrawal state {pubkey}")
         now = time.time()
-        while time.time() < now + 20:
+        while time.time() <= now + 20:
             try:
                 req = trd.WithdrawalsRequest(party_id=pubkey)
                 resp = grpc_stub_trd_data().Withdrawals(req)

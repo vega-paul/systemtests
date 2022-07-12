@@ -59,13 +59,13 @@ def o_traders(context):
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("oracle_set_cond, oracle_set_val, wrong_price, right_price",
-                         [pytest.param("GtThan", 100, 100, 101, id="0045-DSRF-019", marks=pytest.mark.smoke),
-                          pytest.param("GtThanEqual", 100, 60, 100, id="0047-DSRC-001"),
-                          pytest.param("GtThanEqual", 100, 60, 101, id="0045-DSRF-021"),
-                          pytest.param("Equals", 100, 99, 100, id="0045-DSRF-013"),
-                          pytest.param("LessThan", 100, 100, 99, id="0045-DSRF-015"),
-                          pytest.param("LessThanEqual", 100, 101, 100, id="0045-DSRF-017"),
-                          pytest.param("LessThanEqual", 100, 200, 99, id="0045-DSRF-017_boundary")]
+                         [pytest.param("GtThan", 100, 100, 101, id="0047-DSRF-019", marks=pytest.mark.smoke),
+                          pytest.param("GtThanEqual", 100, 60, 100, id="0045-DSRC-001"),
+                          pytest.param("GtThanEqual", 100, 60, 101, id="0047-DSRF-021"),
+                          pytest.param("Equals", 100, 99, 100, id="0047-DSRF-013"),
+                          pytest.param("LessThan", 100, 100, 99, id="0047-DSRF-015"),
+                          pytest.param("LessThanEqual", 100, 101, 100, id="0047-DSRF-017"),
+                          pytest.param("LessThanEqual", 100, 200, 99, id="0047-DSRF-017_boundary")]
                          )
 def test_oracle_settlement_filters(
         context,
@@ -83,11 +83,11 @@ def test_oracle_settlement_filters(
     Given a combined oracle spec (signed message+filter): transactions coming from the same oracle will be ignored on
     the market if they contain a different filter
     Also covers the following filters for oracle SETTLEMENT:
-    0045-DSRF-013 - equality
-    0045-DSRF-015 - smaller value
-    0045-DSRF-017 - smaller or equal
-    0045-DSRF-019 - greater value
-    0045-DSRF-021 - greater or equal value
+    0047-DSRF-013 - equality
+    0047-DSRF-015 - smaller value
+    0047-DSRF-017 - smaller or equal
+    0047-DSRF-019 - greater value
+    0047-DSRF-021 - greater or equal value
     Also covers:
     0016-PFUT-002 - trading is terminated by external source
     0016-PFUT-003 - csf trading is settled by external source

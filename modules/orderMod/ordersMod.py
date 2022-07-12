@@ -377,7 +377,7 @@ def cancel_traders_orders(context, traders, timeout=10):
 
     # Now check data node knows they have been cancelled.
     orders = []
-    while time.time() - now < timeout:
+    while time.time() - now <= timeout:
         for t in traders:
             orders.extend(GetOrdersByParty(context["pubkeys"][t])["orders"])
         orders = [o for o in orders if o["status"] in active_order_statuses]
@@ -1216,7 +1216,7 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
 def Get_Order_ByRef(ref_id, timeout=10):
     jsons = {}
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             request = trd.OrderByReferenceRequest(reference=str(ref_id))
             response = grpc_stub_trd_data().OrderByReference(request)
@@ -1621,7 +1621,7 @@ def GetOrdersByParty(pubkey, expected=False, wait=20):
     pagination = trd.Pagination(limit=0)
     request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
     now = time.time()
-    while time.time() < now + wait:
+    while time.time() <= now + wait:
         try:
             response = grpc_stub_trd_data().OrdersByParty(request)
         except grpc.RpcError:
@@ -1747,7 +1747,7 @@ def WaitOrderFilled(order_ref, timeout=10):
     if "status" in order:
         order_status = order["status"]
     logging.info(order)
-    while time.time() < start + timeout and order_status != "STATUS_FILLED":
+    while time.time() <= start + timeout and order_status != "STATUS_FILLED":
         time.sleep(0.2)
         order = Get_Order_ByRef(order_ref)
         if "status" in order:
@@ -1764,7 +1764,7 @@ def wait_for_order_status(order_ref, status, timeout=10):
         order_status = order["status"]
     logging.info(order)
     c = 1
-    while time.time() < start + timeout and order_status != status:
+    while time.time() <= start + timeout and order_status != status:
         c += 1
         time.sleep(0.2)
         order = Get_Order_ByRef(order_ref)
@@ -1783,7 +1783,7 @@ def wait_for_order_volume_remaining(order_ref, volume, timeout=10):
         remaining = int(order["remaining"])
     logging.info(order)
     c = 1
-    while time.time() < start + timeout and int(volume) != remaining:
+    while time.time() <= start + timeout and int(volume) != remaining:
         c += 1
         time.sleep(0.2)
         order = Get_Order_ByRef(order_ref)
@@ -1798,7 +1798,7 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
     start = time.time()
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
 
-    while time.time() < start + timeout:
+    while time.time() <= start + timeout:
         orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
         if len(orders) == 0:
             logging.info(f"No orders found for market {market}")
@@ -1814,7 +1814,7 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
 def WaitForOrdersCount(market, count, timeout=10):
     start = time.time()
 
-    while time.time() < start + timeout:
+    while time.time() <= start + timeout:
         orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
         if len(orders) != count:
             logging.info(f"No valid orders count found for market {market}...")
@@ -1828,7 +1828,7 @@ def WaitForOrdersCount(market, count, timeout=10):
 def WaitForOrdersCountByParty(party, count, timeout=10):
     start = time.time()
 
-    while time.time() < start + timeout:
+    while time.time() <= start + timeout:
         orders = GetOrdersByParty(party)["orders"]
         if len(orders) != count:
             logging.info(f"No valid orders count found for party {party}...")
@@ -1842,7 +1842,7 @@ def WaitForOrdersCountByParty(party, count, timeout=10):
 def WaitForMarketTradesCount(market, count, timeout=10):
     start = time.time()
 
-    while time.time() < start + timeout:
+    while time.time() <= start + timeout:
         market_trades = marketsTrading.GetTradesForMarket(marketId=market)
         if len(market_trades) != count:
             logging.info(f"No valid trades count found for market {market}...")
