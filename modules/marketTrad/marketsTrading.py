@@ -534,19 +534,12 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
     raise AssertionError("Market depth check has failed")
 
 
-def get_marketDepth(marketId, timeout=10):
-    request = trd.MarketDepthRequest(market_id=marketId)
-    now = time.time()
-    while time.time() <= now + timeout:
-        try:
-            response = grpc_stub_trd_data().MarketDepth(request)
-            if response:
-                jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-                return jsons
-        except grpc.RpcError as err:
-            logging.info(f"Getting market depth has failed due to: {err}")
-        except Exception as e:
-            raise e
+def get_marketDepth(marketId):
+    request = trd.MarketDepthRequest(
+        market_id=marketId,
+    )
+    response = grpc_stub_trd_data().MarketDepth(request)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
 @pytest.fixture(scope="module")
@@ -833,64 +826,38 @@ def CheckMrktDataStream(
     return None
 
 
-def market_depth_stream_equals(actual_depth: dict,
-                               expected_depth: dict) -> bool:
-    """Checks if two market depth snapshot datasets are equal
-    Example dict shape:
-    {'price': '144400000', 'numberOfOrders': '1', 'volume': '3000000'}"""
-    if (actual_depth.keys() == expected_depth.keys()
-        and actual_depth["price"] == expected_depth["price"]
-        and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
-        and actual_depth["volume"] == expected_depth["volume"]):
+def MarketDepthStreamCheck(actdepth, expdepth):
+    if (
+            actdepth.price == expdepth["price"]
+            and actdepth.number_of_orders == expdepth["numberOfOrders"]
+            and actdepth.volume == expdepth["volume"]
+    ):
         return True
     return False
 
 
-def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None, is_update_stream=False) -> bool:
-    """
-    Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
-    md_strm - GRPC stream object
-    bdepth - buy side depth items intended for checking against
-    sdepth - sell side depth items intended for checking against
-    is_update_stream - set to true to get only updates on market depth from a differently shaped json
-    """
+def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
     slist = []
     blist = []
-    stream_data = []
-    root_key = 'update' if is_update_stream else 'marketDepth'
     try:
-        for md in md_strm:  # iterate through every message incoming on stream
-            message = json.loads(MessageToJson(md))
-            depth = message[root_key]
-            if message not in stream_data:
-                stream_data.append(message)  # collect unique messages for timeout debugging
-            # scan and compare all key-value pairs for matching data
-            if sdepth and "sell" in depth:
-                for i in range(len(depth["sell"])):
-                    slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
-            if bdepth and "buy" in depth:
-                for i in range(len(depth["buy"])):
-                    blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
-            # continue the loop only if a data match hasn't been found
-            if sdepth and not bdepth:
-                if not any(slist):
-                    continue
-                else:
-                    return True
-            elif bdepth and not sdepth:
-                if not any(blist):
-                    continue
-                else:
-                    return True
-            elif sdepth and bdepth:
-                if not (any(slist) and any(blist)):
-                    continue
-                else:
-                    return True
+        for md in md_strm:
+            # print(md)
+            if hasattr(md.market_depth, "sell") and sdepth:
+                for i in range(len(md.market_depth.sell)):
+                    slist.append(
+                        MarketDepthStreamCheck(md.market_depth.sell[i], sdepth)
+                    )
+            if hasattr(md.market_depth, "buy") and bdepth:
+                for i in range(len(md.market_depth.buy)):
+                    blist.append(MarketDepthStreamCheck(md.market_depth.buy[i], bdepth))
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
-            return False
+            if sdepth:
+                assert any(slist) is True
+            if bdepth:
+                assert any(bdepth) is True
+            return None
+    return None
 
 
 def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
@@ -1391,7 +1358,6 @@ def calc_balance_diffs(assetId, trade, settlement_price=0):
     return buyer_change, seller_change
 
 
-
 def FindTradeInEventBus(
         context,
         trdsList,
@@ -1654,14 +1620,9 @@ def party_positions_sub(pubKey):
     return grpc_stub_trd_data().PositionsSubscribe(ppos_req, timeout=20)
 
 
-def mdepth_sub(marketId, timeout=30):
+def mdepth_sub(marketId):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
-
-
-def mdepth_update_sub(marketId, timeout=30):
-    mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
-    return grpc_stub_trd_data().MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
+    return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=15)
 
 
 def transfers_subscribe_req():
@@ -1724,7 +1685,7 @@ def wait_for_trade(marketId, ord1, ord2, wait_time=30):
 
 
 def return_price_bounds(marketId):
-    md = get_market_data(marketId=marketId)
+    md = marketsTrading.get_market_data(marketId=marketId)
     logging.info(f"price mon bounds {md}")
     assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
     bounds = md['priceMonitoringBounds'][0]
@@ -1872,4 +1833,3 @@ class Position:
     # This would be the product.value() method on the product (for futures, value of one at price P == P)
     def product_value(self, price):
         return price
-
