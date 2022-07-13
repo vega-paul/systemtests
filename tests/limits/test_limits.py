@@ -2,6 +2,7 @@ import logging
 import datetime
 import time
 import pytest
+from web3 import exceptions
 from modules.genMod import genesis
 from managers import layer
 from modules.govMod import governMod
@@ -421,15 +422,15 @@ def test_validators_burn_nonce():
     # attempt complete withdrawal after nonce burnt
 
     time.sleep(withdrawal_delay) # ensure sleep at least withdrawal delay
-    solidity_exception = bridge.withdraw_asset_to_ethereum(
-        test_eth_account=traders_eth_address,
-        address=token.address,
-        amount=vega_erc20_response.amount,
-        nonce=vega_erc20_response.nonce,
-        creation=vega_erc20_response.creation,
-        signatures=vega_erc20_response.signatures)
 
-    assert 'nonce already used' in solidity_exception
+    with pytest.raises(exceptions.SolidityError, match='nonce already used'):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=traders_eth_address,
+            address=token.address,
+            amount=vega_erc20_response.amount,
+            nonce=vega_erc20_response.nonce,
+            creation=vega_erc20_response.creation,
+            signatures=vega_erc20_response.signatures)
 
     # try burn again same nonce
     solidity_exception = mulitsig.burn_nonce(nonce_to_burn, submitter)

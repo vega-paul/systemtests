@@ -959,18 +959,13 @@ class ERC20Bridge:
         eth_target_address = Web3.toChecksumAddress(test_eth_account)
         logging.info("Withdraw Asset eth_target_address %s" % eth_target_address)
         bytes_signature = signatures
-        try:
-            txn_hash = self.instance.functions.withdraw_asset(
-                address,
-                int(amount),
-                eth_target_address,
-                int(creation),
-                int(nonce),
-                bytes_signature).transact({'from': test_eth_account})
-        except exceptions.SolidityError as exc:
-            return str(exc)
-        except Exception as error:
-            return error
+        txn_hash = self.instance.functions.withdraw_asset(
+            address,
+            int(amount),
+            eth_target_address,
+            int(creation),
+            int(nonce),
+            bytes_signature).transact({'from': test_eth_account})
 
         withdrawal_receipt_status = 0
         withdrawal_receipt = None
