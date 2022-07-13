@@ -2175,7 +2175,7 @@ def token_threshold(type='NetworkParam'):
 
 def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
     if proposer is None:
-        prep_data.stakeholders(context, deposit=None)
+        prep_data.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
         voter_profile = proposer
     else:
