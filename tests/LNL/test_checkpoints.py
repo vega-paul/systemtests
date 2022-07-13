@@ -209,7 +209,7 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
                 pending["epochSeq"] = str(int(current_epoch) + 1)
     # Now compare the lists.
     if "pending" in delegates:
-        assert delegates["pending"] == after_checkpoint_load_json["delegate"]["pending"]
+        assert json_compare(delegates["pending"], after_checkpoint_load_json["delegate"]["pending"])
     difference = set(delegates["autoDelegation"]).difference(set(after_checkpoint_load_json["delegate"]["autoDelegation"]))
     logging.info(f"Found differences in expected/resultant autodelegation.")
     while len(difference) > 0:
