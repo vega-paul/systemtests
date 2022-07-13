@@ -8,7 +8,6 @@ from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule.network import Network
-from modules.apiMod import apiMod
 
 
 np = genesis.Genesis()
@@ -24,11 +23,11 @@ def limits_setup():
     propose_asset_enabled_from can be changed through a network parameter update proposal (0028-GOVE-008)
       """
     context = prep_data.context
-    if apiMod.return_network_param('limits.assets.proposeEnabledFrom') != "2021-11-17T14:34:26Z":
-        governMod.param_change(context, 'limits.assets.proposeEnabledFrom', "2021-11-17T14:34:26Z")
+    # if apiMod.return_network_param('limits.assets.proposeEnabledFrom') != "2021-11-17T14:34:26Z":
+    #     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', "2021-11-17T14:34:26Z")
     #
-    if apiMod.return_network_param('limits.markets.proposeEnabledFrom') != "2021-11-17T14:34:26Z":
-        governMod.param_change(context, 'limits.markets.proposeEnabledFrom', "2021-11-17T14:34:26Z")
+    # if apiMod.return_network_param('limits.markets.proposeEnabledFrom') != "2021-11-17T14:34:26Z":
+    #     governMod.param_change(context, 'limits.markets.proposeEnabledFrom', "2021-11-17T14:34:26Z")
 
     bridge = contractMod.ERC20Bridge()
     token = contractMod.Token()
@@ -48,6 +47,7 @@ def limits_setup():
     assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
 
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
 @pytest.mark.full
 @pytest.mark.limits
 def test_limits_restrict_by_date_assets():
@@ -66,10 +66,11 @@ def test_limits_restrict_by_date_assets():
     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _asset = governMod.Asset(context)
-    _asset.propose(proposer, wallet_exception_expected=True)
-    assert '{"error":"InvalidArgument - asset proposal disabled"}' in _asset.wallet_exception
+    _asset.propose(proposer)
+    assert _asset.state == 'STATE_DECLINED'
 
 
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
 @pytest.mark.full
 @pytest.mark.limits
 def test_limits_restrict_by_date_markets():
@@ -88,8 +89,8 @@ def test_limits_restrict_by_date_markets():
     governMod.param_change(context, 'limits.markets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _market = governMod.Market(context, proposer)
-    _market.propose(proposer, wallet_exception_expected=True)
-    assert '{"error":"InvalidArgument - market proposal disabled"}' in _market.wallet_exception
+    _market.propose(proposer)
+    assert _market.state == 'STATE_DECLINED'
 
 
 @pytest.mark.full
