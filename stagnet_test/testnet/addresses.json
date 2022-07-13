@@ -4,13 +4,13 @@
 		"pub": "0xb89A165EA8b619c14312dB316BaAa80D2a98B493"
 	},
 	"MultisigControl": {
-		"Ethereum": "0x3d1d24AD6Ab655C5eBea684963EC8a163eEFaf91"
+		"Ethereum": "0xD3354ea2f9060acdC291470a09c1eBc402455c8a"
 	},
 	"ERC20_Asset_Pool": {
-		"Ethereum": "0x989d71eE89Ab3f813F64aaD11A6EB5fE40ab3cb5"
+		"Ethereum": "0xc3ca2fba35b250f1648e6f8ad908f01fbfc853d4"
 	},
 	"erc20_bridge_1": {
-		"Ethereum": "0xF009C66c6afC9661143fD7cE1eDb02c1961a6510"
+		"Ethereum": "0x3d76e9779d730b096301B1133395c8B6a352c3aA"
 	},
 	"erc20_bridge_2": {
 		"Ethereum": "0x0"
