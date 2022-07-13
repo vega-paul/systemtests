@@ -131,13 +131,13 @@ def test_enforce_max_lifetime_deposit():
 
     logging.info(f"Depositing 1 more token to exceed lifetime limit to {eth_wallet_address}")
     amount_to_deposit = 1
-    exception = bridge.erc20_deposits(prep_data.context,
-                                      token,
-                                      trader2,
-                                      eth_wallet_address,
-                                      amount_to_deposit,
-                                      )
-    assert "revert deposit over lifetime limit" in exception
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        bridge.erc20_deposits(prep_data.context,
+                              token,
+                              trader2,
+                              eth_wallet_address,
+                              amount_to_deposit,
+                              )
 
     # Withdrawing all funds after the first transaction,
     # We will use the withdraw delay for withdrawals over the per-asset set thresholds in erc20 bridge contract
