@@ -360,8 +360,8 @@ class Proposal:
         if len(events_found) == 0:
             logging.info(f"Event missing - dumping all events found for ref {self.ref} and checking for failures")
             all_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                          search_list=[],
-                                          ref=self.ref)
+                                           search_list=[],
+                                           ref=self.ref)
             [logging.info(f"Event Found--->{e}") for e in all_events]
 
             # check for tx errors using last wallet hash
@@ -831,7 +831,7 @@ class ERC20Asset(BaseAsset):
     Class which assists with the creation of an ERC20 Asset in both ganache and vega network.
     """
 
-    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+    def __init__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=6,
                  name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000,
                  faucet_amount=1000000000000000000,
                  contract_address=None,  # None if token is not yet deployed.
