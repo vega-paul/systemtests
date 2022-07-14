@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [943](https://github.com/vegaprotocol/system-tests/pull/943) - Add test coverage for `0013-ACCT-accounts.md`
 - [920](https://github.com/vegaprotocol/system-tests/pull/920) - Add test coverage for `0013-ACCT-accounts.md`
 - [907](https://github.com/vegaprotocol/system-tests/pull/907) - Add test coverage for `0013-ACCT-accounts.md`
 - [895](https://github.com/vegaprotocol/system-tests/pull/895) - Add test coverage for `0026-AUCT-auctions.md`

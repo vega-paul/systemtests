@@ -1553,6 +1553,39 @@ def remove_self_stake(context, node_detail):
     assert balance == 0, f"expected 0 balance got {balance} for {account}"
 
 
+def remove_stake_from_bridge(context, party_id=None, eth_account=None):
+
+    staking_bridge = StakingBridge()
+    if eth_account is None:
+        eth_account = get_eth_accounts()[5]
+    current_balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
+    if current_balance == 0:
+        return
+    logging.info(f"found postive balance {current_balance} eth {eth_account} vegakey {party_id}")
+    staking_bridge.removeStakeFromStakingBridge(current_balance, party_id, eth_account)
+    balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
+    assert balance == 0, f"expected 0 balance got {balance} for {eth_account}"
+
+
+def transfer_stake_to_another_eth_account(context, party_id=None, amount=None, from_eth_account=None, to_eth_account=None, already_scaled=False):
+
+    staking_bridge = StakingBridge()
+    token = Token()
+
+    if to_eth_account is None:
+        to_eth_account = get_eth_accounts()[5]
+    if not already_scaled:
+        amount = token.erc20_token_formatter(amount)
+
+    current_balance = staking_bridge.stakingBridgeBalance(from_eth_account, party_id)
+    if current_balance == 0:
+        return
+    logging.info(f"found postive balance {current_balance} eth {from_eth_account} vegakey {party_id}")
+    staking_bridge.transferStake(staking_amt=amount,wallet_public_key=party_id,from_address=from_eth_account,to_address=to_eth_account)
+    balance = staking_bridge.stakingBridgeBalance(to_eth_account, party_id)
+    assert balance == amount, f"expected {amount} balance got {balance} for {to_eth_account}"
+
+
 def all_nodes_remove_self_stake():
     """
     Remove all stake from the bridge that was added during self-delegations
