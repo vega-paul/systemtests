@@ -12,7 +12,7 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.apiMod import apiMod
-from settings import test_level_param_changes
+from settings import test_level_param_changes,busEventTypeDict
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
 
@@ -107,7 +107,8 @@ def test_fee_collection(context,
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
     0029-FEES-013 - Fees are scaled correctly to the decimal precision
-    Fees earned from liquidity provision are not paid in to this bond account (0013-ACCT-019)
+    Fees earned from liquidity provision are not paid in to the bond account (0013-ACCT-019)
+    Fees earned from liquidity provision are paid in to the general account (0013-ACCT-011)
     """
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
@@ -193,6 +194,25 @@ def test_fee_collection(context,
 
     seller_infrastructure_fee = test_trade['sellerFee']['infrastructureFee']
     assert infra_balance_latest == infra_balance + int(seller_infrastructure_fee), f"Infrastructure balance for asset {assetId} does not include the fee from trade {test_trade['id']}"
+    # Check and ensure that the liq fees earned by the liq provider are paid into the general account of the liq provider
+    # Note - an account is defined by 4 things: market_id, party_id, asset_id, account_type
+    # ! is special symbol for ‘no market’ and * is special symbol for ‘no party’
+    # ACCOUNT_TYPE_GENERAL = 4; ACCOUNT_TYPE_FEES_LIQUIDITY = 6;
+
+    from_account = market+"*"+assetId+"6"
+    to_account = "!"+context['valid_proposer'][0][1]+assetId+"4"
+    liq_fees = int(test_trade['sellerFee']['liquidityFee'])
+
+    liq_fees_payout_event = utils.scan_events(busEventTypeDict.get("Txfer")["Name"],
+                                        search_list=[
+                                            f'"from":"{from_account}"',
+                                            f'"to":"{to_account}"',
+                                            f'"amount":"{liq_fees}',
+                                            f'"reference":"TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE',
+                                            f'"type":"settlement',
+                                        ])
+    assert len(liq_fees_payout_event) == 1, f"Expected 1 event for the liquidity fees payout, instead found {liq_fees_payout_event}"
+
     # Retrieve the Liq providers bond account balance after the trade
     liq_provider_bond_bal_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['valid_proposer'][0][0],
                                                            accType='Bond',

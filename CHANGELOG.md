@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [943](https://github.com/vegaprotocol/system-tests/pull/943) - Add test coverage for `0013-ACCT-accounts.md`
 - [920](https://github.com/vegaprotocol/system-tests/pull/920) - Add test coverage for `0013-ACCT-accounts.md`
 - [907](https://github.com/vegaprotocol/system-tests/pull/907) - Add test coverage for `0013-ACCT-accounts.md`
 - [895](https://github.com/vegaprotocol/system-tests/pull/895) - Add test coverage for `0026-AUCT-auctions.md`
@@ -84,6 +85,7 @@
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
+- [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
@@ -101,3 +103,4 @@
 - [834](https://github.com/vegaprotocol/system-tests/pull/834) - Fix order submission test library functions to check more errors.
 - [867](https://github.com/vegaprotocol/system-tests/pull/867) - Fix new checkpoint tests now that they run on CI.
 - [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test
+- [944](https://github.com/vegaprotocol/system-tests/pull/944) - Rename `test_validators_ranking_scores_stake` to `test_validators_rewards_scores_stake`
