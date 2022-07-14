@@ -201,12 +201,17 @@ def WithdrawAsset(
             withdraw, including_default_value_fields=True
         )
     }
-    err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{err}")
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{resp}")
 
     if invalidWithdraw:
         return
+
+    assert "txHash" in resp
+    tx_hash = resp['txHash']
+    logging.info(f"Withdraw transaction hash: {tx_hash}")
     assert accountsMod.GetPartyAccountBal(context, trader, "General", assetId) is not None
+    return tx_hash
 
 
 def ExceptionWithdrawAsset(

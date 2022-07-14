@@ -881,17 +881,14 @@ class ERC20Bridge:
                          f"there will be a delay {withdraw_delay}s....")
             time.sleep(withdraw_delay)
 
-        success_receipt = False
-        now = time.time()
-        while not success_receipt and now + 20 > time.time():
-            withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-                test_eth_account=test_eth_account,
-                address=token.address,
-                amount=response_erc20_vega.amount,
-                nonce=response_erc20_vega.nonce,
-                creation=response_erc20_vega.creation,
-                signatures=response_erc20_vega.signatures)
-            success_receipt = withdraw_receipt.status == 1
+        withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+            test_eth_account=test_eth_account,
+            address=token.address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=response_erc20_vega.signatures)
+        assert withdraw_receipt.status == 1, f"Withdrawal failed: {withdraw_receipt}, {txn_hash}"
 
         # check final balance on token instance for from account
 
@@ -969,17 +966,17 @@ class ERC20Bridge:
 
         withdrawal_receipt_status = 0
         withdrawal_receipt = None
-        count = 0
-        while withdrawal_receipt_status == 0 and (count < 15):
+        now = time.time()
+        while time.time() < now + 15:
             try:
                 withdrawal_receipt = w3.eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
             except:
                 pass
+            if withdrawal_receipt_status != 0:
+                break
             time.sleep(0.2)
-            count += 1
         assert withdrawal_receipt_status == 1, f"Failed to get a successful receipt status from withdraw_asset"
-
         return withdrawal_receipt, txn_hash
 
     def get_contract_deposit_trx_receipt(self, receipt):
@@ -2012,12 +2009,12 @@ def submit_vega_withdraw_asset(context,
                                trader_eth,
                                already_scaled=False,
                                expected_status='STATUS_FINALIZED'):
-    astsMod.WithdrawAsset(context,
-                          trader=trader,
-                          assetId=erc20_asset_id,
-                          amount=amount,
-                          erc20_address=trader_eth,
-                          already_scaled=already_scaled)
+    tx_hash = astsMod.WithdrawAsset(context,
+                                    trader=trader,
+                                    assetId=erc20_asset_id,
+                                    amount=amount,
+                                    erc20_address=trader_eth,
+                                    already_scaled=already_scaled)
 
     pubkey = context["pubkeys"][trader]
 
@@ -2027,7 +2024,7 @@ def submit_vega_withdraw_asset(context,
     now = time.time()
     events = utils.scan_events(
         busEventTypeDict.get("Withdrawal")["Name"],
-        search_list=[trader_eth],
+        search_list=[tx_hash],
         tmout=now + 30,
         pubkey=pubkey,
         state=state,
