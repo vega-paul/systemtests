@@ -84,6 +84,7 @@
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
+- [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
