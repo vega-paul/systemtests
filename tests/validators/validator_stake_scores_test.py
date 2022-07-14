@@ -88,7 +88,7 @@ def new_node_generator():
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-def test_validators_ranking_scores_stake(context,require_five_nodes, new_node_generator):
+def test_validators_rewards_scores_stake(context,require_five_nodes, new_node_generator):
     """
     0069-VCBS-005
     All tendermint nodes have stake score of 0.2
