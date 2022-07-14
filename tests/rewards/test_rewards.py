@@ -1186,7 +1186,17 @@ def fund_global_reward_account(context, token_amount=None):
     vega_asset_id = contractMod.return_VEGA_asset_details()[1]
     transfer_from_account = context["rewards_trader"][0][0]
     transfer_to_account = contractMod.return_VEGA_asset_details()[1]
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
+    wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
+
+    # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust
+    # the transfer amount to account because most down stream asserts expect exactly total_amount was added to
+    # account
+    current_balance = apiMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    transfer_amount = wanted_amount - current_balance
+    logging.info(f"transferring {transfer_amount} into global account, current balance is {current_balance}")
+    assert transfer_amount >= 0, f"cannot set global reward account to {wanted_amount}, ass current balance is {current_balance} "
+
+
 
     # All set - perform the transfer
     transfers = bankingMod.Transfers(context=context,
