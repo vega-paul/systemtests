@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [901](https://github.com/vegaprotocol/system-tests/pull/901) - Add test coverage for `0039-MKTD-market_depth_calculation.md`
 - [943](https://github.com/vegaprotocol/system-tests/pull/943) - Add test coverage for `0013-ACCT-accounts.md`
 - [920](https://github.com/vegaprotocol/system-tests/pull/920) - Add test coverage for `0013-ACCT-accounts.md`
 - [907](https://github.com/vegaprotocol/system-tests/pull/907) - Add test coverage for `0013-ACCT-accounts.md`

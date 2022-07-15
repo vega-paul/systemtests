@@ -121,7 +121,7 @@ class Prep_data:
         reqd_partys = []
         deposit_worker_tasks = []
         for idx, p in enumerate(partys):
-            if bals[idx] < p[1]:
+            if bals[idx] < astsMod.scale_to_asset_decimal_places(asset=self.context[asset], amount=p[1]):
                 reqd_partys.append(p)
             else:
                 logging.info(f"Deposit asset - deposit rejected - {p[0]} already has adequate balance")
@@ -346,8 +346,14 @@ class Prep_data:
         return context[marketKey]
 
     def top_up_stakeholders_if_needed(
-        self, stakeholders, asset, min_required=5000000, top_up_amount=100000000
+            self,
+            stakeholders,
+            asset,
+            min_required=None,
+            top_up_amount=100000000
     ):
+        if min_required is None:
+            min_required = astsMod.scale_to_asset_decimal_places(asset=self.context[asset], amount=5000000)
         stakeholder_balances = accountsMod.get_balances(
             stakeholders, asset=self.context[asset]
         )
