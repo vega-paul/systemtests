@@ -176,8 +176,9 @@ def check_validator_tendermint_voting_power(number_of_validators):
                 # Calculate abd assert the validator voting power
                 calculated_validator_voting_power = calculate_validator_voting_power(node_details, number_of_validators,
                                                                                      n_performance_score)
-                voting_validator_power_match = (calculated_validator_voting_power == n_voting_power)
-                assert voting_validator_power_match,f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
+                # Add some tolerance between the calculated and actual voting power and assert against that tolerance
+                voting_power_difference = abs(calculated_validator_voting_power-n_voting_power)
+                assert voting_power_difference <= 1, f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
                 voting_tm_voting_power_match = (int(tm_voting_power[
                                n_tm_pub_key]) == n_voting_power)
                 assert voting_tm_voting_power_match, f"Validator voting power don't match {tm_voting_power[n_tm_pub_key]} vs {n_voting_power}"
