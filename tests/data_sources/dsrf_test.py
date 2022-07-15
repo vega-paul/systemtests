@@ -164,7 +164,7 @@ def test_mixed_oracles(context,
     oracle1.send_message({oracle1.settlement_key_name: "100"})
     for market in [_market1.id, _market2.id]:
         try:
-            wait_for_market_settled(market)
+            wait_for_market_settled(market.id)
         except:
             wait_for_market_state(_market1.id, "STATE_TRADING_TERMINATED")
             wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED")

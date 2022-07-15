@@ -10,7 +10,6 @@ WSL2_DETECTED=$(shell uname -a | grep WSL)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
-VEGA_WALLET_DIR ?= "${WORK_DIR}/vegawallet"
 DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
@@ -98,7 +97,6 @@ check:
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
-	@echo "VEGA_WALLET_DIR=${VEGA_WALLET_DIR}"
 	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
@@ -135,10 +133,6 @@ check:
 	fi
 	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
-		exit 1; \
-	fi
-	@if [ ! -d "${VEGA_WALLET_DIR}" ]; then \
-		echo -e "\n\tError: missing vega wallet repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${DATA_NODE_DIR}" ]; then \
@@ -224,7 +218,7 @@ vegacapsule-build-data-node:
 .PHONY: vegacapsule-build-vega-wallet
 vegacapsule-build-vega-wallet:
 	@echo "Build vega wallet: Start"
-	@cd "${VEGA_WALLET_DIR}" && go mod vendor && GOOS="" go build -o "./vegawallet-${GOARCH}" ./main.go
+	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
 	@echo "Build vega wallet: End"
 
 .PHONE: vegacapsule-rebuild
@@ -246,7 +240,7 @@ vegacapsule-rebuild: vegacapsule-check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-${GOARCH}" "./vega" \
 		&& cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-${GOARCH}" "./data-node" \
-		&& cp "${VEGA_WALLET_DIR}/vegawallet-${GOARCH}" "./vegawallet"
+		&& cp "${VEGA_CORE_DIR}/vegawallet-${GOARCH}" "./vegawallet"
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
@@ -394,7 +388,7 @@ build-data-node-docker-image:
 .PHONY: build-vega-wallet-docker-image
 build-vega-wallet-docker-image:
 	@echo "Build vega wallet docker image: Start"
-	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" "${VEGA_WALLET_DIR}"
+	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_CORE_DIR}/docker/vegawallet.dockerfile" "${VEGA_CORE_DIR}"
 	@docker run --rm "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build vega wallet docker image: End"
 
