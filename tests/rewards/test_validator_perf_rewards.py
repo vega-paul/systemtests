@@ -16,9 +16,9 @@ np = genesis.Genesis()
 @pytest.fixture(autouse=True, scope='module')
 def validator_performance_score_setup(context):
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange="3000000000000000000")
+                           valChange="3000000000000000000", reset_param=False)
     governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange="30s")
+                           valChange="30s", reset_param=False)
     utils.pause_until_new_epoch()
 
 
@@ -184,6 +184,8 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
             assert float(validator["rewardScore"]["performanceScore"]) == 0
             break
 
+    node_detail.start()
+    node_detail.wait_until_ready()
 
 @pytest.mark.validator_performance
 @pytest.mark.full
@@ -251,7 +253,7 @@ def check_validator_performance_score(node=None, zero_perf_score=True, min_votin
 
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
     now = time.time()
-    while time.time() < now + 60:
+    while time.time() <= now + 60:
         node_details = apiMod.get_node_details(node=node["id"])
         n_performance_score = float(node_details["rankingScore"]["performanceScore"])
         if n_performance_score > float(expected_value):

@@ -48,10 +48,6 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     """
     0069-VCBS-047: with equal voting network does not produce blocks if only 3 validators started
     """
-    # the three nodes we will bring back online
-    nodes = apiMod.get_node_details()
-    the_chosen_nodes = nodes[:3]
-
     set_delegation(context, apiMod.get_node_details(), 1)
     utils.reset_epoch(context, epoch_len="1m")
     utils.pause_until_new_epoch()
@@ -59,19 +55,34 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     # stop the network and get a checkpoint
     logging.info("0069-VCBS-047 check network does not restart when not enough voting power")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
-    network_nodes = [network.Network.get_node(x["pubKey"]) for x in the_chosen_nodes]
-
     checkpoint_json = lnlMod.convert_to_json(checkpoint_file)
+
+
+    node_powers = []
     for node in checkpoint_json['validators']['validatorState']:
         node_id = node['validatorUpdate']['nodeId']
+        pub_key = node['validatorUpdate']['vegaPubKey']
         voting_power = node['rankingScore']['votingPower']
         logging.info(f"voting power from checkpoint for node_id {node_id}: {voting_power}")
+        node_powers.append((pub_key, voting_power))
 
+    # get the three with the least voting power
+    node_powers.sort(key=lambda x : x[1])
+    the_chosen_nodes = node_powers[:3]
+
+    # the nodes *should* all have equal power so it shouldn't really matter which we choose, but they
+    # can fluctuate a bit and all we really need is that the total power of the chosen nodes < 70% of
+    # total
+    chosen = sum(n[1] for n in the_chosen_nodes)
+    total = sum(n[1] for n in node_powers)
+    assert chosen/total < 0.7, f"test setup requires nodes with < 70% of total power, got {chosen}/{total} = {chosen/total}" 
+
+    network_nodes = [network.Network.get_node(x[0]) for x in the_chosen_nodes]
 
     # start the network and check that it never comes back up
     network.Network.start_network_from_checkpoint(checkpoint_file, check_ready=False, network_nodes=network_nodes)
     now = time.time()
-    while time.time() < now + 30:
+    while time.time() <= now + 30:
         if any([network.Network.node_up(node) for node in network_nodes]):
             assert False, f"expected network to stay dead but it was producing blocks"
         time.sleep(1)

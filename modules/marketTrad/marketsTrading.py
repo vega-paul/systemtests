@@ -18,6 +18,7 @@ from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
 
+
 def CheckSubMarginLevels(
         marglevs=None,
         asset=None,
@@ -98,7 +99,7 @@ def assert_market_price(marketId, marketData, val, scaled=False):
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):
     start = time.time()
-    while time.time() - start < max_wait:
+    while time.time() - start <= max_wait:
         request = trd.MarketsDataResponse()
         response = grpc_stub_trd_data().MarketsData(request)
         if response:
@@ -118,7 +119,7 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):
 def WaitTradeByOrderId(order_id, wait=5):
     now = time.time()
     trade = None
-    while time.time() < now + wait:
+    while time.time() <= now + wait:
         try:
             trade = CheckTradeByOrderId(
                 managers.layer.Prep_data.context, orderId=order_id
@@ -364,7 +365,7 @@ def get_positions(party, timeout=10):
         party_id=party,
     )
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             response = grpc_stub_trd_data().PositionsByParty(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -486,7 +487,7 @@ def MarketDepthLoop(jsons, depth, direction):
                 match = False
                 break
             if jsons[direction][i]["numberOfOrders"] != depth[i].get(
-                "numberOfOrders"
+                    "numberOfOrders"
             ):
                 match = False
                 break
@@ -506,7 +507,7 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
         market_id=marketId,
     )
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             response = grpc_stub_trd_data().MarketDepth(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -526,11 +527,12 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
                     assert jsons["sell"] == []
                 return
         except AssertionError as e:
-            if time.time() < now + timeout-0.5:
+            if time.time() < now + timeout - 0.5:
                 time.sleep(0.5)
             else:
                 raise e
     raise AssertionError("Market depth check has failed")
+
 
 def get_marketDepth(marketId):
     request = trd.MarketDepthRequest(
@@ -592,7 +594,7 @@ def get_market_data(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = None
     now = time.time()
-    while time.time() < now + 20:
+    while time.time() <= now + 20:
         try:
             response = grpc_stub_trd_data().MarketDataByID(request)
         except grpc.RpcError as err:
@@ -619,7 +621,7 @@ def GetOrdersByMarket(marketId):
     request = trd.OrdersByMarketRequest(market_id=marketId)
     response = None
     now = time.time()
-    while time.time() < now + 20:
+    while time.time() <= now + 20:
         try:
             response = grpc_stub_trd_data().OrdersByMarket(request)
         except grpc.RpcError:
@@ -638,7 +640,7 @@ def GetOrdersByMarket(marketId):
 
 def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             market_orders = GetOrdersByMarket(market)["orders"]
             assert len(market_orders) == expected_count
@@ -735,7 +737,6 @@ def CheckMarketData(
             assert data["marketTradingMode"] == tradingModeDict.get(state)["Name"]
         if status:
             assert data["status"] == tradingModeDict.get(state)["Name"]
-
 
 
 def CheckMrktDataStream(
@@ -861,7 +862,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
 
 def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
     start = time.time()
-    while time.time() - start < max_wait:
+    while time.time() - start <= max_wait:
         try:
             if partyId is None:
                 request = trd.LiquidityProvisionsRequest(market=marketId)
@@ -997,13 +998,13 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
                         balList.append(
                             (
                                 txfrEvtsList[i]
-                                    .transfer_responses.responses[j]
-                                    .Transfers[m]
-                                    .reference,
+                                .transfer_responses.responses[j]
+                                .Transfers[m]
+                                .reference,
                                 txfrEvtsList[i]
-                                    .transfer_responses.responses[j]
-                                    .Transfers[m]
-                                    .amount,
+                                .transfer_responses.responses[j]
+                                .Transfers[m]
+                                .amount,
                             )
                         )
         if balList:
@@ -1304,14 +1305,18 @@ def check_buy_sell_fees(context, market, test_trade):
     ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
     lfee = int(trade_value * GetFeeFactorForMarket(market)[1])
 
-    diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
+    diff_precision = context['precisions']['asset'] - (
+                context['precisions']['market'] + context['precisions']['position'])
     adjust_mfee = apply_market_precision(price=mfee, override_market_precision=(diff_precision))
     adjust_ifee = apply_market_precision(price=ifee, override_market_precision=(diff_precision))
     adjust_lfee = apply_market_precision(price=lfee, override_market_precision=(diff_precision))
 
-    assert int(seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
-    assert int(seller_fees['infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
-    assert int(seller_fees['liquidityFee']) ==  adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
+    assert int(
+        seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
+    assert int(seller_fees[
+                   'infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
+    assert int(seller_fees[
+                   'liquidityFee']) == adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
 def calc_balance_diffs(assetId, trade, settlement_price=0):
@@ -1334,14 +1339,16 @@ def calc_balance_diffs(assetId, trade, settlement_price=0):
     position_precision = int(market_details['positionDecimalPlaces'])
     asset_precision = int(astsMod.get_asset_by_id(asset=assetId)['details']['decimals'])
     diff_precision = asset_precision - (market_precision + position_precision)
-    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=Decimal(amount_to_scale), override_asset_precision=diff_precision)
+    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=Decimal(amount_to_scale),
+                                                               override_asset_precision=diff_precision)
 
     if aggressor == "SIDE_SELL":
         trade_maker_fee = int(trade_seller_fees['makerFee'])
         trade_infra_fee = int(trade_seller_fees['infrastructureFee'])
         trade_liq_fee = int(trade_seller_fees['liquidityFee'])
         buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_price))
-        seller_change = Decimal(scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_price))
+        seller_change = Decimal(
+            scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_price))
     else:
         trade_maker_fee = int(trade_buyer_fees['makerFee'])
         trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
@@ -1475,7 +1482,7 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     request = trd.OrderByMarketAndIDRequest(market_id=market_Id, order_id=ord_Id)
     response = None
     now = time.time()
-    while time.time() < now + timeout:
+    while time.time() <= now + timeout:
         try:
             response = grpc_stub_trd_data().OrderByMarketAndID(request)
         except grpc.RpcError:
@@ -1501,7 +1508,7 @@ def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     logging.info(market_data)
     if market_data[param] == exp_value: return True
     logging.info(f"Market param {param} is currently: {market_data[param]}")
-    while time.time() < start + timeout and {market_data[param]} != exp_value:
+    while time.time() <= start + timeout and {market_data[param]} != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
         if market_data[param] == exp_value: return True
@@ -1519,7 +1526,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         state = market["state"]
     logging.info(f"State is currently: {state}")
     c = 0
-    while time.time() < start + timeout and (state != expected_state and not wait_timeout):
+    while time.time() <= start + timeout and (state != expected_state and not wait_timeout):
         time.sleep(0.2)
         c += 1
         market = get_market(market_id)
@@ -1536,6 +1543,19 @@ def wait_for_market_terminated(market_id):
 
 def wait_for_market_settled(market_id):
     wait_for_market_state(market_id, "STATE_SETTLED")
+
+
+def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):
+    now = time.time()
+    matched = False
+    while time.time() <= now + timeout:
+        positions = str(GetPartyPosition(context, trader, posFld))
+        if positions == str(expected_val):
+            matched = True
+            break
+        time.sleep(0.2)
+    assert matched, f"Unable to match party positions API response '{posFld}' with expected value {expected_val}"
+    return matched
 
 
 def Get_Party_OpenVolume(context, trader):
@@ -1613,6 +1633,7 @@ def oracle_spec(id):
     request = trd.OracleSpecRequest(id)
     return grpc_stub_trd_data().OracleDataBySpec(request)
 
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
@@ -1671,6 +1692,7 @@ def return_price_bounds(marketId):
     maxValidPrice = bounds['maxValidPrice']
     minValidPrice = bounds['minValidPrice']
     return minValidPrice, maxValidPrice
+
 
 def check_market_response_elements(market_data=None):
     """
@@ -1744,3 +1766,70 @@ def check_market_depth_response_elements(market_depth=None):
     assert "sellerAuctionBatch" in market_depth["lastTrade"]
     assert "sequenceNumber" in market_depth
 
+
+class Position:
+
+    def __init__(self, id, market_precision, position_precision):
+        self.market_id = id
+        self.open_volume: int = 0
+        self.average_entry_price: float = 0
+        self.unrealised_pnl: int = 0
+        self.realised_pnl: int = 0
+        self.market_precision = market_precision
+        self.position_precision = position_precision
+
+    ### Update the position for a given trade volume (signed, -ve is sold volume, +ve is bought) and price and print the record
+    def update(self, traded_volume: int, traded_price: int) -> None:
+
+        traded_volume = traded_volume * (10 ** self.position_precision)
+        traded_price = traded_price * (10 ** self.market_precision)
+
+        opened_volume, closed_volume = self.calculate_open_closed_volume(traded_volume)
+        realised_pnl_delta = self.close(closed_volume, traded_price)
+        self.open(opened_volume, traded_price)
+        self.mtm(
+            mark_price=traded_price)  # note: in reality mark price will come from the market and may not be the price of the trade being processed
+
+    ### Split the traded volume (signed, -ve is sold volume, +ve is bought) into position volume is closed (reduced absolute size) and opened (increases it)
+    ### Note that if both opened and closed volume are non-zero, that means the position switched direction from long to short or vice versa.
+    def calculate_open_closed_volume(self, traded_volume: int) -> (int, int):
+        if self.open_volume != 0 and ((self.open_volume > 0) != (
+                traded_volume > 0)):  # If sign of open volume and traded volume differ then some volume has been closed
+            closed_volume = self.open_volume if abs(traded_volume) > abs(self.open_volume) else -traded_volume
+            return traded_volume + closed_volume, closed_volume
+        return traded_volume, 0
+
+    ### Process closed volume and return the newly realised PnL amount
+    def close(self, closed_volume, traded_price):
+        if closed_volume == 0:
+            return 0
+        else:
+            realised_pnl_delta = closed_volume * (
+                        self.product_value(traded_price) - self.product_value(self.average_entry_price))
+            self.realised_pnl = self.realised_pnl + realised_pnl_delta
+            self.open_volume -= closed_volume
+            return realised_pnl_delta
+
+    ### Process opened volume
+    def open(self, opened_volume, traded_price):
+        self.average_entry_price = self.update_vwap(self.average_entry_price, self.open_volume, opened_volume,
+                                                    traded_price)
+        self.open_volume += opened_volume
+
+    ### Mark the open position to market - update the unrealised PnL for a new mark price
+    def mtm(self, mark_price: int) -> None:
+        self.unrealised_pnl = 0 if self.open_volume == 0 else self.open_volume * (
+                self.product_value(mark_price) - self.product_value(self.average_entry_price))
+
+    # Update a Volume Weighted Average Price without iterating over the input trades
+    def update_vwap(self, vwap: float, volume: int, add_volume: int, add_price: int) -> int:
+        if volume + add_volume == 0:
+            return None
+        else:
+            updated_vwap = (((0 if vwap == None else vwap) * volume) + (add_price * add_volume)) / (
+                    volume + add_volume)
+            return int(updated_vwap)
+
+    # This would be the product.value() method on the product (for futures, value of one at price P == P)
+    def product_value(self, price):
+        return price

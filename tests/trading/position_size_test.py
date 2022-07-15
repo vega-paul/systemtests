@@ -1,20 +1,32 @@
 import time
 
 import pytest
+
+from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from settings import *
 from managers.layer import Prep_data
+from dataclasses import dataclass, field
 
 prep_data = Prep_data()
 context = {}
 
 
-@pytest.fixture(autouse=True, scope='module')
-def positions_setup(context):
-    prep_data.market(context, create_new=True)
-    prep_data.context = context
+@pytest.fixture(scope='module')
+def available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
 
+@pytest.fixture(autouse=True, scope='module')
+def positions_setup(context, available_stakeholders):
+    proposer = prep_data.context['valid_proposer'][0][0]
+    market = governMod.Market(prep_data.context, proposer, dec=1, pos_dec=1)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market=market.id)
+    context['MarketID'] = market.id
+    prep_data.context = context
 
 
 @pytest.fixture()
@@ -24,17 +36,17 @@ def marketId(context):
 
 @pytest.fixture()
 def tr(context):
-    trs = prep_data.traders(context, count=2, deposit=True, new_trader_set=True, trader_type='traders_pos')
+    trs = prep_data.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='traders')
     if Prep_data.cancel_traders is None:
         Prep_data.cancel_traders = []
     Prep_data.cancel_traders.extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 
 
-def trade(context, marketId, size=5, party=None, counter_party=None):
+def trade(context, marketId, size=5, party=None, counter_party=None, price=970):
     logging.info(f"Party {party} buys with volume {size}")
     logging.info(f"Counter Party {counter_party} sells with volume {size}")
-    scaled_price = add_mprec(market=marketId, price=970)
+    scaled_price = add_mprec(market=marketId, price=price)
     order_profile_dict = [{"market": marketId, 'size':size, 'price':scaled_price, 'side':'Buy', 'trader':party, 'tforce':'GTC', 'already_scaled':True},
                           {"market": marketId, 'size':size, 'price':scaled_price, 'side':'Sell', 'trader':counter_party, 'tforce':'GTC', 'already_scaled':True}]
     orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
@@ -48,6 +60,8 @@ def test_open_position_size(context, marketId, tr, market):
     Opening and closing positions for multiple traders, maintains position size for all open (non-zero) positions (0006-POSI-013)
     No active buy orders, a new buy order is added to the order book (0006-POSI-016)
     Active buy orders, a new buy order is added to the order book (0006-POSI-017)
+    Stores all traders’ net open volume by market in which they have an open position. (0007-POSN-001)
+    Updates the open volumes after a new trade (0007-POSN-002)
     """
     open_vol = 10
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
@@ -69,7 +83,7 @@ def test_open_position_size(context, marketId, tr, market):
 
     marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=openVolume_buyer+scaled_open_vol)
     marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=openVolume_seller-scaled_open_vol)
-    
+
     order_size = open_vol - 7
     scaled_order_size = add_pprec(market=marketId, size=order_size)
     openVolume_buyer = int(marketsTrading.GetPartyPosition(context, buy_party, 'openVolume'))
@@ -249,10 +263,79 @@ def test_expire_check_position(
     marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
 
 
+# def test_vwap_method(context, marketId, tr, market):
+
+
+
+def test_net_positions_for_traders(context, marketId, tr):
+    """
+    Stores all traders’ volume weighted average entry prices for the net open volume for every market. (0007-POSN-003)
+    Uses VW methodology to adjust the volume weighted average entry prices for open position. (0007-POSN-004)
+    Stores all traders’ realised PnL for every market. (0007-POSN-005)
+    Uses VW methodology to adjust the realised PnL resulting from any trade that caused volume to have been closed out. (0007-POSN-006)
+    Stores all traders’ realised PnL for every trade that caused volume to have been closed out. (0007-POSN-007)
+    Stores all traders' total realised PnL (0007-POSN-008)
+    """
+
+    # get precisions
+
+    asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
+    market_precision = int(marketsTrading.get_market(marketId=marketId)['decimalPlaces'])
+    position_precision = int(marketsTrading.get_market(marketId=marketId)['positionDecimalPlaces'])
+
+    bp = marketsTrading.Position(marketId, market_precision, position_precision)
+    bp.update(traded_volume=100, traded_price=976)
+    bp.update(traded_volume=150, traded_price=977)
+
+    sp = marketsTrading.Position(marketId, market_precision, position_precision)
+    sp.update(traded_volume=-100, traded_price=976)
+    sp.update(traded_volume=-150, traded_price=977)
+
+    # Long gets more long
+    b_ref1, b_ord1 = ordersMod.limit_order_submit(context,market=marketId,price=976,size=100, side="Buy",trader=tr[0],tforce="GTC", already_scaled=False)
+    s_ref1, s_ord1 = ordersMod.limit_order_submit(context,market=marketId,price=976,size=100, side="Sell",trader=tr[1],tforce="GTC", already_scaled=False)
+    b_ref2, b_ord2 = ordersMod.limit_order_submit(context,market=marketId,price=977,size=150, side="Buy",trader=tr[0],tforce="GTC", already_scaled=False)
+    s_ref2, s_ord2 = ordersMod.limit_order_submit(context,market=marketId,price=977,size=150, side="Sell",trader=tr[1],tforce="GTC", already_scaled=False)
+    marketsTrading.wait_for_trade(marketId, b_ord1, s_ord1)
+    marketsTrading.wait_for_trade(marketId, b_ord2, s_ord2)
+    assert marketsTrading.wait_for_party_position(context, tr[0], add_pprec(250), 'openVolume'), f"openVolume never updated for further checks"
+    buyer_positions = marketsTrading.GetPartyPosition(context, tr[0])
+    seller_positions = marketsTrading.GetPartyPosition(context, tr[1])
+    assert int(buyer_positions['openVolume']) == bp.open_volume
+    assert int(seller_positions['openVolume']) == sp.open_volume
+
+    diff = asset_precision - market_precision
+    assert int(buyer_positions['averageEntryPrice']) == int(bp.average_entry_price * (10 ** diff))
+    assert int(seller_positions['averageEntryPrice']) == int(sp.average_entry_price * (10 ** diff))
+
+    # we have unclosed positions to nothing realised yet
+    assert buyer_positions['realisedPnl'] == '0'
+    assert seller_positions['realisedPnl'] == '0'
+
+    assert int(buyer_positions['unrealisedPnl']) == bp.unrealised_pnl * (10 ** (diff - position_precision))
+    assert int(seller_positions['unrealisedPnl']) == sp.unrealised_pnl * (10 ** (diff - position_precision))
+
+    # closeout the buyer with a trade
+    bp.update(traded_volume=-100, traded_price=990)
+    b_ref1, b_ord1 = ordersMod.limit_order_submit(context, market=marketId, price=990, size=100, side="Sell",
+                                                  trader=tr[0], tforce="GTC", already_scaled=False)
+    s_ref1, s_ord1 = ordersMod.limit_order_submit(context, market=marketId, price=990, size=100, side="Buy",
+                                                  trader=tr[2], tforce="GTC", already_scaled=False)
+    marketsTrading.wait_for_trade(marketId, b_ord1, s_ord1)
+    assert marketsTrading.wait_for_party_position(context, tr[0], add_pprec(150), 'openVolume'), f"openVolume never updated for further checks"
+    buyer_positions = marketsTrading.GetPartyPosition(context, tr[0])
+    assert int(buyer_positions['realisedPnl']) == int(bp.realised_pnl * (10 ** (diff - position_precision)))
+
+
 def add_mprec(price, market=None, ovr=None):
     market = prep_data.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=price, market_precision=ovr)
 
+
 def add_pprec(size, market=None):
     market = prep_data.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
+
+
+
+

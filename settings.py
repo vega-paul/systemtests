@@ -40,6 +40,13 @@ VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 VEGA_POOL_ADDR = '0' * 64
 
+# Override solc_binary path before we attempt to import it in contractMod.
+solc_binary_path=f"{ROOT_DIR}/solc_binary"
+if not os.path.exists(solc_binary_path):
+    os.mkdir(solc_binary_path)
+os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
+
+
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
 def check_network(net_host, port=3003):

@@ -209,7 +209,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     proposer_less_than_spam = prep_data.context['proposer_less_than_spam'][0]
     if not governMod.CheckNetworkParam('validators.epoch.length', '20s'):
         param_response = governMod.param_change(prep_data.context, 'validators.epoch.length', '20s')
-        assert 'STATE_ENACTED' in param_response.event
+        assert param_response.event["proposal"]["state"] == 'STATE_ENACTED'
 
     utils.pause_until_new_epoch()  # epochs now at 20s
 
@@ -370,14 +370,16 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     # three will be blocked and three accepted
     # so party is blocked for 4 epochs
 
+    utils.reset_epoch(prep_data.context, '15s')
+    utils.pause_until_new_epoch()
+
     proposer = prep_data.context['valid_np_proposer'][0]
     party = prep_data.context['valid_np_proposer'][1]
 
     if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
         governMod.param_change(prep_data.context, 'spam.protection.max.proposals', '3')
 
-    utils.reset_epoch(prep_data.context, '15s')
-    utils.pause_until_new_epoch()
+
     logging.info(f"Submitting multiple proposals in epoch...")
     market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
                       {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},

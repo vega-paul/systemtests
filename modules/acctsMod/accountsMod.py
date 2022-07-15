@@ -103,14 +103,17 @@ def get_balances(traders,
         try:
             accounts = trader_accounts["accounts"]
             logging.info(f"Found accounts: {accounts}")
+            logging.info(f"Ignoring accounts which are not: {type}")
             accounts = [account for account in accounts if account["type"] == type]
             if asset:
+                logging.info(f"Ignoring accounts which are not asset: {asset}")
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
                 if asset is None:
                     market_details = marketTrad.marketsTrading.get_market(marketId=market)
                     asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
                     logging.info(f"Asset is {asset}")
+                logging.info(f"Ignoring accounts which are not market: {market}")
                 accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
                 logging.info(f"Found no account of that type for trader {trader}.")
@@ -174,7 +177,7 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
     logging.info(f"Expecting {expected_balances} to equal {new_balances}")
     now = time.time()
     c = 0
-    while time.time() < now + wait and expected_balances != new_balances:
+    while time.time() <= now + wait and expected_balances != new_balances:
         time.sleep(0.2)
         c += 1
         if c % 10 == 0:
@@ -222,7 +225,7 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
 def CheckMarketAcctBal(marketId, acctype, asset, balance):
     checked = False
     start = time.time()
-    while time.time() - start < max_wait:
+    while time.time() - start <= max_wait:
         req = trd.MarketAccountsRequest(market_id=marketId, asset=asset)
         response = grpc_stub_trd_data().MarketAccounts(req)
         jsons = json.loads(
@@ -260,6 +263,25 @@ def GetMarketAcctBal(marketId, acctype, asset):
             return int(jsons["accounts"][i]["balance"])
     assert False, "Account type: {} not found for market: {}, asset: {}".format(
         acctype, marketId, asset
+    )
+
+
+def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
+    req = trd.MarketAccountsRequest(market_id=market_id, asset=asset_id)
+    response = grpc_stub_trd_data().MarketAccounts(req)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    if acct_type is None or asset_id is None:
+        return jsons["accounts"]
+
+    for i in range(0, len(jsons["accounts"])):
+        if (
+                jsons["accounts"][i]["type"]
+                == accTypeDict.get(acct_type)["Name"]
+                and jsons["accounts"][i]["asset"] == asset_id
+        ):
+            return jsons["accounts"][i]
+    assert False, "Account type: {} not found for market: {}, asset: {}".format(
+        acct_type, market_id, asset_id
     )
 
 
@@ -316,7 +338,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
 def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     start = time.time()
     balance = 0
-    while time.time() - start < max_wait:
+    while time.time() - start <= max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
         response = grpc_stub_trd_data().FeeInfrastructureAccounts(request)
         if response:

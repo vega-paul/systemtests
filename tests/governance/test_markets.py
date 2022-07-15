@@ -46,7 +46,7 @@ def setup_market_proposals(context):
 @pytest.mark.markets
 def test_missing_commitment(context):
     """
-    New market proposals must contain a Liquidity Commitment (0028-GOVE-011)
+    New market proposals must contain a Liquidity Commitment
     """
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer=proposer)

@@ -18,7 +18,6 @@ np = genesis.Genesis()
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_equal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-001
@@ -50,7 +49,6 @@ def test_validator_voting_power_equal_delegation(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_unequal_delegation(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-002
@@ -84,7 +82,6 @@ def test_validator_voting_power_unequal_delegation(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegation_for_one_node(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-003
@@ -125,7 +122,6 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
 
 @pytest.mark.votingpower
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/884')
 def test_validator_voting_power_zero_delegations_all_nodes(context):
     """
     Test to satisfy Acceptance Criteria - 0066-VALW-005
@@ -167,7 +163,7 @@ def check_validator_tendermint_voting_power(number_of_validators):
     voting_tm_voting_power_match = False
     node_details = apiMod.get_node_details()
     no_of_nodes = len(node_details)
-    while time.time() < now + 10:
+    while time.time() <= now + 10:
         nodes_match = 0
         for n in node_details:
             n_tm_pub_key = n["tmPubKey"]
@@ -180,8 +176,9 @@ def check_validator_tendermint_voting_power(number_of_validators):
                 # Calculate abd assert the validator voting power
                 calculated_validator_voting_power = calculate_validator_voting_power(node_details, number_of_validators,
                                                                                      n_performance_score)
-                voting_validator_power_match = (calculated_validator_voting_power == n_voting_power)
-                assert voting_validator_power_match,f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
+                # Add some tolerance between the calculated and actual voting power and assert against that tolerance
+                voting_power_difference = abs(calculated_validator_voting_power-n_voting_power)
+                assert voting_power_difference <= 1, f"Expected validator voting power is {calculated_validator_voting_power} received {n_voting_power}"
                 voting_tm_voting_power_match = (int(tm_voting_power[
                                n_tm_pub_key]) == n_voting_power)
                 assert voting_tm_voting_power_match, f"Validator voting power don't match {tm_voting_power[n_tm_pub_key]} vs {n_voting_power}"

@@ -60,7 +60,7 @@ def o_traders(context):
 @pytest.mark.oracles
 @pytest.mark.parametrize("oracle_set_cond, oracle_set_val, wrong_price, right_price",
                          [pytest.param("GtThan", 100, 100, 101, id="0047-DSRF-019", marks=pytest.mark.smoke),
-                          pytest.param("GtThanEqual", 100, 60, 100, id="0047-DSRC-001"),
+                          pytest.param("GtThanEqual", 100, 60, 100, id="0045-DSRC-001"),
                           pytest.param("GtThanEqual", 100, 60, 101, id="0047-DSRF-021"),
                           pytest.param("Equals", 100, 99, 100, id="0047-DSRF-013"),
                           pytest.param("LessThan", 100, 100, 99, id="0047-DSRF-015"),

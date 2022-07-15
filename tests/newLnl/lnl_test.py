@@ -46,7 +46,8 @@ def test_checkpoint_frequency_set_in_net_params(context):
     Checkpoints are created every network.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
     (0073-LIMN-001)
     """
-    governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1)
+    if not governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1):
+        governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
     lnlMod.wait_for_new_checkpoint(timeout=12)
     start = time.time()
     lnlMod.wait_for_new_checkpoint()

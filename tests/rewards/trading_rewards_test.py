@@ -41,8 +41,9 @@ def rewards_asset_setup(context):
     # Deposit Vega tokens for the trader to be used for the rewards transfer
     deposit_vega_tokens = 1000
     token = contractMod.Token()
-    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
-                               True, True)
+    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8],
+                                             deposit_vega_tokens,
+                                             True, True)
 
 
 @pytest.mark.full
@@ -204,11 +205,53 @@ def test_distribute_market_proposer_rewards_one_market(context):
                                      market_id=context["MarketID"], asset_id=context["AssetID"], expected_events=0)
 
 
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5537')
+@pytest.mark.full
+def test_transfer_to_market_insurance_account(context):
+    """
+    When a market opens for trading, there is an insurance account that is able to be used by that market for THE settlement asset of that market. (0013-ACCT-020)
+    Only transfer requests move money in or out of the insurance account. (0013-ACCT-PENDING-021)
+    """
+    # First set the network params
+    # Reset network param to something reasonable
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+    utils.pause_until_new_epoch()
+
+    # Create the Market
+    prep_data.market(context=context, create_new=True)
+
+    # Retrieve and check that one Insurance account is created for the  market / asset combination
+    market_insurance_accounts = accountsMod.get_market_accounts(market_id=context["MarketID"],
+                                                                acct_type="Insurance",
+                                                                asset_id=context["AssetID"])
+
+    assert market_insurance_accounts["marketId"] == context["MarketID"]
+    assert market_insurance_accounts["asset"] == context["AssetID"]
+    assert market_insurance_accounts["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    # Create the Transfer
+    insurance_account_type = "Insurance"
+    # Identify the accounts for the from and to accounts
+    transfer_from_account = context["trader"][0][0]
+    transfer_to_account = context["MarketID"]
+
+    # All set - perform the transfer
+    # below transfer NOt working - Defect Raised - https://github.com/vegaprotocol/vega/issues/5537
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+                               asset_id=context["AssetID"], account_type=insurance_account_type,
+                               transfer_amount=transfer_amount)
+
+    # Wait for an epoch to pass
+    utils.pause_until_new_epoch()
+
+    # TODO: Now check for account balances
+
+
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_two_markets(context):
     """
-    0056-REWA-004
     Disribute Market Proposer Rewards
     """
     # First set the network params

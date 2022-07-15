@@ -72,7 +72,6 @@ def test_validators_ranking_scores_general(context):
 
 @pytest.mark.full
 @pytest.mark.validators
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/885')
 def test_validators_ranking_scores_stake(context, with_delegation_restore):
     """
     0069-VCBS-029
@@ -89,7 +88,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
     """
 
     logging.info("(0069-VCBS-029) No stake, zero score")
-    utils.pause_until_new_epoch()
+    utils.reset_epoch(context, "30s")
     node_details = apiMod.get_node_details()
     for node in node_details:
         assert node["rankingScore"]["stakeScore"] == "0", f"expected a zero stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"

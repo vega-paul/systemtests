@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [943](https://github.com/vegaprotocol/system-tests/pull/943) - Add test coverage for `0013-ACCT-accounts.md`
+- [920](https://github.com/vegaprotocol/system-tests/pull/920) - Add test coverage for `0013-ACCT-accounts.md`
 - [907](https://github.com/vegaprotocol/system-tests/pull/907) - Add test coverage for `0013-ACCT-accounts.md`
 - [895](https://github.com/vegaprotocol/system-tests/pull/895) - Add test coverage for `0026-AUCT-auctions.md`
 - [855](https://github.com/vegaprotocol/system-tests/pull/855) - Add test coverage for `0061-REWP-pos_rewards.md`
@@ -77,10 +79,13 @@
 - [889](https://github.com/vegaprotocol/system-tests/pull/889) - Add test coverage for `0001-MKTF-market_framework.md`
 - [893](https://github.com/vegaprotocol/system-tests/pull/893) - Update mainnet test job to check stake linkings.
 - [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
+- [916](https://github.com/vegaprotocol/system-tests/pull/916) - Add test coverage for `0007-POSN-non_core_positions_api.md`
+- [859](https://github.com/vegaprotocol/system-tests/pull/859) - Add initial coverage for `0027-ASSP-asset_proposal.md`, `0031-ETHB-ethereum_bridge_spec` and `0040-ASSF-asset_framework.md`
 
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
+- [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
 
 ### 🐛 Fixes
 - [665](https://github.com/vegaprotocol/system-tests/issues/665) - Add ability to wait for orders at price and fix scenarios
@@ -98,3 +103,4 @@
 - [834](https://github.com/vegaprotocol/system-tests/pull/834) - Fix order submission test library functions to check more errors.
 - [867](https://github.com/vegaprotocol/system-tests/pull/867) - Fix new checkpoint tests now that they run on CI.
 - [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test
+- [944](https://github.com/vegaprotocol/system-tests/pull/944) - Rename `test_validators_ranking_scores_stake` to `test_validators_rewards_scores_stake`

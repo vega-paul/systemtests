@@ -76,7 +76,7 @@ def test_internal_oracle_filters(context,
                                  dsri_traders,
                                  filter_condition, time_delta):
     """
-    0048-DSRI-005
+    0048-COSMICELEVATOR-005
     When trading termination time is set in the future, market settles automatically at timestamp
     0047-DSRF-014
     0047-DSRF-020
@@ -145,7 +145,7 @@ def test_update_term_future_trigger(context,
     Change a cash settled futures market so the trading terminated trigger source becomes a time
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
     time being in the future. The market state changes to trading terminated at the time of the trigger.
-    0048-DSRI-006
+    0048-COSMICELEVATOR-006
     Also covers
     0016-PFUT-004 - Either data source can be changed via governance
     """
@@ -185,7 +185,7 @@ def test_update_term_past_trigger(context,
     Change a cash settled futures market so the trading terminated trigger source becomes a time triggered blank
     Value data source (or one with any value, to be discarded) with the trigger time being in the past.
     The market state changes to trading terminated immediately.
-    0048-DSRI-007
+    0048-COSMICELEVATOR-007
     """
 
     proposer = dsri_proposer

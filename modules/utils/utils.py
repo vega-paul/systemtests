@@ -17,6 +17,7 @@ prep_data = Prep_data()
 logger = logging.getLogger()
 queue_listener = None
 worker_init_lock = multiprocessing.Lock()
+worker_init_exception = None
 
 
 def return_queue_listener():
@@ -45,7 +46,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
-    while time.time() < wait_time:
+    while time.time() <= wait_time:
         epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
@@ -75,7 +76,7 @@ def pause_for_n_blocks(n_blocks):
     block_height = int(stats.statistics.block_height) + n_blocks
 
     logging.info(f"waiting until block height {block_height}")
-    while time.time() < timeout and int(stats.statistics.block_height) < block_height:
+    while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
         time.sleep(1)
         stats = apiMod.get_api_statistics()
 
@@ -99,20 +100,35 @@ def setup_quick_user(context):
 
 def worker_init(q):
     """Used to initialise workers in the pool. Sets up logging and the connections to the vega network."""
-    worker_init_lock.acquire()
-    # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
-    # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
-    # can do nothing.
-    if modules.data_channel is None:
-        handler = QueueHandler(q)
-        logger.handlers.clear()
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        # In the new context, one thread needs to open a connection to the nodes.
-        # A future improvement might have each worker manager their own connection, but that's a bigger rework.
-        modules.refresh_channels()
-    worker_init_lock.release()
-
+    # If this function ever fails, Python enters an infinite retry loop where it attempts to repopulate
+    # the worker pool with another thread to attempt to complete the remaining tasks. If that happens, store the
+    # exception so that other threads (and their tasks) can stop attempting to succeed in the init, and allow their
+    # tasks to fail with whatever error.
+    # This seems to be about the best we can do.
+    # https://stackoverflow.com/questions/47586645/how-to-handle-initializer-error-in-multiprocessing-pool
+    global worker_init_exception
+    try:
+        worker_init_lock.acquire()
+        if worker_init_exception is not None:
+            logging.error(f"A previous thread failed with {worker_init_exception}. Not attempting worker init.")
+            return
+        # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
+        # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
+        # can do nothing.
+        if modules.data_channel is None:
+            handler = QueueHandler(q)
+            logger.handlers.clear()
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
+            logging.info(f"Logging set up for worker threads")
+            # In the new context, one thread needs to open a connection to the nodes.
+            # A future improvement might have each worker manager their own connection, but that's a bigger rework.
+            modules.refresh_channels()
+        worker_init_lock.release()
+    except BaseException as e:
+        worker_init_exception = e
+        logging.exception(f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
+        raise
 
 def logger_init(context):
     global queue_listener
@@ -502,7 +518,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
     logging.info(f"waiting for node types (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending}...")
 
     now = time.time()
-    while time.time() < now + 90:
+    while time.time() <= now + 90:
         found_tendermint = []
         found_ersatz = []
         found_pending = []
@@ -531,6 +547,7 @@ def wait_for_node_removal(node_id, max_epoch_wait=15):
     """
     Wait until the node is no longer registered with the network because its been inactive for too long
     """
+    logging.info(f"waiting for nodeid {node_id} to be removed due to inactivity")
     now = apiMod.get_api_epoch_data()["seq"]
     while True:
         epoch = apiMod.get_api_epoch_data()
