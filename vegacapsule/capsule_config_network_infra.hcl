@@ -187,9 +187,14 @@ EOT
 	  }
 	},
 	"consensus_params": {
-	  "block": {
-		"time_iota_ms": "1"
-	  }
+		"block": {
+			"time_iota_ms": "1"
+		},
+          	"evidence": {
+			"max_age_num_blocks": "10",
+			"max_age_duration": "172800000000000",
+			"max_bytes": "1048576"
+		}
 	}
 }
   EOH
