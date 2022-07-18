@@ -92,7 +92,7 @@ context
         if trader not in tradersDict:
             pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
-    astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID"], amount=100000000)
+    astsMod.deposit_asset(context, t_dict=tradersDict, asset_id=context["AssetID"], amount=100000000)
     liqProvDict = dict()
     liqProvDict["commitment"] = 2500
     liqProvDict["fee"] = "0.3"

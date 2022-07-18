@@ -1,14 +1,16 @@
-import logging
 import datetime
+import logging
 import time
+
 import pytest
-from modules.genMod import genesis
+from web3 import exceptions
+
 from managers import layer
+from modules.genMod import genesis
 from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule.network import Network
-
 
 np = genesis.Genesis()
 prep_data = layer.Prep_data()
@@ -130,13 +132,13 @@ def test_enforce_max_lifetime_deposit():
 
     logging.info(f"Depositing 1 more token to exceed lifetime limit to {eth_wallet_address}")
     amount_to_deposit = 1
-    exception = bridge.erc20_deposits(prep_data.context,
-                                      token,
-                                      trader2,
-                                      eth_wallet_address,
-                                      amount_to_deposit,
-                                      )
-    assert "revert deposit over lifetime limit" in exception
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        bridge.erc20_deposits(prep_data.context,
+                              token,
+                              trader2,
+                              eth_wallet_address,
+                              amount_to_deposit,
+                              )
 
     # Withdrawing all funds after the first transaction,
     # We will use the withdraw delay for withdrawals over the per-asset set thresholds in erc20 bridge contract
@@ -168,25 +170,26 @@ def test_enforce_max_lifetime_deposit():
 
     logging.info(f"Depositing 1 token after withdrawing all tokens from {eth_wallet_address} expected to reject")
     amount_to_deposit = 1
-    exception = bridge.erc20_deposits(prep_data.context,
-                                      token,
-                                      trader2,
-                                      eth_wallet_address,
-                                      amount_to_deposit,
-                                      )
-    assert "revert deposit over lifetime limit" in exception
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        bridge.erc20_deposits(prep_data.context,
+                              token,
+                              trader2,
+                              eth_wallet_address,
+                              amount_to_deposit,
+                              )
 
     # A single deposit transaction that is more than max lifetime deposit rejected
     logging.info(f"Depositing more than lifetime limit in one trx to {eth_wallet_address} expected to reject")
     eth_wallet_address = contractMod.get_eth_accounts()[4]
     amount_to_deposit = max_lifetime_deposit + 1
-    exception = bridge.erc20_deposits(prep_data.context,
-                                      token,
-                                      trader2,
-                                      eth_wallet_address,
-                                      amount_to_deposit,
-                                      already_scaled=True)
-    assert "revert deposit over lifetime limit" in exception
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        bridge.erc20_deposits(prep_data.context,
+                              token,
+                              trader2,
+                              eth_wallet_address,
+                              amount_to_deposit,
+                              already_scaled=True
+                              )
 
 
 @pytest.mark.full
@@ -269,13 +272,13 @@ def test_toggle_bridge_trx():
     # check deposits blocked
     another_amount_to_deposit = 1
     trader, pubkey = utils.setup_quick_user(prep_data.context)
-    result = bridge.erc20_deposits(prep_data.context,
-                                   token,
-                                   trader,
-                                   eth_address,
-                                   another_amount_to_deposit,
-                                   already_scaled=False)
-    assert 'bridge stopped' in result
+    with pytest.raises(AssertionError, match="bridge stopped"):
+        bridge.erc20_deposits(prep_data.context,
+                              token,
+                              trader,
+                              eth_address,
+                              another_amount_to_deposit,
+                              already_scaled=False)
 
     # check withdrawals blocked
     withdrawal_event = bridge.erc20_withdrawals(prep_data.context,
@@ -422,15 +425,15 @@ def test_validators_burn_nonce():
     # attempt complete withdrawal after nonce burnt
 
     time.sleep(withdrawal_delay) # ensure sleep at least withdrawal delay
-    solidity_exception = bridge.withdraw_asset_to_ethereum(
-        test_eth_account=traders_eth_address,
-        address=token.address,
-        amount=vega_erc20_response.amount,
-        nonce=vega_erc20_response.nonce,
-        creation=vega_erc20_response.creation,
-        signatures=vega_erc20_response.signatures)
 
-    assert 'nonce already used' in solidity_exception
+    with pytest.raises(exceptions.SolidityError, match='nonce already used'):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=traders_eth_address,
+            address=token.address,
+            amount=vega_erc20_response.amount,
+            nonce=vega_erc20_response.nonce,
+            creation=vega_erc20_response.creation,
+            signatures=vega_erc20_response.signatures)
 
     # try burn again same nonce
     solidity_exception = mulitsig.burn_nonce(nonce_to_burn, submitter)

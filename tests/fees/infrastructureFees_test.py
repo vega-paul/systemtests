@@ -79,27 +79,27 @@ def test_multiple_assets_infrastructure_fees(
             [13, "bestOfferPrice", 1],
         ]
         logging.info(f"Context = {context}")
-        astsMod.DepositAsset(context,
-                             partyId=proposer,
-                             pubKey=context["pubkeys"][proposer],
-                             assetId=asset,
-                             amount=100000000)
+        astsMod.deposit_asset(context,
+                              trader_id=proposer,
+                              pubKey=context["pubkeys"][proposer],
+                              asset_id=asset,
+                              amount=100000000)
         market = governMod.propose_new_market(context,
                                      proposer=proposer,
                                      voter=voter,
                                      assetId=asset, liqProv=liqProvDict)
         assert market
         logging.info('Enacted Market %s' % market)
-        astsMod.DepositAsset(context,
-                             partyId=proposer,
-                             pubKey=context["pubkeys"][proposer],
-                             assetId=asset,
-                             amount=100000000)
-        astsMod.DepositAsset(context,
-                             partyId=voter,
-                             pubKey=context["pubkeys"][voter],
-                             assetId=asset,
-                             amount=100000000)
+        astsMod.deposit_asset(context,
+                              trader_id=proposer,
+                              pubKey=context["pubkeys"][proposer],
+                              asset_id=asset,
+                              amount=100000000)
+        astsMod.deposit_asset(context,
+                              trader_id=voter,
+                              pubKey=context["pubkeys"][voter],
+                              asset_id=asset,
+                              amount=100000000)
 
         # Do some trading on the market so that infrastructure fees are owed.
         logging.info('submit_orders_to_add_price_liquidity')

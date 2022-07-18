@@ -1344,12 +1344,12 @@ context
     assert isinstance(ordId, str)
     pubKey = context["pubkeys"][traders[0]]
     newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
-    astsMod.DepositAsset(context,
-        partyId=traders[0],
-        pubKey=newpubKey,
-        assetId=context["AssetID"],
-        amount=1000000,
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=traders[0],
+                          pubKey=newpubKey,
+                          asset_id=context["AssetID"],
+                          amount=1000000,
+                          )
 
     ordersMod.Exception_Order_Cancellation(context,
         market=None, trader=context["traders"][0], orderId=ordId, errMsg="cancel order failure"
@@ -1833,9 +1833,9 @@ context,
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
+                          )
     ord_ref_1 = ordersMod.market_order_submit(context,
         market=context["MarketID"],
         size=19,

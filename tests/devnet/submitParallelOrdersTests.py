@@ -46,9 +46,9 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
         for trader in traders:
             pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
             context["pubkeys"][trader] = pubKey
-            astsMod.DepositAsset(context,
-                partyId=trader, pubKey=pubKey, assetId=pytest.VUSD_ID, amount=10000000
-            )
+            astsMod.deposit_asset(context,
+                                  trader_id=trader, pubKey=pubKey, asset_id=pytest.VUSD_ID, amount=10000000
+                                  )
             conftest.orders[trader] = []
             print(trader, " - ", pubKey)
 
@@ -390,7 +390,7 @@ async def test_EnactBuiltInAsset(
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=100)
     ref = utils.stringRand(15)
     print(ref)
     sym = "GTK"
@@ -436,7 +436,7 @@ async def test_NewMarketProposal_Enacted(
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ref = utils.stringRand(15)
     print(ref)
     new_market_submission(

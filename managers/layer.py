@@ -117,7 +117,10 @@ class Prep_data:
         if not asset in context:
             logging.info(f"Deposit asset - creating {asset} asset")
             self.create_asset(context, asset_name=asset)
-        bals = accountsMod.get_balances([party[0] for party in partys], asset=context[asset])
+        asset_id = context[asset]
+        if not isinstance(asset_id, str):
+            asset_id = asset_id.vega_asset_id
+        bals = accountsMod.get_balances([party[0] for party in partys], asset=asset_id)
         reqd_partys = []
         deposit_worker_tasks = []
         for idx, p in enumerate(partys):
@@ -128,7 +131,7 @@ class Prep_data:
         if len(reqd_partys) > 0:
             pool_instance = utils.return_pool(workers=len(reqd_partys))
             logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
-            deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
+            deposit_worker_tasks = pool_instance.starmap(astsMod.deposit_asset,
                                                          [(context, None, tuple[0],
                                                            context["pubkeys"][tuple[0]],
                                                            context[asset],
@@ -534,3 +537,6 @@ def kwarg_map(f, *arg):
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     return f(args, **kwargs)
 
+def get_context():
+    if hasattr(Prep_data, "context"):
+        return Prep_data.context

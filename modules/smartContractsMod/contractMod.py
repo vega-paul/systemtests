@@ -94,12 +94,11 @@ def get_contract_ABI(contract):
     return data
 
 
-def web3_instance(token, contract_abi):
-    _address = get_ethereum_addresses(contract=token)
+def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
-    _address_checksum = Web3.toChecksumAddress(_address)
+    _address_checksum = Web3.toChecksumAddress(address)
     instance = w3.eth.contract(_address_checksum, abi=_abi)
-    logging.info(f"Setting Up web3 instances for {token} {contract_abi}")
+    logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum
 
 
@@ -111,7 +110,9 @@ class Token:
     def __init__(self, erc20_token='VEGA', contract_instance=None, contract_address=None):
         assert not (contract_instance and contract_address), "Please provide one of address/instance - or none for VEGA"
         if not contract_instance:
-            self.instance = web3_instance(erc20_token, 'Base_Faucet_Token_ABI')[0]
+            if not contract_address:
+                contract_address = get_ethereum_addresses(contract=erc20_token)
+            self.instance = web3_instance(contract_address, 'Base_Faucet_Token_ABI')[0]
         else:
             self.instance = contract_instance
         self.address = self.instance.address
@@ -321,7 +322,7 @@ class StakingBridge:
         Instantiates an instance of the staking bridge contract
         """
         super().__init__()
-        instance, address = web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+        instance, address = web3_instance(get_ethereum_addresses('staking_bridge'), 'Vega_Staking_Bridge_ABI')
         self.instance = instance
         self.address = address
 
@@ -488,7 +489,7 @@ class ERC20Bridge:
         Instantiates an instance of the erc20 bridge contract
         """
         super().__init__()
-        instance, _ = web3_instance('erc20_bridge_1', 'ERC20_bridge_ABI')
+        instance, _ = web3_instance(get_ethereum_addresses('erc20_bridge_1'), 'ERC20_bridge_ABI')
         self.instance = instance
         self.address = instance.address
         self.main_eth_address = get_eth_accounts()[0]
@@ -774,14 +775,13 @@ class ERC20Bridge:
                                                      tokens,
                                                      test_eth_account)
         assert approval_receipt.status == 1, "unable to get receipt for erc20 token approval"
-        # use bridge contract instance to deposit tokens
 
+        # use bridge contract instance to deposit tokens
         deposit_receipt, txn_hash = self.depositTokentoVegaWallet(token.address,
                                                                   tokens,
                                                                   wallet_public_key,
                                                                   test_eth_account)
-        if txn_hash is None:  # means we generated a solidity error
-            return deposit_receipt
+        assert txn_hash, f"Failed to deposit ERC20 token with error: {deposit_receipt}"
 
         assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
         logging.info(f"Pubkey {wallet_public_key} deposited {tokens} erc20 tokens")
@@ -815,7 +815,9 @@ class ERC20Bridge:
         logging.info("erc20 Token withdrawals for users - start")
         if 'str' in str(type(token)):
             token = Token(token)
-        erc20_asset_id = self.get_vega_asset_id(token.address).strip('0x')
+        erc20_asset_id = self.get_vega_asset_id(token.address)
+        if erc20_asset_id[0:2] == "0x":
+            erc20_asset_id = erc20_asset_id[2:]
         pre_bal = accountsMod.GetPartyAccountBal(context, trader, "General", erc20_asset_id)
         logging.info(f"Pre withdraw vega wallet balance {pre_bal}")
 
@@ -879,17 +881,14 @@ class ERC20Bridge:
                          f"there will be a delay {withdraw_delay}s....")
             time.sleep(withdraw_delay)
 
-        success_receipt = False
-        now = time.time()
-        while not success_receipt and now + 20 > time.time():
-            withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-                test_eth_account=test_eth_account,
-                address=token.address,
-                amount=response_erc20_vega.amount,
-                nonce=response_erc20_vega.nonce,
-                creation=response_erc20_vega.creation,
-                signatures=response_erc20_vega.signatures)
-            success_receipt = withdraw_receipt.status == 1
+        withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+            test_eth_account=test_eth_account,
+            address=token.address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=response_erc20_vega.signatures)
+        assert withdraw_receipt.status == 1, f"Withdrawal failed: {withdraw_receipt}, {txn_hash}"
 
         # check final balance on token instance for from account
 
@@ -938,7 +937,7 @@ class ERC20Bridge:
                     pass
                 time.sleep(0.2)
                 count += 1
-            assert deposit_receipt_status == 1, f"Failed to get a successful receipt status from deposit_asset"
+            assert deposit_receipt_status == 1, f"Failed to get a successful receipt status from deposit_asset: {deposit_receipt}"
         return deposit_receipt, txn_hash
 
     def withdraw_asset_to_ethereum(
@@ -957,32 +956,27 @@ class ERC20Bridge:
         eth_target_address = Web3.toChecksumAddress(test_eth_account)
         logging.info("Withdraw Asset eth_target_address %s" % eth_target_address)
         bytes_signature = signatures
-        try:
-            txn_hash = self.instance.functions.withdraw_asset(
-                address,
-                int(amount),
-                eth_target_address,
-                int(creation),
-                int(nonce),
-                bytes_signature).transact({'from': test_eth_account})
-        except exceptions.SolidityError as exc:
-            return str(exc)
-        except Exception as error:
-            return error
+        txn_hash = self.instance.functions.withdraw_asset(
+            address,
+            int(amount),
+            eth_target_address,
+            int(creation),
+            int(nonce),
+            bytes_signature).transact({'from': test_eth_account})
 
         withdrawal_receipt_status = 0
         withdrawal_receipt = None
-        count = 0
-        while withdrawal_receipt_status == 0 and (count < 15):
+        now = time.time()
+        while time.time() < now + 15:
             try:
                 withdrawal_receipt = w3.eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
             except:
                 pass
+            if withdrawal_receipt_status != 0:
+                break
             time.sleep(0.2)
-            count += 1
         assert withdrawal_receipt_status == 1, f"Failed to get a successful receipt status from withdraw_asset"
-
         return withdrawal_receipt, txn_hash
 
     def get_contract_deposit_trx_receipt(self, receipt):
@@ -1505,10 +1499,11 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
         async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, True))
         func_calls.append(async_result)
     results = []
-    for r in func_calls:
-        results.append(r.get())
     pool.close()
     pool.join()
+    for r in func_calls:
+        logging.info("Getting results")
+        results.append(r.get())
     return results
 
 
@@ -1606,6 +1601,7 @@ def all_nodes_remove_self_stake():
 
 
 def self_delegate(context, node_idx, tokens, already_scaled=False):
+    logging.info(f"Self delegating for node: {node_idx} {tokens}")
     if not already_scaled:
         token = Token()
         scaled_tokens = token.erc20_token_formatter(tokens)
@@ -1854,7 +1850,7 @@ class MultiSigControlContract:
         Instantiates an instance of the multisig control contract with the details of the
         of an ethereum account that will be the submitter for add/remove signer calls
         """
-        instance, _ = web3_instance('MultisigControl', 'MultisigControl_ABI')
+        instance, _ = web3_instance(get_ethereum_addresses('MultisigControl'), 'MultisigControl_ABI')
         self._multisig = instance
 
         self._priv_key = eth_private_key
@@ -2046,12 +2042,12 @@ def submit_vega_withdraw_asset(context,
                                trader_eth,
                                already_scaled=False,
                                expected_status='STATUS_FINALIZED'):
-    astsMod.WithdrawAsset(context,
-                          trader=trader,
-                          assetId=erc20_asset_id,
-                          amount=amount,
-                          erc20_address=trader_eth,
-                          already_scaled=already_scaled)
+    tx_hash = astsMod.WithdrawAsset(context,
+                                    trader=trader,
+                                    assetId=erc20_asset_id,
+                                    amount=amount,
+                                    erc20_address=trader_eth,
+                                    already_scaled=already_scaled)
 
     pubkey = context["pubkeys"][trader]
 
@@ -2061,7 +2057,7 @@ def submit_vega_withdraw_asset(context,
     now = time.time()
     events = utils.scan_events(
         busEventTypeDict.get("Withdrawal")["Name"],
-        search_list=[trader_eth],
+        search_list=[tx_hash],
         tmout=now + 30,
         pubkey=pubkey,
         state=state,

@@ -45,8 +45,8 @@ def test_Deposit_BuiltIn_Asset_NegAmt(context):
     """
 
     ruser, pubKey = utils.setup_quick_user(context)
-    response = astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=-200
-    )
+    response = astsMod.deposit_asset(context,
+                                     trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=-200
+                                     )
     assert 'amount request exceed maximal amount of' in response
 

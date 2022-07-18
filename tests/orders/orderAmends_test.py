@@ -946,9 +946,9 @@ def test_AmendInsuffFees(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
+                          )
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=20,
@@ -1911,12 +1911,12 @@ context
     )
     pubkey = context["pubkeys"]["traders"][0]
     newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
-    astsMod.DepositAsset(context,
-        partyId=traders[0],
-        pubKey=newpubKey,
-        assetId=context["AssetID"],
-        amount=100000000,
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=traders[0],
+                          pubKey=newpubKey,
+                          asset_id=context["AssetID"],
+                          amount=100000000,
+                          )
     ordersMod.amend_order(context,
         market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=3000
     )
@@ -5093,9 +5093,9 @@ def test_AmendAfterWithdraw(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
-    astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
-    )
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+                          )
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=10,

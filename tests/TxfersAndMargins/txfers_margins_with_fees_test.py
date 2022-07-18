@@ -52,7 +52,7 @@ context
         sys.exit(1)
     for trader in traders:
         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-        astsMod.DepositAsset(context,partyId=trader, pubKey=pubKey, assetId="VOTE", amount=1000)
+        astsMod.deposit_asset(context, trader_id=trader, pubKey=pubKey, asset_id="VOTE", amount=1000)
     context["AssetID"] = governMod.NewAsset(context,traders[0], traders[1], maxDep=10000000000)
 
     step = testScenList[0].get("Step")
@@ -63,12 +63,12 @@ context
                 amount = int("".join(filter(lambda d: str.isdigit(d) or d == ".", act)))
                 pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
                 context["pubkeys"][trader] = pubKey
-                astsMod.DepositAsset(context,
-                    partyId=trader,
-                    pubKey=pubKey,
-                    assetId=context["AssetID"],
-                    amount=amount,
-                )
+                astsMod.deposit_asset(context,
+                                      trader_id=trader,
+                                      pubKey=pubKey,
+                                      asset_id=context["AssetID"],
+                                      amount=amount,
+                                      )
     # Enacted Market
     liqProvDict = dict()
     liqProvDict["provider"] = traders[0]
