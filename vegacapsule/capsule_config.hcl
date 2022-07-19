@@ -331,6 +331,8 @@ EOT
 
 [Snapshot]
     Level = "Debug"
+    KeepRecent = 10000
+
 
 [StateVar]
     Level = "Debug"
@@ -519,6 +521,7 @@ EOT
 
 [Snapshot]
 	Level = "Debug"
+	KeepRecent = 10000
 
 [StateVar]
 	Level = "Debug"
@@ -598,6 +601,7 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
+  queue = "simple-priority"
 
 [mempool]
   size = 10000

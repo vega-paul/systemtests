@@ -28,7 +28,7 @@ def set_snapshot_interval(context):
     """
     required_snapshot_interval = "2"
     old_value = apiMod.return_network_param("snapshot.interval.length")
-    governMod.param_change(context, "snapshot.interval.length", "2")
+    governMod.param_change(context, "snapshot.interval.length", required_snapshot_interval)
 
     yield int(required_snapshot_interval)
 
