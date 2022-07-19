@@ -48,9 +48,7 @@ def with_new_node():
     new_node = Network.add_node(start_node=False)
     logging.info(f"new node {new_node.get_name()} initialised, but not started")
     yield new_node
-    
-    # DO NOT MERGE WITH THIS IN, we just need the logs
-    #Network.remove_node(new_node)
+    Network.remove_node(new_node)
 
 
 @pytest.mark.full
