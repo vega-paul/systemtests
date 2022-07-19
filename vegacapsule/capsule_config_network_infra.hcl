@@ -187,9 +187,14 @@ EOT
 	  }
 	},
 	"consensus_params": {
-	  "block": {
-		"time_iota_ms": "1"
-	  }
+		"block": {
+			"time_iota_ms": "1"
+		},
+          	"evidence": {
+			"max_age_num_blocks": "10",
+			"max_age_duration": "10",
+			"max_bytes": "1048576"
+		}
 	}
 }
   EOH
@@ -222,10 +227,8 @@ EOT
 [Blockchain]
   	Level = "Debug"
 	[Blockchain.Tendermint]
-    	Level = "Debug"
-		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
-		ServerAddr = "0.0.0.0"
-		ServerPort = 266{{.NodeNumber}}8
+    	Level = "Info"
+		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
     	Level = "Debug"
 		Port = 31{{.NodeNumber}}1
@@ -343,9 +346,9 @@ EOT
 // ============================
 
 	  tendermint = <<-EOT
-log_level = "info"
+log-level = "info"
 
-proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy-app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
 moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [rpc]
@@ -354,29 +357,29 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr_book_strict = false
-  max_packet_msg_payload_size = 4096
+  addr-book-strict = false
+  max-packet-msg-payload-size = 4096
   pex = false
-  allow_duplicate_ip = true
+  allow-duplicate-ip = true
 
-  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
+  persistent-peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
 
-  persistent_peers_max_dial_period = "5s"
+  persistent-peers-max-dial-period = "5s"
 
 
 [mempool]
   size = 10000
-  cache_size = 20000
+  cache-size = 20000
 
 [consensus]
-  skip_timeout_commit = false
+  skip-timeout-commit = true
 
 [statesync]
   enable = false
-  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
+  rpc-servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7
   {{- end -}}"
@@ -410,10 +413,8 @@ EOT
 [Blockchain]
 	Level = "Debug"
 	[Blockchain.Tendermint]
-		Level = "Debug"
-		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
-		ServerAddr = "0.0.0.0"
-		ServerPort = 266{{.NodeNumber}}8
+		Level = "Info"
+		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
 		Level = "Debug"
 		Port = 31{{.NodeNumber}}1
@@ -583,9 +584,9 @@ EOT
 // ============================
 
 	  tendermint = <<-EOT
-log_level = "info"
+log-level = "info"
 
-proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy-app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
 moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [rpc]
@@ -594,27 +595,27 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr_book_strict = false
-  max_packet_msg_payload_size = 4096
+  addr-book-strict = false
+  max-packet-msg-payload-size = 4096
   pex = false
-  allow_duplicate_ip = true
-  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
+  allow-duplicate-ip = true
+  persistent-peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
 
-  persistent_peers_max_dial_period = "5s"
+  persistent-peers-max-dial-period = "5s"
 
 [mempool]
   size = 10000
-  cache_size = 20000
+  cache-size = 20000
 
 [consensus]
-  skip_timeout_commit = false
+  skip-timeout-commit = false
 
 [statesync]
   enable = false
-  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
+  rpc-servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7
   {{- end -}}"
