@@ -222,10 +222,8 @@ EOT
 [Blockchain]
   	Level = "Debug"
 	[Blockchain.Tendermint]
-    	Level = "Debug"
-		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
-		ServerAddr = "0.0.0.0"
-		ServerPort = 266{{.NodeNumber}}8
+    	Level = "Info"
+		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
     	Level = "Debug"
 		Port = 31{{.NodeNumber}}1
@@ -408,10 +406,8 @@ EOT
 [Blockchain]
 	Level = "Debug"
 	[Blockchain.Tendermint]
-		Level = "Debug"
-		ClientAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
-		ServerAddr = "0.0.0.0"
-		ServerPort = 266{{.NodeNumber}}8
+		Level = "Info"
+		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
 		Level = "Debug"
 		Port = 31{{.NodeNumber}}1
