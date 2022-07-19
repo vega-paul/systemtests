@@ -717,8 +717,10 @@ def Exception_Amend_Order(
     )
 
     req = {"orderAmendment": MessageToDict(amend, including_default_value_fields=True)}
+    logging.info(f"Order Amendment req is {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    assert "txHash", f"Failed to submit order {wallet_response}"
+    logging.info(f"Wallet resp for order amendment is {wallet_response}")
+    assert errMsg in wallet_response, f"Expected exception does not match actual {wallet_response}"
 
 
 def Sub_Args_Order(

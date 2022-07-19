@@ -373,8 +373,9 @@ def test_AmendZeroPriceGTCOrder(
 ):
     """
     Trader tries to amend order by setting price to 0.
+    Trader tries to amend order by setting size to 0.
     Order cannot be amended.
-    Acceptance Criteria - 0004-AMND-additional-tests
+    Acceptance Criteria - 0004-AMND-013
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
@@ -396,10 +397,19 @@ def test_AmendZeroPriceGTCOrder(
     ordersMod.Exception_Amend_Order(context,
                                     market=context["MarketID"],
                                     trader=trader,
-                                    errMsg="no amended fields have been provided",
+                                    errMsg="order_amendment does not amend anything",
                                     orderId=ord_id,
                                     price=0,
                                     )
+
+    ordersMod.Exception_Amend_Order(context,
+                                    market=context["MarketID"],
+                                    trader=trader,
+                                    errMsg="order_amendment does not amend anything",
+                                    orderId=ord_id,
+                                    sizeDelta=0
+                                    )
+
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
@@ -451,7 +461,7 @@ def test_AmendNegPriceGTCOrder(
     ordersMod.Exception_Amend_Order(context,
                                     market=context["MarketID"],
                                     trader=context["traders"][0],
-                                    errMsg="Value out of range: -1",
+                                    errMsg='"order_amendment.price":["is required"]',
                                     orderId=ord_id,
                                     price=-1,
                                     )
