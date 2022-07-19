@@ -716,6 +716,8 @@ class Market(Proposal):
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
             self.fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle, self.dec)
+        elif self.product == "Future_test":
+            self.fut = CreateFuture(self.context, None, self.ins_quote, self.proposer, self.oracle, self.dec)
         else:
             self.fut = None
 
@@ -1408,14 +1410,23 @@ def CreateFuture(context,
                  ):
     if not oracle:
         oracle = Oracle(context, trader)
-    fut = gov.FutureProduct(
-        settlement_asset=f_asset,
-        quote_name=ins_quote,
-        oracle_spec_binding=oracle.spec_binding,
-        oracle_spec_for_settlement_price=oracle.settlement_spec,
-        oracle_spec_for_trading_termination=oracle.termination_spec,
-        settlement_price_decimals=precision
-    )
+    if f_asset is not None:
+        fut = gov.FutureProduct(
+            settlement_asset=f_asset,
+            quote_name=ins_quote,
+            oracle_spec_binding=oracle.spec_binding,
+            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_trading_termination=oracle.termination_spec,
+            settlement_price_decimals=precision
+        )
+    else:
+        fut = gov.FutureProduct(
+            quote_name=ins_quote,
+            oracle_spec_binding=oracle.spec_binding,
+            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_trading_termination=oracle.termination_spec,
+            settlement_price_decimals=precision
+        )
     return fut
 
 
