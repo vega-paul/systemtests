@@ -82,6 +82,7 @@
 - [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
 - [916](https://github.com/vegaprotocol/system-tests/pull/916) - Add test coverage for `0007-POSN-non_core_positions_api.md`
 - [859](https://github.com/vegaprotocol/system-tests/pull/859) - Add initial coverage for `0027-ASSP-asset_proposal.md`, `0031-ETHB-ethereum_bridge_spec` and `0040-ASSF-asset_framework.md`
+- [975](https://github.com/vegaprotocol/system-tests/pull/975) - Add support for Tendermint built-in application
 
 ### 🔨 Chores
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
