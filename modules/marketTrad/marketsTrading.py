@@ -50,6 +50,8 @@ def CheckSubMarginLevels(
 
 def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
     liqProvDict = dict()
+    if assetId == INVALID_TEST_ASSET_ID:
+        already_scaled = True
     if already_scaled:
         liqProvDict["commitment"] = commitment
     else:

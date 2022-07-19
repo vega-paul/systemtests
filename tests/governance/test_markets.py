@@ -10,7 +10,7 @@ from modules.govMod import governMod
 from managers import layer
 from modules.govMod.governMod import Market, Asset, Genesis
 from modules.orderMod import ordersMod
-from settings import busEventTypeDict
+from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 
 prep_data = layer.Prep_data()
 network_params = Genesis()
@@ -82,6 +82,45 @@ def test_NoInstrumentCode(
     market = Market(context, proposer = proposer, ins_code='')
     market.propose(proposer, state="Declined", wallet_exception_expected=True)
     assert 'proposal_submission.terms.change.new_market.changes.instrument.code' in market.wallet_response
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_product_no_settlement_asset(
+        context
+):
+    """
+    A product of any type cannot be created without specifying at least one settlement asset (0051-PROD-001)
+    """
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer=proposer, product="Future_test")
+    market.propose(proposer, state="Declined", wallet_exception_expected=True)
+    assert 'proposal_submission.terms.change.new_market.changes.instrument.product.future.settlement_asset' in market.wallet_response
+
+
+@pytest.mark.markets
+@pytest.mark.full
+def test_product_invalid_settlement_asset(
+        context
+):
+    """
+    The settlement asset or assets must exist at the time when the product is created (0051-PROD-002)
+    """
+    proposer = context['valid_proposer_traders'][0]
+    asset = governMod.Asset(context, name="asset_product_declined")
+    asset.propose(proposer, state="Declined", no_vote=True)
+
+    market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
+    market.propose(proposer, state="Declined", proposal_exception_expected=True)
+    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_ASSET", f"Expected proposal invalid asset id exception but received {market.rejection_reason}"
+    assert market.tx_error_msg == f"Proposal - assets is not enabled {asset.id}", f"Expected error message does not match error message retrieved {market.tx_error_msg}"
+
+    # Set the asset id to some invalid value and use that asset as the settlement asset
+    asset_id = INVALID_TEST_ASSET_ID
+    market = Market(context, proposer=proposer, assetId=asset_id, product="Future")
+    market.propose(proposer, state="Declined", proposal_exception_expected=True)
+    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_ASSET", f"Expected proposal invalid asset id exception but received {market.rejection_reason}"
+    assert market.tx_error_msg == f"Proposal - asset does not exist", f"Expected error message does not match error message retrieved {market.tx_error_msg}"
 
 
 @pytest.mark.full

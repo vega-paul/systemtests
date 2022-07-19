@@ -30,9 +30,9 @@ pipeline {
         string( name: 'VEGAWALLET_BRANCH', defaultValue: '',
                 description: '''Git branch, tag or hash of the vegaprotocol/vegawallet repository.
                     e.g. "develop", "v0.9.0" or commit hash. Default empty: use latest published version.''')
-        string( name: 'ETHEREUM_EVENT_FORWARDER_BRANCH', defaultValue: '',
-                description: '''Git branch, tag or hash of the vegaprotocol/ethereum-event-forwarder repository.
-                    e.g. "main", "v0.44.0" or commit hash. Default empty: use latest published version.''')
+        string( name: 'VEGACAPSULE_BRANCH', defaultValue: '',
+                description: '''Git branch, tag or hash of the vegaprotocol/vegacapsule repository.
+                    e.g. "main", "v0.1.0" or commit hash. Default empty: use the default version.''')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
         string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
@@ -154,6 +154,7 @@ pipeline {
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 vegawallet: params.VEGAWALLET_BRANCH,
+                                vegacapsule: params.VEGACAPSULE_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 protos: params.PROTOS_BRANCH,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
@@ -168,6 +169,7 @@ pipeline {
                                 dataNode: params.DATA_NODE_BRANCH,
                                 systemTests: commitHash,
                                 vegawallet: params.VEGAWALLET_BRANCH,
+                                vegacapsule: params.VEGACAPSULE_BRANCH,
                                 protos: params.PROTOS_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG

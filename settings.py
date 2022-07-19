@@ -39,6 +39,7 @@ VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 VEGA_POOL_ADDR = '0' * 64
+INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad913f93d47ac"
 
 # Override solc_binary path before we attempt to import it in contractMod.
 solc_binary_path=f"{ROOT_DIR}/solc_binary"
