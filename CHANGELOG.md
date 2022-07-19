@@ -107,3 +107,4 @@
 - [867](https://github.com/vegaprotocol/system-tests/pull/867) - Fix new checkpoint tests now that they run on CI.
 - [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test
 - [944](https://github.com/vegaprotocol/system-tests/pull/944) - Rename `test_validators_ranking_scores_stake` to `test_validators_rewards_scores_stake`
+- [979](https://github.com/vegaprotocol/system-tests/pull/979) - fix: fixed `now=time.time()` before while loops
