@@ -192,7 +192,7 @@ EOT
 		},
           	"evidence": {
 			"max_age_num_blocks": "10",
-			"max_age_duration": "172800000000000",
+			"max_age_duration": "10",
 			"max_bytes": "1048576"
 		}
 	}
