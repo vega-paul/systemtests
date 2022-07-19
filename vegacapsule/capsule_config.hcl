@@ -374,6 +374,7 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [statesync]
   enable = false
+  discovery-time = "5s"
   rpc-servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7

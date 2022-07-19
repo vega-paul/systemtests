@@ -26,7 +26,7 @@ def set_snapshot_interval(context):
     """
     Set the network parameter snapshot.interval.length to the value required by the test, which is 2
     """
-    required_snapshot_interval = "2"
+    required_snapshot_interval = "20"
     old_value = apiMod.return_network_param("snapshot.interval.length")
     governMod.param_change(context, "snapshot.interval.length", required_snapshot_interval)
 
