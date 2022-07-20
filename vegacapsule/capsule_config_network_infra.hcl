@@ -310,11 +310,13 @@ EOT
 [Staking]
     Level = "Debug"
 
+[Ethereum]
+  RPCEndpoint = "{{.ETHEndpoint}}"
+
 [NodeWallet]
     Level = "Debug"
     [NodeWallet.ETH]
         Level = "Debug"
-		Address = "{{.ETHEndpoint}}"
 
 [Processor]
     Level = "Debug"
