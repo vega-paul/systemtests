@@ -61,7 +61,7 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
-@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
+@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5348")
 def test_accepted_non_enacted_market_restored(context,
                                               asset,
                                               proposer,
@@ -77,8 +77,7 @@ def test_accepted_non_enacted_market_restored(context,
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Passed")
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
-    ordersMod.limit_order_submit(context, market=market.id, side="Buy", price="950", trader=trader, tforce="GTC",
-                                 confirm_datanode=True)
+    ordersMod.limit_order_submit(context, market=market.id, side="Buy", price="950", trader=trader, tforce="GTC",confirm_datanode=True)
     ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[1], tforce="GTC",
                                  confirm_datanode=True)
     ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[2], tforce="GTC",
@@ -88,7 +87,8 @@ def test_accepted_non_enacted_market_restored(context,
     market_before = marketsTrading.get_market(marketId=market.id)
     orders_before = marketsTrading.GetOrdersByMarket(marketId=market.id)
     trader_accounts_before = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
-    assert market_before
+    assert market_before["state"] == "STATE_PENDING"
+    assert market_before["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # Now restart the network from checkpoint.
     network.Network.restart_network_from_checkpoint()
@@ -98,6 +98,7 @@ def test_accepted_non_enacted_market_restored(context,
     market_after = marketsTrading.get_market(marketId=market.id)
     assert market_after
     assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
     orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)
     trader_accounts_after = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]

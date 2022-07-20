@@ -5,7 +5,9 @@ import pytest
 from managers import layer
 from modules.acctsMod.accountsMod import wait_for_balances_greater
 from modules.govMod import governMod
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
+from modules.marketTrad.marketsTrading import (
+    wait_for_market_terminated, wait_for_market_settled, wait_for_market_state, get_market
+)
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
@@ -80,9 +82,14 @@ def test_market_lifecycle(
                               )
     _market = governMod.Market(context, proposer=proposer, assetId=context['lifecycle_asset'], oracle=oracle)
     _market.propose(proposer, state="Enacted")
+    wait_for_market_state(_market.id, 'STATE_PENDING')
+    assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True,
                            asset_to_use='lifecycle_asset')  # We have no orders to keep, but saves a few seconds.
+    wait_for_market_state(_market.id, 'STATE_ACTIVE')
+
+    assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
     order1 = ordersMod.limit_order_submit(
         context,
         market=_market.id,
@@ -142,6 +149,8 @@ def test_market_lifecycle(
     logging.info("\n\nThis is where we add missing orders and get back to normal trading\n")
     ordersMod.submit_orders_to_add_price_liquidity(context, _market.id)
     wait_for_market_state(_market.id, 'STATE_ACTIVE')
+    assert get_market(marketId=_market.id)["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+
 
     logging.info("Terminate trading")
     oracle.send_message({oracle.termination_key_name: "True"})

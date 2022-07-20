@@ -184,8 +184,8 @@ def proposer(context,
 
 
 @pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.default_liq_profile()
+def liq_prov(proposer, asset):
+    return marketsTrading.default_liq_profile(assetId=asset)
 
 
 @pytest.fixture(scope='module')

@@ -1722,7 +1722,7 @@ def reset_market(context,
                          bestAsk=bestAsk,
                          submit_liquidity=submit_liquidity,
                          keep_orders=keep_orders,
-                         recursive=True, # So that we don't potentially enter an infinite loop!
+                         recursive=True,  # So that we don't potentially enter an infinite loop!
                          )
         else:
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
