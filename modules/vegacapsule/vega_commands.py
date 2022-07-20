@@ -345,8 +345,8 @@ def announce_node(node, from_epoch):
    # if we're inside the container we need the address of the outside so change the config
    cfg = node.read_vega_config()
    network_addr = BASE_URL["network_addr"] 
-   port = cfg["Blockchain"]["Tendermint"]["ClientAddr"].split(":")[2]
-   cfg["Blockchain"]["Tendermint"]["ClientAddr"] = "tcp://"+network_addr+":"+port
+   port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
+   cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
    cfg["API"]["IP"] = network_addr
    node.write_vega_config(cfg)
 
