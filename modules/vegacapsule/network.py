@@ -156,14 +156,14 @@ class Network:
         if network_nodes is None:
             network_nodes = Network.list_nodes() # check them all
 
-        start = time.time()
+
         def _network_up():
             for node in network_nodes:
                 if not Network.node_up(node):
                     return False
             return True
 
-
+        start = time.time()
         # First wait for all nodes in the network to be live
         while time.time() <= start + timeout:
             if _network_up():

@@ -1538,12 +1538,13 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
 
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
-    start = time.time()
+
     logging.info(market_id)
     market_data = get_market_data(market_id)
     logging.info(market_data)
     if market_data[param] == exp_value: return True
     logging.info(f"Market param {param} is currently: {market_data[param]}")
+    start = time.time()
     while time.time() <= start + timeout and {market_data[param]} != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
@@ -1553,7 +1554,7 @@ def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
-    start = time.time()
+
     logging.info(market_id)
     market = get_market(market_id)
     logging.info(market)
@@ -1562,6 +1563,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         state = market["state"]
     logging.info(f"State is currently: {state}")
     c = 0
+    start = time.time()
     while time.time() <= start + timeout and (state != expected_state and not wait_timeout):
         time.sleep(0.2)
         c += 1
