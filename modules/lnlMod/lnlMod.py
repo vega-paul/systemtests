@@ -587,9 +587,10 @@ def wait_for_new_checkpoint(timeout=65, last_seen=None):
         checkpoint = get_latest_checkpoint(can_be_none=True)
     else:
         checkpoint = last_seen
-    now = time.time()
+
     logging.info(f"Waiting up to {timeout} seconds for new checkpoint")
     new_checkpoint = checkpoint
+    now = time.time()
     while new_checkpoint == checkpoint and now + timeout > time.time():
         time.sleep(0.2)
         new_checkpoint = get_latest_checkpoint(disable_log=True, can_be_none=True)

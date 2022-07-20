@@ -1760,12 +1760,13 @@ def WaitOrderFilled(order_ref, timeout=10):
 
 def wait_for_order_status(order_ref, status, timeout=10):
     order_status = False
-    start = time.time()
+
     order = Get_Order_ByRef(order_ref)
     if "status" in order:
         order_status = order["status"]
     logging.info(order)
     c = 1
+    start = time.time()
     while time.time() <= start + timeout and order_status != status:
         c += 1
         time.sleep(0.2)
@@ -1779,12 +1780,13 @@ def wait_for_order_status(order_ref, status, timeout=10):
 
 def wait_for_order_volume_remaining(order_ref, volume, timeout=10):
     remaining = None
-    start = time.time()
+
     order = Get_Order_ByRef(order_ref)
     if "remaining" in order:
         remaining = int(order["remaining"])
     logging.info(order)
     c = 1
+    start = time.time()
     while time.time() <= start + timeout and int(volume) != remaining:
         c += 1
         time.sleep(0.2)
