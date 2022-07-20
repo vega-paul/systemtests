@@ -18,7 +18,7 @@ VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
-TESTS_DIR ?= "$(WORK_DIR)/tests"
+TESTS_DIR ?= "$(WORK_DIR)/vctests"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 
@@ -124,6 +124,7 @@ check:
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
 	@echo "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}"
+	@echo "TESTS_DIR=${TESTS_DIR}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
 	@echo "DV_MAINNET=${DV_MAINNET}"
