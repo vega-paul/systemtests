@@ -37,7 +37,7 @@ class Network:
             if payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"] == vega_pub_key:
                 return Node(payload)
 
-        return None  
+        return None
 
     @staticmethod
     def list_nodes(mode=None):
@@ -132,7 +132,7 @@ class Network:
         """
         vegacapsule.unsafe_reset_all()
         vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
-        
+
         # Finally, start the network again. If network_nodes is non-empty then we restart
         # a partial network
         if len(network_nodes) != 0:
@@ -145,7 +145,7 @@ class Network:
         if check_ready:
             conftest.restart_scanners()
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
-            
+
         return lnlMod.convert_to_json(checkpoint_file)
 
     @staticmethod
@@ -194,7 +194,7 @@ class Network:
     def node_up(network_node):
         """Returns whether the network is up, available, and ready to be interacted with."""
         try:
-            
+
             stats = network_node.statistics(as_json=True)
             logging.info(stats)
             status_in_stats = "status" in stats
@@ -254,7 +254,7 @@ class Node:
 
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]
-    
+
     def read_vega_config(self):
         """
         Return the vega config file for this node as a nested dictionary
@@ -306,7 +306,7 @@ class Node:
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"]
 
     def get_ethereum_address(self):
-        return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
+        return self._payload["Vega"]["Ethereum"]["RPCEndpoint"]
 
     def get_ethereum_private_key(self):
         # for all the use-cases for needing the private-key (smart contract fiddling) it will expect the key to start with 0x
@@ -343,7 +343,7 @@ class Node:
         """
         Wait until the node is actively part of the network and has finished replaying
         """
-        # given that the average blocktime of the network is 1 second we can have a max time to replay 
+        # given that the average blocktime of the network is 1 second we can have a max time to replay
         # as current-block seconds since replaying *should* be quicker. In the future we could use snapshot-state-sync
         # instead which would then have a max wait time of the more constant snapshot-interval-seconds and not be dependent
         # on the overall length of the chain
