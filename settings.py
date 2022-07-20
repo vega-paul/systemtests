@@ -22,7 +22,7 @@ ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-default_home_path = f"{ROOT_DIR}/../vctests/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
+default_home_path = f"{ROOT_DIR}/../networkdata/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 MAINNET_TEST_CASE = os.getenv("DV_MAINNET", "").lower() == "true"
