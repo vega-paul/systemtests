@@ -1,13 +1,6 @@
-import time
-
 import pytest
-
-from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
-from modules.utils import utils
-from settings import busEventTypeDict
-import logging
 from managers import layer
 
 prep_data = layer.Prep_data()
@@ -22,7 +15,7 @@ def add_mprec(amount, market=None, ovr=None):
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=2, deposit=True, new_trader_set=True, trader_type='order_status_traders')
+    prep_data.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='order_status_traders')
     prep_data.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
                       trader_type='order_status_traders_low')
     prep_data.market(context, create_new=True, prefix='order_status_market', reset=True)
@@ -160,3 +153,74 @@ def test_IOC_status(context, filled, resulting_status, system):
                                                         trader=tr1,
                                                         tforce="IOC")
     ordersMod.CheckOrderStatus(order_ref=ord_ref, status=resulting_status)
+
+
+@pytest.mark.parametrize('filled, user_cancelled, system_stopped, resulting_status', [
+    (False, False, False, "STATUS_ACTIVE"),
+    (False, False, True, "STATUS_REJECTED"),
+    (False, True, False, "STATUS_CANCELLED"),
+    ("Partial", False, False, "STATUS_ACTIVE"),
+    ("Partial", True, False, "STATUS_CANCELLED"),
+    ("Partial", False, True, "STATUS_REJECTED"),
+    (True, False, False, "STATUS_FILLED")])
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_status):
+    """
+    Status table below is replicated and each is tested by at least one scenario (0024-OSTA-001)
+    Good ’Til Cancelled
+    Time In Force	Filled	Cancelled by user	Stopped by system	Resulting status
+    GTC	No	No	No	Active
+    GTC	No	No	Yes	Stopped
+    GTC	No	Yes	No	Cancelled
+    GTC	Partial	No	No	Active
+    GTC	Partial	Yes	No	Cancelled
+    GTC	Partial	No	Yes	Stopped
+    GTC	Yes	No	No	Filled
+    """
+
+    tif = 'GTC'
+    ref = 'test_GTC_status_'
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id)
+    tr1 = context['order_status_traders'][0]
+    tr2 = context['order_status_traders'][1]
+    tr3 = context['order_status_traders'][2]
+    tr2_low = context['order_status_traders_low'][0]
+    order_profile_dict = []
+
+    if 'ACTIVE' in resulting_status:
+        if filled == 'Partial':
+            order_profile_dict.append({"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif})
+        else:
+            order_profile_dict.append(
+                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+        results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+        ref, id = results[0]
+    if 'REJECTED' in resulting_status:
+        if filled == 'Partial':
+            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif, 'ord_ref':'stopped_partial_not_filled_sell'})
+            order_profile_dict.append({"market": market_id, 'size': 10, 'price': 998, 'side': 'Buy', 'trader': tr2_low, 'tforce': tif, 'ord_ref':'stopped_partial_not_filled_buy'})
+            results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+            ref, id = results[1]
+        else:
+            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr2_low, 'tforce': tif, 'ord_ref':'stopped_not_filled_sell'})
+            results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+            ref, id = results[0]
+    if 'CANCELLED' in resulting_status:
+        if user_cancelled:
+            order_profile_dict.append(
+                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+            results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+            ref, id = results[0]
+            ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
+    if 'FILLED' in resulting_status:
+        order_profile_dict.append(
+            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr3, 'tforce': tif, 'ord_ref': 'sell_filled'})
+        order_profile_dict.append(
+            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif, 'ord_ref': 'buy_filled'})
+        results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+        ref, id = results[1]
+    ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
+
