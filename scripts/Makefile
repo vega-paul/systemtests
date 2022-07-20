@@ -17,7 +17,7 @@ VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
-VEGACAPSULE_CONFIG_FILENAME="capsule_config.hcl"
+VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
 TESTS_DIR ?= "$(WORK_DIR)/tests"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
@@ -123,6 +123,7 @@ check:
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
+	@echo "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
 	@echo "DV_MAINNET=${DV_MAINNET}"
@@ -278,7 +279,7 @@ vegacapsule-start-network: vegacapsule-check
 		./vegacapsule network start --home-path "${TESTS_DIR}/testnet/"; \
 	else \
 		cd "${TESTS_DIR}" && ./vegacapsule network bootstrap \
-			--config-path "${SYSTEM_TEST_DIR}/vegacapsule/${VEGACAPSULE_CONFIG_FILENAME}" \
+			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
 			--home-path ${TESTS_DIR}/testnet || rm -rf "${TESTS_DIR}/testnet"; \
 	fi;
 
