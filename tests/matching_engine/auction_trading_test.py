@@ -233,11 +233,13 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
                                            tforce=order_param[0],
                                            expireInSecs=expireInSecs)
 
-    _ipa = get_updated_market_data(market_id=context["MarketID"], market_data='indicativePrice', expected_data=add_mprec("1000"))
-    _iva = get_updated_market_data(market_id=context["MarketID"], market_data='indicativeVolume', expected_data=add_pprec("1"))
+    _ipa = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
+                                                      exp_value=str(add_mprec("1000")))
+    _iva = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
+                                                      exp_value=str(add_pprec("1")))
 
-    assert int(_ipa) == add_mprec(1000)
-    assert int(_iva) == add_mprec(1)
+    assert _ipa is True, f"Expected value not found in market data for indicative price"
+    assert _iva is True, f"Expected value not found in market data for indicative volume"
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
@@ -735,7 +737,7 @@ def test_update_cancelled_orders_rejected_auction(
 def test_create_new_market_opening_auction(context):
     """
     0026-AUCT-001
-    Create a new market and check for Opening Auction and Opening Auction Duration
+    As a user, I can configure a market through the market configuration to use auction mode
     """
     # Create a standard Market
     prep_data.market(context=context, create_new=True)
@@ -748,17 +750,11 @@ def test_create_new_market_opening_auction(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    # Check the MARKET_DATA event stream for Continuous trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
-
-    # Check the market trading mode via the grpc api
-    marketsTrading.market_check(marketId=context["MarketID"], reqd_state="TRADING_MODE_CONTINUOUS")
-
-    # Check market details via the datanode rest api
-    check_market_rest_api(context)
-
-    # Check the market data details via the datanode rest api
-    check_market_data_rest_api(context)
+    # Retrieve the market details from grpc api and check the details
+    # This is calling MarketByIDRequest gRPC method
+    # Returns tradingMode which is set to TRADING_MODE_OPENING_AUCTION
+    market_details = marketsTrading.get_market(marketId=market_id)
+    assert market_details["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
 
 @pytest.mark.full
@@ -774,8 +770,9 @@ def test_create_new_market_opening_auction_duration(context):
                                                       state='Passed', enactTimeOffset=auction_call_duration)
 
     # Check if data node has been refreshed and the auction start time has been updated
-    market_data = get_updated_market_data(market_id=proposal_response["id"], market_data="auctionStart",
-                                          expected_data=auction_call_duration)
+    market_data = marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
+                                                             param="auctionStart",
+                                                             exp_value=str(auction_call_duration))
 
     # Now get the updated market data and assert the auction duration
     market_data = marketsTrading.get_market_data(marketId=proposal_response["id"])
@@ -850,33 +847,6 @@ def check_market_events_for_trading_mode(context, trading_mode):
             assert json_event["marketData"]["trigger"] == "AUCTION_TRIGGER_OPENING"
 
 
-def check_market_rest_api(context):
-    # Retrieve market details via the data node Rest API and check for
-    # state, trading mode and opening auction duration
-    market = apiMod.get_datanode_rest_api_market(market_id=context["MarketID"])
-    assert int(market["openingAuction"]["duration"]) > 8
-    assert market["tradingMode"] == "TRADING_MODE_CONTINUOUS"
-    assert market["state"] == "STATE_ACTIVE"
-
-
-def check_market_data_rest_api(context):
-    # Retrieve Market data and assert for Opening Auction duration
-    market_data = apiMod.get_datanode_rest_api_market_data(market_id=context["MarketID"])
-    assert market_data["marketData"]["marketTradingMode"] == "TRADING_MODE_CONTINUOUS"
-
-
-def get_updated_market_data(market_id=None, market_data=None, expected_data=None):
-    # Get the market data for the market from the data node
-    # It may take sometime for data node to be refreshed and hence the retry loop
-    now = time.time()
-    while time.time() <= now + 10:
-        updated_data = marketsTrading.get_market_data(marketId=market_id, marketData=market_data)
-        if expected_data is not None and updated_data != expected_data:
-            time.sleep(0.2)
-            continue
-        else:
-            break
-    return updated_data
 
 
 
