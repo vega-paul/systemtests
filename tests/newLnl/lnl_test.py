@@ -184,7 +184,7 @@ def test_rejected_market_proposal_not_restored(context,
     market.propose(proposer, state="Open")
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     # Wait for the proposal to be rejected.
-    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=22)  # closeTimeOffset + safety.
+    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
     accountsMod.CheckAccBalances([proposer], [starting_balance], wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.

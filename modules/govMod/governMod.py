@@ -2136,15 +2136,16 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
 
 
 def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
+    logging.info(f"looking for proposal {prop_id} in state {state}")
     now = time.time()
     prop = GetProposalByID(prop_id)
     c = 0
     while time.time() <= now + wait:
         if prop['data']['proposal']['state'] == state:
             break
-        c = + 1
+        c += 1
         if c % 5 == 0:
-            logging.info(f"Did not find expected proposal state.")
+            logging.info(f"Did not find expected proposal state, got {prop['data']['proposal']['state']}")
         time.sleep(0.2)
         prop = GetProposalByID(prop_id)
     logging.info(f"Found proposal state: {prop['data']['proposal']['state']}")
