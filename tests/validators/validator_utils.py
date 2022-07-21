@@ -134,7 +134,8 @@ def log_node_changes(from_epoch):
 def announce_node_to_pending(network_node, pubkey, index):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
-    contractMod.set_stake_holder(prep_data.context, None, eth_account=index, pub_wallet=pubkey)
+    tokens = apiMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
+    contractMod.set_stake_holder(prep_data.context, int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
     network_node.wait_until_ready()
 
     from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
