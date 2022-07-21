@@ -217,7 +217,6 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
-
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request, context):
     st = f"Setup Session {request.node.name}"
@@ -225,15 +224,18 @@ def set_up(request, context):
     logging.info(st)
     logging.info("*"*len(st))
     session_start_time = time.time()
+
     # Open the connection to vega.
     modules.refresh_channels()
     logging.info(f"Scanner cleanup")
-    assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
+    assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
     logging.info(f"Using vegatools found at: {VEGATOOLS}")
     kill_vegatools()
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+
     # Use the same python binary we're using to run the tests.
     start_scanners()
+
     # store all network params from genesis which are our network startup values
     logging.info(f"Storing startup genesis network params")
     context[network_params] = {d['key']:d['value'] for d in apiMod.GetNetworkParams()['networkParameters']}
