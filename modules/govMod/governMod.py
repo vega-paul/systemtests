@@ -931,12 +931,21 @@ class ERC20Asset(BaseAsset):
         timeout = 5
         now = time.time()
         result = None
+        num_nodes = len(apiMod.get_node_details())
+        expected_sig_length = 130 * num_nodes + 2
         while time.time() <= now + timeout:
             result = get_list_asset_bundle(self.id)
             assert "signatures" in result
+            sigs_returned = (len(result['signatures'])-2) / 130
+            assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
             if len(result["signatures"]) <= 2:
                 logging.info(f"Waiting for valid signature bundle in data node.")
                 time.sleep(0.2)
+            elif sigs_returned < num_nodes:
+                logging.info(f"Waiting for signatures from all nodes. Currently have: {sigs_returned} / {num_nodes}")
+                time.sleep(0.2)
+            elif sigs_returned > num_nodes:
+                raise Exception(f"Too many signatures returned: {result}")
             else:
                 break
         bundle = result["signatures"]
