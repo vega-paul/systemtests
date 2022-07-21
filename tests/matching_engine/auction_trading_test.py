@@ -782,7 +782,7 @@ def test_create_new_market_opening_auction_duration(context):
 
     # Time difference is in nanoseconds , so covert to seconds before checking
     auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
-    assert auction_call_duration - auction_open_duration <= 1
+    assert auction_call_duration - auction_open_duration <= 5, f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
 
 
 @pytest.mark.full
