@@ -306,7 +306,7 @@ class Node:
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"]
 
     def get_ethereum_address(self):
-        return self._payload["Vega"]["Ethereum"]["RPCEndpoint"]
+        return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
 
     def get_ethereum_private_key(self):
         # for all the use-cases for needing the private-key (smart contract fiddling) it will expect the key to start with 0x
