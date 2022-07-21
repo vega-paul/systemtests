@@ -885,6 +885,7 @@ class ERC20Asset(BaseAsset):
                                                                        total_supply=self.totalSupply,
                                                                        faucet_amount=self.faucet_amount,
                                                                        )
+        self.deployer_eth = w3.eth.accounts[0]
         self.token = contractMod.Token(erc20_token=self.name, contract_instance=token)
         self.contract_address = tx_receipt.contractAddress
 
@@ -894,21 +895,7 @@ class ERC20Asset(BaseAsset):
         collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
                                 from individual vega nodes.
         """
-        # Signature bundle may be empty until data node catches up with core
-        timeout = 5
-        now = time.time()
-        result = None
-        while time.time() <= now + timeout:
-            result = get_list_asset_bundle(self.id)
-            assert "signatures" in result
-            if len(result["signatures"]) <= 2:
-                logging.info(f"Waiting for valid signature bundle in data node.")
-                time.sleep(0.2)
-            else:
-                break
-        bundle = result["signatures"]
-        nonce = result["nonce"]
-        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
+        bundle, nonce = self.wait_for_signature_bundle()
         bridge = contractMod.ERC20Bridge()
         bridge.list_asset(
             asset_source=self.contract_address,
@@ -938,6 +925,24 @@ class ERC20Asset(BaseAsset):
 
 
         assert status == expected_status
+
+    def wait_for_signature_bundle(self):
+        # Signature bundle may be empty until data node catches up with core
+        timeout = 5
+        now = time.time()
+        result = None
+        while time.time() <= now + timeout:
+            result = get_list_asset_bundle(self.id)
+            assert "signatures" in result
+            if len(result["signatures"]) <= 2:
+                logging.info(f"Waiting for valid signature bundle in data node.")
+                time.sleep(0.2)
+            else:
+                break
+        bundle = result["signatures"]
+        nonce = result["nonce"]
+        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
+        return bundle, nonce
 
     def deposit_asset(self,
                       to_vega_wallet,
