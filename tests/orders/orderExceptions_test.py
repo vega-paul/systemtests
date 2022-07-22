@@ -39,6 +39,7 @@ def test_SubmitInvalidGTCOrder(context, order_param):
     Order fails to submit when
     expiresAt is specified for GTC/GFN order.
     Acceptance Criteria - 0025-OCRE-additional-tests
+    0024-OSTA-004
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])

@@ -29,8 +29,8 @@ def setup(context):
 @pytest.mark.orderstatus
 def test_FOK_status(context, tif, filled, resulting_status):
     """
-    Status table below is replicated and each is tested by at least one scenario (0024-OSTA-001)
-    Fill or Or Kill
+    Status table below is replicated and each is tested by at least one scenario
+    Fill or Or Kill (0024-OSTA-001)
     Time In Force	Filled	Resulting status
     FOK	No	Stopped
     FOK	Yes	Filled
@@ -62,8 +62,8 @@ def test_FOK_status(context, tif, filled, resulting_status):
 @pytest.mark.orderstatus
 def test_IOC_status(context, filled, resulting_status, system):
     """
-    Status table below is replicated and each is tested by at least one scenario (0024-OSTA-001)
-    Immediate Or Cancel
+    Status table below is replicated and each is tested by at least one scenario
+    Immediate Or Cancel (0024-OSTA-002)
     Time In Force	Filled	Resulting status
     IOC	No	Stopped
     IOC	Partial	Partially Filled
@@ -167,8 +167,8 @@ def test_IOC_status(context, filled, resulting_status, system):
 @pytest.mark.orderstatus
 def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_status):
     """
-    Status table below is replicated and each is tested by at least one scenario (0024-OSTA-001)
-    Good ’Til Cancelled
+    Status table below is replicated and each is tested by at least one scenario
+    Good ’Til Cancelled (0024-OSTA-003)
     Time In Force	Filled	Cancelled by user	Stopped by system	Resulting status
     GTC	No	No	No	Active
     GTC	No	No	Yes	Stopped
@@ -223,4 +223,5 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
         results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
         ref, id = results[1]
     ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
+
 
