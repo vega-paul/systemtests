@@ -1,18 +1,16 @@
 import time
-
 import modules.smartContractsMod.contractMod
 from modules.marketTrad import marketsTrading
-import logging
-
 import pytest
-
 import modules.smartContractsMod.contractMod
-from modules.vegacapsule import vega_commands
+from modules.smartContractsMod import contractMod
 from modules.apiMod import apiMod
 from managers import layer
 from modules.utils import utils
 from modules.vegacapsule.network import Network
 from settings import *
+from modules.govMod import governMod
+
 
 prep_data = layer.Prep_data()
 
@@ -314,6 +312,43 @@ def require_five_nodes(context):
     assert multisig.get_valid_signer_count() == 5, f"could not restore signers on the multisig contract!!!!"
 
 
+
+def drop_node(context):
+
+    node_detail = apiMod.get_node_details()[-1]
+    dropped_node = Network.get_node(node_detail['pubKey'])
+
+    n_staked_total = int(node_detail["stakedTotal"])
+    if n_staked_total > 0:
+        node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
+        contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+
+    utils.wait_for_node_removal(node_detail['id'])
+    return dropped_node, node_detail['pubKey']
+
+
+@pytest.fixture
+def with_dropped_node(context, require_five_nodes):
+    """
+    Take a node from the assumed 5 node network and drop a node so that it becomes
+    a 4 node network
+    """
+
+    # change tendermint.number to 4, and forcibly drop a node, then restore to 5 so a slot is available for it to come back
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    dropped_node, dropped_node_pk = drop_node(context)
+    contractMod.remove_node_from_multisig_contract(dropped_node)
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+
+    yield dropped_node, dropped_node_pk
+
+    # restore network to how it was by adding it to the contract again
+    contractMod.add_node_to_multisig_contract(dropped_node)
+
+    # delegate again so we've back to before
+    contractMod.self_delegate(context, contractMod.get_node_idx_for_node(dropped_node_pk), 2)
+
+
 @pytest.fixture
 def new_node_generator():
     """
@@ -371,3 +406,4 @@ def new_node_generator():
 
     for node in new_nodes:
         Network.remove_node(node['network_node'])
+

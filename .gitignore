@@ -110,3 +110,5 @@ vegacapsule-bin*
 vegacapsule/**/*lock.json
 !modules/vegacapsule
 
+checkpoints/
+
