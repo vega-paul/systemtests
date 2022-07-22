@@ -39,17 +39,17 @@ def event_loop():
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
-    return grpc_stub_trd_data().ObservePartyProposals(pprop_sub_req, timeout=120)
+    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=120)
 
 
 def proposal_votes_sub(pId, grpc_stub_trd_data):
     votes_sub_req = trd.ObserveProposalVotesRequest(proposalID=pId)
-    return grpc_stub_trd_data().ObserveProposalVotes(votes_sub_req, timeout=20)
+    return api.grpc_stub_trd_data.ObserveProposalVotes(votes_sub_req, timeout=20)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
-    return grpc_stub_trd_data().ObservePartyVotes(votes_sub_req, timeout=10)
+    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -464,7 +464,7 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
 @pytest.mark.stag
 def test_PeggedSubmit(grpc_stub_trd_data, limit_order_submit, pegged_order_submit):
     # try:
-    #     response = grpc_stub_trd_data().Markets(Empty())
+    #     response = api.grpc_stub_trd_data.Markets(Empty())
     # except grpc.RpcError as e:
     #     if e.code() == grpc.StatusCode.INTERNAL:
     #         exceptionHandler.get_status_metadata(e)

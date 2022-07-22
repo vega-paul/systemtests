@@ -1,34 +1,11 @@
-import calendar
-import math
-import string
 
-import grpc
-import json
-import pytest
-import time
-import requests
-import pytz
-import datetime
-import logging
-from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
-from modules.orderMod import ordersMod
-from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
-from modules import *
-from tests import conftest
 from settings import *
-from modules import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-import vegaapiclient.generated.vega.events.v1 as events
 from modules.utils import utils
 from tests.TxfersAndMargins.conftest import *
-import random
-
 
 
 

@@ -2,8 +2,8 @@ from pathlib import Path
 from definitions import ROOT_DIR
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
+from modules.networkMod import networkMod
 from modules.utils import utils
-from modules import grpc_stub_trd_data
 import pytest
 import logging
 import os
@@ -25,7 +25,7 @@ def test_lnl_check_long_epoch(
 
     logging.info("Loading saved data from pre-checkpoint")
 
-    logging.info("Retrieve and compare data using APIs from new network")
+    logging.info("Retrieve and compare data using APIs from new networkMod")
     mismatch = False
 
     filename = input_folder / 'epoch.txt'
@@ -53,15 +53,15 @@ def test_lnl_check_long_epoch(
     )
     # Here, we only expect to find rewards from the **last** epoch, since the current epoch won't have any
     # rewards yet, since it hasn't finished. (We'll check that these rewards are still pending later in the test).
-    # reward_result = lnlMod.wait_for_and_check_rewards(apiMod.get_api_delegations, apiMod.get_node_details, grpc_stub_trd_data,
+    # reward_result = lnlMod.wait_for_and_check_rewards(apiMod.get_api_delegations, networkMod.get_node_details, grpc_stub_trd_data,
     #                                                  reward_epoch_start - 1, 20 * 60)
     check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
 
     ##########################
     # ensure pending delegations for future epochs
     ##########################
-    current_epoch = apiMod.getEpochData().epoch.seq
-    pending_delegation_result = len(apiMod.get_api_delegations(epoch_seq=current_epoch+1)) > 0
+    current_epoch = networkMod.getEpochData().epoch.seq
+    pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch+1)) > 0
 
     ##########################
     # check partiesStakeLinkings
@@ -79,7 +79,7 @@ def test_lnl_check_long_epoch(
     accounts_result = lnlMod.check_account_balances()
 
     ##########################
-    # check network parameters
+    # check networkMod parameters
     ##########################
 
     np_result = lnlMod.check_nps()
@@ -98,7 +98,7 @@ def test_lnl_check_long_epoch(
 
 
 def check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
-    epoch_data = apiMod.getEpochData()
+    epoch_data = networkMod.getEpochData()
     logging.info(f"Expecting epoch {reward_epoch_start}, start {reward_epoch_start_time}, expiry {reward_epoch_expiry_time}")
     assert reward_epoch_start == epoch_data.epoch.seq
     assert reward_epoch_start_time == float(epoch_data.epoch.timestamps.start_time) / 1000000000

@@ -1,23 +1,22 @@
-import pathlib
 import pkgutil
-import pytest
-from settings import *
-from modules.apiMod import apiMod
-from settings import ROOT_DIR, VEGATOOLS
 import glob
 import inspect
 import json
-import logging
-import os
 import psutil
 import subprocess
 import sys
 import time
 import pytest
-import modules.utils.utils
+
+from settings import *
+from modules.apiMod import apiMod
+from modules.utils import utils
+from modules.networkMod import networkMod
+from settings import ROOT_DIR, VEGATOOLS
 
 
-from modules.genMod.genesis import Genesis
+api = apiMod.API()
+
 # Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
 # but we want to do useful asserts in helper functions.
 # This has to happen before we import any of those modules.
@@ -35,8 +34,7 @@ def get_modules(path, prefix=None):
     return final_list
 
 current_dir = pathlib.Path(__file__).resolve().parent
-assert_rewrite_files = get_modules(pathlib.Path(current_dir, "managers"))
-assert_rewrite_files.extend(get_modules(pathlib.Path(current_dir, "modules")))
+assert_rewrite_files = get_modules(pathlib.Path(current_dir, "modules"))
 assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
@@ -152,7 +150,7 @@ def check_scanners_for_errors(popens):
 def flush_logging():
     # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
-    queue_listener = modules.utils.utils.return_queue_listener()
+    queue_listener = utils.return_queue_listener()
     if queue_listener is not None:
         logging.info("Closing the logger thread.")
         try:
@@ -208,7 +206,7 @@ def get_caller_doc():
 def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
-    queue_listener = modules.utils.utils.return_queue_listener()
+    queue_listener = utils.return_queue_listener()
     if queue_listener:
         try:
             queue_listener.stop()
@@ -226,7 +224,7 @@ def set_up(request, context):
     session_start_time = time.time()
 
     # Open the connection to vega.
-    modules.refresh_channels()
+    api.refresh_channels()
     logging.info(f"Scanner cleanup")
     assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
     logging.info(f"Using vegatools found at: {VEGATOOLS}")
@@ -238,7 +236,7 @@ def set_up(request, context):
 
     # store all network params from genesis which are our network startup values
     logging.info(f"Storing startup genesis network params")
-    context[network_params] = {d['key']:d['value'] for d in apiMod.GetNetworkParams()['networkParameters']}
+    context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
     yield
     kill_scanners()
     flush_logging()
@@ -259,7 +257,7 @@ def all_module_setup_teardown(request, context):
     yield
     # reset all network params to network startup values from context
     if not "LNL" in request.node.fspath.dirname:
-        modules.utils.utils.reset_network_params(context, param_key=network_params, clear_context=False)
+        utils.reset_network_params(context, param_key=network_params, clear_context=False)
     module_finish_time = time.time()
     st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
     logging.info("*"*len(st_end))
@@ -289,7 +287,7 @@ def all_test_setup_teardown(request, context):
         save_logs(request, [])
     # LNL tests don't want network params reset at the end of each test.
     if request.node.get_closest_marker("lnl_create") is None:
-        modules.utils.utils.reset_network_params(context)
+        utils.reset_network_params(context)
     test_finish_time = time.time()
     st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
     logging.info("*"*len(st_end))

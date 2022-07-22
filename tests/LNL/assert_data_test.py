@@ -3,6 +3,7 @@ import logging
 import pytest
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
+from modules.networkMod import networkMod
 from modules.utils import utils
 
 
@@ -13,7 +14,7 @@ def test_lnl_check(
     checkpoint_delegations,
     ):
     logging.info("Setting input folder %s" % lnlMod.input_folder)
-    logging.info("Retrieve and compare data using APIs from new network")
+    logging.info("Retrieve and compare data using APIs from new networkMod")
 
     filename = lnlMod.input_folder / 'epoch.txt'
     epoch_info = filename.read_text().split(",")
@@ -39,8 +40,8 @@ def test_lnl_check(
     # ensure we can retrieve pending delegations for future epochs
     ##########################
     logging.info("")
-    current_epoch = apiMod.getEpochData().epoch.seq
-    pending_delegation_result = len(apiMod.get_api_delegations(epoch_seq=current_epoch + 1)) > 0
+    current_epoch = networkMod.getEpochData().epoch.seq
+    pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch + 1)) > 0
     if pending_delegation_result:
         logging.info(
             f"{pending_delegation_result} Pending Delegations are found next epoch {current_epoch+1}")
@@ -63,7 +64,7 @@ def test_lnl_check(
     accounts_result = lnlMod.check_account_balances(epoch_info[0])
 
     ##########################
-    # check network parameters
+    # check networkMod parameters
     ##########################
     np_result = lnlMod.check_nps()
 
@@ -72,14 +73,14 @@ def test_lnl_check(
     # no forced undelegation was made because of not having sufficient stake to cover the delegation
     ##########################
     logging.info("Confirm no forced undelegation was made because of not having sufficient stake to cover the delegation")
-    current_epoch = apiMod.getEpochData().epoch.seq
-    curr_delegation = apiMod.get_api_delegations(epoch_seq=current_epoch)["delegations"][0]
+    current_epoch = networkMod.getEpochData().epoch.seq
+    curr_delegation = networkMod.get_api_delegations(epoch_seq=current_epoch)["delegations"][0]
     party = curr_delegation["party"]
     nodeId = curr_delegation["nodeId"]
     delegation_amount = curr_delegation["amount"]
     utils.pause_until_new_epoch()
-    new_epoch = apiMod.getEpochData().epoch.seq
-    curr_delegation = apiMod.get_api_delegations(epoch_seq=new_epoch,
+    new_epoch = networkMod.getEpochData().epoch.seq
+    curr_delegation = networkMod.get_api_delegations(epoch_seq=new_epoch,
                                           party=party,
                                           node_id=nodeId)["delegations"][0]
     rolled_delegation_amount = curr_delegation["amount"]
@@ -106,7 +107,7 @@ def test_lnl_check(
 
 def check_epoch_data(checkpoint_epoch, epoch_info):
     # Expect to be several epochs down the line, since several 5s epochs passed during the checkpoint downtime.
-    last_epoch_data = apiMod.getEpochData(id=checkpoint_epoch)
+    last_epoch_data = networkMod.getEpochData(id=checkpoint_epoch)
 
     last_epoch_num = last_epoch_data.epoch.seq
     last_epoch_start = float(last_epoch_data.epoch.timestamps.start_time) / 1000000000
@@ -119,12 +120,12 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
     # assert last_epoch_start - float(epoch_info[1]) < 120
     # assert last_epoch_expiry - float(epoch_info[2]) < 120
 
-    new_epoch_data = apiMod.getEpochData()
+    new_epoch_data = networkMod.getEpochData()
     new_epoch = new_epoch_data.epoch.seq
     logging.info(f"Checking now interruption to epochs since {last_epoch_num}. Currently at {new_epoch}")
     logging.info(f"Old End: {last_epoch_end}, Expiry: {last_epoch_expiry}")
     for i in range(last_epoch_num + 1, new_epoch + 1):
-        new_epoch_data = apiMod.getEpochData(id=i)
+        new_epoch_data = networkMod.getEpochData(id=i)
         new_epoch = new_epoch_data.epoch.seq
         new_epoch_start = float(new_epoch_data.epoch.timestamps.start_time) / 1000000000
         new_epoch_expiry = float(new_epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -142,7 +143,7 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
 
 def get_checkpoint_epoch():
     """Return the epoch number saved in the checkpoint"""
-    # Go find the checkpoint we actually used to restart the network
+    # Go find the checkpoint we actually used to restart the networkMod
     latest_checkpoint = lnlMod.get_latest_checkpoint(resume_cp_dir=True)
     # Turn that into json.
     lnlMod.convert_to_json(latest_checkpoint)

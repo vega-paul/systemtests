@@ -32,12 +32,12 @@ def pytest_namespace():
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
-    return grpc_stub_trd_data().ObservePartyProposals(pprop_sub_req, timeout=70)
+    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=70)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
-    return grpc_stub_trd_data().ObservePartyVotes(votes_sub_req, timeout=10)
+    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope="module")

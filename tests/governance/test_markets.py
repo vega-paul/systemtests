@@ -4,16 +4,14 @@ import time
 
 import pytest
 from modules.assetsMod import astsMod
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
-from managers import layer
-from modules.govMod.governMod import Market, Asset, Genesis
+from modules.govMod.governMod import Market, Asset
 from modules.orderMod import ordersMod
 from settings import busEventTypeDict, INVALID_TEST_ASSET_ID
 
-prep_data = layer.Prep_data()
-network_params = Genesis()
 context = None
 
 
@@ -32,12 +30,12 @@ def setup_market_proposals(context):
     the total supply of the governance asset
     0028-GOVE-018
     """
-    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
+    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
     asset = Asset(context, decimals=12)
     asset.propose(context['valid_proposer'][0][0])
     context["asset_precision_12"] = asset.id
-    prep_data.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
-    prep_data.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
+    marketsTrading.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
+    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     return
 
@@ -169,7 +167,7 @@ def test_mkt_ord_events_precision(context):
                           {"market": market.id, 'size': 0.1, 'price': 0.00001, 'side': 'Sell', 'trader': tr1,'tforce': 'GTC'},
                           {"market": market.id, 'size':1.1239, 'price':1.1239, 'side':'Buy', 'trader':tr1, 'tforce':'GTC'},
                           {"market": market.id, 'size': 1.1239, 'price': 1.1239, 'side': 'Sell', 'trader': tr2,'tforce': 'GTC'}]
-    worker_logs = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    worker_logs =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],marketId=market.id, OnlyFirstOrder=False)
     # check precision on all orders returned at various states
@@ -212,7 +210,7 @@ def test_user_precision_prices(context):
     order_profile_dict = [{"market": market.id,  'price':price, 'side':'Buy', 'size': size, 'trader':tr1, 'tforce':'GTC'},
                           {"market": market.id, 'price':price, 'side':'Sell','size': size,  'trader':tr2, 'tforce':'GTC'}]
 
-    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    limit_results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     order_data = ordersMod.Get_Order_ByRef(limit_results[1][0])
 
     pubkey_1 = context['pubkeys'][tr1]
@@ -324,7 +322,7 @@ def test_price_monitoring_boundaries(context, price_bounds_precision_market_and_
          'already_scaled': True},
         {"market": marketId, 'price': price, 'side': 'Sell', 'size': 1, 'trader': tr2, 'tforce': 'GTC',
          'already_scaled': True}]
-    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict,
+    limit_results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict,
                                              already_scaled=True)
     if trade_price == 'minValid':
         # lets trade exactly at minValidPrice - we should NOT fall into price mon auction

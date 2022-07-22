@@ -1,26 +1,22 @@
-import time
-
 import pytest
-from managers import layer
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.apiMod import apiMod
 from tests import conftest
 from modules.govMod import governMod
 from modules.utils import utils
-prep_data = layer.Prep_data()
+import settings
 
-context = {}
 
 @pytest.fixture(autouse=True, scope="function")
 def setup(context):
-    prep_data.traders(
+    marketsTrading.traders(
         context, count=1, deposit=True, new_trader_set=True, trader_type="whales"
     )
-    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
-    prep_data.market(context, create_new=True)
-    prep_data.context = context
+    marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
+    governMod.market(context, create_new=True)
+    settings.context = context
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -43,7 +39,7 @@ def test_NewLargeShapesProportions(
     A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
     """
     # Setup trader
-    ruser = prep_data.traders(
+    ruser = marketsTrading.traders(
         context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
@@ -114,12 +110,12 @@ def test_NewLargeShapesProportions(
 
 
 def add_mprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
 
 
 def add_pprec(size, market=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
 
 
@@ -146,7 +142,7 @@ def test_RepriceLPOrders(
     Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
     """
     # Setup trader
-    ruser = prep_data.traders(
+    ruser = marketsTrading.traders(
         context, deposit=True, update_balance=True, trader_type="unique", new_trader_set=True
     )[0]
     pub_key = context["pubkeys"][ruser]
@@ -158,7 +154,7 @@ def test_RepriceLPOrders(
     assert len(orders) == 0
 
     # Retrieve and check that NO Bond account exists for the party
-    trader_bond_accounts = apiMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
                                                      asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 0, f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
@@ -189,7 +185,7 @@ def test_RepriceLPOrders(
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = apiMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
                                                    asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 1, f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
@@ -223,7 +219,7 @@ def test_RepriceLPOrders(
             "tforce": "GTC",
         },
     ]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Fetch and display LP orders and LP response
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
@@ -304,7 +300,7 @@ def test_TradeLPOrder(
     market = context["MarketID"]
 
     # Setup trader
-    ruser = prep_data.traders(
+    ruser = marketsTrading.traders(
         context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
     )[0]
     pub_key = context["pubkeys"][ruser]
@@ -487,7 +483,7 @@ def test_TradeLPOrder(
             "tforce": "GTC",
         },
     ]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitForOrdersCount(market, 13)
 
     ordersMod.WaitForMarketTradesCount(market, 3)
@@ -560,7 +556,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
             "tforce": "GTC",
         },
     ]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1000", market)), "SIDE_BUY")
 
@@ -604,7 +600,7 @@ def test_CeaseLPBellowTargetStake(
         2,
         int(governMod.token_threshold(type="Market")),
     )
-    available_stakeholders = prep_data.stakeholders(
+    available_stakeholders = networkMod.stakeholders(
         context, stakeholder_type, force_new=False
     )
 

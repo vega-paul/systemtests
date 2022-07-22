@@ -1,20 +1,17 @@
 '''
 Test set for validator reward stake scores
 '''
+
+from modules.networkMod import networkMod
 import math
 import pytest
-from modules.smartContractsMod.contractMod import get_node_idx_for_node, get_eth_accounts
 from modules.utils import utils
-from modules.apiMod import apiMod
 from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
-from modules.vegacapsule.network import Network
-from managers.layer import Prep_data
+from modules.vegacapsule import network
 from settings import *
 
-prep_data = Prep_data()
 
-from .validator_utils import get_previous_epoch, announce_node_to_pending, log_node_changes
+from .validator_utils import get_previous_epoch, announce_node_to_pending
 
 
 @pytest.mark.network_infra
@@ -33,10 +30,10 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     tendermint FULL anti-whaling
     """
     # refresh the delegations
-    contractMod.undelegate_all_existing_parties(context)
-    contractMod.all_nodes_undelegate()
-    contractMod.all_nodes_remove_self_stake()
-    contractMod.all_nodes_self_delegate(context, tokens=10)
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=10)
 
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "1.0")
     utils.reset_epoch(context, epoch_len="60s")
@@ -51,7 +48,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     new_node['id'] = announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
-    contractMod.self_delegate(context, new_node['index'], 5, already_scaled=False)
+    networkMod.self_delegate(context, new_node['index'], 5, already_scaled=False)
     utils.wait_for_node_types(5, 1, 0)
     utils.pause_until_new_epoch() 
 
@@ -67,7 +64,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     chosen_node = tm_nodes[0]
 
     logging.info(f"making the whale {chosen_node['id']}")
-    contractMod.self_delegate(context, contractMod.get_node_idx_for_node(chosen_node["pubKey"]), 5)
+    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(chosen_node["pubKey"]), 5)
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.1818181818181818, {chosen_node["id"]: 0.2})
@@ -76,7 +73,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
 
 
     logging.info("0069-VCBS-009 tendermint FULL anti-whaling")
-    contractMod.self_delegate(context, contractMod.get_node_idx_for_node(chosen_node["pubKey"]), 95)
+    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(chosen_node["pubKey"]), 95)
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {})
@@ -92,10 +89,10 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     0069-VCBS-007 No antiwhaling for ersatz stake score
     """
     utils.reset_epoch(context, epoch_len="30s")
-    contractMod.undelegate_all_existing_parties(context)
-    contractMod.all_nodes_undelegate()
-    contractMod.all_nodes_remove_self_stake()
-    contractMod.all_nodes_self_delegate(context, tokens=45)
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=45)
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.75")
@@ -115,7 +112,7 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     logging.info("0069-VCBS-007 No antiwhaling for ersatz stake score")
     _, ez_nodes, _ = utils.wait_for_node_types(3, 2, 0)
     the_chosen_node = ez_nodes[0]
-    contractMod.self_undelegate(context, contractMod.get_node_idx_for_node(the_chosen_node['pubKey']), 40, already_scaled=False)
+    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(the_chosen_node['pubKey']), 40, already_scaled=False)
     utils.pause_until_new_epoch()
     
     epoch_data = get_previous_epoch()
@@ -123,10 +120,10 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_ERSATZ", 0.9, {the_chosen_node['id']: 0.1})
 
 def get_balance_in_test(method_name, node_detail_pub_key):
-    staking_bridge = contractMod.StakingBridge()
+    staking_bridge = network.StakingBridge()
     node_wallet_pk = node_detail_pub_key
-    node_idx = get_node_idx_for_node(node_detail_pub_key)
-    account = get_eth_accounts()[node_idx]
+    node_idx = networkMod.get_node_idx_for_node(node_detail_pub_key)
+    account = networkMod.get_eth_accounts()[node_idx]
 
     current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
     logging.info(f'at {method_name=} balance for {node_wallet_pk=} is {current_balance=}')
@@ -151,21 +148,21 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
 
     # refresh the delegations
     get_balance_in_test(method_name="before undelegate_all_existing_parties", node_detail_pub_key=dropped_node_wallet_pk)
-    contractMod.undelegate_all_existing_parties(context)
+    networkMod.undelegate_all_existing_parties(context)
     get_balance_in_test(method_name="after undelegate_all_existing_parties", node_detail_pub_key=dropped_node_wallet_pk)
 
-    contractMod.all_nodes_undelegate()
+    networkMod.all_nodes_undelegate()
     get_balance_in_test(method_name="after all_nodes_undelegate", node_detail_pub_key=dropped_node_wallet_pk)
 
-    contractMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_remove_self_stake()
     get_balance_in_test(method_name="after all_nodes_remove_self_stake", node_detail_pub_key=dropped_node_wallet_pk)
 
-    contractMod.all_nodes_self_delegate(context, tokens=10)
+    networkMod.all_nodes_self_delegate(context, tokens=10)
     get_balance_in_test(method_name="after all_nodes_self_delegate", node_detail_pub_key=dropped_node_wallet_pk)
 
     utils.wait_for_node_types(4, 0, 0)
 
-    initial_node_details = apiMod.get_node_details()
+    initial_node_details = networkMod.get_node_details()
     for node in initial_node_details:
         assert node["rankingScore"][
                    "stakeScore"] == "0.25", f"expected a 0.25 stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
@@ -176,12 +173,12 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
     utils.wait_for_node_types(4, 0, 1)
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
-    contractMod.self_delegate(context, dropped_node.get_index(), 10, already_scaled=False)
+    networkMod.self_delegate(context, dropped_node.get_index(), 10, already_scaled=False)
     get_balance_in_test(method_name="after self_delegate", node_detail_pub_key=dropped_node_wallet_pk)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 0, 0)
 
-    after_node_details = apiMod.get_node_details()
+    after_node_details = networkMod.get_node_details()
     for node in after_node_details:
         logging.info(f'{node=}')
         logging.info(f'{node["rankingScore"]=}')

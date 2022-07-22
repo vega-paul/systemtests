@@ -1,17 +1,11 @@
 import logging
 import pytest
 from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
-from modules.apiMod import apiMod
 from modules.utils import utils
-from modules.lnlMod import lnlMod
-from modules.genMod import genesis
-from managers import layer
-
-np = genesis.Genesis()
-prep_data = layer.Prep_data()
+from settings import network_params
 
 
 @pytest.mark.skip(reason='To be covered in another test')
@@ -23,29 +17,29 @@ def test_multiple_assets_infrastructure_fees(
     """
 
     # Make sure we have rewards in the global pool
-    contractMod.setup_reward_pool(context)
+    networkMod.setup_reward_pool(context)
     np_threshold = governMod.token_threshold(type='NetworkParam')
     staking_profile = [{"stake": np_threshold, "eth_account": 1},
                        {"stake": np_threshold * 2, "eth_account": 2},
                        {"stake": np_threshold * 3, "eth_account": 3},
                        {"stake": np_threshold * 4, "eth_account": 4}
                        ]
-    responses = contractMod.setup_stakeholders(context, staking_profile)
+    responses = networkMod.setup_stakeholders(context, staking_profile)
     proposers = [r[0] for r in responses]
-    # Update network proposals that we care about
+    # Update networkMod proposals that we care about
     proposal_dict = [{"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
                   "enactTimeOffset": 16},
                  {"proposer": proposers[0], "keyChange": "market.fee.factors.infrastructureFee", "valChange": "0.5",
                   "enactTimeOffset": 16}
                  ]
-    prep_data.submit_to_pool(context, governMod.param_change, proposal_dict)
+    utils.submit_to_pool(context, governMod.param_change, proposal_dict)
 
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': np_threshold},
                           {'node': 1, 'trader': 1, 'vega_tokens': np_threshold}]
 
-    contractMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
+    networkMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
 
     # Do some trading in multiple assets/markets to earn fees.
     logging.info('**Enacting Asset using VEGA staked wallets**')
@@ -54,8 +48,8 @@ def test_multiple_assets_infrastructure_fees(
         logging.info(f"Creating new asset: {assetname}.")
         # Set up the stakeholders
         logging.info("Create asset - checking for stakeholders")
-        stakeholder_type = ("valid_proposer", 1, int(np.governance.proposal.asset.minProposerBalance))
-        available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+        stakeholder_type = ("valid_proposer", 1, int(context[network_params]['governance.proposal.asset.minProposerBalance']))
+        available_stakeholders = networkMod.stakeholders(context, stakeholder_type,
                                                         force_new=False)
         logging.info("Create asset - stakeholders now available")
         proposer = available_stakeholders[0][0]
@@ -114,8 +108,8 @@ def test_multiple_assets_infrastructure_fees(
             tforce="GTC",
         )
         # Delegated stake to nodes 1 and 2, check they earned infrastructure rewards.
-        all_nodes = apiMod.get_node_details()
+        all_nodes = networkMod.get_node_details()
         for party in all_nodes:
             # Request rewards via node public key...
-            rewards = apiMod.get_rewards(party.get("pubKey"))
+            rewards = networkMod.get_rewards(party.get("pubKey"))
             assert int(rewards[0].get("amount"))

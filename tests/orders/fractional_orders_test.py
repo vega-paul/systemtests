@@ -5,27 +5,19 @@
 """
 import logging
 import pytest
-from managers import layer
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.genMod import genesis
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
+import settings
 
-
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
-
-
-context = {}
-layer.Prep_data.context = context
 
 
 @pytest.fixture(scope='module')
 def fractional_asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
@@ -46,7 +38,7 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     """
     proposer = proposer
     trader_start_balance = 2000
-    traders = prep_data.traders(context, count=2, deposit_amount=trader_start_balance, new_trader_set=True)
+    traders = marketsTrading.traders(context, count=2, deposit_amount=trader_start_balance, new_trader_set=True)
 
     initial_buy, initial_sell = accountsMod.get_balances(traders, "ACCOUNT_TYPE_GENERAL", asset=fractional_asset)
 

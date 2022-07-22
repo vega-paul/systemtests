@@ -1,10 +1,10 @@
 import pytest
 from web3.exceptions import ContractLogicError
-
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.smartContractsMod import contractMod
+from modules.vegacapsule import network
 
 
 def get_new_test_asset_symbol():
@@ -96,7 +96,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
         {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
         {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
     ]
-    astsMod.deposit_assets(deposit_profile)
+    astsMod.deposit_assets_by_profile(deposit_profile)
     market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trader.
@@ -171,7 +171,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
     # Manually wait for bundle
     bundle, nonce = erc20_asset.wait_for_signature_bundle()
 
-    bridge = contractMod.ERC20Bridge()
+    bridge = network.ERC20Bridge()
     # First try listing with an empty bundle.
     with pytest.raises(Exception, match="revert must contain at least 1 sig"):
         bridge.list_asset(
@@ -262,7 +262,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
                               amount=trader_deposit)
 
     # Submit withdraw request to vega.
-    wth_id = contractMod.submit_vega_withdraw_asset(context,
+    wth_id = networkMod.submit_vega_withdraw_asset(context,
                                                     trader=traders[0],
                                                     erc20_asset_id=erc20_asset.vega_asset_id,
                                                     amount=1,
@@ -270,10 +270,10 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
                                                     already_scaled=False,
                                                     )
     # Retrieve response from event stream (contains bundle)
-    response_erc20_vega = contractMod.get_withdrawal_vega_approval(wth_id)
+    response_erc20_vega = networkMod.get_withdrawal_vega_approval(wth_id)
 
     # Now submit invalid withdrawal requests to the bridge.
-    bridge = contractMod.ERC20Bridge()
+    bridge = network.ERC20Bridge()
 
     # Empty signature
     with pytest.raises(ContractLogicError, match="revert must contain at least 1 sig"):

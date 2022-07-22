@@ -1,15 +1,12 @@
 import pytest
+
+from modules.networkMod import networkMod
 from modules.utils import utils
-from modules.apiMod import apiMod
 from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
-from managers.layer import Prep_data
 from settings import *
 from .validator_utils import wait_for_signer_event, wait_for_validator_update, get_previous_epoch
-
-prep_data = Prep_data()
 
 
 @pytest.mark.validators
@@ -28,11 +25,11 @@ def test_multisig_scores(context, with_dropped_node):
 
     # stake vega to get past spam protection
     validator_index = new_node.get_index() # how do we normally do this
-    contractMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
+    networkMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
 
 
     logging.info(f"announcing new node {node_wallet_pk}...")
-    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
     vega_commands.announce_node(new_node, from_epoch)
 
 
@@ -43,12 +40,12 @@ def test_multisig_scores(context, with_dropped_node):
 
     # self delegate 
     logging.info(f"waiting for the first first heartbeat...")
-    n_wait = from_epoch + 1 - int(apiMod.getEpochData().epoch.seq) 
+    n_wait = from_epoch + 1 - int(networkMod.getEpochData().epoch.seq) 
     if n_wait > 0:
         utils.pause_until_new_epoch(no_epochs=n_wait)
     utils.wait_for_node_types(4, 0, 1)
     
-    contractMod.self_delegate(context, validator_index, 100000)
+    networkMod.self_delegate(context, validator_index, 100000)
 
     utils.wait_for_node_types(5, 0, 0)
     utils.pause_until_new_epoch() # we need to pause for another epoch because we look at the previous and the promoted node may still be pending in that epoch
@@ -84,11 +81,11 @@ def test_multisig_scores(context, with_dropped_node):
 
     # undelegate all so that it'll be the worst performer
     logging.info("0069-VCBS-050 not on contract not a top signer score of 1")
-    node_detail = apiMod.get_node_details(node=new_node_id)
+    node_detail = networkMod.get_node_details(node=new_node_id)
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
-        node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
-        contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+        networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
     
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
@@ -110,11 +107,11 @@ def test_multisig_forced_remove(context, require_five_nodes):
     0069-VCBS-051 Test that if we remove a node's eth key from the multisig contract that it'll get a score of zero
     """
     # pick any node it doesn't matter
-    node_detail = apiMod.get_node_details()[-1]
+    node_detail = networkMod.get_node_details()[-1]
     node = Network.get_node(node_detail["pubKey"])
     try:
         logging.info(f"removing nodeID {node_detail['id']} from smart contract")
-        contractMod.remove_node_from_multisig_contract(node)
+        networkMod.remove_node_from_multisig_contract(node)
 
         # wait for event from core
         wait_for_signer_event(node.get_ethereum_address(), "TYPE_REMOVED")
@@ -130,5 +127,5 @@ def test_multisig_forced_remove(context, require_five_nodes):
             if v["pubKey"] == node_detail["pubKey"]:
                 assert v["rewardScore"]["multisigScore"] == "0"
     finally:
-        contractMod.add_node_to_multisig_contract(node)
+        networkMod.add_node_to_multisig_contract(node)
 

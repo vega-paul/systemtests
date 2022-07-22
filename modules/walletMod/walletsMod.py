@@ -2,8 +2,10 @@ import requests
 import sys
 import random
 import string
-from modules.apiMod import apiMod
 from typing import Any, Dict, List
+
+from modules.networkMod import networkMod
+from modules.networkMod.networkMod import get_api_statistics
 from settings import *
 import logging
 
@@ -242,7 +244,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
         return r.text
     else:
-        stats = apiMod.get_api_statistics()
+        stats = get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         r = wallet.signtx_v2(req, context["pubkeys"][trader])
 
@@ -288,7 +290,7 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
         logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
         return r.text
     else:
-        stats = apiMod.get_api_statistics()
+        stats = networkMod.get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         # The pubkey passed in this function is NOT used , wallet retrieves the pubkey from the request
         # and validates if it belongs to the logged-in user and uses that key to sign the transaction
@@ -321,7 +323,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
         return r.text
     else:
-        stats = apiMod.get_api_statistics()
+        stats = networkMod.get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         # The pubkey passed in this function is NOT used , wallet retrieves the pubkey from the request
         # and validates if it belongs to the logged-in user and uses that key to sign the transaction

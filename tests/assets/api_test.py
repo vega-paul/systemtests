@@ -3,17 +3,20 @@ from google.protobuf.empty_pb2 import Empty
 import json
 import pytest
 from google.protobuf.json_format import MessageToJson
-from modules import grpc_stub_trd_data, exceptionHandler
+from modules import exceptionHandler
+from modules.apiMod.apiMod import API
 import logging
-from managers import layer
 
-prep_data = layer.Prep_data()
+from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
+
+api = API()
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, reset=True)
+    marketsTrading.traders(context, count=5, deposit=True, trader_type='traders')
+    governMod.market(context, reset=True)
 
 
 @pytest.mark.full
@@ -26,7 +29,7 @@ def test_Markets(context):
 
     logging.info("Step1. Get list of all Markets")
     try:
-        response = grpc_stub_trd_data().Markets(Empty())
+        response = api.grpc_stub_trd_data.Markets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)

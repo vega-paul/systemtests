@@ -1,32 +1,30 @@
-import time
+import logging
 
 import pytest
 
+import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
-from settings import *
-from managers.layer import Prep_data
-from dataclasses import dataclass, field
-
-prep_data = Prep_data()
-context = {}
+from modules.utils import utils
 
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
 
 @pytest.fixture(autouse=True, scope='module')
 def positions_setup(context, available_stakeholders):
-    proposer = prep_data.context['valid_proposer'][0][0]
-    market = governMod.Market(prep_data.context, proposer, dec=1, pos_dec=1)
+    proposer = context['valid_proposer'][0][0]
+    market = governMod.Market(context, proposer, dec=1, pos_dec=1)
     market.propose(proposer)
     ordersMod.reset_market(context, market=market.id)
     context['MarketID'] = market.id
-    prep_data.context = context
+
 
 
 @pytest.fixture()
@@ -36,10 +34,10 @@ def marketId(context):
 
 @pytest.fixture()
 def tr(context):
-    trs = prep_data.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='traders')
-    if Prep_data.cancel_traders is None:
-        Prep_data.cancel_traders = []
-    Prep_data.cancel_traders.extend(trs)  # This makes sure we cancel these traders' orders between tests.
+    trs = marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='traders')
+    if context['cancel_traders'] is None:
+        context['cancel_traders'] = []
+    context['cancel_traders'].extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 
 
@@ -49,7 +47,7 @@ def trade(context, marketId, size=5, party=None, counter_party=None, price=970):
     scaled_price = add_mprec(market=marketId, price=price)
     order_profile_dict = [{"market": marketId, 'size':size, 'price':scaled_price, 'side':'Buy', 'trader':party, 'tforce':'GTC', 'already_scaled':True},
                           {"market": marketId, 'size':size, 'price':scaled_price, 'side':'Sell', 'trader':counter_party, 'tforce':'GTC', 'already_scaled':True}]
-    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     return orders
 
 @pytest.mark.full
@@ -168,7 +166,7 @@ def test_full_fill_after_amend_buy_order(
 
     order_profile_dict = [{"market": marketId, 'size':scaled_sell_vol, 'price':scaled_sell_price, 'side':'Sell', 'trader':sell_party, 'tforce':'GTC', 'already_scaled':True},
                           {"market": marketId, 'size':scaled_buy_vol, 'price':scaled_buy_price, 'side':'Buy', 'trader':buy_party, 'tforce':'GTC', 'already_scaled':True}]
-    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.amend_order(context, market=marketId, trader=buy_party,
                           orderId=orders[1][1],
                           price=scaled_sell_price,
@@ -207,7 +205,7 @@ def test_partial_fill_after_amend_buy_order(
 
     order_profile_dict = [{"market": marketId, 'size':scaled_sell_vol, 'price':scaled_sell_price, 'side':'Sell', 'trader':sell_party, 'tforce':'GTC', 'already_scaled':True},
                           {"market": marketId, 'size':scaled_buy_vol, 'price':scaled_buy_price, 'side':'Buy', 'trader':buy_party, 'tforce':'GTC', 'already_scaled':True}]
-    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.amend_order(context, market=marketId, trader=buy_party,
                           orderId=orders[1][1],
                           price=scaled_sell_price,
@@ -235,7 +233,7 @@ def test_cancel_check_position(
     scaled_sell_price = add_mprec(market=marketId, price=sell_price)
 
     order_profile_dict = [{"market": marketId, 'size':scaled_sell_vol, 'price':scaled_sell_price, 'side':'Sell', 'trader':sell_party, 'tforce':'GTC', 'already_scaled':True}]
-    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.cancel_order(context, trader=sell_party, orderId=orders[0][1], market=marketId)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_CANCELLED', timeout=30)
     marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
@@ -258,7 +256,7 @@ def test_expire_check_position(
 
     order_profile_dict = [{"market" : marketId, 'size' : scaled_sell_vol, 'price' : scaled_sell_price, 'side' : 'Sell',
                            'trader' : sell_party, 'tforce' : 'GTT', 'expireInSecs' : 5, 'confirm_datanode' : False, 'already_scaled':True}]
-    orders = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_EXPIRED')
     marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
 
@@ -328,12 +326,12 @@ def test_net_positions_for_traders(context, marketId, tr):
 
 
 def add_mprec(price, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=price, market_precision=ovr)
 
 
 def add_pprec(size, market=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
 
 

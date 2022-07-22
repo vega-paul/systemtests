@@ -2,24 +2,18 @@
 Test set for announcing nodes
 '''
 
-
-import logging
 import pytest
 import math
 
-from modules.apiMod import apiMod
 from modules.govMod import governMod
+from modules.networkMod import networkMod
 
 from modules.vegacapsule.network import Network
 from modules.vegacapsule.vega_commands import announce_node
-from modules.smartContractsMod import contractMod
 from modules.utils import utils
-from managers.layer import Prep_data
-
 from .validator_utils import get_epoch, wait_for_validator_update, assert_node_status
 from settings import *
 
-prep_data = Prep_data()
 
 @pytest.mark.full
 @pytest.mark.validators
@@ -37,7 +31,7 @@ def test_non_validator_announces():
     if len(nodes) == 0:
         pytest.skip("skipping test, requires at least one non-validator node")
 
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
     ret, _, stderr = announce_node(nodes[0], int(epoch_seq+100))
     assert ret != 0, f"expected annouce node to fail"
 
@@ -83,12 +77,12 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
     # stake vega to get past spam protection
     validator_index = new_node.get_index() - 1 
-    contractMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
+    networkMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
 
 
     logging.info(f"announcing new node {node_wallet_pk}...")
     new_node.wait_until_ready()
-    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
     announce_node(new_node, from_epoch)
 
 
@@ -103,11 +97,11 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
     assert_node_status(node_wallet_pk, 'VALIDATOR_NODE_STATUS_PENDING', 'VALIDATOR_NODE_STATUS_PENDING')
 
     # self delegate to get the positive performance score and wait for some heartbeats to be sent
-    contractMod.self_delegate(context, validator_index, 1)
+    networkMod.self_delegate(context, validator_index, 1)
 
     # wait an epoch after the first heartbeat should have been sent (it might get sent at the end of one epoch and received in the next)
     logging.info(f"waiting for the first first heartbeat...")
-    n_wait = from_epoch + 1 - int(apiMod.getEpochData().epoch.seq) 
+    n_wait = from_epoch + 1 - int(networkMod.getEpochData().epoch.seq)
     if n_wait > 0:
         utils.pause_until_new_epoch(no_epochs=n_wait)
     utils.wait_for_node_types(5, 1, 0)
@@ -143,19 +137,19 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 def test_validator_announce_and_kicked(context, with_new_node):
     """
     0069-VCBS-028
-    Verify that if a node has a 0 rankingScore for 1e6 blocks gets removed from the network and will have to be re-announced.
+    Verify that if a node has a 0 rankingScore for 1e6 blocks gets removed from the networkMod and will have to be re-announced.
     """
 
     new_node, node_wallet_pk = with_new_node
 
     # stake vega to get past spam protection
     validator_index = new_node.get_index() - 1 
-    contractMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
+    networkMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
 
 
     logging.info(f"announcing new node {node_wallet_pk}...")
     new_node.wait_until_ready()
-    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
     announce_node(new_node, from_epoch)
 
 
@@ -164,7 +158,7 @@ def test_validator_announce_and_kicked(context, with_new_node):
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     node_id = validator_update['validatorUpdate']['nodeId']
-    while int(apiMod.get_api_epoch_data()['seq']) < int(from_epoch):
+    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
         utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 0, 1)
 

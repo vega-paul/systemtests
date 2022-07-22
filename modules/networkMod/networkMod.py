@@ -1,0 +1,1827 @@
+import logging
+import os
+import pathlib
+import sys
+import time
+import random
+import grpc
+import json
+from web3 import Web3
+
+from solcx import install_solc, compile_source, set_solc_version
+
+import settings
+from decorators import timefunc
+from modules.acctsMod import accountsMod
+from modules.apiMod.apiMod import API
+from modules import exceptionHandler
+from google.protobuf.json_format import MessageToJson, MessageToDict
+from google.protobuf.empty_pb2 import Empty
+from timeit import default_timer as get_time
+from modules.assetsMod import astsMod
+from modules.govMod.governMod import token_threshold
+from modules.utils import utils
+from modules.vegacapsule import network, vega_commands
+from modules.vegacapsule.network import Network
+from modules.walletMod import walletsMod
+from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
+    NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
+from vegaapiclient.generated.vega import events
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+
+api = API()
+
+CURR_DIR = pathlib.Path(__file__).parent
+BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
+
+
+def eth_create_account(token, tokens=0):
+    """
+    creates new eth account using raw trx
+    trx signed by main eth account private key
+    issues tokens to new acc
+    """
+    new_eth_acc = w3.eth.account.create()
+    main_eth_acc = get_eth_accounts()[0]
+    nonce = make_nonce()
+    tx = {
+        'from': main_eth_acc,
+        'nonce': nonce,
+        'to': new_eth_acc.address,
+        'value': w3.toWei(100, 'ether'),
+        'gas': 6721975,
+        'gasPrice': w3.toWei('50', 'gwei')
+    }
+    signed_tx = w3.eth.account.signTransaction(tx,
+                                               private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
+    eth_txn_hash = w3.eth.sendRawTransaction(signed_tx.rawTransaction)
+
+    if tokens > 0:
+        dps = token.instance.functions.decimals().call()
+        amt = tokens * (10 ** dps)
+        token.issue_token(amt, new_eth_acc.address, main_eth_acc)
+    new_balance_new_acc = token.instance.functions.balanceOf(new_eth_acc.address).call()
+    logging.info(
+        f"Created eth account {new_eth_acc.address} hash {eth_txn_hash.hex()} and issued with {new_balance_new_acc} {token.token_name} tokens")
+    return new_eth_acc.address
+
+
+
+
+
+
+
+
+
+def ContractEventStreamCheck(ebus_events, objectref, field_dict):
+    found_event = False
+    match_event = None
+    for event in ebus_events:
+
+        logging.debug(event)
+        try:
+            event_property = getattr(event, objectref)
+        except:
+            continue
+        field_mismatch = False
+        for key, value in field_dict.items():
+            try:
+                # if key found found causes error then we picked up an unrelated event so get the next
+                if str(getattr(event_property, key)).replace("\n", "") != value:
+                    field_mismatch = True
+                    break
+            except:
+                field_mismatch = True
+                break
+        if not field_mismatch:
+            found_event = True
+            match_event = event
+            break
+
+    return found_event, match_event
+
+
+
+
+
+
+
+def map_erc20_withdrawals(
+        context,
+        token,
+        trader,
+        trader_eth,
+        amount,
+        confirm_withdrawal=True,
+        already_scaled=False,
+        expected_status='STATUS_FINALIZED'):
+    bridge = network.ERC20Bridge()
+    logs = bridge.erc20_withdrawals(context,
+                                    token,
+                                    trader,
+                                    trader_eth,
+                                    amount,
+                                    confirm_withdrawal=confirm_withdrawal,
+                                    already_scaled=already_scaled,
+                                    expected_status=expected_status)
+    return logs
+
+
+def map_erc20_deposits(context,
+                       token,
+                       trader,
+                       trader_eth,
+                       amount,
+                       confirm_event=True,
+                       confirm_wallet=True,
+                       already_scaled=False):
+    bridge = token.ERC20Bridge()
+    logs = bridge.erc20_deposits(context,
+                                 token,
+                                 trader,
+                                 trader_eth,
+                                 amount,
+                                 confirm_event=confirm_event,
+                                 confirm_wallet=confirm_wallet,
+                                 already_scaled=already_scaled)
+    return logs
+
+
+def submit_vega_withdraw_asset(context,
+                               trader,
+                               erc20_asset_id,
+                               amount,
+                               trader_eth,
+                               already_scaled=False,
+                               expected_status='STATUS_FINALIZED'):
+    tx_hash = astsMod.WithdrawAsset(context,
+                                    trader=trader,
+                                    assetId=erc20_asset_id,
+                                    amount=amount,
+                                    erc20_address=trader_eth,
+                                    already_scaled=already_scaled)
+
+    pubkey = context["pubkeys"][trader]
+
+    wth_id = ''
+    # obtain withdrawal Id from event
+    state = expected_status
+    now = time.time()
+    events = utils.scan_events(
+        busEventTypeDict.get("Withdrawal")["Name"],
+        search_list=[tx_hash],
+        tmout=now + 30,
+        pubkey=pubkey,
+        state=state,
+        rows_reqd=1
+    )
+
+    if len(events) == 0:
+        logging.info(f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}")
+        logging.info(f"Checking datanode for party withdrawal state {pubkey}")
+        now = time.time()
+        while time.time() <= now + 20:
+            try:
+                req = api.trd.WithdrawalsRequest(party_id=pubkey)
+                resp = api.grpc_stub_trd_data.Withdrawals(req)
+                wth_id = resp.withdrawals[0].id
+            except grpc.RpcError:
+                continue
+            else:
+                if resp.withdrawals[0].status == expected_status:
+                    break
+        assert len(wth_id) > 0, f"Unable to obtain withdrawal_id from event"
+    else:
+        wth_id = json.loads(events[0])['withdrawal']['id']
+
+    if expected_status == 'STATUS_REJECTED':
+        logging.info(f"{expected_status} found - returning to caller")
+        return events[0]
+
+    return wth_id
+
+
+def get_withdrawal_vega_approval(withdrawal_id):
+    response_erc20_vega = None
+    assert len(withdrawal_id) > 0, f"withdrawal ID empty!"
+    logging.info(f"Submitting core request to withdraw tokens using id {withdrawal_id}")
+    request = api.trd.ERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
+    logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
+    c = 0
+    begin_time = time.time()
+    erc20_signature_length = get_erc20_signature_length()
+    while True:
+        try:
+            response_erc20_vega = api.grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+            if 2 <= len(
+                    response_erc20_vega.signatures) < erc20_signature_length:  # some nice interval comparison to loop if partial signatures returned
+                continue
+            assert len(
+                response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response not reached signature expected length {erc20_signature_length}"
+            break
+        except grpc.RpcError as rpc_error:
+            logging.info(f"GRPC error ERC20WithdrawalApproval->{rpc_error}")
+            continue
+        except Exception as err:
+            if c % 5 == 0:
+                logging.info(f"Datanode response from grpc ERC20WithdrawalApproval->{err}")
+        finally:
+            c += 1
+            if c > 300:
+                logging.info("Giving up")
+                sys.exit(1)
+            time.sleep(0.2)
+    now = time.time()
+    logging.info(f'Core approval check finished, took {now - begin_time}s')
+    assert response_erc20_vega is not None, f"ERC20WithdrawalApproval is empty"
+    logging.info(f"Received core response ERC20WithdrawalApproval {response_erc20_vega}")
+    assert len(
+        response_erc20_vega.signatures) == erc20_signature_length, f"Withdrawal Approval core response signature bad length"
+    return response_erc20_vega
+
+
+def confirm_withdraw_success(context, pre_bal, amount, trader, acc_type, erc20_asset_id):
+    bal = accountsMod.GetPartyAccountBal(context, trader, acc_type, erc20_asset_id)
+    logging.info(f"Vega Account Balance after withdrawal {bal}")
+    if pre_bal - amount != bal:
+        logging.info(f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - amount}")
+    return pre_bal - amount == bal
+
+
+
+
+
+def get_erc20_signature_length():
+    # First get Node details
+    node_details = get_node_details()
+    node_count = len(node_details)
+    # Each signature for a validator is 132 bytes, and we only need the leading 0x which is 2 bytes
+    erc20_signature_length = ((132 * node_count) - (node_count * 2)) + 2
+    return erc20_signature_length
+
+
+
+def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
+    """
+    Deploys a new token contract to ethereum, according to specified params.
+    """
+    if not faucet_amount:
+        faucet_amount = int(total_supply/10)
+    # First install deps.
+    logging.info("Deploying token contract")
+    logging.info("Ensuring solenity compiler installed")
+    install_solc(version='0.8.8')
+    set_solc_version('0.8.8')
+    # Need to be in current dir to do the compilation, since the contracts relatively reference each other for imports.
+    cur_dir = os.getcwd()
+    os.chdir(CURR_DIR)
+    logging.info("Compiling token contract")
+    try:
+        # Compile source
+        with open(BASE_TOKEN_SOL_SOURCE, 'r') as base_sol:
+            base_token_compiled = compile_source(base_sol.read(), output_values=['abi', 'bin'])
+    finally:
+        os.chdir(cur_dir)
+
+    # Returns contract info for the contract we asked and parents.
+    contract_id, contract_interface = None, None
+    for key, value in base_token_compiled.items():
+        if "Base_Faucet_Token" in key:
+            contract_id = key
+            contract_interface = value
+            break
+    assert all([contract_id, contract_interface]), "Did not find expected compiled outputs."
+
+    # Store the contract interface and abi
+    bytecode = contract_interface['bin']
+    abi = contract_interface['abi']
+    TokenContract = w3.eth.contract(abi=abi, bytecode=bytecode)
+    logging.info("Deploying token contract")
+    tx_hash = TokenContract.constructor(
+        name,
+        symbol,
+        decimals,
+        total_supply,
+        faucet_amount,
+    ).transact({
+        'from': w3.eth.accounts[0],
+    })
+    tx_receipt = w3.eth.waitForTransactionReceipt(tx_hash)
+    logging.info(f"Receipt for deploying token contract: {tx_receipt}")
+    assert "contractAddress" in tx_receipt
+    token = w3.eth.contract(
+        address=tx_receipt.contractAddress,
+        abi=abi
+    )
+    return token, tx_receipt
+
+
+def remove_node_from_multisig_contract(to_remove):
+    """
+    Given a Network node, forcible remove it from the multisig contract by signing it out by
+    all available signers
+    """
+
+    # remove it from the multisig control contract
+    logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
+    node_home = to_remove.get_vega_home()
+    submitter = to_remove.get_ethereum_address()
+    priv_key = to_remove.get_ethereum_private_key()
+    signer_to_remove = to_remove.get_ethereum_address()
+
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    if not contract.is_valid_signer(signer_to_remove):
+        logging.info("node is currently not on the contract, nothing to do")
+        return  # never made to as a signer, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_remove_signer(
+            node_home, signer_to_remove, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.remove_signer(signer_to_remove, nonce, signature_bundle)
+    logging.info(
+        f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+
+
+def add_node_to_multisig_contract(to_add):
+    """
+    Given a Network node, forcible add it to the multisig contract by signing it in by
+    all available signers
+    """
+
+    # remove it from the multisig control contract
+    logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
+    node_home = to_add.get_vega_home()
+    submitter = to_add.get_ethereum_address()
+    priv_key = to_add.get_ethereum_private_key()
+    signer_to_add = to_add.get_ethereum_address()
+
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    if contract.is_valid_signer(signer_to_add):
+        logging.info("node is already on the contract, nothing to do")
+        return  # never removed, nothing to do
+
+    signature_bundle = '0x'
+    logging.info(f"building signature bundle from all validators")
+    nonce = make_nonce()
+    for n in Network.list_nodes(mode='validator'):
+        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        signature = vega_commands.vega_bridge_erc20_add_signer(
+            node_home, signer_to_add, submitter, str(nonce), private_key
+        )
+        signature_bundle += signature[2:].strip('\n')
+
+    contract.add_signer(signer_to_add, nonce, signature_bundle)
+    logging.info(f"eth-address {signer_to_add} successfully added from the multisig control contract, nonce: {nonce}")
+
+
+def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=False):
+    logging.info(f"Depositing assets to vega - submitting - {profile}")
+    _now = time.time()
+    _pool_instance = utils.return_pool(workers=len(profile))
+    if a_sync:
+        _pool_call = _pool_instance.starmap_async
+    else:
+        _pool_call = _pool_instance.starmap
+
+    contract_logs = _pool_call(
+        map_erc20_deposits,
+        [
+            (context, param[0], traders[param[1]], traders_eth[param[1]], param[2])
+            for param in profile
+        ],
+    )
+    if not a_sync:
+        _pool_instance.close()
+        _pool_instance.join()
+    else:
+        return contract_logs
+    logging.info(f"Depositing assets - submitted - {(time.time() - _now)}s")
+    return contract_logs
+
+
+def pool_erc20Withdrawals(
+    self, context, profile, traders, traders_eth, a_sync=False
+):
+    logging.info(f"Withdrawing assets from vega- submitting - {profile}")
+    _now = time.time()
+    _pool_instance = utils.return_pool(workers=len(profile))
+    if a_sync:
+        _pool_call = _pool_instance.starmap_async
+    else:
+        _pool_call = _pool_instance.starmap
+
+    # there must be enough unique eth accounts to support running the contract withdrawals
+    # concurrently using the eth account - hence we use a unique index for each worker
+    contract_logs = _pool_call(
+        map_erc20_withdrawals,
+        [
+            (context, param[0], traders[param[1]], traders_eth[param[1]], param[2])
+            for param in profile
+        ],
+    )
+    if not a_sync:
+        _pool_instance.close()
+        _pool_instance.join()
+    else:
+        return contract_logs
+    logging.info(
+        f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s"
+    )
+    return contract_logs
+
+
+def get_ethereum_addresses(contract: str) -> str:
+    """
+    Retrieve contract addresses
+    """
+    if ERC20_CONTRACT_ADDRESS_FILE.is_file():
+        data = ERC20_CONTRACT_ADDRESS_FILE.read_text()
+    else:
+        url = "{}/data/files/addresses.json".format(BASE_URL["smart_contracts"])
+        r = api.geturl(url)
+        if r.status_code != 200:
+            assert False, "Unable to retrieve contract addresses"
+        data = r.text
+
+    return json.loads(data)[contract]['Ethereum']
+
+
+def get_contract_ABI(contract):
+    """
+    # Retrieve contract ABI
+    # """
+    root_dir = os.path.dirname(os.path.abspath(__file__))
+    abs_file_path = os.path.join(root_dir, contract)
+    f = open(abs_file_path, )
+    data = json.load(f)
+    return data
+
+
+
+def web3_instance(address, contract_abi):
+    _abi = get_contract_ABI(contract=contract_abi)
+    _address_checksum = Web3.toChecksumAddress(address)
+    instance = w3.eth.contract(_address_checksum, abi=_abi)
+    logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
+    return instance, _address_checksum
+
+def make_nonce():
+    """Generate pseudorandom number."""
+    return str(random.randint(0, 100000000))
+
+def get_eth_accounts():
+    return w3.eth.accounts
+
+
+def GetNetworkParams():
+    req = api.trd.NetworkParametersRequest()
+    resp = api.grpc_stub_trd_data.NetworkParameters(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
+
+def get_network_limits():
+    try:
+        request = api.crs.ListNetworkLimitsRequest
+        response = api.grpc_stub_trd_corestate.ListNetworkLimits(request)
+    except grpc.RpcError as e:
+        if e.code == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    network_limits = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return network_limits
+
+
+def return_network_param(key):
+    resp = GetNetworkParams()
+    paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+    assert len(paramVal) > 0, f"Network param not found: {key}"
+    return paramVal[0]
+
+
+def return_network_limit(key):
+    resp = get_network_limits()
+    if key in resp['networkLimits']:
+        return resp['networkLimits'][key]
+    else:
+        assert False, f"Network limit not found: {key}"
+
+
+def get_api_validators(epoch_seq=None, node_id=None):
+    try:
+        if epoch_seq is not None or node_id is not None:
+            request = api.crs.ListValidatorsRequest(epoch_seq=str(epoch_seq), node_id=node_id)
+        else:
+            request = api.crs.ListValidatorsRequest()
+        response = api.grpc_stub_trd_corestate.ListValidators(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    validators = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return validators
+
+
+def get_api_delegations(party=None, epoch_seq=None, node_id=None):
+    if epoch_seq is not None:
+        epoch_seq = str(epoch_seq)
+    try:
+        pagination = api.trd.Pagination(limit=0)
+        if party is not None or epoch_seq is not None or node_id is not None:
+            request = api.trd.DelegationsRequest(party=party, epoch_seq=epoch_seq, node_id=node_id,
+                                                 pagination=pagination)
+        else:
+            request = api.trd.DelegationsRequest(pagination=pagination)
+        response = api.grpc_stub_trd_data.Delegations(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    delegations = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return delegations
+
+
+def get_parties_stake(partyId=None):
+    try:
+        if partyId is not None:
+            request = api.trd.PartyStakeRequest(party=partyId)
+        else:
+            request = api.trd.PartyStakeRequest()
+        response = api.grpc_stub_trd_data.PartyStake(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    parties_stake = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return parties_stake
+
+
+def get_api_parties():
+    try:
+        request = api.trd.PartiesRequest()
+        response = api.grpc_stub_trd_data.Parties(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    parties = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return parties
+
+
+def get_parties_stake_linkings(partyId=None):
+    try:
+        if partyId is not None:
+            request = api.trd.PartyStakeRequest(party=partyId)
+        else:
+            request = api.trd.PartyStakeRequest()
+        response = api.grpc_stub_trd_data.PartyStake(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+def get_api_rewards(partyId=None):
+    asset_id = return_VEGA_asset_id()
+    try:
+        request = api.trd.GetRewardsRequest(party_id=partyId, asset_id=asset_id)
+        response = api.grpc_stub_trd_data.GetRewards(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
+    """Returns reward account balance for specified asset.
+    If asset not specified, returns the balance for ERC20 Vega governance asset"""
+    now = time.time()
+    bal = 0
+    while time.time() <= now + 10:
+        assetPoolReq = api.trd.GlobalRewardPoolAccountsRequest()
+        assetPoolResp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
+        if len(assetPoolResp.accounts) == 0:
+            return 0
+        if asset is None:
+            # Assume caller wants the Vega reward pool if unspecified
+            asset = return_VEGA_asset_details()[1]
+        accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
+        assert len(accounts) == 1
+        reward_balance = accounts[0].balance
+        bal = reward_balance
+        if expected_value is None or expected_value == int(bal):
+            return int(bal)
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {bal}")
+
+
+def get_api_statistics(as_json=False):
+    response = api.grpc_stub_trd_core.Statistics(Empty())
+    if as_json:
+        response = json.loads(MessageToJson(response))
+    return response
+
+
+def get_node_details(node=None):
+    now = time.time()
+    response = None
+    while now + 10 > time.time():
+        try:
+            response = api.grpc_stub_trd_data.GetNodes(Empty())
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        else:
+            break
+    assert response is not None
+
+    if node is not None:
+        node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
+        node_details = next(item for item in node_dict_list if item["id"] == node)
+    else:
+        node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
+
+    return node_details
+
+
+def get_delegation_details(party=None):
+    try:
+        response = api.grpc_stub_trd_data.Delegations(Empty())
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    delegation_details = json.loads(MessageToJson(response, including_default_value_fields=True))['delegations']
+    if party:
+        dele = [d for d in delegation_details if d["party"] == party]
+    else:
+        dele = delegation_details
+    return dele
+
+
+def getEpochData(id=0, return_json=False):
+    req = api.trd.GetEpochRequest(id=id)
+    response = api.grpc_stub_trd_data.GetEpoch(req)
+    if return_json:
+        if response:
+            response = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+    return response
+
+
+def get_api_epoch_data(id=0):
+    """
+    Is getEpochData but returns as a more useful dict. This is a newer and more useful version of the function
+    that all new tests should use so that we have a standard that all API helper functions returns dictionaries.
+    We should slowly migrate all code using the old function away to use this function.
+    """
+    req = api.trd.GetEpochRequest(id=id)
+    response = api.grpc_stub_trd_data.GetEpoch(req)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
+
+
+def get_api_voting_power(tm_pub_key=None, expected_value=None):
+    """
+    Identify validators by tendermint public key and get voting power.
+    Get voting power for all validators if no tendermint public key passed.
+    Returns dict.
+    """
+    url = f"{BASE_URL['tendermint_node']}/validators"
+    now = time.time()
+    while time.time() <= now + 90:
+        response = api.geturl(url)
+        assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+        validators = response.json()['result']['validators']
+        if not tm_pub_key:
+            api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators}
+        else:
+            api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators if
+                                v['pub_key']['value'] == tm_pub_key}
+        if expected_value is None:
+            return api_voting_power
+        elif int(api_voting_power[tm_pub_key]) == int(expected_value):
+            return api_voting_power
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find expected value for {tm_pub_key} voting power: {expected_value}")
+
+
+def get_rewards(party, asset=None):
+    try:
+        logging.debug(f"API request GetRewardDetails {party}")
+        if not asset:
+            reward_req = api.trd.GetRewardsRequest(party_id=party)
+        else:
+            reward_req = api.trd.GetRewardsRequest(
+                party_id=party,
+                asset_id=asset
+            )
+        response = api.grpc_stub_trd_data.GetRewards(reward_req)
+    except grpc.RpcError as rpc_error:
+        if rpc_error.code() == api.grpc.StatusCode.UNKNOWN:
+            logging.info(rpc_error.args[0].details)
+            return {}
+        else:
+            logging.info(f"grpc error reading GetRewardDetails {party}. Error {rpc_error}")
+            sys.exit(1)
+    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
+    return rd
+
+
+def get_vega_time():
+    return float(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+
+
+def get_api_key_rotations_for_node(node_id=None):
+    now = time.time()
+    while time.time() <= now + 10:
+        request = api.trd.GetKeyRotationsByNodeRequest(node_id=node_id)
+        response = api.grpc_stub_trd_data.GetKeyRotationsByNode(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            return jsons
+        else:
+            time.sleep(0.2)
+            continue
+    raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
+
+
+def get_erc20_multisig_signer_added_bundles(new_node_id):
+    now = time.time()
+    while time.time() <= now + 10:
+        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=new_node_id)
+        response = api.grpc_stub_trd_data_v2().GetERC20MultiSigSignerAddedBundles(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+
+            if len(jsons["bundles"]) > 0:
+                return jsons
+
+        time.sleep(0.2)
+        continue
+    raise AssertionError(f"Did not find signer add bundle for {new_node_id}")
+
+
+def wait_for_validator_performance_score_update(node=None, expected_value=None):
+    n_performance_score = None
+    now = time.time()
+    while time.time() <= now + 60:
+        node_details = get_node_details(node=node["id"])
+        n_performance_score = float(node_details["rankingScore"]["performanceScore"])
+        if n_performance_score > float(expected_value):
+            logging.info(f"Validator perf score is {n_performance_score} for node {node['id']}")
+            assert True
+            return
+        time.sleep(0.2)
+        continue
+    assert False, f"Expected value not found, value found is {n_performance_score}"
+
+
+def get_erc20_multisig_signer_removed_bundles(old_node_id, submitter):
+    now = time.time()
+    while time.time() <= now + 10:
+        request = api.trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=old_node_id, submitter=submitter)
+        response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerRemovedBundles(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+
+            if len(jsons["bundles"]) > 0:
+                return jsons
+
+        time.sleep(0.2)
+        continue
+    raise AssertionError(f"Did not find signer remove bundle for {old_node_id}")
+
+
+def get_oracles_by_pubkey_set(search_pubkey_set):
+    """
+    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches
+    """
+    if isinstance(search_pubkey_set, str):
+        search_pubkey_set = [search_pubkey_set]
+    try:
+        request = api.trd.OracleSpecsRequest()
+        response = api.grpc_stub_trd_data.OracleSpecs(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    assert response is not None
+    response_dict = json.loads(MessageToJson(response, including_default_value_fields=True))
+    all_specs = response_dict["oracleSpecs"]
+    assert isinstance(all_specs, list), f"\nAPI response: {response_dict}"
+    matching_oracles = []
+    for spec in all_specs:
+        if sorted(spec["pubKeys"]) == sorted(search_pubkey_set):
+            matching_oracles.append(spec)
+    return matching_oracles
+
+
+def get_list_asset_bundle(proposal_id):
+    """Returns the bundle for the given (enacted) proposal id for an ERC20 asset."""
+    req = api.trd_v2.GetERC20ListAssetBundleRequest(asset_id=proposal_id)
+    resp = api.grpc_stub_trd_data_v2.GetERC20ListAssetBundle(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
+
+@timefunc
+def confirm_stake_linkings(pubkey, staked_tokens, status='STATUS_ACCEPTED'):
+    c = 0
+    logging.info(f"Waiting for {staked_tokens} stake linkings confirmation for party {pubkey} at status {status}")
+    req = api.trd.PartyStakeRequest(party=pubkey)
+    confirmed_stake = False
+    now = time.time()
+    while now + 60 > time.time() and not confirmed_stake:
+        c += 1
+        try:
+            stake_object = api.grpc_stub_trd_data.PartyStake(req)
+            stake_linkings_list = stake_object.stake_linkings
+            if c % 4 == 0:
+                logging.info(f"Party Stake Linking response...{stake_linkings_list}")
+        except grpc.RpcError:
+            continue
+        except Exception as err:
+            logging.info(f"PartyStake error {err}")
+        else:
+            for sl in stake_linkings_list:
+                sl_status = events.v1.events._STAKELINKING_STATUS.values_by_number[sl.status].name
+                sl_amount = int(sl.amount)
+                if sl_amount == staked_tokens and sl_status == status:
+                    confirmed_stake = True
+        time.sleep(0.5)
+    if not confirmed_stake:
+        logging.info(f"Protocol fails to confirmed staking for {pubkey} {staked_tokens} tokens")
+    else:
+        logging.info(f"Protocol confirms staking for {pubkey} {staked_tokens} tokens")
+    return confirmed_stake
+
+
+@timefunc
+def confirm_stake_available(pubkey, exp_bal):
+    c = 0
+    logging.info(f"Waiting for currentStakeAvailable {exp_bal} stake linkings confirmation for party {pubkey}")
+    req = api.trd.PartyStakeRequest(party=pubkey)
+    confirmed_stake = False
+    now = time.time()
+    while now + 60 > time.time() and not confirmed_stake:
+        c += 1
+        try:
+            stake_object = api.grpc_stub_trd_data.PartyStake(req)
+            stake_current_stake_available = stake_object.current_stake_available
+            if c % 4 == 0:
+                logging.info(
+                    f"Party Stake Linking stake_current_stake_available response...{stake_current_stake_available}")
+        except grpc.RpcError:
+            continue
+        except Exception as err:
+            logging.info(f"PartyStake error {err}")
+        else:
+            if int(stake_current_stake_available) == int(exp_bal):
+                logging.info(f"{stake_object}")
+                confirmed_stake = True
+        time.sleep(0.5)
+    if not confirmed_stake:
+        logging.info(f"Protocol fails to confirmed currentStakeAvailable for {pubkey} {exp_bal} tokens")
+    else:
+        logging.info(f"Protocol confirms currentStakeAvailable for {pubkey} {exp_bal} tokens")
+    return confirmed_stake
+
+
+def setup_reward_pool(context, wait_for_balance=False):
+    """Puts tokens in the global reward pool. Optionally waits for the balance to appear."""
+    pool_start = get_time()
+    epoch_data = getEpochData()
+    reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
+    assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \
+        "Probably not safe to call this function when epoch end is so close."
+    logging.info("Deposit rewards pool- start")
+    vega_pool = '0' * 64
+    tokens = 100
+    deposit_vega_in_pubkey(vega_pool, tokens=tokens, wait_for_balance=False)
+    logging.info("Deposit rewards pool- end %s secs" % (get_time() - pool_start))
+    if wait_for_balance:
+        timeout = 60
+        c = 0
+        start = time.time()
+        balance = int(get_api_asset_reward_pool())
+        expected_balance = tokens * 10 ** 18
+        while (time.time() - start < timeout) and balance != expected_balance:
+            time.sleep(0.2)
+            balance = int(get_api_asset_reward_pool())
+            c += 1
+            if c % 5 == 0:
+                logging.info(f"Global reward balance is: {balance}")
+        assert balance == expected_balance
+
+
+def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
+    """Handles depositing vega into a vegawallet, taking some default values for the source of that vega. Optionally
+    waits for vega to be deposited."""
+
+    token = network.Token()
+    erc20_bridge = network.ERC20Bridge()
+    main_eth_account = get_eth_accounts()[0]
+    erc20_bridge.erc20_deposit_workflow(
+        token,
+        wallet_public_key=pubkey,
+        test_eth_account=main_eth_account,
+        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
+    )
+    if wait_for_balance:
+        timeout = 60
+        c = 0
+        start = time.time()
+
+        def get_vega_balance():
+            accts = accountsMod.get_api_accounts(pubkey, asset=return_VEGA_asset_details()[1])["accounts"]
+            balance = 0 if len(accts) == 0 else int(accts[0]['balance'])
+            if balance != 0:
+                assert len(accts) == 1
+            return balance
+
+        balance = get_vega_balance()
+        expected_balance = astsMod.scale_to_asset_decimal_places(return_VEGA_asset_details()[1], tokens)
+        while (time.time() - start < timeout) and balance != expected_balance:
+            time.sleep(0.2)
+            balance = get_vega_balance()
+            c += 1
+            if c % 5 == 0:
+                logging.info(f"{pubkey} VEGA balance is: {balance}")
+        logging.info(f"{pubkey} VEGA balance is: {balance}")
+        assert balance == expected_balance
+        return balance
+
+
+def return_VEGA_asset_details():
+    return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"  # VEGA
+
+
+def return_VEGA_asset_id():
+    return "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
+
+
+def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
+    valScore = {}
+    totalValScore = 0
+    for n in node_details:
+        n_id = n["id"]
+        if int(n["stakedTotal"]) == 0:
+            valScore[n_id] = 0
+        else:
+            valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
+        totalValScore += valScore[n_id]
+
+    if totalValScore != 0:
+        normalisedScore = valScore[node_id] / totalValScore
+    else:
+        normalisedScore = 1.0
+    logging.info(f"normalisedScore is {normalisedScore}")
+    return normalisedScore
+
+
+def setup_stakeholders(context, staking_profile):
+    logging.info("Setup stakeholders - start")
+    start = get_time()
+
+    responses = []
+    for sp in staking_profile:
+        result = set_stake_holder(context, sp["stake"], sp["eth_account"])
+        responses.append(result)
+
+    evtBusTypeList = [busEventTypeDict.get("Staking")["Name"]]
+    state = 'STATUS_ACCEPTED'
+    for r in responses:
+        pubKey = context["pubkeys"][r[0]]
+        accepted_event = {
+            'status': state,
+            'party': pubKey,
+            'amount': str(r[3]),
+            'type': 'TYPE_LINK'
+        }
+        tx_hash = r[4]
+        now = time.time()
+
+        staking_events = utils.scan_events(
+            evtBusTypeList, search_list=[], tmout=now + 60, pubkey=pubKey, extra=tx_hash, state=state
+        )
+        if len(staking_events) == 0:
+            raise Exception(f"Cant find stake linking event {accepted_event}")
+
+        if len(staking_events) > 1:
+            raise Exception(f"Multiple stake linking events found {accepted_event}")
+    logging.info("Setup stakeholders - end %s secs" % (get_time() - start))
+    logging.info("\n" * 3)
+    return responses
+
+
+def delegate_stake_to_nodes(context, delegation_profile, proposers):
+    logging.info("Delegate stake to nodes - start")
+    start = get_time()
+    all_nodes = get_node_details()
+    for delegate in delegation_profile:
+        node_id = all_nodes[delegate['node']].get('id')
+        trader = proposers[delegate['trader']]
+        tokens = format(delegate["vega_tokens"], '.0f')
+        resp = Delegate_Submission(context, node_id, trader, str(tokens).encode('utf-8'))
+        assert "errors" not in resp, "Delegate_Submission returned an error %s" % resp
+    logging.info("Delegate stake to nodes - end %s secs" % (get_time() - start))
+    logging.info("\n" * 3)
+
+
+def get_validator_details_from_nodewallet():
+    # Try logging on to the wallet
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(VALIDATOR_CONSTANTS["validator_node0_wallet"],
+                   VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"])
+    keys = wcli.listkeys()
+    j_keys = json.loads(keys.text)
+    validator_pub_key = j_keys["keys"][0].get("pub")
+
+    validator_node_id = None
+    node_details = get_node_details()
+    for n in node_details:
+        if validator_pub_key == n["pubKey"]:
+            validator_node_id = n["id"]
+
+    return validator_pub_key, validator_node_id
+
+
+def get_wallet_token_dv(node_idx):
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    ruser = utils.stringRand(10)
+    file_path = f"{NETWORK_HOME_PATH}/vega/node-eth-keys/wallet-mnemonics.json"
+    with open(file_path, 'r') as mn_data:
+        ganache_mnemonic = json.load(mn_data)[str(node_idx)]
+        node_mnemonic = ganache_mnemonic['mnemonic']
+        r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+        assert r.status_code == 200
+        key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+        pubkey = json.loads(key_pairs)['key']['pub']
+        return ruser, pubkey
+
+
+def get_wallet_token_capsule(node_idx):
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    ruser = utils.stringRand(10)
+    nodes_data = Network.list_nodes(mode="validator")
+    node_data = nodes_data[node_idx]
+    node_mnemonic = node_data.get_vega_wallet_recovery_phrase()
+    r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+    assert r.status_code == 200
+    key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+    pubkey = json.loads(key_pairs)['key']['pub']
+    return ruser, pubkey
+
+
+def wallet_return_token(node_idx):
+    if (USE_VEGACAPSULE):
+        return get_wallet_token_capsule(node_idx)
+
+    return get_wallet_token_dv(node_idx)
+
+
+def all_nodes_self_delegate(context, initial_only=False):
+    node_details = get_node_details()
+    if initial_only:
+        total_stakedByOperator = sum(map(lambda dele: int(dele['stakedByOperator']), node_details))
+        if total_stakedByOperator > 0:
+            logging.info(
+                f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
+            return
+    node_count = len(node_details)
+    pool = utils.return_pool()
+    tokens = str(context[network_params]['spam.protection.delegation.min.tokens'])
+    logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
+    func_calls = []
+    already_scaled = True
+    for node_idx in range(node_count):
+        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, already_scaled))
+        func_calls.append(async_result)
+    results = []
+    for r in func_calls:
+        results.append(r.get())
+    pool.close()
+    pool.join()
+    for r in func_calls:
+        logging.info("Getting results")
+        results.append(r.get())
+    return results
+
+
+def all_nodes_undelegate():
+    """
+    Undelegate all self delegations from all nodes
+    Undelegate all delegator delegators from all nodes
+    """
+
+    profiles = []
+    for node_detail in get_node_details():
+        n_staked_total = int(node_detail["stakedByOperator"])
+        if n_staked_total > 0:
+            node_idx = get_node_idx_for_node(node_detail['pubKey'])
+            profiles.append(
+                {
+                    "node_idx": node_idx,
+                    "tokens": n_staked_total,
+                    "already_scaled": True
+                }
+            )
+    if len(profiles) == 0:
+        logging.info(f"all stakedByOperator already 0, nothing to do")
+        return
+
+    utils.submit_to_pool(get_context(), self_undelegate, profiles)
+
+
+
+def remove_self_stake(context, node_detail):
+    staking_bridge = network.StakingBridge()
+    node_wallet_pk = node_detail["pubKey"]
+    node_idx = get_node_idx_for_node(node_detail['pubKey'])
+    account = get_eth_accounts()[node_idx]
+
+    current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
+    if current_balance == 0:
+        return
+    logging.info(
+        f"found postive balance {current_balance} eth {account} vegakey {node_wallet_pk} nodeid {node_detail['id']}")
+    staking_bridge.removeStakeFromStakingBridge(current_balance, node_wallet_pk, account)
+    balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
+    assert balance == 0, f"expected 0 balance got {balance} for {account}"
+
+def remove_stake_from_bridge(context, party_id=None, eth_account=None):
+
+    staking_bridge = network.StakingBridge()
+    if eth_account is None:
+        eth_account = get_eth_accounts()[5]
+    current_balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
+    if current_balance == 0:
+        return
+    logging.info(f"found postive balance {current_balance} eth {eth_account} vegakey {party_id}")
+    staking_bridge.removeStakeFromStakingBridge(current_balance, party_id, eth_account)
+    balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
+    assert balance == 0, f"expected 0 balance got {balance} for {eth_account}"
+
+
+def transfer_stake_to_another_eth_account(context, party_id=None, amount=None, from_eth_account=None, to_eth_account=None, already_scaled=False):
+
+    staking_bridge = network.StakingBridge()
+    token = network.Token()
+
+    if to_eth_account is None:
+        to_eth_account = get_eth_accounts()[5]
+    if not already_scaled:
+        amount = token.erc20_token_formatter(amount)
+
+    current_balance = staking_bridge.stakingBridgeBalance(from_eth_account, party_id)
+    if current_balance == 0:
+        return
+    logging.info(f"found postive balance {current_balance} eth {from_eth_account} vegakey {party_id}")
+    staking_bridge.transferStake(staking_amt=amount,wallet_public_key=party_id,from_address=from_eth_account,to_address=to_eth_account)
+    balance = staking_bridge.stakingBridgeBalance(to_eth_account, party_id)
+    assert balance == amount, f"expected {amount} balance got {balance} for {to_eth_account}"
+
+
+def all_nodes_remove_self_stake():
+    """
+    Remove all stake from the bridge that was added during self-delegations
+    """
+
+    # generate input profile
+    profiles = []
+    for node in get_node_details():
+        profiles.append(
+            {
+                "node_detail": node,
+            }
+        )
+
+    # pool it
+    utils.submit_to_pool(get_context(), remove_self_stake, profiles)
+
+
+def self_delegate(context, node_idx, tokens, already_scaled=False):
+    logging.info(f"Self delegating for node: {node_idx} {tokens}")
+    if not already_scaled:
+        token = network.Token()
+        scaled_tokens = token.erc20_token_formatter(tokens)
+        already_scaled = True
+    else:
+        scaled_tokens = tokens
+    node_details = get_node_details()
+    ruser, node_wallet_pk = wallet_return_token(node_idx)
+    context['pubkeys'][ruser] = node_wallet_pk
+    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    assert node_id is not None
+    start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
+    logging.info(
+        f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
+    set_stake_holder(context,
+                     int(scaled_tokens),
+                     eth_account=node_idx,
+                     pub_wallet=node_wallet_pk,
+                     already_scaled=already_scaled)
+
+    # utils.pause_until_new_epoch()
+    delegate_resp = Delegate_Submission(context, node_id, ruser, str(scaled_tokens))
+    assert 'txHash' in delegate_resp, f"{delegate_resp}"
+    utils.pause_until_new_epoch()
+    logging.info(f"Validator id {node_id} self-delegated {scaled_tokens} from vega wallet {node_wallet_pk}")
+    now = time.time()
+    updated_stakedByOperator = 0
+    while now + 20 > time.time():
+        updated_stakedByOperator = get_node_details(node=node_id)['stakedByOperator']
+        if int(updated_stakedByOperator) == start_stake + int(scaled_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")
+            break
+        time.sleep(0.1)
+    assert int(updated_stakedByOperator) == start_stake + int(
+        scaled_tokens), f"delegation not seen in data node expected {start_stake + int(scaled_tokens)} got {int(updated_stakedByOperator)}"
+    return int(updated_stakedByOperator), start_stake, int(scaled_tokens)
+
+
+def self_undelegate(context, node_idx, tokens, already_scaled=False):
+    node_details = get_node_details()
+    if not already_scaled:
+        str_tokens = str(network.Token().erc20_token_formatter(tokens))
+    else:
+        str_tokens = str(tokens)
+    ruser, node_wallet_pk = wallet_return_token(node_idx)
+    context['pubkeys'][ruser] = node_wallet_pk
+    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    assert node_id is not None
+    start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
+    logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
+    undelegate_resp = undelegate_Submission(context,
+                                            node_id,
+                                            ruser,
+                                            str_tokens)
+    assert 'txHash' in undelegate_resp, f"{undelegate_resp}"
+    utils.pause_until_new_epoch()
+    logging.info(
+        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}")
+    now = time.time()
+    updated_stakedByOperator = 0
+    while now + 60 > time.time():
+        updated_stakedByOperator = get_node_details(node=node_id)['stakedByOperator']
+        if int(updated_stakedByOperator) == start_stake - int(str_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} - {int(str_tokens)}")
+            break
+        time.sleep(0.1)
+    remaining_node_stake = int(get_node_details(node=node_id)['stakedByOperator'])
+    assert int(updated_stakedByOperator) == start_stake - int(
+        str_tokens), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
+    return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
+
+
+def ensure_eth_account_is_imported(eth_priv_key, eth_address):
+    """
+    Given a key-pair imports eth_priv_key into ganache so that an account exists on
+    the blockchain. The account is also then given enough ether to perform at transactions
+    Note: as far as I can see there is no way to check that an account exists, but there is
+    also no harm in importing it twice
+    """
+
+    logging.info(f"adding account for eth-address: {eth_priv_key}")
+    account = w3.eth.account.from_key(eth_priv_key)
+
+    # sanity check: ganache will derive the public-key/address from the private-key
+    # if it mismatches it means the underlying cryptography has changed in eth but not in
+    # vega. Its unlikely to happen, but if it does it would be nice to know
+    assert account.address == eth_address, f"address mismatch {account.address} {eth_address}"
+
+    # check we have enough balance for at least one transaction (1000000 is the max block gas)
+    if w3.eth.get_balance(eth_address) > 1000000:
+        logging.info(f"account already exists with enough balance: {w3.eth.get_balance(eth_address)}")
+        return account
+
+    # find builtin account with the most balance to spare
+    builtin_account = max(get_eth_accounts(), key=w3.eth.get_balance)
+    value = w3.toWei(1, "ether")
+    txn = {
+        "from": builtin_account,
+        "to": eth_address,
+        "value": value,
+        "gas": 21000,
+        "gasPrice": 0}
+    txn_hash = w3.eth.send_transaction(txn)
+    receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+    assert receipt['status'] == 1, f"failed to transfer ether to new account"
+
+    logging.info(f"balance of newly imported address: {w3.eth.get_balance(eth_address)}")
+    return account
+
+
+def get_node_idx_for_node(node_pubkey=None):
+    # Determine the correct Node ID
+    node_details = get_node_details()
+    node_count = len(node_details)
+    for node_idx in range(0, node_count):
+        wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
+        if node_pub_key == node_pubkey:
+            return node_idx
+
+
+def stakeholders(
+        context,
+        stakeholder_type="valid_proposer",
+        force_new=False,
+        top_up_stake=False,
+        asset_to_deposit="AssetID",
+        deposit=None,
+        deposit_amount=100000000,
+):
+    """
+    When deposit is None, will deposit for new stakeholders, or as needed for existing stakeholders.
+    """
+    # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
+    force_new = force_new and not USE_CACHE
+    deposit = deposit and not USE_CACHE
+    logging.info(
+        f"Process stakeholders - type {stakeholder_type} top-up {top_up_stake} deposit {deposit} force new {force_new}"
+    )
+    if type(stakeholder_type) is not list:
+        holder_list = get_default_stakeholder_build_list(stakeholder_type, deposit_amount)
+    else:
+        holder_list = stakeholder_type
+    processing_list = []
+    existing_stakeholders = []
+    for stake_tuple in holder_list:
+        stakeholder_type = stake_tuple[0]
+        # if force new then empty existing array
+        if force_new:
+            context[stakeholder_type] = []
+        number_stake_holder = int(stake_tuple[1])
+        tokens_supplied = stake_tuple[2]
+        if type(tokens_supplied) == float:
+            tokens_normalised = tokens_supplied * (10 ** 18)
+        else:
+            tokens_normalised = tokens_supplied
+        tokens_str = int(tokens_normalised)
+
+        # check if new stakeholder type or top-up existing
+        # if deposit is not required then not necessary
+        existing_stakeholders = context.get(stakeholder_type, [])
+        if len(existing_stakeholders) < number_stake_holder and not top_up_stake:
+            # Clear existing, so that we have exactly the right number stored at the end.
+            context[stakeholder_type] = []
+            logging.info(
+                f"Process stakeholders - Extending stakeholder set {stakeholder_type}"
+            )
+            # Positive or None deposit means deposit.
+            if deposit or deposit is None:
+                try:
+                    deposit_amount = int(stake_tuple[3])
+                except IndexError:
+                    # if profile does not contain deposit amount then we use default
+                    deposit_amount = deposit_amount
+            else:
+                deposit_amount = None
+            # type, tokens to issue/stake, eth_account, pubkey, bal deposit
+            processing_list.extend(
+                [
+                    (stakeholder_type, tokens_str, None, None, deposit_amount)
+                    for st in range(number_stake_holder)
+                ]
+            )
+        else:
+            if (deposit or deposit is None) and existing_stakeholders and asset_to_deposit is not None:
+                # For safety, make sure the stakeholders have some usable funds.
+                top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
+            if top_up_stake:
+                logging.info(
+                    f"Process stakeholders - Top-up existing stakeholder set {stakeholder_type}"
+                )
+                # type, tokens to issue/stake, pubkey, eth account, bal deposit,
+                existing = context[stakeholder_type]
+                processing_list.extend(
+                    [
+                        (
+                            stakeholder_type,
+                            tokens_str,
+                            context[stakeholder_type][st][2],
+                            context[stakeholder_type][st][1],
+                            deposit_amount,
+                        )
+                        for st in range(number_stake_holder)
+                    ]
+                )
+
+    process_count = len(processing_list)
+    if process_count > 0:
+        logging.info(f"Process stakeholders - in progress - {processing_list}")
+        pool_instance = utils.return_pool(workers=process_count)
+        # context, no_tokens, eth_account, pub_wallet, idx ( unique seq to allow parallelism on eth contracts )
+        stake_worker_tasks = pool_instance.starmap(
+            set_stake_holder,
+            [
+                (context, sh_dets[1], sh_dets[2], sh_dets[3], idx, False, True)
+                for idx, sh_dets in enumerate(processing_list)
+            ],
+        )
+        pool_instance.close()
+        pool_instance.join()
+        _process_stake_worker_tasks(
+            context, stake_worker_tasks, processing_list, asset_to_deposit
+        )
+        logging.info(f"Process stakeholders - completed - {processing_list}")
+        return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
+    else:
+        logging.info(f"Process stakeholders - found existing / nothing to process")
+    return [existing_stakeholders] if type(
+        existing_stakeholders) != list else existing_stakeholders  # always returns a list (matches new type format)
+
+
+def get_default_stakeholder_build_list(stakeholder_type, deposit_amount):
+    holder_list = (
+        [stakeholder_type]
+        if type(stakeholder_type) is tuple
+        else [
+            (
+                stakeholder_type,
+                1,
+                int(token_threshold()),
+                deposit_amount,
+            )
+        ]
+    )
+    return holder_list
+
+
+def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, asset_to_deposit):
+    parties_need_balances = []
+    for idx, return_tuple in enumerate(stake_worker_tasks):
+        processed = processing_list[idx]
+        stakeholder_type = processed[0]
+        stake_holder = return_tuple[0]
+        pubKey = return_tuple[1]
+        context["pubkeys"][stake_holder] = pubKey
+
+        eth_account = return_tuple[2]
+        deposit_amount = processed[4]
+        stakeholder_details = (stake_holder, pubKey, eth_account)
+        vals = context.setdefault(stakeholder_type, [])
+        if stake_holder not in vals:
+            context[stakeholder_type].append(stakeholder_details)
+        if deposit_amount is not None:
+            parties_need_balances.append((stake_holder, deposit_amount))
+        context.setdefault('pubkey:eth_address', []).append({pubKey: eth_account})
+    if len(parties_need_balances) > 0:
+        logging.info(
+            f"Process stakeholders - deposit balances for asset - {parties_need_balances}"
+        )
+        deposit_balances = astsMod.deposit_assets(context, parties_need_balances, asset=asset_to_deposit)
+
+
+def top_up_stakeholders_if_needed(
+        stakeholders,
+        asset,
+        min_required=None,
+        top_up_amount=100000000
+):
+    logging.info(f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}")
+    if min_required is None:
+        min_required = astsMod.scale_to_asset_decimal_places(asset=settings.get_context()[asset], amount=5000000)
+    logging.info(f"Min asset balance required is now {min_required}")
+
+    stakeholder_balances = accountsMod.get_balances(
+        stakeholders, asset=settings.get_context()[asset]
+    )
+    logging.info(f"Stakeholders balances found for asset={stakeholder_balances}")
+    top_up = [
+        (s, b)
+        for s, b in zip(stakeholders, stakeholder_balances)
+        if b < min_required
+    ]
+
+    if top_up:
+        parties = [(t[0], top_up_amount) for t in top_up]
+        logging.info(
+            f"Topping up stakeholders: {parties}. Balances were: {[t[1] for t in top_up]}"
+        )
+        astsMod.deposit_assets(settings.get_context(), parties, asset=asset)
+    else:
+        logging.info(f"Determined stakeholders do not need topping up.")
+
+
+def undelegate_all_existing_parties(context, node_id=None):
+    nodes = get_node_details()
+    epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
+    for node_idx, node in enumerate(nodes):
+        if node_id is not None:
+            if node['id'] != node_id:
+                continue
+        delegator_delegations = node['delegations']
+        logging.info(f"Attempting to undelegate delegator stake from node {node['id']} epoch {epoch}")
+        logging.info(f"Loading all found delegator pubkeys on node {node_id} into context...")
+
+
+        if len(delegator_delegations) > 0:
+            for d in delegator_delegations:
+                party = d['party']
+                if party != node['pubKey']:
+                    trader = utils.inverse_trader_lookup(context, party)
+                    assert trader is not None, f"Unable to determine delegator traderID from context with pubkey {party}"
+                    amount = d['amount']
+                    undelegate_Submission(context, node['id'], trader, str(amount))
+
+    # check if successful
+    utils.pause_until_new_epoch()
+    epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
+    logging.info(f"Confirming no delegations for node {node['id']} epoch {epoch}")
+    now = time.time()
+    while now + 20 > time.time():
+        nodes = get_node_details()
+        stakedByDelegates = 0
+        for node in nodes:
+            if node_id is not None and node['id'] != node_id:
+                continue
+            logging.info(f"Delegtions found {node['delegations']}")
+            stakedByDelegates += int(node['stakedByDelegates'])
+        if stakedByDelegates == 0:
+            logging.info("Successfully undelegated from all nodes")
+            return
+        time.sleep(1)
+    raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
+
+
+def undelegate_Submission(context,
+                          node_id,
+                          trader,
+                          amount):
+    submission = cmd.UndelegateSubmission(node_id=node_id, amount=amount, method='METHOD_NOW')
+    req = {
+        'undelegateSubmission': MessageToDict(submission, including_default_value_fields=True)
+    }
+    logging.info("UnDelegate Submission %s" % req)
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info("Wallet signing %s" % resp)
+    logging.info("UnDelegate Submission signed" % req)
+
+    # check for tx_error
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    except TypeError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        logging.info(f"Post TX found tx_error---->{txerr_event}")
+    return resp
+
+
+def Delegate_Submission(context,
+                        node_id,
+                        trader,
+                        amount,
+                        wallet_err=None,
+                        tx_err=None,
+                        ):
+    submission = cmd.DelegateSubmission(node_id=node_id, amount=str(int(amount)))
+    req = {
+        'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
+    }
+    logging.info(
+        f"Delegate Submission {req} in block {get_api_statistics().statistics.block_height} epoch {getEpochData().epoch.seq}")
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info("Wallet signing %s" % resp)
+    logging.info("Delegate Submission signed" % req)
+
+    # check for tx_error
+    txerr_event = None
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    except TypeError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        logging.info(f"Post TX found tx_error---->{txerr_event}")
+    if (not wallet_err or tx_err):
+        assert "txHash" in resp, f"Got error delegating submission. Wallet resp: {resp}, TXERROR: {txerr_event}"
+    elif wallet_err:
+        assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
+    else:
+        assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+    return resp
+
+
+def wait_for_delegation(context,
+                        node_id,
+                        trader,
+                        amount,
+                        timeout=10):
+    found = False
+    now = time.time()
+    while not found and time.time() < now + timeout:
+        deles = get_api_delegations(trader, node_id=node_id, epoch_seq=getEpochData().epoch.seq + 1)[
+            "delegations"]
+        if len(deles) > 0:
+            for dele in deles:
+                if dele['nodeId'] == node_id and dele["amount"] == str(amount):
+                    logging.info(f"Found expected delegation for party: {trader} to {node_id}, amount: {amount}")
+                    found = True
+                    break
+        logging.info("Waiting for delegation")
+        time.sleep(0.2)
+
+    assert found, f"Did not find expected delegation {node_id}, {amount} in: {deles}"
+
+
+def undelegate_all_for_party(party):
+    """Undelegates all stake for a party."""
+    # from modules.data_generator import Prep_Data
+    pubkey = get_context()["pubkeys"][party]
+    logging.info(f"Undelegating stake for party: {pubkey}")
+    nodes = get_node_details()
+    for node in nodes:
+        deles = get_api_delegations(pubkey, node_id=node['id'],
+                                    epoch_seq=getEpochData().epoch.seq + 1)['delegations']
+        if len(deles) > 0:
+            dele = deles[0]
+            undelegate_Submission(get_context(), node['id'], party, dele['amount'])
+        else:
+            logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
+    # Now wait for this to become true
+    now = time.time()
+    while time.time() <= now + 10:
+        found = False
+        for node in nodes:
+            deles = get_api_delegations(pubkey, node_id=node['id'],
+                                        epoch_seq=getEpochData().epoch.seq + 1)['delegations']
+            if len(deles) != 0:
+                for dele in deles:
+                    if int(dele['amount']) > 0:
+                        found = True
+                        logging.info(f"Found delegation for node: {node['id']}, amount: {dele['amount']}")
+            logging.info(f"No delegation found for node: {node['id']}")
+
+        if not found:
+            break
+        logging.info("Waiting for party to undelegate.")
+        time.sleep(0.2)
+    assert not found, "Did not manage to undelegate in within timeout."
+
+
+def set_stake_holder(context,
+                     no_tokens,
+                     eth_account=None,
+                     pub_wallet=None,
+                     idx=None,
+                     skip_vega_confirm=False,
+                     already_scaled=False):
+    staking_bridge = network.StakingBridge()
+    erc20_bridge = network.ERC20Bridge()
+    token = network.Token()  # default to VEGA
+
+    if no_tokens is None:
+        logging.info(f"Tokens not supplied - will default spam minimum for proposals")
+        np = context[network_params]
+        no_tokens = int(np['spam.protection.proposal.min.tokens'])
+    else:
+        if not already_scaled:
+            no_tokens = token.erc20_token_formatter(no_tokens)
+    if pub_wallet is None:
+        stake_holder, pub_wallet = utils.setup_quick_user(context)
+        top_up = False
+    else:
+        logging.info(f"Vega wallet supplied - will attempt top-up existing stake")
+        stake_holder = utils.inverse_trader_lookup(context, pub_wallet)
+        top_up = True
+
+    # ensure eth_account is supplied if running worker pool
+    if eth_account is None:
+        if idx is None:
+            idx = random.randint(0, 9)
+        # resolve random eth account from unique sequencer to issue and stake from/to
+        eth_account = get_eth_accounts()[idx]
+    else:
+        # eth account supplied as non-unique index for pool?
+        if len(str(eth_account)) == 1:
+            eth_account = get_eth_accounts()[eth_account]
+
+    if top_up:
+        cur_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
+    else:
+        cur_bal = 0
+
+    token.issue_token(no_tokens,
+                      eth_account,
+                      erc20_bridge.main_eth_address)
+    balanceOf = token.getTokenWalletBalance(eth_account)
+    logging.info(f"erc20 bridge {token.address} token balance {balanceOf} for eth_account {eth_account}")
+
+    approval_receipt = token.approve_transaction(staking_bridge.address,
+                                                 no_tokens,
+                                                 eth_account)
+    assert approval_receipt.status == 1
+
+    logging.info(f'Stake VEGA {no_tokens} tokens to staking bridge for wallet {pub_wallet} eth_account {eth_account}')
+    stake_receipt = staking_bridge.stakeAssetToStakingBridge(no_tokens,
+                                                             pub_wallet,
+                                                             eth_account)
+
+    assert stake_receipt.status == 1
+
+    if not skip_vega_confirm:
+        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, no_tokens)
+        assert stake_linkings_confirmed
+    return stake_holder, pub_wallet, eth_account, no_tokens
+
+
+def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
+    logging.info(f"Create stake delegation/nominations - submitting - {profile}")
+    _now = time.time()
+    if pool is not None:
+        _pool_instance = pool
+    else:
+        _pool_instance = utils.return_pool(workers=len(profile))
+    if a_sync:
+        _pool_call = _pool_instance.starmap_async
+    else:
+        _pool_call = _pool_instance.starmap
+    all_nodes = get_node_details()
+    # node idx/node hash ID, proposer(traderID), no_tokens
+    hash = _pool_call(
+        Delegate_Submission,
+        [
+            (
+                context,
+                all_nodes[param[0]].get("id") if isinstance(param[0], int) else param[0],
+                proposers[param[1]],
+                str(param[2]).encode("utf-8"),
+            )
+            for param in profile
+        ],
+    )
+    if not a_sync:
+        _pool_instance.close()
+        _pool_instance.join()
+    else:
+        return hash
+    logging.info(
+        f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s"
+    )
+    return hash

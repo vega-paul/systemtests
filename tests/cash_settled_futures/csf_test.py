@@ -14,24 +14,24 @@ import time
 
 import pytest
 
-from managers import layer
 from modules.acctsMod.accountsMod import CheckAccBalances
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market
+from modules.marketTrad import marketsTrading
+from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.assetsMod import astsMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from settings import busEventTypeDict
 
-prep_data = layer.Prep_data()
 
 
 @pytest.fixture(scope='module')
 def csf_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -42,19 +42,19 @@ def csf_proposer(context,
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(csf_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
 @pytest.fixture(scope='function')
 def csf_traders(context):
-    yield prep_data.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True,
+    yield marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True,
                             deposit_amount=2000)
 
 
 @pytest.fixture(scope='module')
 def csf_asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
@@ -88,11 +88,11 @@ def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
     0051-PROD-003 - The settlement asset / settlement assets cannot be changed on a product via governance
     """
     # create asset
-    asset1 = prep_data.create_asset(context)
+    asset1 = astsMod.create_asset(context)
     # create proposer
     proposer = csf_available_stakeholders[0][0]
     a = list(context.keys())[list(context.values()).index(asset1)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[proposer], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer], asset=a)
     # create oracle
     oracle1 = governMod.Oracle(context,
                                proposer,
@@ -105,7 +105,7 @@ def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
     _market = governMod.Market(context, proposer=proposer, assetId=asset1, oracle=oracle1)
     _market.propose(proposer, state="Enacted")
 
-    prep_data.create_asset(context, asset_name="newasset", create_new=True)
+    astsMod.create_asset(context, asset_name="newasset", create_new=True)
 
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer)
     _update.assetId = "somecrapkeyhere"

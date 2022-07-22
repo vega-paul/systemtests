@@ -1,31 +1,22 @@
 import time
-
 import pytest
-
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.utils import utils
-from settings import busEventTypeDict
+import settings
 import logging
-from managers import layer
-
-prep_data = layer.Prep_data()
-
-context = {}
 
 
 def add_mprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
-    prep_data.market(context, create_new=True)
-    prep_data.context = context['MarketID']
-    prep_data.context = context
+    marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True)
+    governMod.market(context, create_new=True)
 
 
 
@@ -473,7 +464,7 @@ def test_gtt_limit_order_invalid_expiry(
 
 
 def check_trade_event(context, pubKey=None):
-    evtBusTypeList = [busEventTypeDict.get("Trade")["Name"]]
+    evtBusTypeList = [settings.busEventTypeDict.get("Trade")["Name"]]
 
     events = utils.scan_events(evts=evtBusTypeList,
                                tmout=time.time() + 10,

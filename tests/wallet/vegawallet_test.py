@@ -1,19 +1,20 @@
 import binascii
 import json
+
 import pytest
+
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.walletMod import walletsMod as Wallet
 from modules.govMod import governMod
 from modules.utils import utils
 from settings import *
-from managers import layer
-
-prep_data = layer.Prep_data()
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=5, deposit=False, trader_type='traders')
-    prep_data.stakeholders(context, deposit=True)
+    marketsTrading.traders(context, count=5, deposit=False, trader_type='traders')
+    networkMod.stakeholders(context, deposit=True)
 
 
 
@@ -232,7 +233,7 @@ def test_verify_signed_data_invalid_signature(context):
 def test_send_transaction(context):
     """
     0022-AUTH-008
-    As a user, I can send a transaction to the vega network with a signature for it.
+    As a user, I can send a transaction to the vega networkMod with a signature for it.
     """
     # TODO: This test needs to be expanded
 
@@ -743,7 +744,7 @@ def test_walletVersion(context):
 @pytest.mark.full
 def test_networkDetails(context):
     """
-    Test wallet network config
+    Test wallet networkMod config
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)

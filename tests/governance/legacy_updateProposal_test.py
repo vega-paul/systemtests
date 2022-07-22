@@ -19,7 +19,6 @@ from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest
@@ -127,7 +126,7 @@ context
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
                   '"collateral_release": 2}',
     )
-    logging.info("Step2. Check that network param has been updated")
+    logging.info("Step2. Check that networkMod param has been updated")
     governMod.CheckNetworkParam(
         "market.margin.scalingFactors",
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
@@ -157,7 +156,7 @@ context
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
-    logging.info("Step2. Check that network param has been updated")
+    logging.info("Step2. Check that networkMod param has been updated")
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
     governMod.param_change(context,
@@ -180,7 +179,7 @@ def test_UpdateNetParam_NoVote(context):
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
-    logging.info("Step2. Check that network param has not been updated")
+    logging.info("Step2. Check that networkMod param has not been updated")
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
@@ -189,7 +188,7 @@ def test_UpdateNetParam_2Simultaneous(
 context
 ):
     """
-    Opens multiple proposals to update the same network param.
+    Opens multiple proposals to update the same networkMod param.
     Both proposals have been voted with the Yes vote.
     Proposal is expected to fail
     """
@@ -226,7 +225,7 @@ context
         None, trader=context["valid_proposer"][1], propID=prop_id2, voteYN="Y"
     )
     utils.pause_until_new_epoch()
-    logging.info("Step2. Check that network param has not been updated")
+    logging.info("Step2. Check that networkMod param has not been updated")
     governMod.CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 
@@ -235,7 +234,7 @@ def test_UpdateMaxAuctionDuration(
 context
 ):
     """
-    Max Opening Auction duration network param is updated
+    Max Opening Auction duration networkMod param is updated
     during an Opening Auction
     """
     tm = calendar.timegm(time.gmtime())
@@ -327,7 +326,7 @@ def test_UpdateEpochDuration(
 context
 ):
     """
-    Epoc length network param is updated
+    Epoc length networkMod param is updated
     Check on chain events
     """
     # epoch should be defaulting to 1m on zero-genesis.json
@@ -350,7 +349,7 @@ context
 
     assert len(event) == 1, f"Unable to get epoch row from events"
     epoch_obj = json.loads(event, object_hook=lambda d: SimpleNamespace(**d))
-    # check network param change in events
+    # check networkMod param change in events
     if event.epoch_event.end_time >= 0:
         assert event.epoch_event.end_time > event.epoch_event.start_time
         assert event.epoch_event.expire_time <= event.epoch_event.end_time
