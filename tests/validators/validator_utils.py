@@ -131,7 +131,7 @@ def log_node_changes(from_epoch):
         logging.info(f"nodeID {node_id} -> {i}")
 
 
-def announce_node_to_pending(network_node, pubkey, index):
+def announce_node_to_pending(network_node, pubkey, index, expected_events=1):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
     tokens = apiMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
@@ -140,7 +140,7 @@ def announce_node_to_pending(network_node, pubkey, index):
 
     from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
     announce_node(network_node, from_epoch)
-    validator_update = wait_for_validator_update(pubkey)
+    validator_update = wait_for_validator_update(pubkey, expected_events)
     logging.info(f"found update event: {validator_update}")
     node_id = validator_update['validatorUpdate']['nodeId']
 

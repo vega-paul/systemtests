@@ -109,4 +109,5 @@
 - [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test
 - [944](https://github.com/vegaprotocol/system-tests/pull/944) - Rename `test_validators_ranking_scores_stake` to `test_validators_rewards_scores_stake`
 - [979](https://github.com/vegaprotocol/system-tests/pull/979) - fix: fixed `now=time.time()` before while loops
+- [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
 - [994](https://github.com/vegaprotocol/system-tests/pull/994) - fix: ensure `vegatools` is available on the path

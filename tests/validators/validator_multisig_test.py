@@ -1,58 +1,15 @@
-
-import logging
 import pytest
-
-
 from modules.utils import utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.smartContractsMod import contractMod
-
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
 from managers.layer import Prep_data
 from settings import *
-
 from .validator_utils import wait_for_signer_event, wait_for_validator_update, get_previous_epoch
 
 prep_data = Prep_data()
-
-
-def drop_node(context):
-
-    node_detail = apiMod.get_node_details()[-1]
-    dropped_node = Network.get_node(node_detail['pubKey'])
-
-    n_staked_total = int(node_detail["stakedTotal"])
-    if n_staked_total > 0:
-        node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
-        contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
-
-    utils.wait_for_node_removal(node_detail['id'])
-    return dropped_node, node_detail['pubKey']
-
-
-@pytest.fixture
-def with_dropped_node(context, require_five_nodes):
-    """
-    Take a node from the assumed 5 node network and drop a node so that it becomes
-    a 4 node network
-    """
-
-    # change tendermint.number to 4, and forcibly drop a node, then restore to 5 so a slot is available for it to come back
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
-    dropped_node, dropped_node_pk = drop_node(context)
-    contractMod.remove_node_from_multisig_contract(dropped_node)
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
-
-    yield dropped_node, dropped_node_pk
-
-    # restore network to how it was by adding it to the contract again
-    contractMod.add_node_to_multisig_contract(dropped_node)
-
-    # delegate again so we've back to before
-    contractMod.self_delegate(context, contractMod.get_node_idx_for_node(dropped_node_pk), 2)
-
 
 
 @pytest.mark.validators
