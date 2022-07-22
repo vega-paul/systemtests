@@ -111,6 +111,7 @@ def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
     0068-MATC-022
     GTC/GTT/GFA
     All MARKET orders are rejected.
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -142,6 +143,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
     """
     0068-MATC-023, 0026-AUCT-004
     LIMIT orders are placed into the book and no matching takes place
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -271,6 +273,7 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
     """
     0068-MATC-025
     PEGGED orders are parked (and have their status set to PARKED).
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -445,6 +448,7 @@ def test_cancelActiveAndParkedOrdersInAuction(
     """
     0068-MATC-033
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')

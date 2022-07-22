@@ -2123,8 +2123,8 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
 
 
 def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
-    prop = GetProposalByID(prop_id)
     now = time.time()
+    prop = GetProposalByID(prop_id)
     while time.time() <= now + wait:
         if len(prop['data']['no']) == no and len(prop['data']['yes']) == yes:
             break
@@ -2136,9 +2136,7 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
 
 
 def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
-
     logging.info(f"looking for proposal {prop_id} in state {state}")
-
     prop = GetProposalByID(prop_id)
     c = 0
     now = time.time()
