@@ -1,8 +1,10 @@
 import pytest
+from web3.exceptions import ContractLogicError
 
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
+from modules.smartContractsMod import contractMod
 
 
 def get_new_test_asset_symbol():
@@ -18,6 +20,12 @@ def test_propose_new_erc20_token(context, proposer, traders):
     As a user I can vote for an asset proposal. (0027-ASSP-002)
     As a user, original submitter of the asset, I can call the node to get a signature of the asset, so I can send it
     to the asset bridge, and whitelist the asset. (0027-ASSP-003)
+    As a node, when a new asset proposal is emitted, I can validate the asset with it's chain, and send the result of
+    the validation through the chain to the other nodes (first phase proposal) (0027-ASSP-005)
+    As a node, when a new asset is accepted through governance, I can sign a payload to the user so they can whitelist
+    the asset with the bridge (0027-ASSP-006)
+    AS a node, I receive events from the external blockchain queue, that's confirm the asset is enabled in the bridge.
+    (0027-ASSP-007)
     A valid multisig bundle can be passed to the list_asset function to successfully add a token to the allowed list
     (0031-ETHB-016)
     An Ethereum Address can call the deposit function and successfully deposit any token that is listed via list_asset
@@ -66,8 +74,6 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     proposer_deposit = 10000000
     proposer_pubkey = context["pubkeys"][proposer]
 
-    trader_deposit = 100000
-    trader1_pubkey = context["pubkeys"][traders[0]]
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
     erc20_asset = governMod.ERC20Asset(context,
@@ -109,11 +115,229 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                amount=1)
 
+@pytest.mark.full
+@pytest.mark.erc20
+def test_quantum_is_a_required_parameter(context, proposer):
+    """
+    quantum is a required parameter (0027-ASSP-004)
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(context,
+                                       name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+    # Override quantum param in asset submission. Setting to empty string is the same as not including.
+    erc20_asset.submission.terms.new_asset.changes.quantum = ""
+    erc20_asset.propose(proposer, state="Rejected")
+    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.rejection_reason
+    assert 'invalid asset, quantum must not be zero' in erc20_asset.error_details
+
+
+@pytest.fixture(scope="function")
+def deployed_unlisted_asset(context):
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(context,
+                                       name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+    return erc20_asset
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unlisted_asset):
+    """
+    An invalid multisig bundle is rejected by the list_asset function (0031-ETHB-017)
+    """
+    erc20_asset = deployed_unlisted_asset
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+
+    # Manually wait for bundle
+    bundle, nonce = erc20_asset.wait_for_signature_bundle()
+
+    bridge = contractMod.ERC20Bridge()
+    # First try listing with an empty bundle.
+    with pytest.raises(Exception, match="revert must contain at least 1 sig"):
+        bridge.list_asset(
+            asset_source=erc20_asset.contract_address,
+            vega_asset_id=erc20_asset.vega_asset_id,
+            lifetime_limit=erc20_asset.lifetime_limit,
+            withdraw_threshold=erc20_asset.withdraw_threshold,
+            signature_bundle="",
+            nonce=nonce,
+        )
+    # Then try listing with one character removed from the valid bundle
+    with pytest.raises(Exception, match="revert bad sig length"):
+        bridge.list_asset(
+            asset_source=erc20_asset.contract_address,
+            vega_asset_id=erc20_asset.vega_asset_id,
+            lifetime_limit=erc20_asset.lifetime_limit,
+            withdraw_threshold=erc20_asset.withdraw_threshold,
+            signature_bundle=bytes(bundle[:-1], "utf-8"),
+            nonce=nonce,)
+    # Try with an extra character
+    with pytest.raises(Exception, match="revert bad sig length"):
+        bridge.list_asset(
+            asset_source=erc20_asset.contract_address,
+            vega_asset_id=erc20_asset.vega_asset_id,
+            lifetime_limit=erc20_asset.lifetime_limit,
+            withdraw_threshold=erc20_asset.withdraw_threshold,
+            signature_bundle=bytes(bundle + "a", "utf-8"),
+            nonce=nonce,
+        )
+    # Try with a difference nonce
+    with pytest.raises(Exception, match="revert bad signatures"):
+        bridge.list_asset(
+            asset_source=erc20_asset.contract_address,
+            vega_asset_id=erc20_asset.vega_asset_id,
+            lifetime_limit=erc20_asset.lifetime_limit,
+            withdraw_threshold=erc20_asset.withdraw_threshold,
+            signature_bundle=bundle,
+            nonce=str(int(nonce)+1),
+        )
+    # Correct length signature with random string, correct nonce.
+    with pytest.raises(Exception, match="revert bad signatures"):
+        bridge.list_asset(
+            asset_source=erc20_asset.contract_address,
+            vega_asset_id=erc20_asset.vega_asset_id,
+            lifetime_limit=erc20_asset.lifetime_limit,
+            withdraw_threshold=erc20_asset.withdraw_threshold,
+            signature_bundle=bundle[:-2] + "db",  # Can make invalid by modifying last characters.
+            nonce=nonce,)
+
+    # Confirm the legit case works
+    bridge.list_asset(
+        asset_source=erc20_asset.contract_address,
+        vega_asset_id=erc20_asset.vega_asset_id,
+        lifetime_limit=erc20_asset.lifetime_limit,
+        withdraw_threshold=erc20_asset.withdraw_threshold,
+        signature_bundle=bundle,
+        nonce=nonce,
+    )
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_list_already_listed_asset(context, proposer, deployed_unlisted_asset):
+
+
+    erc20_asset = deployed_unlisted_asset
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+    with pytest.raises(Exception, match="revert asset already listed"):
+        erc20_asset.list_asset()
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_asset, traders):
+    """
+    An invalid multisig bundle will be rejected from withdraw (0031-ETHB-014)
+    """
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    erc20_asset = deployed_unlisted_asset
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+                              amount=trader_deposit)
+
+    # Submit withdraw request to vega.
+    wth_id = contractMod.submit_vega_withdraw_asset(context,
+                                                    trader=traders[0],
+                                                    erc20_asset_id=erc20_asset.vega_asset_id,
+                                                    amount=1,
+                                                    trader_eth=erc20_asset.deployer_eth,
+                                                    already_scaled=False,
+                                                    )
+    # Retrieve response from event stream (contains bundle)
+    response_erc20_vega = contractMod.get_withdrawal_vega_approval(wth_id)
+
+    # Now submit invalid withdrawal requests to the bridge.
+    bridge = contractMod.ERC20Bridge()
+
+    # Empty signature
+    with pytest.raises(ContractLogicError, match="revert must contain at least 1 sig"):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=erc20_asset.deployer_eth,
+            address=erc20_asset.contract_address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures="")
+
+    # Then try withdrawing with one character removed from the valid bundle
+    with pytest.raises(ContractLogicError, match="revert bad sig length"):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=erc20_asset.deployer_eth,
+            address=erc20_asset.contract_address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=bytes(response_erc20_vega.signatures[:-1], "utf-8"))
+
+    # Try with an extra character
+    with pytest.raises(ContractLogicError, match="revert bad sig length"):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=erc20_asset.deployer_eth,
+            address=erc20_asset.contract_address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=bytes(response_erc20_vega.signatures + "a", "utf-8"))
+
+    # Try with a difference nonce
+    with pytest.raises(ContractLogicError, match="revert bad signatures"):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=erc20_asset.deployer_eth,
+            address=erc20_asset.contract_address,
+            amount=response_erc20_vega.amount,
+            nonce=str(int(response_erc20_vega.nonce)+1),
+            creation=response_erc20_vega.creation,
+            signatures=response_erc20_vega.signatures)
+
+    # Correct length signature with random string, correct nonce.
+    with pytest.raises(ContractLogicError, match="revert bad signatures"):
+        bridge.withdraw_asset_to_ethereum(
+            test_eth_account=erc20_asset.deployer_eth,
+            address=erc20_asset.contract_address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=response_erc20_vega.signatures[:-2] + "db")  # Can make invalid by modifying last characters.
+
+    # Valid case to check it would have worked.
+    bridge.withdraw_asset_to_ethereum(
+        test_eth_account=erc20_asset.deployer_eth,
+        address=erc20_asset.contract_address,
+        amount=response_erc20_vega.amount,
+        nonce=response_erc20_vega.nonce,
+        creation=response_erc20_vega.creation,
+        signatures=response_erc20_vega.signatures)
+
+
 # Additional Cases:
 # - Withdrawal threshold : Respected, large limit. > max tokens, < 0, change contract after limit hit. Two transactions in one block.
 # - Lifetime limit : Respected, large limit. > max tokens, < 0, change contract after limit hit. Two transactions in one block.
 # - Decimals  Min/max
-# - Create market : (Trade on market)
-# - Deposit/Withdrawal
 # - Attempt to create market with asset that is enacted but not listed
 
