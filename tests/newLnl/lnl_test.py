@@ -13,9 +13,6 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
-
-
-
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
 
@@ -249,8 +246,19 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
     market_after = marketsTrading.get_market(marketId=market)
     assert market_after, f"Did not find market {market} after checkpoint restore."
-    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
+    # Need to add one extra order to make sure the market is able to leave opening auction.
+    order_profile_dict.append({
+        # Order with really low buy price, to remain on the book and keep the market open when the other trades go through.
+        "market": market,
+        "size": 1,
+        "price": 1,
+        "side": "Buy",
+        "trader": traders[0],
+        "tforce": "GTC",
+        })
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
     ordersMod.wait_for_order_volume_remaining(orders[1][0],
