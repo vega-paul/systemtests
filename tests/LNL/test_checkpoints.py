@@ -1,3 +1,5 @@
+import json
+
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import *
@@ -6,6 +8,7 @@ from modules.genMod import genesis
 from modules.lnlMod.lnlMod import json_compare
 import logging
 
+from modules.networkMod import networkMod
 
 current_dir = pathlib.Path(__file__).parent
 mainnet_genesis_path = pathlib.Path(f"{current_dir}/mainnet/genesis.json")
@@ -14,7 +17,7 @@ new_checkpoint_path = pathlib.Path(f"{current_dir}/after_checkpoint_load.json")
 mnnt_genesis = genesis.Genesis(genesis_path=mainnet_genesis_path)
 
 # Running these tests:
-# Make sure there is a mainnet private network available
+# Make sure there is a mainnet private networkMod available
 # Set the following environment variables:
 #  SYSTEM_TESTS_ENV, SYSTEM_TESTS_PORTBASE, NON_VALIDATOR_NODE_COUNT, VALIDATOR_NODE_COUNT 
 # (Otherwise tests will fail to connect to data-node.)
@@ -46,7 +49,7 @@ def test_checkpoint_loaded():
     check_assets(assets)
     check_epoch(epoch)
     # auto/pending delegates can only be checked by inspecting the new checkpoint, plus we can do some other checks.
-    # Check network params last, since it's quite common to fail if there are new, *unexpected* parameters...
+    # Check networkMod params last, since it's quite common to fail if there are new, *unexpected* parameters...
     # Later, might choose to change behaviour, but for now it seems useful to force us to consider these...
     # Can always remove the failures by adding into the checkpoint file, or adding to genesis and coding
     # the tests to ignore the genesis
@@ -63,7 +66,7 @@ def check_balances(balances):
         logging.info(f"Expect party {party_id} has balance {balance}")
         if party_id == "*":
             # reward pool
-            reward_balance = apiMod.get_api_asset_reward_pool(asset)
+            reward_balance = networkMod.get_api_asset_reward_pool(asset)
             assert int(balance) == reward_balance
             continue
         elif party_id == "*ACCOUNT_TYPE_FEES_INFRASTRUCTURE":
@@ -71,7 +74,7 @@ def check_balances(balances):
             infra_balance = accountsMod.GetInfraAccountBal(asset)
             assert int(balance) == infra_balance
             continue
-        account = apiMod.get_api_accounts(party_id)
+        account = accountsMod.get_api_accounts(party_id)
         logging.info(account)
         assert len(account["accounts"]) == 1, "Found party with multiple accounts. This might be fine, but this script is not coded to cope!"
         account = account["accounts"][0]
@@ -82,8 +85,8 @@ def check_balances(balances):
 
 def check_assets(assets):
     logging.info("Checking assets.")
-    live_assets = apiMod.get_api_assets()["assets"]
-    logging.info(f"Assets found on network: {live_assets}")
+    live_assets = astsMod.get_api_assets()["assets"]
+    logging.info(f"Assets found on networkMod: {live_assets}")
     assert len(live_assets) == len(assets)
     # Have a slightly different format
     for i in range(0, len(assets)):
@@ -92,11 +95,11 @@ def check_assets(assets):
     assert not json_compare(live_assets, assets)
 
 def check_network_params(network_params):
-    logging.info("Checking network params.")
-    live_params = apiMod.GetNetworkParams()["networkParameters"]
+    logging.info("Checking networkMod params.")
+    live_params = networkMod.GetNetworkParams()["networkParameters"]
     logging.info(f"Network Params in checkpoint: {len(network_params)}")
-    logging.info(f"Network Params found on network: {len(live_params)}")
-    # Different network params might be OK, since genesis overrides. For now, just print differences.
+    logging.info(f"Network Params found on networkMod: {len(live_params)}")
+    # Different networkMod params might be OK, since genesis overrides. For now, just print differences.
     lost_params = []
     differing_params = []
     # Dictionaries are useful... but the list of params is a list of key/value pairs. Convert the live params into a
@@ -104,7 +107,7 @@ def check_network_params(network_params):
     live_params_d = {}
     for param in live_params:
         live_params_d[param["key"]] = param["value"]
-    assert len(live_params_d.keys()) == len(live_params), "Some network parameters appear to be set twice on the network."
+    assert len(live_params_d.keys()) == len(live_params), "Some networkMod parameters appear to be set twice on the networkMod."
 
     # We also need to know which checkpoint parameters will have been overriden by genesis:
     overrides = mnnt_genesis.override_params
@@ -119,7 +122,7 @@ def check_network_params(network_params):
             logging.info(f"Param {key} in genesis overrides. Expecting {value}")
         # Now check.
         if key not in live_params_d:
-            logging.info("Didn't find {param} : {key} in live network params")
+            logging.info("Didn't find {param} : {key} in live networkMod params")
             lost_params.append(param)
             continue
         if value != live_params_d[key]:
@@ -142,10 +145,10 @@ def check_network_params(network_params):
             pass
         logging.info(f"{key} is new, but not taken from genesis. Currently set to: {value}. Genesis value: {genesis_value}")
         unexplained_params[key] = value
-    logging.info("Didn't find the following network parameters from the checkpoint active in the network:\n%s" % "\n".join(lost_params))
-    logging.info("The following network parameters were different between checkpoint and live network: (key, checkpoint_val, live_val)\n%s" % "\n".join([str(i) for i in differing_params]))
-    logging.info("The following network parameters are set despite not featuring in the checkpoint or genesis:\n%s" % "\n".join([str(i) for i in unexplained_params.items()]))
-    assert not any([lost_params, differing_params, unexplained_params]), "Found network param mismatches. Please check above!"
+    logging.info("Didn't find the following networkMod parameters from the checkpoint active in the networkMod:\n%s" % "\n".join(lost_params))
+    logging.info("The following networkMod parameters were different between checkpoint and live networkMod: (key, checkpoint_val, live_val)\n%s" % "\n".join([str(i) for i in differing_params]))
+    logging.info("The following networkMod parameters are set despite not featuring in the checkpoint or genesis:\n%s" % "\n".join([str(i) for i in unexplained_params.items()]))
+    assert not any([lost_params, differing_params, unexplained_params]), "Found networkMod param mismatches. Please check above!"
 
 
 def check_active_delegates(delegates, broken_party_totals):
@@ -153,11 +156,11 @@ def check_active_delegates(delegates, broken_party_totals):
     active_delegates = delegates['active']
     logging.info("Checking delegates.")
     # Request only the data for this epoch.
-    current_epoch = apiMod.getEpochData().epoch.seq
-    live_delegates = apiMod.get_api_delegations(epoch_seq=epoch_num)["delegations"]
+    current_epoch = networkMod.getEpochData().epoch.seq
+    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num)["delegations"]
     
     # Log how many we found. Assert that was correct later, since the logging about what we did find might be helpful.
-    logging.info(f"Delegates found on network: {len(live_delegates)}")
+    logging.info(f"Delegates found on networkMod: {len(live_delegates)}")
     logging.info(f"Expected to find: {len(active_delegates)}")
 
     broken = []
@@ -165,7 +168,7 @@ def check_active_delegates(delegates, broken_party_totals):
     for delegation in active_delegates:
         logging.info(f"Checking {delegation}")
         # For each delegation, make a direct request to check it matches exactly.
-        found = apiMod.get_api_delegations(party=delegation["party"], node_id=delegation['node'], epoch_seq=epoch_num)["delegations"]
+        found = networkMod.get_api_delegations(party=delegation["party"], node_id=delegation['node'], epoch_seq=epoch_num)["delegations"]
         assert len(found) == 1, "Should only find one delegation per node, per epoch"
         found = found[0]
         try:
@@ -184,7 +187,7 @@ def check_active_delegates(delegates, broken_party_totals):
             if party in broken_party_totals:
                 logging.info("Party delegation affected by staking duplication.")
                 stake_available = broken_party_totals[party]
-                delegations = apiMod.get_api_delegations(party=party, epoch_seq=epoch_num)["delegations"]
+                delegations = networkMod.get_api_delegations(party=party, epoch_seq=epoch_num)["delegations"]
                 total_delegated = sum([int(d["amount"]) for d in delegations])
                 if total_delegated == stake_available:
                     logging.info(f"Party {party} corrected for duplicate events. Total delegated matches available stake: {total_delegated}")
@@ -221,7 +224,7 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
 
 
 def check_epoch(epoch):
-    live_epoch = apiMod.getEpochData().epoch
+    live_epoch = networkMod.getEpochData().epoch
     assert int(epoch["seq"]) == live_epoch.seq
     assert int(epoch['startTime']) == live_epoch.timestamps.start_time
     assert int(epoch['expireTime']) == live_epoch.timestamps.expiry_time
@@ -286,7 +289,7 @@ def check_stake_linkings(stake_linkings):
     # Now that we have the expected totals, compare to the API.
     broken_parties = []
     for party, expected_total in staking_totals.items():
-        party_api_total = int(apiMod.get_parties_stake(partyId=party)["currentStakeAvailable"])
+        party_api_total = int(networkMod.get_parties_stake(partyId=party)["currentStakeAvailable"])
         if expected_total != party_api_total:
             logging.info(f"Party {party} expected api total {expected_total} does not match api total: {party_api_total}")
             broken_parties.append(party)

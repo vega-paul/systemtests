@@ -1,22 +1,17 @@
-import json
+import calendar
 import math
 
 import pytest
 
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import return_network_param
 from modules.govMod import governMod
-from modules import *
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from settings import *
 from modules.utils import utils
-from managers import layer
 from decorators import *
-from modules.govMod.governMod import NetworkParam, Genesis
-from multiprocessing.pool import ThreadPool
-prep_data = layer.Prep_data()
-network_params = Genesis()
+from modules.govMod.governMod import NetworkParam
 
 
 @timefunc
@@ -29,12 +24,12 @@ def proposals_setup(context):
     0028-GOVE-018
     """
 
-    prep_data.traders(context, 2, trader_type='np_traders', deposit=True)
-    prep_data.market(context, prefix='market_np_proposals')
+    marketsTrading.traders(context, 2, trader_type='np_traders', deposit=True)
+    governMod.market(context, prefix='market_np_proposals')
     vote_token = governMod.token_threshold(type='Market')
     stake_holder_profiles = [
         ('threshold_proposer', 1, vote_token)]
-    prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
 
 @pytest.mark.full_fail
@@ -62,9 +57,9 @@ context
         asset=context["AssetID"],
     )
 
-    fee_factors = {'maker_fee': network_params.market_fee_factors_makerFee,
-                   'infrastructure_fee': network_params.market_fee_factors_infrastructureFee,
-                   'liquidity_fee': network_params.market_liquidity_maximumLiquidityFeeFactorLevel}
+    fee_factors = {'maker_fee': context[network_params]['market.fee.factors.makerFee'],
+                   'infrastructure_fee': context[network_params]['market.fee.factors.infrastructureFee'],
+                   'liquidity_fee': context[network_params]['market_.liquidity.maximumLiquidityFeeFactorLevel']}
 
     smkrFee = math.ceil(float(_Mfee * 950 * 5))
     sinfraFee = math.ceil(float(_Ifee * 950 * 5))
@@ -121,7 +116,7 @@ context
     # ), "LiqfeeAcc Bal. expected: {} Got: {}".format(
     #     (liqFeeAccBal + sliqFee), currliqbal
     # )
-    proposal = NetworkParam(context, keyChange='market.fee.factors.infrastructureFee', valChange=network_params.market_fee_factors_infrastructureFee)
+    proposal = NetworkParam(context, keyChange='market.fee.factors.infrastructureFee', valChange=context[network_params]['market.fee.factors.infrastructureFee'])
     outcome = proposal.propose(proposer)
     utils.pause_until_new_epoch()
 
@@ -142,7 +137,7 @@ context
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
                   '"collateral_release": 2}',
     )
-    logging.info("Step2. Check that network param has been updated")
+    logging.info("Step2. Check that networkMod param has been updated")
     governMod.CheckNetworkParam(
         "market.margin.scalingFactors",
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
@@ -172,7 +167,7 @@ context
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
-    logging.info("Step2. Check that network param has been updated")
+    logging.info("Step2. Check that networkMod param has been updated")
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
     governMod.param_change(context,
@@ -195,7 +190,7 @@ def test_UpdateNetParam_NoVote(context):
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
-    logging.info("Step2. Check that network param has not been updated")
+    logging.info("Step2. Check that networkMod param has not been updated")
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
@@ -204,7 +199,7 @@ def test_UpdateNetParam_2Simultaneous(
 context
 ):
     """
-    Opens multiple proposals to update the same network param.
+    Opens multiple proposals to update the same networkMod param.
     Both proposals have been voted with the Yes vote.
     Proposal is expected to fail
     """
@@ -241,7 +236,7 @@ context
         None, trader=context["np_traders"][1], propID=prop_id2, voteYN="Y"
     )
     utils.pause_until_new_epoch()
-    logging.info("Step2. Check that network param has not been updated")
+    logging.info("Step2. Check that networkMod param has not been updated")
     governMod.CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 
@@ -250,7 +245,7 @@ def test_UpdateMaxAuctionDuration(
 context
 ):
     """
-    Max Opening Auction duration network param is updated
+    Max Opening Auction duration networkMod param is updated
     during an Opening Auction
     """
     tm = calendar.timegm(time.gmtime())
@@ -342,7 +337,7 @@ def test_UpdateEpochDuration(
 context
 ):
     """
-    Epoc length network param is updated
+    Epoc length networkMod param is updated
     Check on chain events
     """
     # epoch should be defaulting to 1m on zero-genesis.json
@@ -365,7 +360,7 @@ context
 
     assert len(event) == 1, f"Unable to get epoch row from events"
     epoch_obj = json.loads(event, object_hook=lambda d: SimpleNamespace(**d))
-    # check network param change in events
+    # check networkMod param change in events
     if event.epoch_event.end_time >= 0:
         assert event.epoch_event.end_time > event.epoch_event.start_time
         assert event.epoch_event.expire_time <= event.epoch_event.end_time

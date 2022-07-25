@@ -4,10 +4,9 @@ import time
 
 import pytest
 
-import managers.layer
-from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
@@ -15,23 +14,24 @@ from modules.walletMod import walletsMod
 from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
+from modules.apiMod.apiMod import API
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.api.v1 import core as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
-prep_data = managers.layer.Prep_data()
+api = API()
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
-    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
-    prep_data.market(context, create_new=True)
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
+    governMod.market(context, create_new=True)
 
 
 @pytest.fixture(scope='module')
 def traders(context):
-    return prep_data.traders(context, count=5)
+    return marketsTrading.traders(context, count=5)
 
 @pytest.mark.parametrize(
     "order_param",
@@ -517,7 +517,7 @@ def test_Amend_Pegged_TForce_Parked(
     ],
     indirect=True,
 )
-@pytest.mark.amend
+@pytest.mark.order_amend
 @pytest.mark.full
 def test_Amend_Pegged_RefOffset_Parked(
    context,
@@ -1422,7 +1422,7 @@ context
 
 @pytest.mark.full
 @pytest.mark.smoke
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendPriceGTCOrder(
         context,
         traders,
@@ -1984,7 +1984,7 @@ context
         )
     )
     request.amendment.price.value = 15
-    response = grpc_stub_trd_data().PrepareAmendOrder(request)
+    response = api.grpc_stub_trd_data.PrepareAmendOrder(request)
     r = wcli.signtx(
         base64.b64encode(response.blob).decode("ascii"),
         context["pubkeys"]["traders"][0],
@@ -2821,7 +2821,7 @@ context
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5486")
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amend_all_fields_on_pegged_order(context,
                                           traders,
                                           market):
@@ -2848,7 +2848,7 @@ def test_amend_all_fields_on_pegged_order(context,
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendGTT_GTC_PriceSize(
 context
 ):
@@ -3603,7 +3603,7 @@ context
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_CheckAmendsUpdatedAt(context):
     """
     0004-AMND-008
@@ -3621,7 +3621,7 @@ def test_CheckAmendsUpdatedAt(context):
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_check_amends_updated_at_updated_when_no_change(context,
                                                         market,
                                                         traders):
@@ -5421,7 +5421,7 @@ context,
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amend_pegged_fields_on_non_pegged_order(context,
                                                  market,
                                                  trader, ):
@@ -5467,7 +5467,7 @@ def test_amend_pegged_fields_on_non_pegged_order(context,
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amended_price_order_inserted_at_back_of_book(context,
                                                       market,
                                                       traders,
@@ -5542,7 +5542,7 @@ def test_amended_price_order_inserted_at_back_of_book(context,
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amended_reduce_size_keeps_place_in_book(context,
                                                  market,
                                                  traders,
@@ -5617,7 +5617,7 @@ def test_amended_reduce_size_keeps_place_in_book(context,
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amended_increase_size_loses_place_in_book(context,
                                                    market,
                                                    traders,
@@ -5708,7 +5708,7 @@ def test_amended_increase_size_loses_place_in_book(context,
 
 @pytest.mark.skip("Amend in auction does not uncross. Vega issue 4943")
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amended_in_auction(context,
                             traders,
                             ):
@@ -5716,7 +5716,7 @@ def test_amended_in_auction(context,
     0004-AMND-010
     Amend order in auction.
     """
-    auction_market = prep_data.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
+    auction_market = governMod.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
     marketsTrading.market_check(auction_market, "TRADING_MODE_OPENING_AUCTION")
     oref_1, oid_1 = ordersMod.limit_order_submit(
         context,
@@ -5759,7 +5759,7 @@ def test_amended_in_auction(context,
 
 @pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_amend_size_bad_increment(context,
                                   market,
                                   traders,

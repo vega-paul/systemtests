@@ -1,30 +1,7 @@
-import calendar
-import json
 import pytest
-import requests
-import pytz
-import datetime
-import logging
-from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
-from modules.walletMod import walletsMod
-from modules.govMod import governMod
-from modules.orderMod import ordersMod
-from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
-from modules.smartContractsMod import contractMod
-from modules.marketTrad import marketsTrading
-from modules import *
-from tests import conftest
-from settings import *
-from modules import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from modules.utils import utils
-from managers import layer
 from decorators import *
-from modules.govMod.governMod import Market
 
-prep_data = layer.Prep_data()
+prep_data = Prep_Data()
 
 
 
@@ -186,11 +163,11 @@ prep_data = layer.Prep_data()
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=4, deposit=True, new_trader_set=True)
-    prep_data.traders(context, count=1, new_trader_set=True, deposit_amount=1, trader_type='lowBalance')
+    marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
+    marketsTrading.traders(context, count=1, new_trader_set=True, deposit_amount=1, trader_type='lowBalance')
     stake_holder_profiles = [('lessMinProposerBalance', 1, int(context['spam_protection_proposal_min_tokens']) - 1),
                              ('minProposerBalance', 1, int(context['spam_protection_proposal_min_tokens']))]
-    prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
 
 
     #

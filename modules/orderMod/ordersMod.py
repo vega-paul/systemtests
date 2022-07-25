@@ -1,29 +1,30 @@
 import copy
+import json
+import logging
+import time
 import uuid
-
 import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import MessageToJson
 
-from settings import *
-from decorators import *
-from modules import grpc_stub_trd_data, exceptionHandler
+import settings
+from modules import exceptionHandler
+from decorators import timefunc
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
-from modules.utils import tendermint
-from managers import layer
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
-
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from modules.apiMod import apiMod
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, \
+    orderErrorDict
 
-prep_data = layer.Prep_data()
 last_order_ref = None
 last_order_time = None
 
+api = apiMod.API()
 
 def limit_order_submit(context,
                        market,
@@ -53,7 +54,7 @@ def limit_order_submit(context,
     if expireInSecs:
         if isinstance(expireInSecs, int):
             expiresAt = (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
         else:
@@ -245,7 +246,7 @@ def pegged_order_submit(
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
-                    int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                    int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
@@ -335,7 +336,7 @@ def Exception_Pegged_Order_Submit(
     if expireInSecs:
         if isinstance(expireInSecs, int):
             submission.expires_at = (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
             # 120000000000
@@ -499,7 +500,7 @@ def Limit_Order_Submit_Exception(
 ):
     if expireInSecs:
         expires_at = str(
-            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -571,7 +572,7 @@ def amend_order(
 ):
     if expireInSecs:
         expires_at = str(
-            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -1185,8 +1186,8 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     jsons = {}
     while now + timeout > time.time():
         try:
-            request = trd.OrderByIDRequest(order_id=orderId)
-            response = grpc_stub_trd_data().OrderByID(request)
+            request = api.trd.OrderByIDRequest(order_id=orderId)
+            response = api.grpc_stub_trd_data.OrderByID(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             time.sleep(0.2)
@@ -1195,13 +1196,12 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     assert False, f"Unable to retrieve order_by_id {orderId}"
 
 
-
 def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
     now = time.time()
     while now + 10 > time.time():
         try:
-            request = trd.OrderByIDRequest(order_id=orderId, version=ver)
-            response = grpc_stub_trd_data().OrderByID(request)
+            request = api.trd.OrderByIDRequest(order_id=orderId, version=ver)
+            response = api.grpc_stub_trd_data.OrderByID(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             time.sleep(0.2)
@@ -1220,8 +1220,8 @@ def Get_Order_ByRef(ref_id, timeout=10):
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            request = trd.OrderByReferenceRequest(reference=str(ref_id))
-            response = grpc_stub_trd_data().OrderByReference(request)
+            request = api.trd.OrderByReferenceRequest(reference=str(ref_id))
+            response = api.grpc_stub_trd_data.OrderByReference(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             time.sleep(0.2)
@@ -1232,7 +1232,7 @@ def Get_Order_ByRef(ref_id, timeout=10):
 
 
 def OrderVersions_ById(orderId):
-    request = trd.OrderVersionsByIDRequest(order_id=str(orderId))
+    request = api.trd.OrderVersionsByIDRequest(order_id=str(orderId))
     return to_json(order_version_by_id(request))
 
 
@@ -1270,8 +1270,8 @@ def OrderListHasAllFields(order):
 
 
 def _GetOrdsByParty(context, party_id):
-    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
-    return to_json(orders_by_party(grpc_stub_trd_data, request))
+    request = api.trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
+    return to_json(orders_by_party(api.grpc_stub_trd_data, request))
 
 
 def VegaOrder(
@@ -1309,12 +1309,12 @@ def VegaOrder(
 
 
 def EstimateOrderFees(order):
-    request = trd.EstimateFeeRequest(order=order)
+    request = api.trd.EstimateFeeRequest(order=order)
     return to_json(estimate_fee(request))
 
 
 def EstimateOrderMargins(order):
-    request = trd.EstimateMarginRequest(order=order)
+    request = api.trd.EstimateMarginRequest(order=order)
     return to_json(estimate_margin(request))
 
 
@@ -1526,15 +1526,15 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
 
 
 def order_version_by_id(req):
-    return catch_rpc_error(lambda: grpc_stub_trd_data().OrderVersionsByID(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data.OrderVersionsByID(req))
 
 
 def estimate_fee(req):
-    return catch_rpc_error(lambda: grpc_stub_trd_data().EstimateFee(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateFee(req))
 
 
 def estimate_margin(req):
-    return catch_rpc_error(lambda: grpc_stub_trd_data().EstimateMargin(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateMargin(req))
 
 
 def order_by_id(grpc_stub, req):
@@ -1574,7 +1574,7 @@ def ensure_order_submit_id(payload):
 
 def submit_limit_orders_to_pool(order_profile_dict):
     """Submits limit orders to a pool."""
-    return prep_data.submit_to_pool(prep_data.context, limit_order_submit, order_profile_dict)
+    return utils.submit_to_pool(settings.get_context(), limit_order_submit, order_profile_dict)
 
 
 def leave_price_mon_auction(context, marketId):
@@ -1586,19 +1586,19 @@ def leave_price_mon_auction(context, marketId):
     mid_price = marketsTrading.get_market_data(marketId)['midPrice']
     market_details = marketsTrading.get_market(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
+    marketsTrading.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
                       asset_to_deposit=asset)
     _tr = context['liquidity_providers']
     order_profile_dict = [
         {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
         {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'}]
-    order_list = prep_data.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    order_list =utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
     assert marketsTrading.market_check(marketId) is None
 
 
 def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100, asset_to_use='AssetID'):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
+    marketsTrading.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
                       asset_to_deposit=asset_to_use)
     _tr = context['liquidity_providers']
 
@@ -1609,7 +1609,7 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
                           {"market": marketId, 'size':5, 'price':1200, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
                           {"market": marketId, 'size':1, 'price':bestBid, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
                           {"market": marketId, 'size':1, 'price':bestAsk, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'}]
-    order_list = prep_data.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    order_list =utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
     # one pair of orders should have matched so we wait for that
 
@@ -1620,12 +1620,12 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
-    pagination = trd.Pagination(limit=0)
-    request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
+    pagination = api.trd.Pagination(limit=0)
+    request = api.trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
     now = time.time()
     while time.time() <= now + wait:
         try:
-            response = grpc_stub_trd_data().OrdersByParty(request)
+            response = api.grpc_stub_trd_data.OrdersByParty(request)
         except grpc.RpcError:
             logging.debug(f"OrdersByPartyRequest response not ready yet {pubkey}")
             continue
@@ -1644,7 +1644,6 @@ def GetOrdersByParty(pubkey, expected=False, wait=20):
 @timefunc
 def reset_market(context,
                  market,
-                 cancel_traders=None,
                  state_reqd='TRADING_MODE_CONTINUOUS',
                  bestBid=100,
                  bestAsk=100000,
@@ -1659,6 +1658,7 @@ def reset_market(context,
             traders = context['traders']
         except KeyError:
             traders = []
+    cancel_traders = context.get('cancel_traders', None)
     if cancel_traders is None:
         cancel_traders = []
     original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
@@ -1668,7 +1668,7 @@ def reset_market(context,
 
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
-        reset_market(context, market, cancel_traders, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk,
+        reset_market(context, market, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk,
                      submit_liquidity, keep_orders)
         current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
 

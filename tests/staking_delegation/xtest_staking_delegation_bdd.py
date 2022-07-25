@@ -2,8 +2,9 @@ import math
 import time
 import pytest
 from pytest_bdd import given, when, then, scenario, scenarios
+
+from modules.networkMod.networkMod import web3_instance
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from modules.smartContractsMod.contractMod import web3_instance
 
 
 scenarios("../features/staking_delegation.feature")
@@ -816,7 +817,7 @@ async def test_validator_self_delegates(context,
 def test_validator_reward_balance(grpc_stub_trd_data, context):
     pk = context["val_pubkey"]
     request = trd.PartyAccountsRequest(party_id=pk)
-    response = grpc_stub_trd_data().PartyAccounts(request)
+    response = api.grpc_stub_trd_data.PartyAccounts(request)
     reward = 0
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -883,7 +884,7 @@ async def test_validator_withdraws(context,
     c = 0
     while True:
         try:
-            response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
+            response_ERC20_vega = api.grpc_stub_trd_data.ERC20WithdrawalApproval(request)
             break
         except Exception as err:
             logging.info("Error retrieving response from grpc %s" % err)

@@ -1,29 +1,21 @@
-from decimal import Decimal
-import cmd
-import logging
-import time
 import json
-import calendar
+import time
 
 import pytest
 
 from modules.assetsMod import astsMod
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.bankingMod import bankingMod
 from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.utils import utils
-from modules.apiMod import apiMod
-from modules.walletMod import walletsMod
-from modules.smartContractsMod import contractMod
-from managers import layer
-from modules.govMod.governMod import Market, NetworkParam, Genesis
+from modules.vegacapsule import network
 from settings import *
 
-np = Genesis()
 
-prep_data = layer.Prep_data()
+
 
 
 def add_aprec(asset, amount):
@@ -33,15 +25,15 @@ def add_aprec(asset, amount):
 @pytest.fixture(scope='module', autouse=True)
 def rewards_asset_setup(context):
     # Create a new Asset for the rewards tests to use
-    prep_data.create_asset(context=context, create_new=True)
+    astsMod.create_asset(context=context, create_new=True)
     # Create the Market
-    prep_data.market(context=context)
-    prep_data.stakeholders(context, force_new=True,
+    governMod.market(context=context)
+    networkMod.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
     # Deposit Vega tokens for the trader to be used for the rewards transfer
     deposit_vega_tokens = 1000
-    token = contractMod.Token()
-    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8],
+    token = network.Token()
+    network.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], networkMod.get_eth_accounts()[8],
                                              deposit_vega_tokens,
                                              True, True)
 
@@ -57,7 +49,7 @@ def test_funding_reward_accounts_oneoff(context):
     # Wait for a fresh epoch to start the tests
     utils.pause_until_new_epoch()
 
-    # Reset network param to something reasonable
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
@@ -90,7 +82,7 @@ def test_funding_reward_accounts_recurring(context):
     # Wait for a fresh epoch to start the tests
     utils.pause_until_new_epoch()
 
-    # Reset network param to something reasonable
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
@@ -137,7 +129,7 @@ def test_funding_reward_accounts_recurring(context):
     # which is processed after the epoch is finished
     utils.pause_until_new_epoch()
 
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     # Check the reward account balances from the events
     check_reward_account_balances(context=context, account_type="Reward_TakerFees", transfer_amount1=118.34,
@@ -160,13 +152,13 @@ def test_distribute_market_proposer_rewards_one_market(context):
     0056-REWA-041
     Distributing market creation rewards - eligible are paid no more than once
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Create the Transfer
     # reward_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
@@ -212,13 +204,13 @@ def test_transfer_to_market_insurance_account(context):
     When a market opens for trading, there is an insurance account that is able to be used by that market for THE settlement asset of that market. (0013-ACCT-020)
     Only transfer requests move money in or out of the insurance account. (0013-ACCT-PENDING-021)
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Retrieve and check that one Insurance account is created for the  market / asset combination
     market_insurance_accounts = accountsMod.get_market_accounts(market_id=context["MarketID"],
@@ -254,20 +246,20 @@ def test_distribute_market_proposer_rewards_two_markets(context):
     """
     Disribute Market Proposer Rewards
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="1m")
     utils.pause_until_new_epoch()
 
     # Create the Markets
-    prep_data.market(context=context, prefix="Rewards_Market1", create_new=True)
+    governMod.market(context=context, prefix="Rewards_Market1", create_new=True)
 
     # We need a new proposer for the second market - so save and clear out those values from context
     market1_proposer = context["valid_proposer"][0][1]
     logging.info(f"Market1 Proposer is {market1_proposer}")
-    prep_data.stakeholders(context=context, force_new=True)
+    networkMod.stakeholders(context=context, force_new=True)
     # Create the second market
-    prep_data.market(context=context, prefix="Rewards_Market2", create_new=True)
+    governMod.market(context=context, prefix="Rewards_Market2", create_new=True)
     market2_proposer = context["valid_proposer"][0][1]
     logging.info(f"Market2 Proposer is {market2_proposer}")
 
@@ -313,13 +305,13 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
     0056-REWA-042
     Disribute Market Proposer Rewards - missed opportunity
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="10s")
     utils.pause_until_new_epoch()
 
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Wait for the epoch to pass , so that the reward opportunity is missed
     utils.pause_until_new_epoch(no_epochs=5)
@@ -355,15 +347,15 @@ def test_distribute_fees_rewards_demo(context):
     0056-REWA-010
     Disribute Trading Rewards
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="2m")
     utils.pause_until_new_epoch()
 
     # Create some Traders with balances
-    new_traders = prep_data.traders(context, count=2, new_trader_set=True, deposit=True)
+    new_traders = marketsTrading.traders(context, count=2, new_trader_set=True, deposit=True)
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Create a Trade
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -415,7 +407,7 @@ def test_distribute_fees_rewards_demo(context):
     transfer_from_account = context["trader"][0][0]
     logging.info(f"Transfer FROM pubkey is {context['trader'][0][1]}")
     transfer_to_account = context["AssetID"]
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     # All set - perform the transfer to all 4 Reward Accounts
     # Transfers to the Market Proposer Rewards Accounts
@@ -471,15 +463,15 @@ def test_trading_rewards_with_trading_activity_but_unfunded_reward_accounts(cont
     0056-REWA-011, 0056-REWA-021, 0056-REWA-031
     Trading rewards are not paid out if no funds are available in the corresponding reward accounts
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
     # Create some Traders with balances
-    new_traders = prep_data.traders(context, count=2, new_trader_set=True, deposit=True)
+    new_traders = marketsTrading.traders(context, count=2, new_trader_set=True, deposit=True)
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Create a Trade
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -531,15 +523,15 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
     Trading rewards are not paid out if there is NO trading activity
     even thought there are funds available in the corresponding reward accounts
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
     # Create some Traders with balances
-    new_traders = prep_data.traders(context, count=2, new_trader_set=True, deposit=True)
+    new_traders = marketsTrading.traders(context, count=2, new_trader_set=True, deposit=True)
     # Create the Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
 
     # Create a Trade
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -611,19 +603,19 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
     """
     0056-REWA-001, 0056-REWA-002, 0056-REWA-010,0056-REWA-013,0056-REWA-020,0056-REWA-023,0056-REWA-030,0056-REWA-033
     """
-    # First set the network params
-    # Reset network param to something reasonable
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="60s")
     governMod.param_change(context, keyChange='transfer.fee.factor', valChange="0")
     utils.pause_until_new_epoch()
 
     # First create 4 traders for the trading rewards to be paid out to
-    new_traders = prep_data.traders(context, count=4, new_trader_set=True, deposit=True)
+    new_traders = marketsTrading.traders(context, count=4, new_trader_set=True, deposit=True)
 
     # Then we need 3 markets
-    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market1")
-    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market2")
-    prep_data.market(context=context, create_new=True, prefix="trading_rewards_market3")
+    governMod.market(context=context, create_new=True, prefix="trading_rewards_market1")
+    governMod.market(context=context, create_new=True, prefix="trading_rewards_market2")
+    governMod.market(context=context, create_new=True, prefix="trading_rewards_market3")
 
     # Now we have everything , so then create trades in each market, so that we can pay out trading rewards
     # Create a trade for trading rewards market 1
@@ -882,7 +874,7 @@ def transfer_to_reward_account(context=None, market_id=None, transfer_to_account
                                           account_type=account_type, balance=str(transfer_amount),
                                           asset_id=asset_id)
     else:
-        epoch = apiMod.getEpochData()
+        epoch = networkMod.getEpochData()
         start_epoch = epoch.epoch.seq
         transfers.transfer_recurring_with_dispatch_strategy(transfer_start_epoch=start_epoch,
                                                             transfer_number_of_recurrences=3,
@@ -903,7 +895,7 @@ def initiate_transfer(context=None, transfer_to_account=None, account_type=None,
     # All set - perform the transfer - VEGA tokens
     # The below transfer is a transfer to VEGA tokens from a user's general account to an asset's/market Reward account
     # The transfer is in VEGA tokens for the asset/market
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=transfer_amount2)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=vega_asset_id,
@@ -918,7 +910,7 @@ def check_reward_account_balances(context=None, account_type=None, transfer_amou
                                       account_type=account_type, balance=str(transfer_amount),
                                       asset_id=context["AssetID"])
 
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     # Check the reward account balance from the events
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=transfer_amount2)
     check_account_balance_from_events(event_type="Account", market_id=context["MarketID"],

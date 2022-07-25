@@ -1,29 +1,20 @@
 from decimal import Decimal
-import cmd
-import logging
 import time
-import json
 import calendar
 
 import pytest
 
 from modules.assetsMod import astsMod
-from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
 from modules.bankingMod import bankingMod
 from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.utils import utils
-from modules.apiMod import apiMod
-from modules.walletMod import walletsMod
-from modules.smartContractsMod import contractMod
-from managers import layer
-from modules.govMod.governMod import Market, NetworkParam, Genesis
+from modules.vegacapsule import network
 from settings import *
 
-np = Genesis()
-
-prep_data = layer.Prep_data()
 
 
 def add_aprec(asset, amount):
@@ -36,14 +27,14 @@ def transfers_asset_setup(context):
     if 'AssetID' in context:
         logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
         context.pop('AssetID')
-    prep_data.create_asset(context=context, create_new=True)
+    astsMod.create_asset(context=context, create_new=True)
 
 
 @pytest.fixture(autouse=True)
 def transfers_setup(context):
-    prep_data.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
+    marketsTrading.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                       trader_type='no_balance_trader')
-    prep_data.stakeholders(context, force_new=True,
+    networkMod.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
 
     return
@@ -89,7 +80,7 @@ def test_transfer_general_to_general_oneoff(context, order_param):
                                                                 asset=context["AssetID"])
 
     # Retrieve the Network Params of Interest and store
-    np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
 
     # Set the Delay time if the transfer is a delayed transfer
     if order_param[0] == "Delayed":
@@ -231,12 +222,12 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
                                                                   accType="General",
                                                                   asset=context["AssetID"])
 
-    bal_before_transfer_to_acc = apiMod.get_api_asset_reward_pool(asset=context["AssetID"])
+    bal_before_transfer_to_acc = networkMod.get_api_asset_reward_pool(asset=context["AssetID"])
 
     # Retrieve the Network Params of Interest and store
-    # np_spam_max_user_transfers_per_epoch = apiMod.return_network_param("spam.protection.maxUserTransfersPerEpoch")
-    # np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
-    np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
+    # np_spam_max_user_transfers_per_epoch = networkMod.return_network_param("spam.protection.maxUserTransfersPerEpoch")
+    # np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
 
     # All set - perform the transfer
     transfers = bankingMod.Transfers(context=context,
@@ -273,7 +264,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
-    balance = apiMod.get_api_asset_reward_pool(asset=context["AssetID"])
+    balance = networkMod.get_api_asset_reward_pool(asset=context["AssetID"])
     assert balance == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
 
 
@@ -339,11 +330,11 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     Cannot transfer into or out of a margin account where there's no position / position size = 0 and no active orders. (0013-ACCT-010)
     """
     # Set up the users
-    prep_data.traders(context, count=1, deposit=True, new_trader_set=True,
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True,
                       trader_type='traders')
 
     # First create a market and make sure there are some trades and margin account for traders
-    prep_data.market(context, create_new=True)
+    governMod.market(context, create_new=True)
 
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=context["MarketID"],
@@ -453,9 +444,9 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
 
-    # Retrieve the network param
+    # Retrieve the networkMod param
     reset_network_param = False
-    np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
+    np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
 
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=50)
 
@@ -514,7 +505,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
     assert balance[
                0] == bal_before_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_before_transfer_to_acc} found {balance[0]}"
 
-    # Reset back the network param
+    # Reset back the networkMod param
     if reset_network_param:
         governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
 
@@ -546,10 +537,10 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     # transfer_to_account = context["no_balance_trader"][0]
 
-    # Retrieve the network param
+    # Retrieve the networkMod param
     reset_network_param = False
     spam_max_user_transfers_per_epoch = "3"
-    np_spam_max_user_transfers_per_epoch = apiMod.return_network_param("spam.protection.maxUserTransfersPerEpoch")
+    np_spam_max_user_transfers_per_epoch = networkMod.return_network_param("spam.protection.maxUserTransfersPerEpoch")
     if np_spam_max_user_transfers_per_epoch != spam_max_user_transfers_per_epoch:
         reset_network_param = True
         governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", spam_max_user_transfers_per_epoch)
@@ -590,7 +581,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     transfers_list = bankingMod.get_transfer_requests_for_party(party_id=context["pubkeys"][transfer_from_account],
                                                                 is_from=True, is_to=False)
     logging.info(f"List of Transfers is {transfers}")
-    # Ensure the total number of transfers returned is equal to the network param for spam protection
+    # Ensure the total number of transfers returned is equal to the networkMod param for spam protection
     # Meaning although we pumped in more transfers within the epoch , the system accepts / processes only spam.protection.maxUserTransfersPerEpoch
     # In the test above , we pumped in 5 transfers BUT only 3 will have been processed
     assert len(transfers_list["transfers"]) == int(
@@ -602,7 +593,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
         assert transfers_list["transfers"][i]["reference"] == "TestTransfer"
         assert transfers_list["transfers"][i]["to"] == transfer_to_account
 
-    # Reset back the network param
+    # Reset back the networkMod param
     if reset_network_param:
         governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch",
                                np_spam_max_user_transfers_per_epoch)
@@ -674,7 +665,7 @@ def test_transfer_recurring(context):
                                           assetId=context["AssetID"], expbal=0)
     transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 2
     transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=5)
@@ -723,8 +714,12 @@ def test_transfer_recurring_decreasing_amount(context):
     0057-TRAN-051, 0057-TRAN-007
     As a user I can create a recurring transfer that decreases over time
     """
-    # Set up the users
+    # The existing assets leaves behind some crumbs in the global infra and rewards accounts
+    # These mess up the calculations and the numbers in the below test
+    # So create a new asset for the test
+    astsMod.create_asset(context=context, create_new=True)
 
+    # Set up the users
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
@@ -733,7 +728,7 @@ def test_transfer_recurring_decreasing_amount(context):
     transfer_number_of_recurrences = 5
 
     # Retrieve the Network Params of Interest and store
-    np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
 
     # Check balance before making the transfer
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
@@ -741,7 +736,7 @@ def test_transfer_recurring_decreasing_amount(context):
 
     transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
 
     start_epoch = epoch.epoch.seq + 2
@@ -788,7 +783,8 @@ def test_transfer_recurring_decreasing_amount(context):
     # Wait for the next epoch and the transfer amount should start decreasing
     expected_balance_to_account = transfer_amount + (transfer_amount * transfer_factor)
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
-                                          assetId=context["AssetID"], expbal=expected_balance_to_account)
+                                          assetId=context["AssetID"], expbal=expected_balance_to_account,
+                                          timeout=30)
 
     # Calculate and assert the transfer fees for this epoch
     expected_fees = (np_transfer_fee_factor * transfer_factor) * transfer_amount
@@ -849,7 +845,7 @@ def test_transfer_recurring_indefinite(context):
                                           assetId=context["AssetID"], expbal=0)
     transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account,
                                      transfer_amount=str(transfer_amount))
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 2
     transfers.transfer_recurring(transfer_start_epoch=start_epoch)
@@ -911,9 +907,9 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
 
-    # Retrieve the network param
+    # Retrieve the networkMod param
     reset_network_param = False
-    np_min_transfer_quantum_multiple = apiMod.return_network_param("transfer.minTransferQuantumMultiple")
+    np_min_transfer_quantum_multiple = networkMod.return_network_param("transfer.minTransferQuantumMultiple")
     if np_min_transfer_quantum_multiple != add_aprec(context["AssetID"], "100"):
         reset_network_param = True
         governMod.param_change(context, "transfer.minTransferQuantumMultiple", add_aprec(context["AssetID"], "100"))
@@ -939,7 +935,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     # Wait for a fresh epoch
     utils.pause_until_new_epoch()
     # Get the Epoch number and set the starting epoch for the recurring transfer
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 1
 
@@ -980,7 +976,7 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     assert transfers_list["transfers"][0]["id"] == transfer_id
     assert transfers_list["transfers"][0]["status"] == "STATUS_STOPPED"
 
-    # Reset back the network param
+    # Reset back the networkMod param
     if reset_network_param:
         governMod.param_change(context, "transfer.minTransferQuantumMultiple", np_min_transfer_quantum_multiple)
 
@@ -1010,7 +1006,7 @@ def test_cancel_recurring_transfer(context):
     # Wait for a fresh epoch
     utils.pause_until_new_epoch()
     # Get the Epoch number and set the starting epoch for the recurring transfer
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 1
 
@@ -1074,7 +1070,7 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     accountsMod.WaitUpdatePartyAccountBal(context=context, party=context["no_balance_trader"][0], accType="General",
                                           assetId=context["AssetID"], expbal=0)
     transfers = bankingMod.Transfers(context=context, transfer_to_account=transfer_to_account, transfer_amount="1000")
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 10
     transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
@@ -1130,7 +1126,7 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     # Wait for a fresh epoch
     utils.pause_until_new_epoch()
     # Get the Epoch number and set the starting epoch for the recurring transfer
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 1
 
@@ -1200,13 +1196,13 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
 
     # Identify the accounts for the from and to accounts
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_from_account = context["trader"][0][0]
     deposit_vega_tokens = 1000
-    token = contractMod.Token()
-    contractMod.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], contractMod.get_eth_accounts()[8], deposit_vega_tokens,
+    token = network.Token()
+    network.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], networkMod.get_eth_accounts()[8], deposit_vega_tokens,
                                True, True)
-    transfer_to_account = contractMod.return_VEGA_asset_details()[1]
+    transfer_to_account = networkMod.return_VEGA_asset_details()[1]
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=120)
 
     # Check for Balances after Deposit
@@ -1220,10 +1216,10 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
                                                                   accType="General",
                                                                   asset=vega_asset_id)
 
-    bal_before_transfer_to_acc = apiMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    bal_before_transfer_to_acc = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
 
     # Retrieve the Network Params of Interest and store
-    np_transfer_fee_factor = float(apiMod.return_network_param("transfer.fee.factor"))
+    np_transfer_fee_factor = float(networkMod.return_network_param("transfer.fee.factor"))
 
     # Wait for a fresh epoch to start before starting the tests
     utils.pause_until_new_epoch()
@@ -1263,7 +1259,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     assert balance[
                0] == bal_expected_after_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_expected_after_transfer_from_acc} found {balance[0]}"
 
-    balance = apiMod.get_api_asset_reward_pool(asset=vega_asset_id, expected_value=bal_expected_after_transfer_to_acc)
+    balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id, expected_value=bal_expected_after_transfer_to_acc)
     assert balance == bal_expected_after_transfer_to_acc, f"Balance mismatch in transfer to account - expected {bal_expected_after_transfer_to_acc} found {balance[0]}"
 
 

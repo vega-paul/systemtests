@@ -1,18 +1,16 @@
 import time
-import modules.smartContractsMod.contractMod
-from modules.marketTrad import marketsTrading
 import pytest
-import modules.smartContractsMod.contractMod
-from modules.smartContractsMod import contractMod
-from modules.apiMod import apiMod
-from managers import layer
+import settings
+from modules.assetsMod import astsMod
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.utils import utils
+from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
 from modules.govMod import governMod
 
 
-prep_data = layer.Prep_data()
 
 
 # def pytest_runtest_setup(item):
@@ -35,10 +33,10 @@ def test_run_setup(request, context):
     # Store the current context on the class object, so that anything can grab the current context without necessarily
     # having to pass it around
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
-    layer.Prep_data.context = context
+    settings.context = context
     # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
     if not MAINNET_TEST_CASE:
-        modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
+        networkMod.all_nodes_self_delegate(context, initial_only=True)
 
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
@@ -111,15 +109,15 @@ def order_param(request):
 
 @pytest.fixture()
 def fix_bridge_instance(context):
-    return modules.smartContractsMod.contractMod.ERC20Bridge()
+    return network.ERC20Bridge()
 
 @pytest.fixture()
 def fix_staking_bridge_instance(context):
-    return modules.smartContractsMod.contractMod.StakingBridge()
+    return network.StakingBridge()
 
 @pytest.fixture()
 def fix_token_instance(context):
-    return modules.smartContractsMod.contractMod.Token()
+    return network.Token()
 
 
 ##############################################################################
@@ -133,13 +131,13 @@ def fix_token_instance(context):
 @pytest.fixture(scope='function')
 def traders(context,
             ):
-    return prep_data.traders(context, count=5)
+    return marketsTrading.traders(context, count=5)
 
 
 @pytest.fixture(scope='function')
 def new_traders(context,
                 ):
-    return prep_data.traders(context, count=5, new_trader_set=True, deposit=True)
+    return marketsTrading.traders(context, count=5, new_trader_set=True, deposit=True)
 
 
 @pytest.fixture(scope='function')
@@ -149,24 +147,24 @@ def trader(traders):
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
 @pytest.fixture(scope='function')
 def market(context):
     logging.info('Called prep market fixture...')
-    return prep_data.market(context, reset=True)
+    return governMod.market(context, reset=True)
 
 @pytest.fixture(scope='function')
 def auction_market(context):
-    return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)
+    return governMod.market(context, prefix="MarketAuction", continuous=False, reset=True)
 
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -177,7 +175,7 @@ def proposer(context,
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -197,11 +195,11 @@ def with_delegation_restore(context):
     Start a test with all node with 0 delegations, and afterwards restore the delegations to the
     default amount
     """
-    modules.smartContractsMod.contractMod.all_nodes_undelegate()
-    modules.smartContractsMod.contractMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.undelegate_all_existing_parties(context)
     yield
-    modules.smartContractsMod.contractMod.all_nodes_undelegate()
-    modules.smartContractsMod.contractMod.all_nodes_self_delegate(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_self_delegate(context)
 
 
 
@@ -219,7 +217,7 @@ def with_new_node(context, require_five_nodes):
     logging.info(f"new node {new_node.get_name()} started from snapshot")
 
     validator_index = new_node.get_index() - 1 
-    ruser, node_wallet_pk = modules.smartContractsMod.contractMod.wallet_return_token(validator_index)
+    ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
     context['pubkeys'][ruser] = node_wallet_pk
 
     yield new_node, node_wallet_pk
@@ -243,7 +241,7 @@ def with_new_node_cleanup(context, with_new_node):
 
     # stop the node, then clean up all traces
     new_node.stop()
-    all_nodes = apiMod.get_node_details()
+    all_nodes = networkMod.get_node_details()
     node_detail = next((item for item in all_nodes if item["pubKey"] == node_wallet_pk), None)
     if node_detail is None:
         logging.info("node was never added, no further cleanup necessary")
@@ -254,7 +252,7 @@ def with_new_node_cleanup(context, with_new_node):
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
         logging.info("undelegating before node removal")
-        modules.smartContractsMod.contractMod.self_undelegate(context, validator_index, n_staked_total, already_scaled=True)
+        networkMod.self_undelegate(context, validator_index, n_staked_total, already_scaled=True)
 
     utils.wait_for_node_removal(node_detail["id"])
 
@@ -262,7 +260,7 @@ def with_new_node_cleanup(context, with_new_node):
 @pytest.fixture
 def require_five_nodes(context):
 
-    nodes = apiMod.get_node_details()
+    nodes = networkMod.get_node_details()
     assert len(nodes) == 5, f"cannot run the test, requires 5 nodes -- it is either running with the wrong tag or a previous test has no restored state"
 
     logging.info("waiting for 5 Tendermint nodes to return in the network before we can start the test....")
@@ -281,7 +279,7 @@ def require_five_nodes(context):
 
 
     # make sure everyone has at least some self-delegations
-    modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, True)
+    networkMod.all_nodes_self_delegate(context, True)
 
     # Make sure all nodes are started
     for node in Network.list_nodes():
@@ -292,12 +290,12 @@ def require_five_nodes(context):
         node.wait_until_ready()
         
 
-    assert len(apiMod.get_node_details()) == 5, f"test did not restore network to 5 validators, have {len(apiMod.get_node_details())}"
+    assert len(networkMod.get_node_details()) == 5, f"test did not restore network to 5 validators, have {len(networkMod.get_node_details())}"
 
     # now make sure everyone is still on the multisig contract
     node = Network.get_node(nodes[0]['pubKey'])
     submitter = node.get_ethereum_address()
-    multisig = modules.smartContractsMod.contractMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
     network_nodes =  Network.list_nodes(mode='validator')
     for n in network_nodes:
 
@@ -306,7 +304,7 @@ def require_five_nodes(context):
         
         logging.info(f"node {n.get_name()} left off the mutlisig contract -- try to recover")
         # the test left an original node off the multisig contract, try to add it back in
-        modules.smartContractsMod.contractMod.add_node_to_multisig_contract(n)
+        networkMod.add_node_to_multisig_contract(n)
 
     # now check we have exactly 5 on the contract (if there are more there is no way to know who get left on!)
     assert multisig.get_valid_signer_count() == 5, f"could not restore signers on the multisig contract!!!!"
@@ -315,13 +313,13 @@ def require_five_nodes(context):
 
 def drop_node(context):
 
-    node_detail = apiMod.get_node_details()[-1]
+    node_detail = networkMod.get_node_details()[-1]
     dropped_node = Network.get_node(node_detail['pubKey'])
 
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
-        node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
-        contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+        networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
 
     utils.wait_for_node_removal(node_detail['id'])
     return dropped_node, node_detail['pubKey']
@@ -337,16 +335,16 @@ def with_dropped_node(context, require_five_nodes):
     # change tendermint.number to 4, and forcibly drop a node, then restore to 5 so a slot is available for it to come back
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     dropped_node, dropped_node_pk = drop_node(context)
-    contractMod.remove_node_from_multisig_contract(dropped_node)
+    networkMod.remove_node_from_multisig_contract(dropped_node)
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
 
     yield dropped_node, dropped_node_pk
 
     # restore network to how it was by adding it to the contract again
-    contractMod.add_node_to_multisig_contract(dropped_node)
+    networkMod.add_node_to_multisig_contract(dropped_node)
 
     # delegate again so we've back to before
-    contractMod.self_delegate(context, contractMod.get_node_idx_for_node(dropped_node_pk), 2)
+    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node_pk), 2)
 
 
 @pytest.fixture
@@ -356,14 +354,14 @@ def new_node_generator():
     of the number of nodes create, the fixture will cleanup and remove all nodes at the end of the test
     """
 
-    context = prep_data.context
+    context = settings.context
     new_nodes = []
     def _add_new_node():
         new_node = Network.add_node(start_node=True)
         logging.info(f"new node {new_node.get_name()} started from snapshot")
 
         validator_index = new_node.get_index() - 1 
-        ruser, node_wallet_pk = modules.smartContractsMod.contractMod.wallet_return_token(validator_index)
+        ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
         context['pubkeys'][ruser] = node_wallet_pk
 
         new_node_details = {
@@ -380,7 +378,7 @@ def new_node_generator():
     for node in new_nodes:
         node["network_node"].stop()
 
-    all_nodes = apiMod.get_node_details()    
+    all_nodes = networkMod.get_node_details()
     for node in new_nodes:
         node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
         node["details"] = node_detail
@@ -396,7 +394,7 @@ def new_node_generator():
         n_staked_total = int(node_details["stakedTotal"])
         if n_staked_total > 0:
             logging.info(f"undelegating stake from {node['network_node'].get_name()}")
-            modules.smartContractsMod.contractMod.self_undelegate(context, node["index"], n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, node["index"], n_staked_total, already_scaled=True)
 
     for node in new_nodes:
         if node_details is None:

@@ -17,7 +17,6 @@ from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest
@@ -706,12 +705,12 @@ def test_TradeGTC_ToFOK(
 #     """
 #     request = trd.TradesByPartyRequest(
 #         party_id=context["pubkeys"][traders[0]])
-#     response = grpc_stub_trd_data().TradesByParty(request)
+#     response = api.grpc_stub_trd_data.TradesByParty(request)
 #     tt_1_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     request = trd.TradesByPartyRequest(
 #         party_id=context["pubkeys"][traders[1]])
-#     response = grpc_stub_trd_data().TradesByParty(request)
+#     response = api.grpc_stub_trd_data.TradesByParty(request)
 #     tt_2_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     assert (len(tt_1_jsons['trades']) == len(tt_2_jsons['trades']))
@@ -817,7 +816,7 @@ def test_CloseOutTraderBuyOrders(
     marketsTrading.AssertLastTrade(context,
                                    marketId=context["MarketID"],
                                    price="100",
-                                   buyer="network",
+                                   buyer="networkMod",
                                    seller=users[2],
                                    size="4",
                                    )
@@ -920,7 +919,7 @@ def test_CloseOutTraderSellOrders(
                                    marketId=context["MarketID"],
                                    price="50",
                                    buyer=users[4],
-                                   seller="network",
+                                   seller="networkMod",
                                    size="4",
                                    )
     ebus = utils.scan_events(evtBusTypeList,
@@ -935,7 +934,7 @@ def test_CloseOutTraderSellOrders(
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 38) in txfrList
     # TO DO
     # assert marketsTrading.FindTradeInEventBus(context,
-    #     allEvents, sOrdId=ord_id, buyer='network',
+    #     allEvents, sOrdId=ord_id, buyer='networkMod',
     #     seller=traders[9],
     #     price=50, size=2, bmkrFee=smkrFee,
     #     binfraFee=sinfraFee,
@@ -947,7 +946,7 @@ def test_TradesByMarket(context):
     Check trades for the market.
     """
     request = trd.TradesByMarketRequest(market_id=context["MarketID"])
-    response = grpc_stub_trd_data().TradesByMarket(request)
+    response = api.grpc_stub_trd_data.TradesByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert len(jsons["trades"]) > 0
 
@@ -1200,7 +1199,7 @@ def test_MultiCloseOutTradersBuy(
             )
             == 1
     )
-    logging.info("Step5. Check closeout network trade")
+    logging.info("Step5. Check closeout networkMod trade")
     assert CheckNetworkOrder(partyId=ruser_5, side="Sell") == 1
     logging.info("Step6. Check trade for another distressed trader")
     assert (
@@ -1209,7 +1208,7 @@ def test_MultiCloseOutTradersBuy(
             )
             == 1
     )
-    logging.info("Step7. Check another closeout network trade")
+    logging.info("Step7. Check another closeout networkMod trade")
     assert CheckNetworkOrder(partyId=ruser_x, side="Sell") == 1
     logging.info("Step8. Check closed out party positions are 0" " and negative PnL")
     CheckPositionsForParty(
@@ -1238,7 +1237,7 @@ def test_MultiCloseOutTradersBuy(
     AssertLastTrade(
         marketId=context["MarketID"],
         price="120",
-        buyer="network",
+        buyer="networkMod",
         seller=ruser_x,
         size="4",
     )
@@ -2789,6 +2788,6 @@ def test_MultiMarketCloseOutTradersBuy(
     # AssertMarkPrice(context["MarketID"], '100')
     # marketsTrading.AssertLastTrade(context,marketId=context["MarketID"],
     #                 price='100',
-    #                 buyer='network',
+    #                 buyer='networkMod',
     #                 seller=ruser_x,
     #                 size='4')

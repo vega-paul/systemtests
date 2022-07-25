@@ -1,9 +1,11 @@
 import time
 import pytest
-from managers import layer
+
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, wait_for_market_state
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 """
@@ -26,21 +28,20 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 0047-DSRF-021 - covered in 0045-DSRC-001
 0047-DSRF-022 - covered in 0045-DSRC-005
 """
-prep_data = layer.Prep_data()
 
 context = None
 
 
 @pytest.fixture(scope='module')
 def dsrf_asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
 @pytest.fixture(scope='module')
 def dsrf_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -51,7 +52,7 @@ def dsrf_proposer(context,
     prop = dsrf_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(dsrf_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -62,7 +63,7 @@ def liq_prov(dsrf_asset):
 
 @pytest.fixture(scope='function')
 def dsrf_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000, new_trader_set=True)
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000, new_trader_set=True)
 
 
 @pytest.mark.full

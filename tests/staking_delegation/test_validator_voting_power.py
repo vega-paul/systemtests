@@ -1,19 +1,9 @@
-import json
 import logging
 import time
 import pytest
-from google.protobuf.empty_pb2 import Empty
-from modules import grpc_stub_trd_data
-from modules.apiMod import apiMod
-from modules.smartContractsMod import contractMod
-from modules.utils import utils
-from settings import busEventTypeDict
-from managers import layer
-from modules.genMod import genesis
-from modules.govMod import governMod
+from modules.networkMod import networkMod
 
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
+
 
 
 @pytest.mark.votingpower
@@ -26,7 +16,7 @@ def test_validator_voting_power_equal_delegation(context):
     all other parameters are the same
     """
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
@@ -34,15 +24,15 @@ def test_validator_voting_power_equal_delegation(context):
     number_of_validators = 0
 
     for n in node_details:
-        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        networkMod.undelegate_all_existing_parties(context,node_id=n['id'])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         number_of_validators += 1
         # if only self delegation exists - self undelegate them
         if int(n['stakedByOperator']) > 0:
-            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
 
         # Delegate pre-determined nuber of tokens to each node
-        contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+        networkMod.self_delegate(context, node_idx, tokens_to_delegate)
     # Check and assert the voting power
     check_validator_tendermint_voting_power(number_of_validators)
 
@@ -57,7 +47,7 @@ def test_validator_voting_power_unequal_delegation(context):
     all other parameters are the same
     """
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and perform delegations to nodes
@@ -65,17 +55,17 @@ def test_validator_voting_power_unequal_delegation(context):
     number_of_validators = 0
     for n in node_details:
         number_of_validators += 1
-        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        networkMod.undelegate_all_existing_parties(context,node_id=n['id'])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         # if only self delegation exists - self undelegate them
         if int(n['stakedByOperator']) > 0:
-            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
         if node_idx == 0:
             tokens_to_delegate = float(tokens_to_delegate / 2)
         else:
             tokens_to_delegate = tokens_to_delegate * 2
 
-        contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+        networkMod.self_delegate(context, node_idx, tokens_to_delegate)
     # Check and assert the voting power
     check_validator_tendermint_voting_power(number_of_validators)
     
@@ -90,21 +80,21 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
     all other parameters are the same
     """
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and perform delegations to nodes
     tokens_to_delegate = 3482.78
     for n in node_details:
-        contractMod.undelegate_all_existing_parties(context, node_id=n['id'])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         # if only self delegation exists - self undelegate them
         if int(n['stakedByOperator']) > 0:
-            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
         if node_idx != 0:
-            contractMod.self_delegate(context, node_idx, tokens_to_delegate)
+            networkMod.self_delegate(context, node_idx, tokens_to_delegate)
     # check for the voting power of the nodes
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         n_id = n["id"]
         n_staked_total = int(n["stakedTotal"])
@@ -112,7 +102,7 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
         n_tm_pub_key = n["tmPubKey"]
         if n_staked_total == 0:
             # For the same node , retrieve the voting power from Tendermint and confirm if the value is correct
-            tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=1)
+            tm_voting_power = networkMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=1)
             assert n_voting_power == 1, f"Expected voting power = 1 for node but received {n_voting_power}"
             assert tm_voting_power[
                        n_tm_pub_key] == str(
@@ -130,20 +120,20 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
     all other parameters are the same
     """
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and un delegate all tokens from all nodes
     for n in node_details:
-        contractMod.undelegate_all_existing_parties(context,node_id=n['id'])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        networkMod.undelegate_all_existing_parties(context,node_id=n['id'])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         # if only self delegation exists - self undelegate them
         if int(n['stakedByOperator']) > 0:
-            contractMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
 
     # Once again retrieve the delegations and ensure total stake is 0 for all nodes
     # And assert if the voting power have been updated to 10
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         n_staked_total = int(n["stakedTotal"])
         n_voting_power = int(n["rankingScore"]["votingPower"])
@@ -151,7 +141,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context):
         assert n_staked_total == 0, f"Expected 0 stake for node but received {n_staked_total} for {n['id']}"
         assert n_voting_power == 10, f"Expected voting power = 10 for node but received {n_voting_power} for {n['id']}"
         # For the same node , retrieve the voting power from Tendermint and confirm if the value is correct
-        tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=10)
+        tm_voting_power = networkMod.get_api_voting_power(tm_pub_key=n_tm_pub_key, expected_value=10)
         assert tm_voting_power[
                    n_tm_pub_key] == str(
             10), f"Expected voting power = 10 for node from Tendermint but received {tm_voting_power}"
@@ -161,7 +151,7 @@ def check_validator_tendermint_voting_power(number_of_validators):
     now = time.time()
     voting_validator_power_match = False
     voting_tm_voting_power_match = False
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     no_of_nodes = len(node_details)
     while time.time() <= now + 10:
         nodes_match = 0
@@ -169,7 +159,7 @@ def check_validator_tendermint_voting_power(number_of_validators):
             n_tm_pub_key = n["tmPubKey"]
             n_performance_score = float(n["rankingScore"]["performanceScore"])
             n_voting_power = int(n["rankingScore"]["votingPower"])
-            tm_voting_power = apiMod.get_api_voting_power(tm_pub_key=n_tm_pub_key)
+            tm_voting_power = networkMod.get_api_voting_power(tm_pub_key=n_tm_pub_key)
             logging.info(
                 f"Voting power of Tendermint Key {n_tm_pub_key} in Tendermint - {tm_voting_power} API - {n_voting_power}")
             if int(tm_voting_power[n_tm_pub_key]) == n_voting_power:

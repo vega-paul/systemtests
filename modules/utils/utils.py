@@ -1,28 +1,27 @@
+import json
 import logging.handlers
 import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
-from multiprocessing.pool import Pool
-
 from google.protobuf.empty_pb2 import Empty
 
-import modules
+import settings
 from decorators import timefunc
-from modules import grpc_stub_trd_data
-from modules.apiMod import apiMod
-from modules.govMod import governMod
+from modules.apiMod.apiMod import API
 from modules.walletMod import walletsMod
 from settings import *
-from managers.layer import Prep_data
+from modules.networkMod import networkMod
+from modules.govMod import governMod
+from multiprocessing.pool import Pool
 
-prep_data = Prep_data()
 
 logger = logging.getLogger()
 queue_listener = None
 worker_init_lock = multiprocessing.Lock()
 worker_init_exception = None
 
+api = API()
 
 def return_queue_listener():
     """Return the queue listener object used for logging"""
@@ -37,7 +36,7 @@ def propstate(in_state):
 
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
-    epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+    epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
     epoch_expiry = (
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
@@ -47,11 +46,11 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     # an epoch old enough that we'd otherwise immediately jump the loop.
     now = time.time()
     wait_time = max(epoch_expiry, now) + max_wait
-    logging.info(f"epoch length set as {apiMod.return_network_param('validators.epoch.length')}")
+    logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
     while time.time() <= wait_time:
-        epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
         if new_epoch == target_epoch:
@@ -76,13 +75,13 @@ def pause_for_n_blocks(n_blocks):
     Poll the network's block height until n_blocks have passed
     """
     timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
-    stats = apiMod.get_api_statistics()
+    stats = networkMod.get_api_statistics()
     block_height = int(stats.statistics.block_height) + n_blocks
 
     logging.info(f"waiting until block height {block_height}")
     while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
         time.sleep(1)
-        stats = apiMod.get_api_statistics()
+        stats = networkMod.get_api_statistics()
 
     assert stats.statistics.block_height >= block_height, f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
 
@@ -117,12 +116,11 @@ def worker_init(q, context):
         if worker_init_exception is not None:
             logging.error(f"A previous thread failed with {worker_init_exception}. Not attempting worker init.")
             return
-        if not hasattr(Prep_data, "context"):
-            Prep_data.context = context
         # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
         # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
         # can do nothing.
-        if modules.data_channel is None:
+        settings.context = context # ensures worker streams have access to context state
+        if api.data_channel is None:
             handler = QueueHandler(q)
             logger.handlers.clear()
             logger.addHandler(handler)
@@ -130,7 +128,7 @@ def worker_init(q, context):
             logging.info(f"Logging set up for worker threads")
             # In the new context, one thread needs to open a connection to the nodes.
             # A future improvement might have each worker manager their own connection, but that's a bigger rework.
-            modules.refresh_channels()
+            api.refresh_channels()
     except BaseException as e:
         worker_init_exception = e
         logging.exception(
@@ -330,7 +328,7 @@ def return_pool(workers=None):
     multiprocessing.pool.worker = wrapped_worker_method
 
     pool = context.Pool(
-        workers, worker_init, [logging_queue, Prep_data.context]
+        workers, worker_init, [logging_queue, get_context()]
     )
     return pool
 
@@ -338,12 +336,12 @@ def return_pool(workers=None):
 def AddSubVegaTime(secs):
     if secs > 0:
         return (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                 + int(secs) * 1000000000
         )
     elif secs < 0:
         newTime = (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                 - abs(int(secs)) * 1000000000
         )
         # print(newTime)
@@ -684,7 +682,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
         found_tendermint = []
         found_ersatz = []
         found_pending = []
-        nodes = apiMod.get_node_details()
+        nodes = networkMod.get_node_details()
 
         for n in nodes:
             if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_PENDING":
@@ -710,9 +708,10 @@ def wait_for_node_removal(node_id, max_epoch_wait=15):
     Wait until the node is no longer registered with the network because its been inactive for too long
     """
     logging.info(f"waiting for nodeid {node_id} to be removed due to inactivity")
-    now = apiMod.get_api_epoch_data()["seq"]
+    now = networkMod.get_api_epoch_data()["seq"]
+
     while True:
-        epoch = apiMod.get_api_epoch_data()
+        epoch = networkMod.get_api_epoch_data()
 
         found = False
         for validator in epoch["validators"]:
@@ -731,7 +730,7 @@ def wait_for_node_removal(node_id, max_epoch_wait=15):
 def wait_until_epoch_length_updated(epoch_length):
     timeout = 5 * 60
     now = time.time()
-    epoch_data = apiMod.getEpochData()
+    epoch_data = networkMod.getEpochData()
     epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
     epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     cur_epoch = epoch_data.epoch.seq
@@ -745,7 +744,7 @@ def wait_until_epoch_length_updated(epoch_length):
             logging.info(f"Time until current epoch expiry: {epoch_expiry - now}")
         time.sleep(0.2)
         last_epoch = cur_epoch
-        epoch_data = apiMod.getEpochData()
+        epoch_data = networkMod.getEpochData()
         cur_epoch = epoch_data.epoch.seq
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
@@ -760,7 +759,7 @@ def wait_until_epoch_length_updated(epoch_length):
 def reset_epoch(context, epoch_len="5s"):
     if not governMod.CheckNetworkParam("validators.epoch.length", epoch_len, wait=10):
         logging.info(f"Resetting epoch length for tests")
-        prep_data.stakeholders(
+        networkMod.stakeholders(
             context,
             stakeholder_type=(
                 "valid_proposer",
@@ -795,7 +794,7 @@ def inverse_trader_lookup(context, pubkey):
 
 
 def trader_lookup(trader_id):
-    return prep_data.context["pubkeys"][trader_id]
+    return get_context()["pubkeys"][trader_id]
 
 
 def inverse_asset_lookup(context, assetId):
@@ -806,7 +805,7 @@ def inverse_asset_lookup(context, assetId):
 def staked_vega_eth_account_lookup(stakeholder):
     """Returns the eth account used to stake vega to an account."""
     # stakeholder lists in the context object are stored as tuples of wallet_id, pubkey, eth key.
-    stakeholder_lists = [value for key, value in prep_data.context.items() if isinstance(value, list) and
+    stakeholder_lists = [value for key, value in get_context().items() if isinstance(value, list) and
                          len(value) > 0 and len(value[0]) == 3]
     for st_list in stakeholder_lists:
         for tp in st_list:
@@ -866,7 +865,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         logging.info(f"Module level Network Param reset - starting")
         for key, val in context[param_key].items():
             logging.debug(f"Comparing param {key} : {val}")
-            current_val = apiMod.return_network_param(key)
+            current_val = networkMod.return_network_param(key)
             if current_val != val:
                 logging.info(f"Resetting param {key} to {val} was {current_val}")
                 governMod.param_change(context, key, val)
@@ -884,10 +883,36 @@ def formatNumber(num):
 
 def wait_next_block(no_of_blocks=1, start_block=None):
     if start_block is None:
-        start_block = apiMod.get_api_statistics().statistics.block_height
+        start_block = networkMod.get_api_statistics().statistics.block_height
     assert type(start_block) == int, f"Start block must be an integer"
     logging.info(f"Block height was {start_block}")
     new_block = start_block
     while new_block < start_block + no_of_blocks:
-        new_block = apiMod.get_api_statistics().statistics.block_height
+        new_block = networkMod.get_api_statistics().statistics.block_height
     logging.info(f"Block height now {new_block}")
+
+
+
+def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
+    profile_dict = profile_dict * duplicate
+    logging.info(f"Start - {profile_dict}")
+    _now = time.time()
+    _pool_instance = return_pool(workers=len(profile_dict))
+    if a_sync:
+        _pool_call = _pool_instance.starmap_async
+    else:
+        _pool_call = _pool_instance.starmap
+
+    _worker_results = _pool_call(kwarg_map, [(func, context,
+                                          dict_kwargs) for dict_kwargs in profile_dict])
+    _pool_instance.close()
+    _pool_instance.join()
+    logging.info(f"End {(time.time() - _now)}s")
+    assert len(_worker_results) == len(profile_dict), f"Not all workers completed successfully"
+    return _worker_results
+
+
+def kwarg_map(f, *arg):
+    args, kwargs = arg
+    logging.info(f"-->Submitting {f} task to pool using {kwargs}")
+    return f(args, **kwargs)

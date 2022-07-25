@@ -1,13 +1,7 @@
 import pytest
-from managers import layer
 from modules.govMod import governMod
-from modules.apiMod import apiMod
 from modules.utils import utils
-from modules.genMod import genesis
 import logging
-
-np = genesis.Genesis()
-prep_data = layer.Prep_data()
 
 
 @pytest.fixture(autouse=True, scope='module')

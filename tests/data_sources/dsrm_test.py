@@ -1,14 +1,12 @@
-import logging
 import time
 
 import pytest
-
-from managers import layer
-from modules.apiMod import apiMod
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 """
 0046-DSRM-001 - covered in any test that succesfully creates a market with a signed oracle
@@ -17,21 +15,20 @@ from modules.orderMod import ordersMod
 0046-DSRM-008 - covered in DSRC-006
 0046-DSRM-014 - covered in DSRC-001
 """
-prep_data = layer.Prep_data()
 
 context = None
 
 
 @pytest.fixture(scope='module')
 def dsrm_asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
 @pytest.fixture(scope='module')
 def dsrm_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -42,7 +39,7 @@ def dsrm_proposer(context,
     prop = dsrm_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -53,7 +50,7 @@ def liq_prov(dsrm_asset):
 
 @pytest.fixture(scope='function')
 def dsrm_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders')
 
 
 @pytest.mark.full
@@ -86,7 +83,7 @@ def test_invalid_oracle_fails_proposal(context,
     try:
         _market.propose(wrong_pubkey_for_proposal, state="Enacted")
     except:
-        proposals = apiMod.get_proposals()
+        proposals = governMod.get_proposals()
         wrong_party_id = context["pubkeys"][wrong_pubkey_for_proposal]
         # make sure the proposal has never been created
         assert wrong_party_id not in [each["proposal"]["partyId"] for each in proposals["data"]]
@@ -192,10 +189,10 @@ def test_oracle_from_settled_market(context,
     wait_for_market_settled(_market.id)
 
     # create a second stakeholder to change oracle pubkey
-    stakeholder2 = prep_data.stakeholders(context, force_new=True)
+    stakeholder2 = networkMod.stakeholders(context, force_new=True)
     proposer2 = stakeholder2[0][0]
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
 
     oracle2 = governMod.Oracle(context=context,
                                public_key=proposer2,

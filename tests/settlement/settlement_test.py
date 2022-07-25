@@ -1,30 +1,28 @@
 import pytest
 
-from managers import layer
 from modules.acctsMod.accountsMod import CheckAccBalances
-from modules.govMod import governMod
-from modules.marketTrad import marketsTrading
-from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
-from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
+from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 
-prep_data = layer.Prep_data()
+
 
 context = None  # Let's not pass context around everywhere.
 
 
 @pytest.fixture(scope='function')
 def traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', asset_to_deposit='settlement_asset',
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', asset_to_deposit='settlement_asset',
                              new_trader_set=True)
 
 
 @pytest.fixture(scope='module')
 def asset(context):
-    new_asset = prep_data.create_asset(context, asset_name='settlement_asset', decimals=6)
+    new_asset = astsMod.create_asset(context, asset_name='settlement_asset', decimals=6)
     return new_asset
 
 
@@ -88,11 +86,11 @@ def test_settlement_with_simple_oracle(
     CheckAccBalances(traders, starting_balances, [-288192208, -3056797216], asset=asset),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id)
+    marketsTrading.wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
     oracle.send_settlement_price(500)
-    wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_market_settled(_market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
 
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.

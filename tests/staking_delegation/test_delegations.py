@@ -1,26 +1,27 @@
 import time
 import pytest
 from google.protobuf.empty_pb2 import Empty
-from modules.smartContractsMod import contractMod
-from modules.apiMod import apiMod
+from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.utils import utils
-from modules import grpc_stub_trd_data
+from modules.vegacapsule import network
 from settings import *
+from modules.apiMod.apiMod import API
 
+api = API()
 
 @pytest.mark.testdelegationsmemory
 def test_delegation_memory_limit(context):
 
     # setup stakeholder matrix
-    token = contractMod.Token()
+    token = network.Token()
     staked_tokens = token.erc20_token_formatter(fixed=10)
     stake_holders = []
     stake_holderskeys = {}
 
     start = time.time()
     logging.info("Setup stakeholder - start %s " % time.time())
-    stake_holder, test_eth_account1, no_tokens, tx_hash = contractMod.set_stake_holder(context, staked_tokens, already_scaled=True)
+    stake_holder, test_eth_account1, no_tokens, tx_hash = networkMod.set_stake_holder(context, staked_tokens, already_scaled=True)
     pk = context["pubkeys"][stake_holder]
     logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
     stake_holderskeys[stake_holder] = pk
@@ -29,7 +30,7 @@ def test_delegation_memory_limit(context):
     # adjust epoch len to reduce test time
     epoch_len = '1s'
     logging.info(f"Setting validators.epoch.length to {epoch_len}")
-    params = apiMod.GetNetworkParams()
+    params = networkMod.GetNetworkParams()
     nps = params["networkParameters"]
     validators_epoch_length = \
         [x["value"] for x in nps if
@@ -49,23 +50,23 @@ def test_delegation_memory_limit(context):
     no_of_delegations = 5
     no_of_epochs = 30
     logging.info(f"Submitting {no_of_delegations} delegations for each {no_of_epochs} epochs")
-    node_details = apiMod.get_node_details()[0]
+    node_details = networkMod.get_node_details()[0]
     node_id = node_details['id']
     trader = stake_holders[0]
 
-    start_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
+    start_epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
     end_epoch = start_epoch + no_of_epochs
     for submit in range(no_of_epochs):
-        logging.info("Epoch %s" % grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
+        logging.info("Epoch %s" % api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         for d in range(no_of_delegations):
-            resp = contractMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode('utf-8'))
+            resp = networkMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode('utf-8'))
             if "txHash" not in resp:
                 logging.info("Delegate_Submission returned an error %s" % resp)
                 return False
         utils.pause_until_new_epoch()  # roll epoch
 
     for epoch in range(start_epoch, end_epoch):
-        response = apiMod.get_api_delegations(epoch_seq=epoch)
+        response = networkMod.get_api_delegations(epoch_seq=epoch)
         logging.info(f"Epoch {epoch} delegations->{response}")
         assert response is not [], f"Missing delegation for {epoch}"
 

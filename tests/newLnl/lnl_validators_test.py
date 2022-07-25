@@ -1,42 +1,23 @@
-import pathlib
 import logging
 import time
 
 import pytest
-from requests import get
-
-from managers import layer
-from modules.acctsMod import accountsMod
-from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
-from modules.bankingMod import bankingMod
-from modules.genMod import genesis
-from modules.govMod import governMod
 from modules.lnlMod import lnlMod
-from modules.marketTrad import marketsTrading
-from modules.orderMod import ordersMod
-from modules.smartContractsMod import contractMod
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
-from settings import *
+import settings
 
-from google.protobuf.json_format import MessageToJson
-import grpc
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
-from vegaapiclient.generated.data_node.api.v2 import trading_data as trd_v2, trading_data_grpc as trading_data_grpc_v2 
-from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc, corestate_grpc as crs_grpc
-from google.protobuf.empty_pb2 import Empty
 
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
-# Mark all tests in this module as being network tests.
+# Mark all tests in this module as being networkMod tests.
 pytestmark = pytest.mark.network_infra
 
 
 @pytest.fixture
-def recover_network(require_five_nodes):
+def recover_network(require_five_nodes, context):
     # make sure we have the asset we need to propose param changes otherwise when we restore, we'll have a mismatched context.
-    prep_data.create_asset(prep_data.context)
+    astsMod.create_asset(context)
     checkpoint_file = lnlMod.wait_for_new_checkpoint()
     checkpoint_file = lnlMod.store_checkpoint(checkpoint_file)
     yield
@@ -46,14 +27,18 @@ def recover_network(require_five_nodes):
 
 def test_restart_from_checkpoint_equal_power(context, recover_network):
     """
-    0069-VCBS-047: with equal voting network does not produce blocks if only 3 validators started
+    0069-VCBS-047: with equal voting networkMod does not produce blocks if only 3 validators started
     """
-    set_delegation(context, apiMod.get_node_details(), 1)
+    # the three nodes we will bring back online
+    nodes = networkMod.get_node_details()
+    the_chosen_nodes = nodes[:3]
+
+    set_delegation(context, networkMod.get_node_details(), 1)
     utils.reset_epoch(context, epoch_len="1m")
     utils.pause_until_new_epoch()
 
-    # stop the network and get a checkpoint
-    logging.info("0069-VCBS-047 check network does not restart when not enough voting power")
+    # stop the networkMod and get a checkpoint
+    logging.info("0069-VCBS-047 check networkMod does not restart when not enough voting power")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     checkpoint_json = lnlMod.convert_to_json(checkpoint_file)
 
@@ -79,25 +64,25 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
 
     network_nodes = [network.Network.get_node(x[0]) for x in the_chosen_nodes]
 
-    # start the network and check that it never comes back up
+    # start the networkMod and check that it never comes back up
     network.Network.start_network_from_checkpoint(checkpoint_file, check_ready=False, network_nodes=network_nodes)
     now = time.time()
     while time.time() <= now + 30:
         if any([network.Network.node_up(node) for node in network_nodes]):
-            assert False, f"expected network to stay dead but it was producing blocks"
+            assert False, f"expected networkMod to stay dead but it was producing blocks"
         time.sleep(1)
-    logging.info("network is dead - as expected - success!")
+    logging.info("networkMod is dead - as expected - success!")
 
 
 
 def test_restart_from_checkpoint_unequal_power(context, recover_network):
     """
     0069-VCBS-046: voting power persists after checkpoint restore
-    0069-VCBS-048: when three nodes have the biggest chunk of voting power the network can continue
+    0069-VCBS-048: when three nodes have the biggest chunk of voting power the networkMod can continue
     """
 
     # pick three nodes to be the good ones
-    nodes = apiMod.get_node_details()
+    nodes = networkMod.get_node_details()
     the_chosen_nodes = nodes[:3]
     the_other_nodes = nodes[3:]
 
@@ -111,7 +96,7 @@ def test_restart_from_checkpoint_unequal_power(context, recover_network):
 
 
     # now restart with the powerful nodes
-    logging.info("0069-VCBS-048 start the network with the nodes with sufficient voting power")
+    logging.info("0069-VCBS-048 start the networkMod with the nodes with sufficient voting power")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore(False)
     network_nodes = [network.Network.get_node(x["pubKey"]) for x in the_chosen_nodes] + network.Network.list_nodes("full")
 
@@ -135,13 +120,13 @@ def set_delegation(context, node_details, target):
             continue
 
         if to_stake > 0:
-            node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
-            contractMod.self_delegate(context, node_idx, to_stake, already_scaled=True)
+            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+            networkMod.self_delegate(context, node_idx, to_stake, already_scaled=True)
             continue
 
         if to_stake < 0:
-            node_idx = contractMod.get_node_idx_for_node(node_detail['pubKey'])
-            contractMod.self_undelegate(context, node_idx, abs(to_stake), already_scaled=True)
+            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+            networkMod.self_undelegate(context, node_idx, abs(to_stake), already_scaled=True)
             continue
 
 
@@ -161,7 +146,7 @@ def assert_voting_power_persists(checkpoint_json):
         node_id_to_power[node_id] = voting_power
         logging.info(f"voting power from checkpoint for node_id {node_id}: {voting_power}")
 
-    epoch_data = apiMod.get_api_epoch_data(int(checkpoint_json['epoch']['seq']))
+    epoch_data = networkMod.get_api_epoch_data(int(checkpoint_json['epoch']['seq']))
     node_details = epoch_data['validators']
     for node in node_details:
         node_id = node['id']

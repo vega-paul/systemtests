@@ -8,9 +8,6 @@ from tests import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import binascii
 from modules.walletMod import walletsMod
-from modules.utils import utils
-from modules.smartContractsMod import contractMod
-from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod

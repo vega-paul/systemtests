@@ -1,22 +1,18 @@
 import json
-import math
 import time
-from decimal import Decimal
-
 import grpc
 import pandas as pd
+from decimal import Decimal
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-
-import managers
-from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-from modules.assetsMod import astsMod
-from modules import marketTrad
-from modules.utils import utils
+from modules import marketTrad, exceptionHandler
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
+api = apiMod.API()
 
 def accounts_subscribe_req(market, pubKey, asset, type="General"):
     accounts_sub_req = trd.AccountsSubscribeRequest(
@@ -24,11 +20,11 @@ def accounts_subscribe_req(market, pubKey, asset, type="General"):
     )
     accounts_sub_req.type = accTypeDict.get(type)["Val"]
 
-    return grpc_stub_trd_data().AccountsSubscribe(accounts_sub_req, timeout=12)
+    return api.grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req, timeout=12)
 
 
 def transfers_subscribe_req():
-    return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=5)
+    return api.grpc_stub_trd_data.TransferResponsesSubscribe(Empty(), timeout=5)
 
 
 def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
@@ -99,10 +95,10 @@ def get_balances(traders,
     for trader in traders:
         assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
     for trader in traders:
-        trader_accounts = apiMod.get_api_accounts(party_id=managers.layer.Prep_data.context['pubkeys'][trader])
+        trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader])
         try:
             accounts = trader_accounts["accounts"]
-            logging.info(f"Found accounts: {accounts}")
+            logging.info(f"Found trader accounts: {accounts}")
             logging.info(f"Ignoring accounts which are not: {type}")
             accounts = [account for account in accounts if account["type"] == type]
             if asset:
@@ -110,7 +106,7 @@ def get_balances(traders,
                 accounts = [account for account in accounts if account["asset"] == asset]
             if market:
                 if asset is None:
-                    market_details = marketTrad.marketsTrading.get_market(marketId=market)
+                    market_details = marketsTrading.get_market(marketId=market)
                     asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
                     logging.info(f"Asset is {asset}")
                 logging.info(f"Ignoring accounts which are not market: {market}")
@@ -227,7 +223,7 @@ def CheckMarketAcctBal(marketId, acctype, asset, balance):
     start = time.time()
     while time.time() - start <= max_wait:
         req = trd.MarketAccountsRequest(market_id=marketId, asset=asset)
-        response = grpc_stub_trd_data().MarketAccounts(req)
+        response = api.grpc_stub_trd_data.MarketAccounts(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )
@@ -252,7 +248,7 @@ def CheckMarketAcctBal(marketId, acctype, asset, balance):
 
 def GetMarketAcctBal(marketId, acctype, asset):
     req = trd.MarketAccountsRequest(market_id=marketId, asset=asset)
-    response = grpc_stub_trd_data().MarketAccounts(req)
+    response = api.grpc_stub_trd_data.MarketAccounts(req)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     for i in range(0, len(jsons["accounts"])):
         if (
@@ -268,7 +264,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
 
 def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
     req = trd.MarketAccountsRequest(market_id=market_id, asset=asset_id)
-    response = grpc_stub_trd_data().MarketAccounts(req)
+    response = api.grpc_stub_trd_data.MarketAccounts(req)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if acct_type is None or asset_id is None:
         return jsons["accounts"]
@@ -288,7 +284,7 @@ def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     assert asset is not None, f"Cannot search for balance and remove precision without asset"
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader], market_id=marketId)
-    response = grpc_stub_trd_data().PartyAccounts(request)
+    response = api.grpc_stub_trd_data.PartyAccounts(request)
     pk = context["pubkeys"][trader]
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True)
@@ -307,7 +303,7 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
 
 def CheckTraderAcctBal(context, trader, asset, kind, balance):
     request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
-    response = grpc_stub_trd_data().PartyAccounts(request)
+    response = api.grpc_stub_trd_data.PartyAccounts(request)
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True)
@@ -340,7 +336,7 @@ def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     balance = 0
     while time.time() - start <= max_wait:
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
-        response = grpc_stub_trd_data().FeeInfrastructureAccounts(request)
+        response = api.grpc_stub_trd_data.FeeInfrastructureAccounts(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -366,16 +362,17 @@ def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
     assert False, "Failure - No Infrastructure acc for Asset: {}".format(assetId)
 
 
-def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, expbal=None):
+def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, expbal=None, timeout=15):
     i = 0
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
+    now = time.time()
     while accbal != expbal:
         if i % 10 == 0:
             logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
-        time.sleep(0.2)
+        time.sleep(0.1)
         i += 1
         accbal = (GetPartyAccountBal(context, party, accType, assetId))
-        if i > 75:
+        if time.time() > now + timeout:
             assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"
 
 
@@ -388,3 +385,34 @@ def calc_trade_impact(buyer_pubkey, seller_pubkey, trade):
     seller_fees = trade['sellerFee'].values()
 
 
+def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
+    if epoch_safe:
+        # If the calling code cares about rewards, we want to wait a couple blocks to give the networkMod time to sort itself out.
+        epoch_data = networkMod.getEpochData()
+        epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        now = time.time()
+        vegatime = networkMod.get_vega_time() / 1000000000
+        logging.info(vegatime)
+        logging.info(epoch_start)
+        logging.info(vegatime-epoch_start)
+        # Account balances take some time (blocks) to update rewards after an epoch.
+        while vegatime - epoch_start < 2 and time.time() - now < 5:
+            assert epoch_expiry - epoch_start >= 2.5, "Danger of infinite loop."
+            logging.info(f"Waiting until vega reports we're > 2 seconds into current epoch. Current time: {vegatime}")
+            time.sleep(0.2)
+            vegatime = networkMod.get_vega_time() / 1000000000
+        logging.info(f"Time since epoch start: {vegatime - epoch_start}")
+        assert vegatime - epoch_start > 2, "Possibly not still making blocks?"
+    try:
+        request = trd.PartyAccountsRequest(party_id=party_id, type=type, asset=asset, market_id=market)
+        response = api.grpc_stub_trd_data.PartyAccounts(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))

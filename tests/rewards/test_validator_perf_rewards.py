@@ -1,16 +1,11 @@
 import logging
 import time
 import pytest
-from modules.apiMod import apiMod
-from modules.smartContractsMod import contractMod
+from modules.networkMod import networkMod
 from modules.utils import utils
-from managers import layer
-from modules.genMod import genesis
 from modules.govMod import governMod
+from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
-
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -29,10 +24,10 @@ def test_validator_performance_score(context):
     Test to satisfy Acceptance Criteria - 0064-VALP-001
     """
     # Retrieve and store the network param - reward.staking.delegation.minimumValidatorStake
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+    min_validator_stake = int(networkMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
 
     # Set tokens to above and below the reward.staking.delegation.minimumValidatorStake param
-    token = contractMod.Token()
+    token = network.Token()
     tokens_above_min_validator_stake = 4.34
     scaled_token = token.erc20_token_formatter(tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
@@ -42,32 +37,32 @@ def test_validator_performance_score(context):
     assert scaled_token < min_validator_stake
 
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
 
     # Iterate through the node details and ensure tokens are delegated to all nodes
     number_of_validators = 0
     for n in node_details:
         number_of_validators += 1
-        n_staked_total = int(n["stakedTotal"])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        n_staked_total = int(n["stakedByOperator"])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node with tokens more than minimumValidatorStake
         # For the last node , delegate tokens less than minimumValidatorStake
         if number_of_validators == len(node_details):
-            contractMod.self_delegate(context, node_idx, tokens_below_min_validator_stake)
+            networkMod.self_delegate(context, node_idx, tokens_below_min_validator_stake)
         else:
-            contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+            networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power and performance scores of the nodes
     utils.pause_until_new_epoch()
 
     # Check and assert the voting power and performance scores
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
+        n_staked_total = int(n["stakedByOperator"])
         if n_staked_total < min_validator_stake:
             check_validator_performance_score(node=n, zero_perf_score=True)
         elif n_staked_total > min_validator_stake:
@@ -83,34 +78,34 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
     Test to satisfy Acceptance Criteria - 0064-VALP-002
     """
     # Retrieve and store the network param - reward.staking.delegation.minimumValidatorStake
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+    min_validator_stake = int(networkMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
 
     # Set tokens to greater than the reward.staking.delegation.minimumValidatorStake param
     tokens_above_min_validator_stake = 3.45
-    token = contractMod.Token()
+    token = network.Token()
     scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        n_staked_total = int(n["stakedByOperator"])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
     utils.pause_until_new_epoch()
 
     # Wait for the validator performance scores to be updated across all validators
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         wait_for_validator_performance_score_update(node=n, expected_value=0.9)
 
@@ -134,7 +129,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     utils.pause_until_new_epoch()
 
     # Wait for the validator performance scores to be updated across all validators
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         wait_for_validator_performance_score_update(node=n, expected_value=0.9)
 
@@ -143,7 +138,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
                            valChange="4")
 
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     # Identify a validator and remove it from the network
     node_pk_to_remove = node_details[0]["pubKey"]
     node_id_to_remove = node_details[0]["id"]
@@ -151,10 +146,10 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
     # Wait for a fresh epoch
     utils.pause_until_new_epoch()
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
 
     # Get the scores for the prev epoch - should be more than 0.9
-    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq-1, return_json=True)
     logging.info(f"Epoch details with perf score more than 0.9 {epoch_details}")
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == node_id_to_remove:
@@ -166,7 +161,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     node_detail.stop()
 
     # Now calculate the amount of time we need to wait for the score to reach 0
-    epoch_length = (apiMod.return_network_param("validators.epoch.length"))
+    epoch_length = (networkMod.return_network_param("validators.epoch.length"))
     epoch_length = int(epoch_length[:-1])
     num_blocks = max(50, epoch_length * 0.01)
     num_blocks_needed = (1/0.1) * num_blocks
@@ -174,9 +169,9 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
     # Now wait for the above number of calculated epoch , the perf score should be 0 as per spec
     utils.pause_until_new_epoch(no_epochs=epochs_needed+1)
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
 
-    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq-1, return_json=True)
     logging.info(f"Epoch details with perf score 0.05 {epoch_details}")
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == node_id_to_remove:
@@ -194,34 +189,34 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
     Test to satisfy Acceptance Criteria - 0064-VALP-005
     """
     # Retrieve and store the network param - reward.staking.delegation.minimumValidatorStake
-    min_validator_stake = int(apiMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
+    min_validator_stake = int(networkMod.return_network_param("reward.staking.delegation.minimumValidatorStake"))
 
     # Set tokens to above and below the reward.staking.delegation.minimumValidatorStake param
     tokens_above_min_validator_stake = 3.76
-    token = contractMod.Token()
+    token = network.Token()
     scaled_token = token.erc20_token_formatter(tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
     # First get Node details
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
-        node_idx = contractMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+        n_staked_total = int(n["stakedByOperator"])
+        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            contractMod.self_undelegate(context, node_idx, n_staked_total,  already_scaled=True)
+            networkMod.self_undelegate(context, node_idx, n_staked_total,  already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        contractMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
     utils.pause_until_new_epoch()
 
     # Wait for the validator performance scores to be updated across all validators
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         check_validator_performance_score(node=n, zero_perf_score=False)
 
@@ -233,7 +228,7 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
 
     # Now wait for an epoch to pass and then check the performance score of the validators
     utils.pause_until_new_epoch(no_epochs=2)
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for n in node_details:
         check_validator_performance_score(node=n, zero_perf_score=True, min_voting_power=10)
 
@@ -254,7 +249,7 @@ def check_validator_performance_score(node=None, zero_perf_score=True, min_votin
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
     now = time.time()
     while time.time() <= now + 60:
-        node_details = apiMod.get_node_details(node=node["id"])
+        node_details = networkMod.get_node_details(node=node["id"])
         n_performance_score = float(node_details["rankingScore"]["performanceScore"])
         if n_performance_score > float(expected_value):
             logging.info(f"Validator perf score is {n_performance_score} for node {node['id']}")

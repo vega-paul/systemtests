@@ -1,22 +1,18 @@
-import logging
 import time
 
 import pytest
 
-from managers import layer
 from modules.acctsMod.accountsMod import CheckAccBalances
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
+from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
-
 from modules.orderMod.ordersMod import WaitOrderFilled
 from settings import busEventTypeDict
-
-prep_data = layer.Prep_data()
 
 
 # todo: move this function to some module
@@ -41,7 +37,7 @@ def calculate_trade_outcomes_for_parties(buy_price=None, sell_price=None, settle
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
-    return prep_data.stakeholders(context, force_new=False)
+    return networkMod.stakeholders(context, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -52,13 +48,13 @@ def proposer(context,
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
 @pytest.fixture(scope='function')
 def settlement_traders(context):
-    yield prep_data.traders(context, count=2, deposit=True, new_trader_set=True, deposit_amount=2000)
+    yield marketsTrading.traders(context, count=2, deposit=True, new_trader_set=True, deposit_amount=2000)
 
 
 @pytest.mark.full
@@ -96,7 +92,7 @@ def test_full_balance_restored_if_no_position_exists(
         {"market": _market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
         {"market": _market.id, 'size': 1, 'price': 1300, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'}
     ]
-    buy_side, sell_side = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    buy_side, sell_side =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)

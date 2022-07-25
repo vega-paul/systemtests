@@ -7,12 +7,8 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod import accountsMod
 import logging
-from managers import layer
-
 from modules.utils import utils
 from settings import busEventTypeDict
-
-prep_data = layer.Prep_data()
 
 
 # @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/4996')
@@ -31,7 +27,7 @@ def test_position_resolution(
         0012-POSR-005 - Non distressed traders who traded with distressed traders are settled correctly
     """
     # A new market and a trader with very less balance is created as part of test set up
-    prep_data.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True,
+    marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True,
                       trader_type='distressed')
     # Save the party ID for the party with less deposit to assert later
     # This will be the party who will be distressed
@@ -91,7 +87,7 @@ def test_position_resolution(
     assert party_margin_acc_bal > 0
 
     # Create more traders
-    prep_data.traders(context, 2, deposit=True, new_trader_set=True)
+    marketsTrading.traders(context, 2, deposit=True, new_trader_set=True)
 
     # Place orders for the above traders to move the price up and distress the trader with small deposit
     # The below orders will fill and move the price UP

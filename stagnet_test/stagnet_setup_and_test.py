@@ -5,10 +5,16 @@ import pathlib
 import random
 import sys
 import time
-
+from modules.apiMod.apiMod import API
 from web3 import Web3
 
+from modules.vegacapsule import network
+
+api = API()
+
 # Override addresses.json environment variable before we import settings.py, to force using the stagnet contracts
+from modules.networkMod import networkMod
+
 current_dir = pathlib.Path(__file__).resolve().parent
 if __name__ == "__main__":
     # We have to do this next step ahead of loading other modules, but we also need to make sure the file is actually
@@ -29,9 +35,7 @@ except ModuleNotFoundError:
     sys.path.append(path_to_settings)
     from modules.walletMod import walletsMod
 import modules
-from modules.apiMod import apiMod
 from modules.bankingMod import bankingMod
-from modules.smartContractsMod import contractMod
 import settings
 
 WALLETS_PATH = pathlib.Path(f"{settings.ROOT_DIR}/stagnet_test/wallet_ids.json")
@@ -110,12 +114,12 @@ def arrange_library_env():
     # TODO: Make these places call **functions** so that we only have to update one place, and everything else benefits.
     walletsMod.BASE_URL = settings.BASE_URL
     modules.BASE_URL = settings.BASE_URL
-    # And contractMod already made its choice about where the ethereum gateway is.
-    contractMod.w3 = Web3(Web3.HTTPProvider(settings.BASE_URL["ganache_url"]))
-    settings.w3 = contractMod.w3
+    # And networkMod already made its choice about where the ethereum gateway is.
+    networkMod.w3 = Web3(Web3.HTTPProvider(settings.BASE_URL["ganache_url"]))
+    settings.w3 = networkMod.w3
     # Update the gas strategy
     # settings.w3.eth.setGasPriceStrategy(gas_strategies.time_based.construct_time_based_gas_price_strategy(max_wait_seconds=90))
-    modules.refresh_channels()
+    api.refresh_channels()
     logging.info(f"Will connect to wallet at: {settings.BASE_URL['walletserver']}")
 
 
@@ -154,17 +158,17 @@ def ensure_wallets_delegated(wallet_dict):
     }
     # Split delegation between two nodes, just to make things more interesting.
     # Vary the delegations too
-    all_nodes = apiMod.get_node_details()
+    all_nodes = networkMod.get_node_details()
     for id, pubkey in wallet_dict.items():
         if pubkey in []:  # Can provide a list of pubkeys to skip if desired.
             continue
         nodes = random.choices(all_nodes, k=2)  # Delegate between two nodes.
         n1_tokens = random.randint(0, 10) * 10 ** 17
-        contractMod.Delegate_Submission(context,
+        networkMod.Delegate_Submission(context,
                                         nodes[0].get("id"),
                                         id,
                                         str(n1_tokens))
-        contractMod.Delegate_Submission(context,
+        networkMod.Delegate_Submission(context,
                                         nodes[1].get("id"),
                                         id,
                                         str((1 * 10 ** 18) - n1_tokens))
@@ -175,12 +179,12 @@ def validators_self_delegate():
     context = {
         "pubkeys": validator_wallets
     }
-    all_nodes = apiMod.get_node_details()
+    all_nodes = networkMod.get_node_details()
     for id, pubkey in validator_wallets.items():
         no_tokens = 3000 * 10 ** 18
         for node in all_nodes:
             if node.get("pubKey") == pubkey:
-                contractMod.Delegate_Submission(context,
+                networkMod.Delegate_Submission(context,
                                                 node.get("id"),
                                                 id,
                                                 str(no_tokens))
@@ -189,9 +193,9 @@ def validators_self_delegate():
 def approve_tokens(no_tokens=100 * 10 ** 18):
     """Approves the use of this many tokens by this eth account, for other functions on this contract.
     Necessary for the eth account to be approved to use at least as many tokens as we plan to stake."""
-    erc20_bridge = contractMod.ERC20Bridge()
+    erc20_bridge = network.ERC20Bridge()
     # Approve the use of the tokens
-    approval_receipt = contractMod.Token().approve_transaction(erc20_bridge.address,
+    approval_receipt = network.Token().approve_transaction(erc20_bridge.address,
                                                  no_tokens,
                                                  eth_account,
                                                  eth_pr_key,
@@ -202,7 +206,7 @@ def approve_tokens(no_tokens=100 * 10 ** 18):
 
 def stake_vega_to_wallet(wallet_pubkey, no_tokens=1 * 10 ** 18):
     logging.info('Stake VEGA %s tokens to staking bridge for wallet %s' % (no_tokens, wallet_pubkey))
-    stake_receipt = contractMod.StakingBridge().stakeAssetToStakingBridge(
+    stake_receipt = network.StakingBridge().stakeAssetToStakingBridge(
                                                           no_tokens,
                                                           wallet_pubkey,
                                                           eth_account,
@@ -213,7 +217,7 @@ def stake_vega_to_wallet(wallet_pubkey, no_tokens=1 * 10 ** 18):
 
 
 def stake_to_validators(stake=3000):
-    all_nodes = apiMod.get_node_details()
+    all_nodes = networkMod.get_node_details()
 
     pubkeys = [node.get("pubKey") for node in all_nodes]
     logging.info(f"Approving tokens for validators")
@@ -242,7 +246,7 @@ def set_recurring_vega_transfer():
                                      transfer_asset=vega_asset_id,
                                      transfer_to_account_type="Reward",
                                      transfer_amount=str(transfer_amount))
-    epoch = apiMod.getEpochData()
+    epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq
     transfers.transfer_recurring(transfer_start_epoch=start_epoch)
@@ -254,9 +258,9 @@ def check_rewards(wallet_dict):
         "pubkeys": wallet_dict
     }
     results = []
-    epoch = apiMod.getEpochData().epoch.seq - 1  # Check last epoch. Current one won't have rewards yet.
+    epoch = networkMod.getEpochData().epoch.seq - 1  # Check last epoch. Current one won't have rewards yet.
     for id, pubkey in wallet_dict.items():
-        rd = apiMod.get_rewards(pubkey)
+        rd = networkMod.get_rewards(pubkey)
         found = 0
         if rd is not None:
             for epoch_reward in rd:

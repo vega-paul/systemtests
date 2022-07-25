@@ -1,33 +1,18 @@
-import calendar
 import math
 
-import grpc
-import json
 import pytest
 import time
-import requests
-import pytz
-import datetime
-import logging
-from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
-from modules import *
 from tests import conftest
 from settings import *
-from modules import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from modules.utils import utils
-from managers.layer import Prep_data
 
-prep_data = Prep_data()
 
 traders = []
 for n in range(5):
@@ -50,8 +35,8 @@ def get_test_asset_id(context, state):
 def setup_BuiltIn_Asset_AuctionMarkets(
         context
 ):
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, prefix='MarketID_Auction', create_new=True, continuous=False)
+    marketsTrading.traders(context, count=5, deposit=True, trader_type='traders')
+    governMod.market(context, prefix='MarketID_Auction', create_new=True, continuous=False)
     return
 
 
@@ -772,7 +757,7 @@ def test_Amend_Size_Pegged_InAuction(
 #     """
 #     test_asset = context["AssetID"]
 #     infrabal = accountsMod.GetInfraAccountBal(test_asset)
-#     auction_market = prep_data.market(context, continuous=False)
+#     auction_market = governMod.market(context, continuous=False)
 #     oref, oid = ordersMod.limit_order_submit(context,
 #                                         market=auction_market,
 #                                         size=5,

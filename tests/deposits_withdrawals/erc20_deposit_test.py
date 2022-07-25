@@ -1,7 +1,8 @@
 import pytest
-from modules.smartContractsMod import contractMod
-from modules.utils import utils
 import logging
+from modules.networkMod import networkMod
+from modules.utils import utils
+from modules.vegacapsule import network
 
 
 @pytest.mark.smoke
@@ -14,11 +15,11 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     to a vega wallet
     Then withdraw token from vega wallet back through ERC20 bridge to ethereum
     """
-    bridge = contractMod.ERC20Bridge()
-    token = contractMod.Token('VEGA')
+    bridge = network.ERC20Bridge()
+    token = network.Token('VEGA')
 
     trader, pubkey = utils.setup_quick_user(context)
-    trader_eth = contractMod.get_eth_accounts()[8]
+    trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 10
     deposit_logs = bridge.erc20_deposits(context,
                                          token,
@@ -31,10 +32,10 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     assert deposit_logs['eth_token_balance'] == 0
 
     """
-    ERC20 Withdrawal from Vega network to Ethereum
+    ERC20 Withdrawal from Vega networkMod to Ethereum
     """
     # withdrawing to a different eth account than the original deposit
-    trader_eth = contractMod.get_eth_accounts()[9]
+    trader_eth = networkMod.get_eth_accounts()[9]
     withdrawal_logs = bridge.erc20_withdrawals(context,
                                                token,
                                                trader,

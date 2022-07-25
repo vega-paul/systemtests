@@ -1,25 +1,21 @@
 import time
-
 import pytest
-from managers import layer
 from modules.assetsMod import astsMod
-from modules.apiMod import apiMod
+from modules.networkMod import networkMod
 from modules.utils import utils
-
-prep_data = layer.Prep_data()
+from modules.vegacapsule import network
 from settings import VEGA_POOL_ADDR
-from modules.smartContractsMod import contractMod
 
 
 @pytest.mark.full
 @pytest.mark.treasury
 def test_treasury_topup_via_erc_20_transfer(context):
     """
-    This test uses VEGA asset created by the network and charged with governance
+    This test uses VEGA asset created by the networkMod and charged with governance
     0055-TREA-001 - Depositing funds via the ERC20 bridge directly to the Validators Rewards account"""
-    rewards_eth_wallet = contractMod.get_eth_accounts()[0]
-    token = contractMod.Token()
-    bridge = contractMod.ERC20Bridge()
+    rewards_eth_wallet = networkMod.get_eth_accounts()[0]
+    token = network.Token()
+    bridge = network.ERC20Bridge()
     tokens = 349
     deposit_logs = bridge.erc20_deposit_workflow(
         token,
@@ -27,7 +23,7 @@ def test_treasury_topup_via_erc_20_transfer(context):
         test_eth_account=rewards_eth_wallet,
         no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
     )
-    _, asset_id = contractMod.return_VEGA_asset_details()
+    _, asset_id = networkMod.return_VEGA_asset_details()
     scaled_balance = astsMod.scale_to_asset_decimal_places(asset_id, tokens)
 
     assert deposit_logs["amount"] == scaled_balance
@@ -45,12 +41,12 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     0055-TREA-005, 0055-TREA-007 - The Network Treasury accounts API returns the correct balance for the new account
     0055-TREA-006 - Increments the balance of the Network Treasury account for the asset by the amount of the asset that was deposited
     """
-    new_asset = prep_data.create_asset(context, asset_name="test_reward_topup_" + utils.stringRand(3), create_new=True)
+    new_asset = astsMod.create_asset(context, asset_name="test_reward_topup_" + utils.stringRand(3), create_new=True)
     # 0055-TREA-002
     # 0055-TREA-004
     # 0055-TREA-005
     time.sleep(2)  # make sure there is time on the CI/CD to create the reward account
-    initial_rewards_account_balance = apiMod.get_api_asset_reward_pool(new_asset)
+    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
@@ -59,5 +55,5 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
-    final_balance = apiMod.get_api_asset_reward_pool(new_asset)
+    final_balance = networkMod.get_api_asset_reward_pool(new_asset)
     assert final_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)

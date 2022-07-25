@@ -1,33 +1,31 @@
 '''
 Test set for a core node's snapshotting functionality
 '''
+import json
 
-
-import logging
 import requests
 
 import pytest
 import subprocess
 
-from settings import VEGATOOLS
+from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 
 from modules.vegacapsule.network import Network
-from managers.layer import Prep_data
 from settings import *
 
-prep_data = Prep_data()
 
 
 @pytest.fixture
 def set_snapshot_interval(context):
     """
-    Set the network parameter snapshot.interval.length to the value required by the test, which is 2
+    Set the networkMod parameter snapshot.interval.length to the value required by the test, which is 2
     """
+
     required_snapshot_interval = "20"
-    old_value = apiMod.return_network_param("snapshot.interval.length")
+    old_value = networkMod.return_network_param("snapshot.interval.length")
     governMod.param_change(context, "snapshot.interval.length", required_snapshot_interval)
 
     yield int(required_snapshot_interval)
@@ -100,9 +98,9 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
 
 
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
-    network_height = apiMod.get_api_statistics().statistics.block_height
+    network_height = networkMod.get_api_statistics().statistics.block_height
     node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} network height is {network_height}"
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} networkMod height is {network_height}"
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
@@ -127,9 +125,9 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
     
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
-    network_height = apiMod.get_api_statistics().statistics.block_height
+    network_height = networkMod.get_api_statistics().statistics.block_height
     node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} network height is {network_height}"
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} networkMod height is {network_height}"
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
@@ -161,7 +159,7 @@ def assert_snapshot_restore(restored_node):
 
 def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_snapshots_kept):
     """
-    Assert that the snapshots kept on disk are following the network parameter snapshot.interval.length and the node's config
+    Assert that the snapshots kept on disk are following the networkMod parameter snapshot.interval.length and the node's config
     parameter KeepRecent. In other words, that the snapshots are taken every expected_snapshot_interval blocks, and we only
     keep expected_snapshots_kept old snapshots
     Note: the node *must* be stopped before we can do this check

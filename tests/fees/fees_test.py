@@ -1,25 +1,15 @@
 import logging
 import time
-
 import pytest
-
-from managers import layer
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.genMod import genesis
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
-from modules.apiMod import apiMod
-from settings import test_level_param_changes,busEventTypeDict
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
+from settings import network_params, busEventTypeDict
 
-
-
-context = {}
-layer.Prep_data.context = context
 
 @pytest.fixture(scope='module', autouse=True)
 def fees_setup(context):
@@ -27,7 +17,7 @@ def fees_setup(context):
     if 'AssetID' in context:
         logging.info(f"AssetID before reset in transfer tests is {context['AssetID']}")
         context.pop('AssetID')
-    prep_data.create_asset(context=context, create_new=True)
+    astsMod.create_asset(context=context, create_new=True)
 
     #reset fees
     if not governMod.CheckNetworkParam('market.fee.factors.makerFee', '0.004'):
@@ -37,18 +27,18 @@ def fees_setup(context):
     if not governMod.CheckNetworkParam('market.liquidity.maximumLiquidityFeeFactorLevel', '0.3'):
         governMod.param_change(context, 'market.liquidity.maximumLiquidityFeeFactorLevel', '0.3')
 
-    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
-                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
-                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
+    fee_factors = {'maker_fee': float(context[network_params]['market.fee.factors.makerFee']),
+                   'infrastructure_fee': float(context[network_params]['market.fee.factors.infrastructureFee']),
+                   'liquidity_fee': float(context[network_params]['market.liquidity.maximumLiquidityFeeFactorLevel'])}
     context['fee_factors'] = fee_factors
 
-    prep_data.market(context, create_new=True)
-    t0 = prep_data.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)
-    t1 = prep_data.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)
-    t2 = prep_data.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)
-    t3 = prep_data.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)
+    governMod.market(context, create_new=True)
+    t0 = marketsTrading.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)
+    t1 = marketsTrading.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)
+    t2 = marketsTrading.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)
+    t3 = marketsTrading.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)
     # Have to set on class currently, since Prep_data isn't a shared instance. Instances shadow the class variable
-    layer.Prep_data.cancel_traders = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
+    context["cancel_traders"] = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
 
     # get precisions
 
@@ -61,12 +51,12 @@ def fees_setup(context):
     # We need a longer epoch for the duration of these tests, since they rely on being able to check the fees in the
     # infra account are as expected. Tests will still need to make sure
 
-    e_length = apiMod.return_network_param('validators.epoch.length')
+    e_length = networkMod.return_network_param('validators.epoch.length')
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s", reset_param=False)
     utils.wait_until_epoch_length_updated(30)
     yield
     # Unless prepdata cancel traders to save other tests.
-    layer.Prep_data.cancel_traders = None
+    context["cancel_traders"] = None
     
 
 
@@ -601,9 +591,9 @@ def test_change_network_params(context, order_param, market):
     even if the market is already running. (0029-FEES-009)
     """
 
-    fee_factors = {'maker_fee': float(np.market_fee_factors_makerFee),
-                   'infrastructure_fee': float(np.market_fee_factors_infrastructureFee),
-                   'liquidity_fee': float(np.market_liquidity_maximumLiquidityFeeFactorLevel)}
+    fee_factors = {'maker_fee': float(context[network_params]['market.fee.factors.makerFee']),
+                   'infrastructure_fee': float(context[network_params]['market.fee.factors.infrastructureFee']),
+                   'liquidity_fee': float(context[network_params]['market.liquidity.maximumLiquidityFeeFactorLevel'])}
 
     proposer = context["valid_proposer"][0][0]
     voter = context["valid_proposer"][1][0]

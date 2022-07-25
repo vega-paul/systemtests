@@ -3,20 +3,19 @@ import pytest
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
 from modules.acctsMod import accountsMod
-from modules.apiMod import apiMod
+from modules.apiMod.apiMod import API
 from modules.utils import utils
 from settings import *
-import managers.layer
 
 import logging
-from managers import layer
 
-prep_data = layer.Prep_data()
+api = API()
+
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.create_asset(context)
+    astsMod.create_asset(context)
 
 
 @pytest.mark.full
@@ -37,7 +36,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
         context=context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=200
     )
     # Retrieve party accounts to asset one general account for the party for the asset has been created
-    trader_accounts = apiMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
         "accounts"]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
 
@@ -56,7 +55,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
             assert False, f"General acc bal: {accbal}, Exp: {expbal}"
 
     # Once again retrieve party accounts to asset one general account for the party for the asset has been created
-    trader_accounts = apiMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
         "accounts"]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
 
