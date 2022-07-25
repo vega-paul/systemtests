@@ -421,7 +421,7 @@ def wait_for_last_order_in_data_node():
             logging.info(f"Found order ref: {o_ref}")
 
 
-def cancel_all_market_orders(context, market):
+def cancel_all_market_orders(context, market, side=None):
     now = time.time()
     logging.info(f"Cancel all applicable orders for market {market}")
     orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
