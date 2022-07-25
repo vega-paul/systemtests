@@ -191,7 +191,6 @@ def test_rejected_market_proposal_not_restored(context,
 
 
 @pytest.mark.network_infra_smoke
-@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
     Orders and positions are not maintained across resets, balances are (0073-LIMN-008)
