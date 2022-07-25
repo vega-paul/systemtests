@@ -320,6 +320,7 @@ def drop_node(context):
     if n_staked_total > 0:
         node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
         networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        networkMod.remove_self_stake(context, node_detail)
 
     utils.wait_for_node_removal(node_detail['id'])
     return dropped_node, node_detail['pubKey']

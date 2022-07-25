@@ -1140,7 +1140,7 @@ def wallet_return_token(node_idx):
     return get_wallet_token_dv(node_idx)
 
 
-def all_nodes_self_delegate(context, initial_only=False):
+def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_scaled=False):
     node_details = get_node_details()
     if initial_only:
         total_stakedByOperator = sum(map(lambda dele: int(dele['stakedByOperator']), node_details))
@@ -1150,13 +1150,22 @@ def all_nodes_self_delegate(context, initial_only=False):
             return
     node_count = len(node_details)
     pool = utils.return_pool()
-    tokens = str(context[network_params]['spam.protection.delegation.min.tokens'])
+    
+    if tokens is None:
+        tokens = str(context[network_params]['spam.protection.delegation.min.tokens'])
+    elif not already_scaled:
+        token = network.Token()
+        tokens = token.erc20_token_formatter(tokens)
+
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
     func_calls = []
     already_scaled = True
-    for node_idx in range(node_count):
-        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, already_scaled))
+
+    for node_detail in node_details:
+        node_idx = get_node_idx_for_node(node_detail['pubKey'])
+        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, True))
         func_calls.append(async_result)
+        
     results = []
     for r in func_calls:
         results.append(r.get())
@@ -1375,7 +1384,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
 def get_node_idx_for_node(node_pubkey=None):
     # Determine the correct Node ID
     node_details = get_node_details()
-    node_count = len(node_details)
+    node_count = len(Network.list_nodes())
     for node_idx in range(0, node_count):
         wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
         if node_pub_key == node_pubkey:

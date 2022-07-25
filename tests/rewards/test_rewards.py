@@ -4,6 +4,7 @@ import sys
 import time
 import pytest
 import grpc
+import json
 from decimal import *
 import json
 
@@ -639,7 +640,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     node = Network.get_node(node_details[0]['pubKey'])
     submitter = node.get_ethereum_address()
 
-    multisig = networkMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
     multisig_valid_signers = multisig.get_valid_signer_count()
 
     # Wait for an epoch for the delegations to be processed
@@ -751,7 +752,7 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
     node = Network.get_node(node_details[0]['pubKey'])
     submitter = node.get_ethereum_address()
 
-    multisig = networkMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
     multisig_valid_signers = multisig.get_valid_signer_count()
 
     # Wait for an epoch for the delegations to be processed
@@ -1273,7 +1274,7 @@ def remove_node_from_multisig_contract(node_pubkey=None):
     node = Network.get_node(nodes[0]['pubKey'])
     submitter = node.get_ethereum_address()
 
-    multisig = networkMod.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
+    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
     initial_no_valid_signers = multisig.get_valid_signer_count()
 
     network_nodes = Network.list_nodes(mode='validator')
