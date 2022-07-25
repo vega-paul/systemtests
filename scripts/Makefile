@@ -17,8 +17,8 @@ VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
-VEGACAPSULE_CONFIG_FILENAME="capsule_config.hcl"
-TESTS_DIR ?= "$(WORK_DIR)/tests"
+VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
+TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 
@@ -73,10 +73,11 @@ SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
 VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 VEGA_WALLET_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
+TESTNET_NAME ?= "testnet"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 ifdef USE_VEGACAPSULE
-	NETWORK_HOME_PATH ?= "${TESTS_DIR}/testnet"
+	NETWORK_HOME_PATH ?= "${TESTS_DIR}/${TESTNET_NAME}"
 else
 	USE_VEGACAPSULE ?= ""
 	NETWORK_HOME_PATH ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
@@ -123,6 +124,8 @@ check:
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
+	@echo "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}"
+	@echo "TESTS_DIR=${TESTS_DIR}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
 	@echo "DV_MAINNET=${DV_MAINNET}"
@@ -214,7 +217,7 @@ vegacapsule-build-data-node:
 	@echo "Build data-node: Start"
 	@cd "${DATA_NODE_DIR}" && go mod vendor && GOOS="" go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
 	@echo "Build data-node: End"
-	
+
 .PHONY: vegacapsule-build-vega-wallet
 vegacapsule-build-vega-wallet:
 	@echo "Build vega wallet: Start"
@@ -254,13 +257,13 @@ vegacapsule-start-nomad: vegacapsule-rebuild
 vegacapsule-build: vegacapsule-rebuild
 
 .PHONE: vegacapsule-test
-vegacapsule-test: vegacapsule-check test 
+vegacapsule-test: vegacapsule-check test
 
 .PHONE: vegacapsule-cleanup
 vegacapsule-cleanup: vegacapsule-check
 	@echo "Cleanup vegacapsule: Start"
-	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${TESTS_DIR}/testnet/" 2> /dev/null || echo "Network already stoped"
-	@rm -rf "${TESTS_DIR}/testnet" 2> /dev/null || echo "No need to remove ${TESTS_DIR}/testnet"
+	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
+	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
 	@pkill -9 data-noda || echo "No data-noda orphan is running"
@@ -273,28 +276,28 @@ vegacapsule-cleanup: vegacapsule-check
 
 .PHONE: vegacapsule-start-network
 vegacapsule-start-network: vegacapsule-check
-	@if [ -e "${TESTS_DIR}/testnet" ]; then \
-		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${TESTS_DIR}/testnet/" 2> /dev/null; \
-		./vegacapsule network start --home-path "${TESTS_DIR}/testnet/"; \
+	@if [ -e "${NETWORK_HOME_PATH}" ]; then \
+		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
+		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}"; \
 	else \
 		cd "${TESTS_DIR}" && ./vegacapsule network bootstrap \
-			--config-path "${SYSTEM_TEST_DIR}/vegacapsule/${VEGACAPSULE_CONFIG_FILENAME}" \
-			--home-path ${TESTS_DIR}/testnet || rm -rf "${TESTS_DIR}/testnet"; \
+			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
+			--home-path ${NETWORK_HOME_PATH} || rm -rf "${NETWORK_HOME_PATH}"; \
 	fi;
 
 	@cd "${TESTS_DIR}" && ./vegacapsule ethereum wait \
-		&& mkdir -p ${TESTS_DIR}/testnet/smartcontracts \
-		&& ./vegacapsule state get-smartcontracts-addresses --home-path "${TESTS_DIR}/testnet/" \
-			> "${TESTS_DIR}/testnet/smartcontracts/addresses.json" \
-		&& ./vegacapsule nodes ls-validators --home-path "${TESTS_DIR}/testnet/" > "${TESTS_DIR}/testnet/validators.json" \
+		&& mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
+		&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \
+			> "${NETWORK_HOME_PATH}/smartcontracts/addresses.json" \
+		&& ./vegacapsule nodes ls-validators --home-path "${NETWORK_HOME_PATH}/" > "${NETWORK_HOME_PATH}/validators.json" \
 	\
-	&& ./vegacapsule ethereum multisig init --home-path "${TESTS_DIR}/testnet/"
-	
+	&& ./vegacapsule ethereum multisig init --home-path "${NETWORK_HOME_PATH}"
+
 
 .PHONE: vegacapsule-stop-network
 vegacapsule-stop-network: vegacapsule-check
 	@echo "Stop vegacapsule network: Start"
-	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${TESTS_DIR}/testnet/"
+	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}"
 	@echo "Stop vegacapsule network: End"
 
 
