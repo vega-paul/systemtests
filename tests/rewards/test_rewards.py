@@ -5,11 +5,11 @@ import time
 import pytest
 import grpc
 from decimal import *
+import json
 
 from modules.networkMod import networkMod
 from settings import *
 from modules.utils import utils
-from modules.apiMod import apiMod
 from modules.govMod import governMod
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.empty_pb2 import Empty
@@ -878,7 +878,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
 
     utils.pause_until_new_epoch(no_epochs=2)
     epoch_seq = networkMod.getEpochData().epoch.seq
-    epoch_details = apiMod.getEpochData(id=epoch_seq-1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq-1, return_json=True)
 
     for validator in epoch_details["epoch"]["validators"]:
         assert float(validator["rewardScore"]["validatorScore"]) == 0
@@ -889,7 +889,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
     utils.pause_until_new_epoch(no_epochs=2)
     epoch_seq = networkMod.getEpochData().epoch.seq
 
-    epoch_details = apiMod.getEpochData(id=epoch_seq - 1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq - 1, return_json=True)
 
     for validator in epoch_details["epoch"]["validators"]:
         assert float(validator["rewardScore"]["validatorScore"]) > 0
@@ -922,7 +922,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
     logging.info(f"raw val score calculated is {n_linear_score}")
 
     # Assert the value against the values from the api
-    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
             assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
@@ -940,7 +940,7 @@ def test_validator_score_competition_level(context, require_five_nodes):
                                                             optimal_stake_multiplier=optimal_stake_multiplier)
 
     logging.info(f"raw val score calculated after comp level param change is {n_linear_score}")
-    epoch_details = apiMod.getEpochData(id=epoch_seq, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq, return_json=True)
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == n_id:
             assert math.isclose(float(n_linear_score), float(validator["rewardScore"]["rawValidatorScore"]))
@@ -956,7 +956,7 @@ def test_no_cap_delegation_amount(context,
     reset_epoch_length = False
 
     # Get the Network Params, check and update them as appropriate
-    params = apiMod.GetNetworkParams()
+    params = networkMod.GetNetworkParams()
     nps = params["networkParameters"]
 
     validators_epoch_length = \
@@ -1183,7 +1183,7 @@ def fund_global_reward_account(context, token_amount=None):
     # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust
     # the transfer amount to account because most down stream asserts expect exactly total_amount was added to
     # account
-    current_balance = apiMod.get_api_asset_reward_pool(asset=vega_asset_id)
+    current_balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
     transfer_amount = wanted_amount - current_balance
     logging.info(f"transferring {transfer_amount} into global account, current balance is {current_balance}")
     assert transfer_amount >= 0, f"cannot set global reward account to {wanted_amount}, ass current balance is {current_balance} "
@@ -1203,7 +1203,7 @@ def fund_global_reward_account(context, token_amount=None):
     # Check for Balances after Transfer
     i = 0
     while i < 20:
-        balance = apiMod.get_api_asset_reward_pool(asset=vega_asset_id)
+        balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
         if balance >= transfer_amount:
             break
         time.sleep(0.2)

@@ -369,7 +369,6 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     # so party is blocked for 4 epochs
 
     utils.reset_epoch(settings.context, '15s')
-    utils.pause_until_new_epoch()
 
     proposer = settings.context['valid_np_proposer'][0]
     party = settings.context['valid_np_proposer'][1]
@@ -377,6 +376,7 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
         governMod.param_change(settings.context, 'spam.protection.max.proposals', '3')
 
+    utils.pause_until_new_epoch()
 
     logging.info(f"Submitting multiple proposals in epoch...")
     market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":None},

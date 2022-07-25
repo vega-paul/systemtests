@@ -369,7 +369,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     while accbal != expbal:
         if i % 10 == 0:
             logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
-        time.sleep(0.2)
+        time.sleep(0.1)
         i += 1
         accbal = (GetPartyAccountBal(context, party, accType, assetId))
         if time.time() > now + timeout:

@@ -714,8 +714,12 @@ def test_transfer_recurring_decreasing_amount(context):
     0057-TRAN-051, 0057-TRAN-007
     As a user I can create a recurring transfer that decreases over time
     """
-    # Set up the users
+    # The existing assets leaves behind some crumbs in the global infra and rewards accounts
+    # These mess up the calculations and the numbers in the below test
+    # So create a new asset for the test
+    astsMod.create_asset(context=context, create_new=True)
 
+    # Set up the users
     transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")

@@ -43,7 +43,7 @@ def test_validator_performance_score(context):
     number_of_validators = 0
     for n in node_details:
         number_of_validators += 1
-        n_staked_total = int(n["stakedTotal"])
+        n_staked_total = int(n["stakedByOperator"])
         node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
@@ -62,7 +62,7 @@ def test_validator_performance_score(context):
     # Check and assert the voting power and performance scores
     node_details = networkMod.get_node_details()
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
+        n_staked_total = int(n["stakedByOperator"])
         if n_staked_total < min_validator_stake:
             check_validator_performance_score(node=n, zero_perf_score=True)
         elif n_staked_total > min_validator_stake:
@@ -92,7 +92,7 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
 
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
+        n_staked_total = int(n["stakedByOperator"])
         node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
@@ -203,7 +203,7 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
 
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
-        n_staked_total = int(n["stakedTotal"])
+        n_staked_total = int(n["stakedByOperator"])
         node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
