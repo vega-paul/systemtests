@@ -114,7 +114,6 @@ EOT
 		"market.auction.minimumDuration": "1s",
 		"market.fee.factors.infrastructureFee": "0.001",
 		"market.fee.factors.makerFee": "0.004",
-		"market.monitor.price.updateFrequency": "4s",
 		"market.liquidity.stakeToCcySiskas": "0.2",
 		"market.liquidity.targetstake.triggering.ratio": "0",
 		"network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
