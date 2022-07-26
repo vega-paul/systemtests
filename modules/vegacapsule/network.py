@@ -207,10 +207,9 @@ class Network:
             logging.info(stats)
             status_in_stats = "status" in stats
             if status_in_stats:
-                chain_connected = stats['status'] == "CHAIN_STATUS_CONNECTED"
                 block_height = int(stats['blockHeight'])
-                logging.info(f"{network_node.get_name()} Chain connected: {chain_connected}. Block height > 0: {block_height}")
-                if chain_connected and block_height > 0:
+                logging.info(f"{network_node.get_name()} Block height > 0: {block_height}")
+                if block_height > 0:
                     return True
             logging.info(f"{network_node.get_name()} not ready: 'status' not in reported statistics.")
             return False
@@ -358,15 +357,16 @@ class Node:
         # as current-block seconds since replaying *should* be quicker. In the future we could use snapshot-state-sync
         # instead which would then have a max wait time of the more constant snapshot-interval-seconds and not be dependent
         # on the overall length of the chain
-        block_height = networkMod.get_api_statistics().statistics.block_height
-        end_time = time.time() + block_height
+        target_block_height = networkMod.get_api_statistics().statistics.block_height
+        end_time = time.time() + target_block_height
         replay_finished = False
-        logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {block_height} seconds")
+        logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {target_block_height} seconds")
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
-            stats = self.statistics()
-            logging.info(f"chain status {stats.status}")
-            replay_finished = stats.status == 3
+            stats = self.statistics(as_json=True)
+            block_height = stats['blockHeight']
+            logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
+            replay_finished = int(block_height) >= int(target_block_height)
 
         assert replay_finished, f"node {self.get_name()} took too long to replay"
 
