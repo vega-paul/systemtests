@@ -119,14 +119,6 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     logging.info(f"checking reward scores for epoch {epoch_data['seq']}")
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_ERSATZ", 0.9, {the_chosen_node['id']: 0.1})
 
-def get_balance_in_test(method_name, node_detail_pub_key):
-    staking_bridge = network.StakingBridge()
-    node_wallet_pk = node_detail_pub_key
-    node_idx = networkMod.get_node_idx_for_node(node_detail_pub_key)
-    account = networkMod.get_eth_accounts()[node_idx]
-
-    current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
-    logging.info(f'at {method_name=} balance for {node_wallet_pk=} is {current_balance=}')
 
 @pytest.mark.network_infra
 @pytest.mark.validators
@@ -144,23 +136,12 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
     dropped_node, dropped_node_wallet_pk = with_dropped_node
 
     utils.wait_for_node_types(4, 0, 0)
-    utils.pause_until_new_epoch()
 
     # refresh the delegations
-    get_balance_in_test(method_name="before undelegate_all_existing_parties", node_detail_pub_key=dropped_node_wallet_pk)
     networkMod.undelegate_all_existing_parties(context)
-    get_balance_in_test(method_name="after undelegate_all_existing_parties", node_detail_pub_key=dropped_node_wallet_pk)
-
     networkMod.all_nodes_undelegate()
-    get_balance_in_test(method_name="after all_nodes_undelegate", node_detail_pub_key=dropped_node_wallet_pk)
-
     networkMod.all_nodes_remove_self_stake()
-    get_balance_in_test(method_name="after all_nodes_remove_self_stake", node_detail_pub_key=dropped_node_wallet_pk)
-
     networkMod.all_nodes_self_delegate(context, tokens=10)
-    get_balance_in_test(method_name="after all_nodes_self_delegate", node_detail_pub_key=dropped_node_wallet_pk)
-
-    utils.wait_for_node_types(4, 0, 0)
 
     initial_node_details = networkMod.get_node_details()
     for node in initial_node_details:
@@ -168,13 +149,11 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
                    "stakeScore"] == "0.25", f"expected a 0.25 stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
 
     # announce the node
-    announce_node_to_pending(dropped_node, dropped_node_wallet_pk, dropped_node.get_index(), expected_events=2)
-    get_balance_in_test(method_name="after announce_node_to_pending", node_detail_pub_key=dropped_node_wallet_pk)
+    announce_node_to_pending(dropped_node, dropped_node_wallet_pk, dropped_node.get_index())
     utils.wait_for_node_types(4, 0, 1)
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
     networkMod.self_delegate(context, dropped_node.get_index(), 10, already_scaled=False)
-    get_balance_in_test(method_name="after self_delegate", node_detail_pub_key=dropped_node_wallet_pk)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 0, 0)
 

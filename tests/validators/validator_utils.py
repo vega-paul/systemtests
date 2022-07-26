@@ -8,14 +8,15 @@ from settings import *
 
 
 
-def wait_for_validator_update(node_wallet_pk, expected_events=1):
+def wait_for_validator_update(node_wallet_pk, from_epoch):
     """
     Find any validator updates that happen
     """
+    logging.info(f"looking for validator update for {node_wallet_pk} in epoch {from_epoch}")
     update_events = utils.scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
     update_events = [json.loads(e) for e in update_events]
-    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk]
-    assert len(evts) == expected_events
+    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(from_epoch)]
+    assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
     return evts[-1]
 
 
@@ -120,7 +121,7 @@ def log_node_changes(from_epoch):
         logging.info(f"nodeID {node_id} -> {i}")
 
 
-def announce_node_to_pending(network_node, pubkey, index, expected_events=1):
+def announce_node_to_pending(network_node, pubkey, index):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
     tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
@@ -129,7 +130,7 @@ def announce_node_to_pending(network_node, pubkey, index, expected_events=1):
 
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
     announce_node(network_node, from_epoch)
-    validator_update = wait_for_validator_update(pubkey, expected_events)
+    validator_update = wait_for_validator_update(pubkey, from_epoch)
     logging.info(f"found update event: {validator_update}")
     node_id = validator_update['validatorUpdate']['nodeId']
 

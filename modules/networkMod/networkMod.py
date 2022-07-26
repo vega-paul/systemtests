@@ -884,9 +884,9 @@ def get_list_asset_bundle(proposal_id):
 
 
 @timefunc
-def confirm_stake_linkings(pubkey, staked_tokens, status='STATUS_ACCEPTED'):
+def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Waiting for {staked_tokens} stake linkings confirmation for party {pubkey} at status {status}")
+    logging.info(f"Waiting for {staked_tokens} stake linkings confirmation for party {pubkey} at status {status} from_time {from_time}")
     req = api.trd.PartyStakeRequest(party=pubkey)
     confirmed_stake = False
     now = time.time()
@@ -902,11 +902,18 @@ def confirm_stake_linkings(pubkey, staked_tokens, status='STATUS_ACCEPTED'):
         except Exception as err:
             logging.info(f"PartyStake error {err}")
         else:
+            logging.info(f"Party Stake Linking response...{stake_linkings_list}")
             for sl in stake_linkings_list:
                 sl_status = events.v1.events._STAKELINKING_STATUS.values_by_number[sl.status].name
                 sl_amount = int(sl.amount)
-                if sl_amount == staked_tokens and sl_status == status:
-                    confirmed_stake = True
+                if sl_status != status:
+                    continue
+                if sl_amount != staked_tokens:
+                    continue
+                if from_time > sl.ts:
+                    continue
+
+                confirmed_stake = True
         time.sleep(0.5)
     if not confirmed_stake:
         logging.info(f"Protocol fails to confirmed staking for {pubkey} {staked_tokens} tokens")
@@ -1776,6 +1783,7 @@ def set_stake_holder(context,
     else:
         cur_bal = 0
 
+    now = time.time()
     token.issue_token(no_tokens,
                       eth_account,
                       erc20_bridge.main_eth_address)
@@ -1795,7 +1803,7 @@ def set_stake_holder(context,
     assert stake_receipt.status == 1
 
     if not skip_vega_confirm:
-        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, no_tokens)
+        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, no_tokens, now)
         assert stake_linkings_confirmed
     return stake_holder, pub_wallet, eth_account, no_tokens
 

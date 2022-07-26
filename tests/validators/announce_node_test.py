@@ -87,7 +87,7 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
 
     # 0069-VCBS-045
-    validator_update = wait_for_validator_update(node_wallet_pk)
+    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
 
@@ -154,7 +154,7 @@ def test_validator_announce_and_kicked(context, with_new_node):
 
 
     # 0069-VCBS-045
-    validator_update = wait_for_validator_update(node_wallet_pk)
+    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     node_id = validator_update['validatorUpdate']['nodeId']

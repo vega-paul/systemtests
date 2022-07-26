@@ -33,7 +33,7 @@ def test_multisig_scores(context, with_dropped_node):
     vega_commands.announce_node(new_node, from_epoch)
 
 
-    validator_update = wait_for_validator_update(node_wallet_pk, expected_events=2)
+    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     new_node_id = validator_update['validatorUpdate']['nodeId']
