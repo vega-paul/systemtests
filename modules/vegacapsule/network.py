@@ -320,6 +320,9 @@ class Node:
         # for all the use-cases for needing the private-key (smart contract fiddling) it will expect the key to start with 0x
         return "0x" + self._payload["Vega"]["NodeWalletInfo"]["EthereumPrivateKey"]
 
+    def get_ethereum_clef_address(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["EthereumClefRPCAddress"]
+
     def get_mode(self):
         return self._payload["Mode"]
 
@@ -835,17 +838,21 @@ class ERC20Bridge:
         nonce = networkMod.make_nonce()
         # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_remove_asset(
                 node_home,
                 asset_source,
                 nonce,
                 self.address,
-                private_key
+                private_key,
+                clef_address,
+                node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -880,13 +887,16 @@ class ERC20Bridge:
         nonce = networkMod.make_nonce()
         # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-                node_home, asset_source, lifetime_limit, threshold, str(nonce), self.address, private_key
+                node_home, asset_source, lifetime_limit, threshold, str(nonce), self.address, private_key, clef_address,
+                node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -920,13 +930,15 @@ class ERC20Bridge:
         nonce = networkMod.make_nonce()
         # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_global_resume(
-                node_home, str(nonce), self.address, private_key
+                node_home, str(nonce), self.address, private_key, clef_address, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1322,13 +1334,16 @@ class ERC20Bridge:
         nonce = networkMod.make_nonce()
         # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_withdraw_delay(
-                node_home, str(withdrawal_delay) + withdrawal_uom, str(nonce), self.address, private_key
+                node_home, str(withdrawal_delay) + withdrawal_uom, str(nonce), self.address, private_key, clef_address,
+                node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1361,13 +1376,15 @@ class ERC20Bridge:
         nonce = networkMod.make_nonce()
         # build signature bundle using private node keys
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_global_stop(
-                node_home, str(nonce), self.address, private_key
+                node_home, str(nonce), self.address, private_key, clef_address, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1509,13 +1526,15 @@ class MultiSigControlContract:
         """
         logging.info(f"Burning nonce {nonce} on multisig control...")
         nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
         signature_bundle = ''
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
+            node_home = n.get_vega_home()
             private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_burn_nonce(
-                node_home, str(nonce), submitter, private_key
+                node_home, str(nonce), submitter, private_key, clef_address, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
