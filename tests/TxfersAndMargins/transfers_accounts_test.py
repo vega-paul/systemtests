@@ -763,7 +763,9 @@ def test_transfer_recurring_decreasing_amount(context):
 
     # Check if the Infra account of the asset is credited with the above fees
     # Check Infra Account balance for the asset from the events
-    search_list = [str(expected_fees), context["AssetID"], "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
+    # Add the initial infra acc balance to the new expected fees
+    search_list = [str(expected_fees + initial_asset_infra_account_balance), context["AssetID"],
+                   "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
     account_balance = utils.scan_events(busEventTypeDict.get("Account")["Name"],
                                         tmout=time.time() + max_wait,
                                         search_list=search_list
@@ -790,7 +792,9 @@ def test_transfer_recurring_decreasing_amount(context):
     expected_fees = (np_transfer_fee_factor * transfer_factor) * transfer_amount
 
     # Check Infra Account balance for the asset from the events
-    search_list = [str(int(expected_fees)), context["AssetID"], "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
+    expected_bal = int(expected_fees) + initial_asset_infra_account_balance
+    search_list = [str(expected_bal), context["AssetID"],
+                   "ACCOUNT_TYPE_FEES_INFRASTRUCTURE"]
     account_balance = utils.scan_events(busEventTypeDict.get("Account")["Name"],
                                         tmout=time.time() + max_wait,
                                         search_list=search_list

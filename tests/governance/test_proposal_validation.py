@@ -506,7 +506,7 @@ def test_VoteInvalidProposalID(context):
     proposal.propose(proposer, state='Open')
     proposal.id = "P9999999999-9999999999"
     proposal.vote(voter1, vote_profile=None, vote_closure_time=10, vote_exception_expected={'0': True})
-    assert proposal.vote_wallet_exception == '{"errors":{"vote_submission.market_id":["should be a valid vega ID"]}}'
+    assert proposal.vote_wallet_exception == '{"errors":{"vote_submission.proposal_id":["should be a valid vega ID"]}}'
 
 
 @pytest.mark.full

@@ -368,7 +368,7 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     # three will be blocked and three accepted
     # so party is blocked for 4 epochs
 
-    utils.reset_epoch(settings.context, '15s')
+    utils.reset_epoch(settings.context, '30s')
 
     proposer = settings.context['valid_np_proposer'][0]
     party = settings.context['valid_np_proposer'][1]
@@ -388,6 +388,8 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     pool_response =utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
     assert len(pool_response) == 6, f"Not all proposal responses where returned {pool_response}"
     assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 3, f"we didnt see 3 transactions captured by spam"
+
+    utils.pause_until_new_epoch()
 
     # party should be blocked for 4 epochs
     logging.info(f"Checking party {party} party is banned from submitting proposal in the next 4 epochs")

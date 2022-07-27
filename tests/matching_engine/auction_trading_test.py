@@ -675,7 +675,7 @@ def test_update_cancelled_orders_rejected_auction(
                                                  price=960,
                                                  trader=context["traders"][1],
                                                  tforce='GTT',
-                                                 expireInSecs=1,
+                                                 expireInSecs=-1,
                                                  confirm_status="Rejected")
 
     limit_expired_id = ordersMod.find_and_verify_order_event(context,
