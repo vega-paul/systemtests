@@ -1,14 +1,15 @@
 import datetime
 import logging
 import time
+
 import pytest
+from web3 import exceptions
+
 from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
-from web3 import exceptions
-
-
+from modules.vegacapsule.network import Network
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -37,9 +38,14 @@ def limits_setup():
     lifetime_limit = 10000
     scaled_threshold = str(token.erc20_token_formatter(fixed=threshold))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    bundle, nonce = Network.build_set_asset_limits_bundle(token.address,
+                                                          scaled_threshold,
+                                                          scaled_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                scaled_lifetime_limit)
+                                                scaled_lifetime_limit,
+                                                bundle,
+                                                nonce)
     assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
 
@@ -304,9 +310,14 @@ def test_adjusting_withdrawal_delay_threshold(context):
     lifetime_limit = 10000
     scaled_threshold = str(token.erc20_token_formatter(fixed=threshold))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    bundle, nonce = Network.build_set_asset_limits_bundle(token.address,
+                                                          scaled_threshold,
+                                                          scaled_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                scaled_lifetime_limit)
+                                                scaled_lifetime_limit,
+                                                bundle,
+                                                nonce)
     assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
     # If the withdrawal amount is above withdrawal delay threshold for the asset,
@@ -370,9 +381,14 @@ def test_validators_burn_nonce(context):
     lifetime_limit = 10000
     scaled_threshold = str(token.erc20_token_formatter(fixed=threshold))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    bundle, nonce = Network.build_set_asset_limits_bundle(token.address,
+                                                          scaled_threshold,
+                                                          scaled_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                scaled_lifetime_limit)
+                                                scaled_lifetime_limit,
+                                                bundle,
+                                                nonce)
     assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
     # adjust bridge contract param withdrawal_delay to ensure we delay enough time to burn nonce

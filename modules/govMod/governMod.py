@@ -698,6 +698,7 @@ class Market(Proposal):
         else:
             self.fut = None
 
+
     @property
     def generate_submission(self):
         return cmd.ProposalSubmission(
@@ -732,8 +733,8 @@ class Market(Proposal):
 
 
 class BaseAsset(Proposal):
-    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9,
-                 name='test_asset', sym='TAS', ref=None, decimals=18, maxDeposit=100000000):
+    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9, name='test_asset',
+                 sym='TAS', ref=None, decimals=18, maxDeposit=100000000, quantum=1):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
@@ -742,6 +743,7 @@ class BaseAsset(Proposal):
         self.name = name
         self.sym = sym
         self.decimals = decimals
+        self.quantum = quantum
         # max deposit/mintable tokens base value is 1000 with no asset precision
         # increase this according to required asset precision
         self.maxDeposit = ('%.{0}f'.format(self.decimals) % maxDeposit).replace('.', '')
@@ -753,6 +755,16 @@ class BaseAsset(Proposal):
     @property
     def builtin_asset(self):
         raise NotImplementedError("Must implement this function in subclass")
+
+    @property
+    def vega_asset_id(self):
+        if self._vega_asset_id is not None:
+            return self._vega_asset_id
+        elif self.id is not None:
+            logging.info(f"Vega asset id is: {self.id}")
+            self._vega_asset_id = self.id
+            return self.id
+        raise Exception("Asset ID not set. You must either set it, or propose the asset in vega if a new asset.")
 
     @property
     def generate_submission(self):
@@ -769,7 +781,7 @@ class BaseAsset(Proposal):
                         name=self.name,
                         symbol=self.sym,
                         decimals=self.decimals,
-                        quantum="1",
+                        quantum=str(self.quantum),
                     )
                 ),
             ),
@@ -789,6 +801,50 @@ class BaseAsset(Proposal):
                 sub.terms.new_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
         sub.reference = self.ref
         return sub
+
+    def generate_update_submission(self):
+        """Generates an update proposal for the asset object, replacing the proposal used to create the asset"""
+        sub = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                                    + self.enactTimeOffset,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                                     + self.valTimeOffset,
+                update_asset=gov.UpdateAsset(
+                    changes=assets.AssetDetailsUpdate(
+                        name=self.name,
+                        symbol=self.sym,
+                        total_supply=str(self.totalSupply),
+                        decimals=self.decimals,
+                        quantum=str(self.quantum),
+                    ),
+                asset_id = self.vega_asset_id,
+                ),
+            ),
+            rationale=gov.ProposalRationale(
+                description="Update asset"
+            )
+        )
+        # Subclasses will define either the builtin asset fields, or the erc20 asset fields.
+        if self.builtin_asset:
+            sub.terms.update_asset.changes.builtin_asset.max_faucet_amount_mint = self.maxDeposit
+        else:
+            if self.lifetime_limit:
+                sub.terms.update_asset.changes.erc20.lifetime_limit = str(self.lifetime_limit)
+            if self.withdraw_threshold:
+                sub.terms.update_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
+        sub.reference = self.ref
+        return sub
+
+    def update_propose(self, *args, **kwargs):
+        """
+        Makes an update proposal on the current asset.
+        """
+        # First set up the new proposal
+        self._submission = self.generate_update_submission()
+        # Now call propose.
+        self.propose(*args, **kwargs)
 
 
 class BuiltinAsset(BaseAsset):
@@ -847,14 +903,6 @@ class ERC20Asset(BaseAsset):
     def builtin_asset(self):
         return False
 
-    @property
-    def vega_asset_id(self):
-        if self._vega_asset_id is not None:
-            return self._vega_asset_id
-        elif self.id is not None:
-            return self.id
-        raise Exception("Asset ID not set. You must either set it, or propose the asset in vega if a new asset.")
-
     def deploy_contract(self):
         """Deploys the ERC20 contract by calling Vega Capsule with appropriate parameters."""
         assert not self.contract_address, "Contract address supplied or already made. Does deploying a new contract make sense?"
@@ -870,8 +918,6 @@ class ERC20Asset(BaseAsset):
     def list_asset(self):
         """
         List the asset on the bridge contract, collecting the bundle from vega first.
-        collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
-                                from individual vega nodes.
         """
         bundle, nonce = self.wait_for_signature_bundle()
         bridge = network.ERC20Bridge()
@@ -903,7 +949,52 @@ class ERC20Asset(BaseAsset):
 
         assert status == expected_status
 
-    def wait_for_signature_bundle(self):
+    def set_asset_limits(self):
+        """
+        Sets the asset limits on the smart contract (i.e: Updates an asset after an update asset proposal in vega).
+        """
+        bundle, nonce = self.wait_for_signature_bundle(update=True)
+        bridge = network.ERC20Bridge()
+        bridge.set_asset_limits(
+            asset_source=self.contract_address,
+            lifetime_limit=self.lifetime_limit,
+            withdraw_threshold=self.withdraw_threshold,
+            signature_bundle=bundle,
+            nonce=nonce,
+        )
+
+        # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
+        # TODO: When fixed, revert to single API call. Will clean up test code.
+        # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        assets = astsMod.get_api_assets()["assets"]
+        def asset_correct(asset):
+            logging.info(f"Expecting lifetimelimit {self.lifetime_limit} and withdrawThreshold {self.withdraw_threshold}. Found: {asset['details']['erc20']}")
+            return asset['details']['erc20']['lifetimeLimit'] == str(self.lifetime_limit) and \
+                   asset['details']['erc20']['withdrawThreshold'] == str(self.withdraw_threshold)
+
+        if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+            updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
+        expected_status = "STATUS_ENABLED"
+        now = time.time()
+        while time.time() <= now + 30 and not updated:
+            time.sleep(0.2)
+            # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+            assets = astsMod.get_api_assets()["assets"]
+            if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
+                updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
+
+        assert updated, f"Asset limits not updated: {[a for a in assets if a['id'] == self.vega_asset_id][0]}"
+
+    def wait_for_signature_bundle(self, update=False):
+        """
+        Retrieves the signature bundle to list or update the asset on the smart contract.
+        """
+        if not update:
+            # Create/list asset
+            sig_call = networkMod.get_list_asset_bundle
+        else:
+            # Update asset
+            sig_call = networkMod.get_set_asset_limit_bundle
         # Signature bundle may be empty until data node catches up with core
         timeout = 5
         now = time.time()
@@ -911,7 +1002,7 @@ class ERC20Asset(BaseAsset):
         num_nodes = len(networkMod.get_node_details())
         expected_sig_length = 130 * num_nodes + 2
         while time.time() <= now + timeout:
-            result = networkMod.get_list_asset_bundle(self.id)
+            result = sig_call(self.id)
             assert "signatures" in result
             sigs_returned = (len(result['signatures']) - 2) / 130
             assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"

@@ -5,22 +5,24 @@ import json
 import random
 import sys
 import time
-import toml
+from timeit import default_timer as get_time
+
 import grpc
+import toml
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+from web3 import exceptions
+
+import conftest
 import modules.vegacapsule.commands as vegacapsule
 from modules.acctsMod import accountsMod
+from modules.apiMod.apiMod import API
+from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
-from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
-import conftest
-from modules.apiMod.apiMod import API
-from modules.lnlMod import lnlMod
 from settings import *
-from web3 import Web3, exceptions
-from timeit import default_timer as get_time
+from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 
 api = API()
 
@@ -229,6 +231,56 @@ class Network:
         except Exception as e:
             logging.exception(f"{network_node.get_name()} Error encountered while waiting for node ready")
         return False
+
+    @staticmethod
+    def build_list_asset_bundle(asset_source,
+                                lifetime_limit,
+                                withdraw_threshold,
+                                ):
+        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
+        the API to collect the automatically prepared bundle)"""
+        nonce = networkMod.make_nonce()
+        nodes = Network.list_nodes(mode='validator')
+        node_home = nodes[0]._payload['Vega']['HomeDir']
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        # build signature bundle using private node keys
+        for n in nodes:
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            signature = vega_commands.vega_bridge_erc20_list_asset(
+                node_home,
+                asset_source,
+                private_key,
+                ERC20Bridge().address,
+                str(nonce),
+                str(lifetime_limit),
+                str(withdraw_threshold))
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        return signature_bundle_bytes, nonce
+
+    @staticmethod
+    def build_set_asset_limits_bundle(asset_source,
+                                      threshold,
+                                      lifetime_limit):
+        logging.info(f"Attempting to set asset limit on erc20 Bridge...")
+        nonce = networkMod.make_nonce()
+        # build signature bundle using private node keys
+        nodes = Network.list_nodes(mode='validator')
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        for n in nodes:
+            node_home = n.get_vega_home()
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
+            signature = vega_commands.vega_bridge_erc20_set_asset_limits(
+                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, private_key, clef_address,
+                node_wallet_pass
+            )
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        return signature_bundle_bytes, nonce
 
 
 class Node:
@@ -772,32 +824,6 @@ class ERC20Bridge:
         self.address = instance.address
         self.main_eth_address = networkMod.get_eth_accounts()[0]
 
-    def build_list_asset_bundle(self,
-                                asset_source,
-                                lifetime_limit,
-                                withdraw_threshold,
-                                ):
-        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
-        the API to collect the automatically prepared bundle)"""
-        nonce = networkMod.make_nonce()
-        nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
-        signature_bundle = ''
-        logging.info(f"Building signature bundle from validators")
-        # build signature bundle using private node keys
-        for n in nodes:
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            signature = vega_commands.vega_bridge_erc20_list_asset(
-                node_home,
-                asset_source,
-                private_key,
-                self.address,
-                str(nonce),
-                str(lifetime_limit),
-                str(withdraw_threshold))
-            signature_bundle += signature[2:].strip('\n')
-        signature_bundle_bytes = '0x' + signature_bundle
-
     def list_asset(self,
                    asset_source,
                    vega_asset_id,
@@ -808,7 +834,7 @@ class ERC20Bridge:
                    ):
         """
         List a new asset on the ERC20 bridge.
-        Signature bundle and nonce are as supplied by Data node list_asset API (or manually generated via nodes).
+        Signature bundle and nonce are as supplied by Data node list_asset API.
         """
         logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
 
@@ -823,6 +849,45 @@ class ERC20Bridge:
         except exceptions.SolidityError as exc:
             raise Exception(
                 f"failed to list asset: {exc}"
+            ) from exc
+        receipt_status = 0
+        receipt = None
+        count = 0
+        while receipt_status == 0 and (count < 15):
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt_status = receipt.status
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
+        assert receipt_status == 1, f"Failed to get a successful receipt status for listing asset"
+        logging.info(f"Receipt was {receipt}")
+        return receipt, txn_hash
+
+    def set_asset_limits(self,
+                         asset_source,
+                         lifetime_limit,
+                         withdraw_threshold,
+                         signature_bundle,
+                         nonce,
+                         ):
+        """
+        Set asset limits on the ERC20 bridge.
+        Signature bundle and nonce are as supplied by Data node list_asset API.
+        """
+        logging.info(f"Setting ERC20 asset limits on the bridge: {asset_source}")
+
+        try:
+            txn_hash = self.instance.functions.set_asset_limits(
+                asset_source,
+                int(lifetime_limit),
+                int(withdraw_threshold),
+                int(nonce),
+                signature_bundle).transact({'from': self.main_eth_address})
+        except exceptions.SolidityError as exc:
+            raise Exception(
+                f"failed to set asset limits asset: {exc}"
             ) from exc
         receipt_status = 0
         receipt = None
@@ -888,51 +953,6 @@ class ERC20Bridge:
         assert receipt_status == 1, f"Failed to get a successful receipt status for removing asset from bridge"
         return receipt, txn_hash
 
-    def set_asset_limits(self,
-                         asset_source,
-                         threshold,
-                         lifetime_limit):
-        logging.info(f"Attempting to set asset limit on erc20 Bridge...")
-        nonce = networkMod.make_nonce()
-        # build signature bundle using private node keys
-        nodes = Network.list_nodes(mode='validator')
-        signature_bundle = ''
-        logging.info(f"Building signature bundle from validators")
-        for n in nodes:
-            node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
-            node_wallet_pass = n.get_vega_passphrase_file()
-            signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-                node_home, asset_source, lifetime_limit, threshold, str(nonce), self.address, private_key, clef_address,
-                node_wallet_pass
-            )
-            signature_bundle += signature[2:].strip('\n')
-        signature_bundle_bytes = '0x' + signature_bundle
-        try:
-            txn_hash = self.instance.functions.set_asset_limits(
-                asset_source,
-                int(lifetime_limit),
-                int(threshold),
-                int(nonce),
-                signature_bundle_bytes).transact({'from': self.main_eth_address})
-        except exceptions.SolidityError as exc:
-            raise Exception(
-                f"failed to set_asset_limits {exc}"
-            ) from exc
-        receipt_status = 0
-        receipt = None
-        count = 0
-        while receipt_status == 0 and (count < 15):
-            try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
-                receipt_status = receipt.status
-            except:
-                pass
-            time.sleep(0.2)
-            count += 1
-        assert receipt_status == 1, f"Failed to get a successful receipt status from set_asset_limits"
-        return receipt, txn_hash
 
     def set_global_resume(self):
         logging.info(f"Attempting to exec global resume on erc20 Bridge...")
