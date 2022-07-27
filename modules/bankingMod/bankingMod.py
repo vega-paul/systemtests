@@ -83,8 +83,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -124,8 +123,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
             metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
