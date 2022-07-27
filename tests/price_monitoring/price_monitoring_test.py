@@ -231,6 +231,7 @@ two_triggers_extended = [{"horizon": 1, "probability": '0.99', "auctionExtension
                          {"horizon": 5, "probability": '0.29', "auctionExtension": 15}]
 
 
+@pytest.mark.full
 @pytest.mark.price_monitoring
 @pytest.mark.parametrize('persistent_order, timeout', [
     ('GTC', None),
@@ -290,7 +291,7 @@ def test_auction_behavior_for_persistent_orders(context, asset, pm_proposer, tra
         tforce=persistent_order,
         expireInSecs=timeout
     )
-    # # make sure market gets back to active state after cumulative extension periods elapse
+    # make sure market gets back to active state after cumulative extension periods elapse
     marketsTrading.wait_for_market_state(_market.id, 'STATE_ACTIVE', timeout=30)
 
 triggers_breached_separately = [
