@@ -803,7 +803,6 @@ def test_create_new_market_rejected(context):
     governMod.market(context=context,
                      create_new=True,
                      continuous=False,
-                     price_monitoring=False,
                      state="Rejected",
                      proposal_exception_expected=True)
 
