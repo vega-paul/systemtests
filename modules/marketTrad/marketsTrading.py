@@ -1726,7 +1726,7 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
-def check_price_mon_bounds_presence(market_id, has_bounds=False, timeout=5):
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
     now = time.time()
     while now + timeout > time.time():
         md = get_market_data(market_id)

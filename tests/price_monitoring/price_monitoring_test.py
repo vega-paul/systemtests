@@ -36,7 +36,7 @@ def test_triggers_available_via_api_and_max_triggers_allowed_is_five(context, pr
     # propose market and verify it has no price mon triggers
     _market = governMod.Market(context, proposer=proposer, assetId=asset)
     _market.propose(proposer)
-    marketsTrading.check_price_mon_bounds_removed(_market.id)
+    marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=False)
 
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers1)
@@ -104,14 +104,14 @@ def test_trigger_behavior_for_persistent_orders(context, proposer, asset, trader
 
     marketsTrading.wait_for_market_state(_market.id, 'STATE_SUSPENDED')
     # make sure triggers have been hit, thus are removed from price mon settings
-    marketsTrading.check_price_mon_bounds_presence(_market.id, has_bounds=False)
+    marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=False)
 
     # make sure market gets back to active state
     marketsTrading.wait_for_market_state(_market.id, 'STATE_ACTIVE', timeout=20)
     # and the order placed is filled
     ordersMod.WaitOrderFilled(order_ref)
     # make sure triggers are added back and adjusted to last trade indicative price
-    marketsTrading.check_price_mon_bounds_presence(_market.id, has_bounds=True)
+    marketsTrading.check_price_mon_bounds_state(_market.id, has_bounds=True)
     mdata = marketsTrading.get_market_data(_market.id)
     logging.info(f'MARKET DATA END\n{mdata}')
     assert int(mdata["priceMonitoringBounds"][0]['minValidPrice']) > 300000000, mdata["priceMonitoringBounds"]
@@ -207,26 +207,11 @@ def test_auction_behavior_for_persistent_orders(context, proposer, traders, pers
     )
     marketsTrading.wait_for_market_state(_market.id, 'STATE_SUSPENDED')
 
-    order_ref, order_id = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=3101,
-        side="Sell",
-        trader=traders[4],
-        tforce=persistent_order,
-        expireInSecs=timeout
-    )
-    order_ref, order_id = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=3105,
-        side="Sell",
-        trader=traders[4],
-        tforce=persistent_order,
-        expireInSecs=timeout
-    )
+    order_profile_dict = [
+        {"market": _market.id, 'size': 1, 'price': 3101, 'side': 'Sell', 'trader': traders[4], 'tforce': 'GTC'},
+        {"market": _market.id, 'size': 1, 'price': 3105, 'side': 'Sell', 'trader': traders[4], 'tforce': 'GTC'}]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
     # make sure market gets back to active state after cumulative extension periods elapse
     marketsTrading.wait_for_market_state(_market.id, 'STATE_ACTIVE', timeout=30)
 
