@@ -1666,11 +1666,6 @@ def oracle_spec(id):
     return api.grpc_stub_trd_data.OracleDataBySpec(request)
 
 
-def list_oracle_data(id):
-    request = trd.ListOracleDataRequest(id)
-    return api.grpc_stub_trd_data.ListOracleData(request)
-
-
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
@@ -1736,9 +1731,10 @@ def check_price_mon_bounds_removed(market_id, timeout=5):
     while now + timeout > time.time():
         md = get_market_data(market_id)
         if md["priceMonitoringBounds"] == []:
-            return True
+            assert True
+            return
         time.sleep(0.2)
-    return False
+    assert False, f'price monitoring bounds: {md["priceMonitoringBounds"]}'
 
 
 def check_market_response_elements(market_data=None):
