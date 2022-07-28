@@ -677,14 +677,14 @@ def amend_order_request(
     )
 
     if price:
-        amendment.price.value = str(price)
+        amendment.price = str(price)
     if sizeDelta:
         sizeDelta = sizeDelta
         amendment.size_delta = sizeDelta
     if timeInForce:
         amendment.time_in_force = tifDict.get(timeInForce)["Val"]
     if expireInSecs:
-        amendment.expires_at.value = int(expireInSecs)
+        amendment.expires_at = int(expireInSecs)
     if pOff:
         amendment.pegged_offset = str(pOff)
     if pRef:
