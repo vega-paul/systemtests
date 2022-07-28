@@ -1726,15 +1726,20 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
-def check_price_mon_bounds_removed(market_id, timeout=5):
+def check_price_mon_bounds_presence(market_id, has_bounds=False, timeout=5):
     now = time.time()
     while now + timeout > time.time():
         md = get_market_data(market_id)
-        if md["priceMonitoringBounds"] == []:
-            assert True
-            return
+        if not has_bounds:
+            if not md["priceMonitoringBounds"]:
+                assert True
+                return
+        elif has_bounds:
+            if md["priceMonitoringBounds"]:
+                assert True
+                return
         time.sleep(0.2)
-    assert False, f'price monitoring bounds: {md["priceMonitoringBounds"]}'
+    assert False
 
 
 def check_market_response_elements(market_data=None):
