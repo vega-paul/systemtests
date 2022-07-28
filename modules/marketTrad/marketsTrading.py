@@ -1666,6 +1666,11 @@ def oracle_spec(id):
     return api.grpc_stub_trd_data.OracleDataBySpec(request)
 
 
+def list_oracle_data(id):
+    request = trd.ListOracleDataRequest(id)
+    return api.grpc_stub_trd_data.ListOracleData(request)
+
+
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
     if price is not None:
         if override_market_precision is None:
