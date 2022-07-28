@@ -1528,18 +1528,18 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
 
-    logging.info(market_id)
     market_data = get_market_data(market_id)
-    logging.info(market_data)
-    if market_data[param] == exp_value: return True
+    logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
+
     start = time.time()
-    while time.time() <= start + timeout and {market_data[param]} != exp_value:
+    while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
-        if market_data[param] == exp_value: return True
+        if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-    return False
+
+    assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
