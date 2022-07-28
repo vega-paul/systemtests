@@ -64,7 +64,10 @@ two_triggers = [{"horizon": 1, "probability": '0.99', "auctionExtension": 10},
 
 @pytest.mark.full
 @pytest.mark.price_monitoring
-@pytest.mark.parametrize('triggers', [one_trigger, two_triggers])
+@pytest.mark.parametrize('triggers', [
+    one_trigger,
+    two_triggers
+])
 @pytest.mark.parametrize('persistent_order, timeout', [
     ('GTC', None),
     ('GTT', 120)
@@ -101,13 +104,14 @@ def test_trigger_behavior_for_persistent_orders(context, proposer, asset, trader
 
     marketsTrading.wait_for_market_state(_market.id, 'STATE_SUSPENDED')
     # make sure triggers have been hit, thus are removed from price mon settings
-    marketsTrading.check_price_mon_bounds_removed(_market.id)
+    marketsTrading.check_price_mon_bounds_presence(_market.id, has_bounds=False)
 
     # make sure market gets back to active state
     marketsTrading.wait_for_market_state(_market.id, 'STATE_ACTIVE', timeout=20)
     # and the order placed is filled
     ordersMod.WaitOrderFilled(order_ref)
     # make sure triggers are added back and adjusted to last trade indicative price
+    marketsTrading.check_price_mon_bounds_presence(_market.id, has_bounds=True)
     mdata = marketsTrading.get_market_data(_market.id)
     logging.info(f'MARKET DATA END\n{mdata}')
     assert int(mdata["priceMonitoringBounds"][0]['minValidPrice']) > 300000000, mdata["priceMonitoringBounds"]
