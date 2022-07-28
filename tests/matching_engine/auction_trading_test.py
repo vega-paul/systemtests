@@ -769,7 +769,7 @@ def test_create_new_market_opening_auction_duration(context):
                                                       state='Passed', enactTimeOffset=auction_call_duration)
 
     # Check if data node has been refreshed and the auction start time has been updated
-    market_data = marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
+    marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
                                                              param="auctionStart",
                                                              exp_value=str(auction_call_duration))
 
