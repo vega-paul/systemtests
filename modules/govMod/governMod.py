@@ -1,3 +1,4 @@
+from __future__ import annotations
 
 import calendar
 import datetime
@@ -38,21 +39,26 @@ import vegaapiclient.generated.vega.oracles.v1 as oracles
 api = API()
 
 
-def define_price_monitoring_trigger(horizon, probability, auctExt):
+def define_price_monitoring_trigger(triggers: list | dict):
+    """Trigger dictionary or list of trigger dictionaries containing: horizon, probability, auctionExtension"""
+    trigger_list = [triggers] if isinstance(triggers, dict) else triggers
     pmTrigs = []
     pmParams = None
-    if horizon and probability and auctExt:
-        for i, _ in enumerate(horizon):
-            pmTrigs.extend(
-                [
-                    mrkt.PriceMonitoringTrigger(
-                        horizon=horizon[i],
-                        probability=probability[i],
-                        auction_extension=auctExt[i],
-                    )
-                ]
-            )
-        pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
+    if trigger_list is not None:
+        for trigger in trigger_list:
+            if (
+                    all(key in trigger.keys() for key in ['horizon', 'probability', 'auctionExtension'])
+                    and all(value is not None for value in trigger.values())):
+                pmTrigs.extend(
+                    [
+                        mrkt.PriceMonitoringTrigger(
+                            horizon=trigger['horizon'],
+                            probability=trigger['probability'],
+                            auction_extension=trigger['auctionExtension'],
+                        )
+                    ]
+                )
+            pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
     return pmParams
 
 
@@ -184,7 +190,7 @@ class Proposal:
                                                      tmout=enactment_time + time_to_arrive_on_data_node,
                                                      state=reqd_event_state,
                                                      prop=self.id,
-                                                     rows_reqd=1) # refresh proposal.event
+                                                     rows_reqd=1)  # refresh proposal.event
                 self.check_event_exception(post_vote_events, proposal_exception_expected, event_type='Proposal')
                 if self.tx_error is not None: return
                 self.event = json.loads(post_vote_events[0])
@@ -269,7 +275,6 @@ class Proposal:
             if self.tx_error is not None: return
             logging.info(
                 f"Found VOTE event from voter {voter} proposal {self.id} containing [{vote_search1},{vote_search2}]")
-
 
     def submit_proposal(self):
         req = {
@@ -372,7 +377,8 @@ class Proposal:
                     self.error_details = found_event['proposal']['errorDetails']
                 logging.info(self.tx_error)
             if exception_expected is False:
-                raise AssertionError(f"Exception is not expected but occurred anyway...\n\n{self.rejection_reason} {self.error_details}")
+                raise AssertionError(
+                    f"Exception is not expected but occurred anyway...\n\n{self.rejection_reason} {self.error_details}")
         else:
             if event_type == 'Proposal':
                 self.state = json.loads(events_found[0])['proposal']['state']  # store final proposal state from event
@@ -412,23 +418,22 @@ class NetworkParam(Proposal):
     @property
     def generate_submission(self):
         return cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            update_network_parameter=gov.UpdateNetworkParameter(
-                changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
+            terms=gov.ProposalTerms(
+                update_network_parameter=gov.UpdateNetworkParameter(
+                    changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
+                ),
             ),
-        ),
-        rationale=gov.ProposalRationale(
-            description="Update network parameter"
+            rationale=gov.ProposalRationale(
+                description="Update network parameter"
+            )
         )
-    )
 
 
 class UpdateMarket(Proposal):
 
     def __init__(self, context, marketId, proposer,
                  rmod_ravp=None, rmodp_r=None, rmodp_sgm=None, rmodp_mu=None, rmod_tau=None,
-                 horizon=None, probability=None,
-                 auctExt=None,
+                 price_mon_triggers: dict | list = None,
                  oracle_settlement_key_name=None,
                  oracle_settlement_condition=None,
                  oracle_settlement_value=None,
@@ -486,26 +491,11 @@ class UpdateMarket(Proposal):
         else:
             self.rmod_tau = curr_market_details['tradableInstrument']['logNormalRiskModel']['tau']
 
-        try:
-            price_mon_triggers = curr_market_details['priceMonitoringSettings']['parameters']['triggers'][0]
-            if horizon is not None:
-                self.horizon = [int(horizon)]
-            else:
-                self.horizon = [int(price_mon_triggers['horizon'])] if price_mon_triggers['horizon'] != 0 else None
-            if probability is not None:
-                self.probability = [str(probability)]
-            else:
-                self.probability = [str(price_mon_triggers['probability'])] if price_mon_triggers[
-                                                                                   'probability'] != 0 else None
-            if auctExt is not None:
-                self.auctExt = [int(auctExt)]
-            else:
-                self.auctExt = [int(price_mon_triggers['auctionExtension'])] if price_mon_triggers[
-                                                                                    'auctionExtension'] != 0 else None
-        except IndexError:
-            self.horizon = None
-            self.probability = None
-            self.auctExt = None
+        if price_mon_triggers:
+            self.pmParams = define_price_monitoring_trigger(price_mon_triggers)
+        else:
+            self.pmParams = define_price_monitoring_trigger(
+                {"horizon": None, "probability": None, "auctionExtension": None})
 
         if ins_quote is not None:
             self.ins_quote = ins_quote
@@ -604,14 +594,12 @@ class UpdateMarket(Proposal):
 
         self.ins_code = ins_code
         self.product = product
-        self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
         self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
                                                            auction_extension)
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle,
-                               market_precision)
+            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle, market_precision)
         else:
             self.fut = None
 
@@ -644,8 +632,8 @@ class UpdateMarket(Proposal):
 class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
-                 rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
-                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
+                 rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
+                 liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
                  valTimeOffset=0, time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
@@ -661,9 +649,7 @@ class Market(Proposal):
         self.rmodp_r = rmodp_r
         self.rmodp_sgm = rmodp_sgm
         self.rmodp_mu = rmodp_mu
-        self.horizon = horizon
-        self.probability = probability
-        self.auctExt = auctExt
+        self.price_monitoring_triggers = price_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
         if self.oracle is None:
@@ -699,7 +685,7 @@ class Market(Proposal):
             fmt = "%Y-%m-%dT%H:%M:%SZ"
             t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
             self.maturity = datetime.datetime.strftime(t, fmt)
-        self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
+        self.pmParams = define_price_monitoring_trigger(self.price_monitoring_triggers)
         self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
                                                            auction_extension)
         self.tags = []
@@ -833,8 +819,8 @@ class ERC20Asset(BaseAsset):
                  **kwargs,
                  ):
         super().__init__(context, closeTimeOffSec=closeTimeOffSec, enactTimeOffSec=enactTimeOffSec,
-                       validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
-                       decimals=decimals, maxDeposit=maxDeposit, **kwargs)
+                         validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
+                         decimals=decimals, maxDeposit=maxDeposit, **kwargs)
         self.faucet_amount = faucet_amount
         self.contract_address = contract_address
         self.lifetime_limit = lifetime_limit
@@ -871,11 +857,10 @@ class ERC20Asset(BaseAsset):
         """Deploys the ERC20 contract by calling Vega Capsule with appropriate parameters."""
         assert not self.contract_address, "Contract address supplied or already made. Does deploying a new contract make sense?"
         token, tx_receipt = networkMod.register_new_token_to_ethereum(name=self.name,
-                                                                       symbol=self.sym,
-                                                                       decimals=self.decimals,
-                                                                       total_supply=self.totalSupply,
-                                                                       faucet_amount=self.faucet_amount,
-                                                                       )
+                                                                      symbol=self.sym,
+                                                                      decimals=self.decimals,
+                                                                      total_supply=self.totalSupply,
+                                                                      faucet_amount=self.faucet_amount)
         self.token = network.Token(erc20_token=self.name, contract_instance=token)
         self.deployer_eth = w3.eth.accounts[0]
         self.contract_address = tx_receipt.contractAddress
@@ -914,7 +899,6 @@ class ERC20Asset(BaseAsset):
             if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
                 status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
 
-
         assert status == expected_status
 
     def wait_for_signature_bundle(self):
@@ -927,7 +911,7 @@ class ERC20Asset(BaseAsset):
         while time.time() <= now + timeout:
             result = networkMod.get_list_asset_bundle(self.id)
             assert "signatures" in result
-            sigs_returned = (len(result['signatures'])-2) / 130
+            sigs_returned = (len(result['signatures']) - 2) / 130
             assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
             if len(result["signatures"]) <= 2:
                 logging.info(f"Waiting for valid signature bundle in data node.")
@@ -1005,6 +989,7 @@ class ERC20Asset(BaseAsset):
             already_scaled=True,
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
+
 
 def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):
@@ -1658,7 +1643,6 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         return True
 
 
-
 @timefunc
 def CheckNetworkParam(key, val, wait=20):
     """
@@ -2008,9 +1992,9 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
+    assert CheckNetworkParam(keyChange, valChange,
+                             wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
     return proposal
-
 
 
 def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
@@ -2029,28 +2013,28 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
 
 def get_proposals():
     try:
-       request = api.trd.GetProposalsRequest()
-       response = api.grpc_stub_trd_data.GetProposals(request)
+        request = api.trd.GetProposalsRequest()
+        response = api.grpc_stub_trd_data.GetProposals(request)
     except grpc.RpcError as e:
-       if e.code() == grpc.StatusCode.INTERNAL:
-           exceptionHandler.get_status_metadata(e)
-       else:
-           return {}
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
     except Exception as e:
-       raise e
+        raise e
     assert response is not None
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
 def market(context,
-       state="Enacted",
-       prefix="MarketID",
-       asset_to_use='AssetID',
-       create_new=False,
-       continuous=True,
-       reset=False,
-       price_monitoring=False,
-       proposal_exception_expected=False):
+           state="Enacted",
+           prefix="MarketID",
+           asset_to_use='AssetID',
+           create_new=False,
+           continuous=True,
+           reset=False,
+           price_monitoring_triggers: dict | list = None,
+           proposal_exception_expected=False):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create market - {marketKey} - force new {create_new}")
@@ -2061,20 +2045,20 @@ def market(context,
             # create proposer with threshold tokens (and reuse proposer for voting if necessary)
         stakeholder_type = ("valid_proposer", 2, int(token_threshold(type='Market')))
         available_stakeholders = networkMod.stakeholders(context, stakeholder_type,
-                                                   force_new=False, asset_to_deposit=asset_to_use)
+                                                         force_new=False, asset_to_deposit=asset_to_use)
         proposer = available_stakeholders[0][0]
-        if price_monitoring:
-            horizon = [5]
-            probability = [0.95]
-            auctExt = [6]
+        if price_monitoring_triggers:
+            price_mon_triggers = price_monitoring_triggers
             sgm = 2.0
         else:
-            horizon = probability = auctExt = None
+            price_mon_triggers = {"horizon": None, "probability": None, "auctionExtension": None}
             sgm = 1.5
         logging.info(f"Create market - {marketKey} - in progress")
-        _market = Market(context, proposer=proposer, assetId=context[asset_to_use],
-                        rmodp_sgm=sgm,
-                        horizon=horizon, probability=probability, auctExt=auctExt)
+        _market = Market(context,
+                         proposer=proposer,
+                         assetId=context[asset_to_use],
+                         rmodp_sgm=sgm,
+                         price_mon_triggers=price_mon_triggers)
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id

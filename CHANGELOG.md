@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1012](https://github.com/vegaprotocol/system-tests/pull/1012) - Add test coverage for `0032-PRIM-price_monitoring.md`
 - [1002](https://github.com/vegaprotocol/system-tests/pull/1002) - Add clef support for system tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
 - [974](https://github.com/vegaprotocol/system-tests/pull/974) - Add test coverage for `0051-PROD-product.md`

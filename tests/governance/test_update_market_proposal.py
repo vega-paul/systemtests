@@ -220,16 +220,15 @@ def test_upd_mkt_price_mon_bounds(context):
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer,
                     assetId=context['AssetID'],
-                    horizon=[5],
-                    auctExt=[10],
-                    probability=['0.95'])
+                    price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.95'})
 
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
     assert marketsTrading.market_check(marketId=market.id) is None
 
     # proposer changes price mon spec
-    updated_market = UpdateMarket(context, market.id, proposer, probability='0.8', auctExt=10)
+    updated_market = UpdateMarket(context, market.id, proposer,
+                                  price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.8'})
     updated_market.propose(proposer)
 
     # get price bounds

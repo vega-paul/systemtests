@@ -1726,6 +1726,22 @@ def return_price_bounds(marketId):
     return minValidPrice, maxValidPrice
 
 
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
+    now = time.time()
+    while now + timeout > time.time():
+        md = get_market_data(market_id)
+        if not has_bounds:
+            if not md["priceMonitoringBounds"]:
+                assert True
+                return
+        elif has_bounds:
+            if md["priceMonitoringBounds"]:
+                assert True
+                return
+        time.sleep(0.2)
+    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
+
+
 def check_market_response_elements(market_data=None):
     """
     Assert all the data elements for market returned by the API

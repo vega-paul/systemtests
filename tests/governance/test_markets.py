@@ -274,9 +274,7 @@ def price_bounds_precision_market_and_traders(context):
                     dec=6,
                     pos_dec=6,
                     assetId=context['asset_precision_12'],
-                    horizon=[5],
-                    auctExt=[10],
-                    probability=['0.95'])
+                    price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.95'})
 
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
