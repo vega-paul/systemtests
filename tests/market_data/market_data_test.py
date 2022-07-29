@@ -208,9 +208,10 @@ async def test_market_data_open_interest_open_positions(context, traders):
 
 @pytest.mark.asyncio
 @pytest.mark.market_data
-@pytest.mark.market_data_pegged_orders
-async def test_market_data_pegged_orders(context, traders):
+@pytest.mark.market_data_pegged_and_dynamic_orders
+async def test_market_data_pegged_and_dynamic_orders(context, traders):
     """ 0021-MDAT-010 - Pegged orders are excluded from the best price and volume calculations. """
+    """ 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values """
 
     # Create the Market
     market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
@@ -220,6 +221,7 @@ async def test_market_data_pegged_orders(context, traders):
 
     _tr = traders
 
+    # 0021-MDAT-010 - Pegged orders are excluded from the best price and volume calculations.
     # Add a pegged order and confirm that it is successful `confirm_order=True`
     oref, oid = ordersMod.pegged_order_submit(context,
                                               market=market_id,
@@ -247,9 +249,41 @@ async def test_market_data_pegged_orders(context, traders):
     wait_for_market_data_update(market_id, 'bestOfferVolume', '500000')
 
 
-#TODO """ 0021-MDAT-007 - The mark price calculation uses the methodology specified in the market framework. """
-#TODO """ 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values """
+    # 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values
+    current_market_orders_list = current_market_orders.get('orders')
 
+    # filter only buy orders from current_market_orders
+    filter_value_side_list_buy = ["SIDE_BUY"]
+    side_buy_orders = list(filter(lambda d: d['side'] in filter_value_side_list_buy, current_market_orders_list))
+
+    # filter only sell orders from current_market_orders
+    filter_value_side_list_sell = ["SIDE_SELL"]
+    side_sell_orders = list(filter(lambda d: d['side'] in filter_value_side_list_sell, current_market_orders_list))
+
+    # then filter only the active orders
+    filter_status_list = ["STATUS_ACTIVE"]
+    active_side_buy_orders = list(filter(lambda d: d['status'] in filter_status_list, side_buy_orders))
+    active_side_sell_orders = list(filter(lambda d: d['status'] in filter_status_list, side_sell_orders))
+
+    # filter out the pegged order added a few lines above
+    active_side_buy_orders_wo_pegged = list(filter(lambda d: d.get('peggedOrder') is None, active_side_buy_orders))
+
+    # get the prices from the filtered lists then invert them to int and then get the max and min
+    max_price_buy_orders = max(list(map(int, [x.get('price') for x in active_side_buy_orders_wo_pegged])))
+    min_price_sell_orders = min(list(map(int, [x.get('price') for x in active_side_sell_orders])))
+
+    # 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values
+    # Best static bid price: the highest bid price level on an order book for persistent, non pegged buy orders.
+    # Best static bid volume: the aggregate volume at the best static bid price excluding pegged orders
+    # Best static offer price: the lowest offer price level on an order book for persistent, non pegged sell orders.
+    # Best static offer volume: the aggregate volume at the best static offer price excluding pegged orders.
+    # Static mid price: the arithmetic average of the best static bid price and best static offer price.
+    assert int(current_market_data['bestStaticBidPrice']) == int(max_price_buy_orders)
+    assert int(current_market_data['bestStaticOfferPrice']) == int(min_price_sell_orders)
+    assert int(current_market_data['staticMidPrice']) == (int(current_market_data['bestBidPrice']) + int(current_market_data['bestOfferPrice'])) / 2
+
+
+#TODO """ 0021-MDAT-007 - The mark price calculation uses the methodology specified in the market framework. """
 
 
 
