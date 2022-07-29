@@ -1739,7 +1739,7 @@ def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
                 assert True
                 return
         time.sleep(0.2)
-    assert False
+    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
 
 
 def check_market_response_elements(market_data=None):
