@@ -153,12 +153,11 @@ pipeline {
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
-                                testMark: params.SYSTEM_TESTS_TEST_MARK,
+                                testMark: "network_infra_smoke",
                                 testDirectory: params.SYSTEM_TESTS_TEST_DIRECTORY,
                                 capsuleConfig: params.CAPSULE_CONFIG,
                                 systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                printNetworkLogs: params.PRINT_NETWORK_LOGS,
-                                testMark: "network_infra_smoke"
+                                printNetworkLogs: params.PRINT_NETWORK_LOGS
                         }
                     }
                 }
