@@ -1,7 +1,6 @@
 """
 Test set for market data
 """
-import logging
 import pytest
 
 from modules.apiMod import apiMod
@@ -55,34 +54,23 @@ async def test_market_data_mid_price(context):
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
-    logging.info(f'{current_market_data=}')
 
     # Get the newly created market orders - the test requires to have no orders on the order book
     current_market_orders = GetOrdersByMarket(market_id)
-    logging.info(f'before cancel orders: {current_market_data=}')
-    logging.info(f'before cancel orders: {current_market_orders=}')
-    logging.info(f'{context["liquidity_providers"]=}')
 
     assert float(current_market_data.get("midPrice")) == (
                 float(current_market_data.get("bestBidPrice")) + float(current_market_data.get("bestOfferPrice"))) / 2
 
     for idx, order in enumerate(current_market_orders.get('orders')):
         if order.get('side') == 'SIDE_SELL':
-            logging.info('sell order')
             cancel_order(context, market=market_id, trader=context['liquidity_providers'][1], orderId=order.get("id"),
                          confirm_cancel=True)
 
-    # check that mid price is the arithmetic average of the best bid price and best offer price
-    logging.info(f'before refresh: {current_market_data.get("midPrice")=}')
-    logging.info(f'before refresh: {current_market_data.get("bestBidPrice")=}')
-    logging.info(f'before refresh: {current_market_data.get("bestOfferPrice")=}')
 
     wait_for_market_data_update(market_id, 'midPrice', '0')
 
     current_market_data = get_market_data(market_id)
     current_market_orders = GetOrdersByMarket(market_id)
-    logging.info(f'after cancel orders: {current_market_data=}')
-    logging.info(f'after cancel orders: {current_market_orders=}')
 
     assert current_market_data.get("midPrice") == '0'
 
@@ -156,8 +144,6 @@ async def test_market_data_open_interest_no_positions(context, traders):
 
     # Get the newly created market orders - the test requires to have no orders on the order book
     current_market_orders = GetOrdersByMarket(market_id)
-    logging.info(f'claudiu--{current_market_orders=}')
-    logging.info(f'claudiu--{current_market_data=}')
 
     # Assert that the open interest is 0
     assert current_market_data.get('openInterest') == '0'
@@ -199,8 +185,6 @@ async def test_market_data_open_interest_open_positions(context, traders):
 
     # Get the newly created market orders - the test requires to have no orders on the order book
     current_market_orders = GetOrdersByMarket(market_id)
-    logging.info(f'claudiu--{current_market_orders=}')
-    logging.info(f'claudiu--{current_market_data=}')
 
     # Assert that the open interest is 0
     assert current_market_data.get('openInterest') == '500000'
@@ -239,9 +223,6 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
 
     # Get the newly created market orders - the test requires to have no orders on the order book
     current_market_orders = GetOrdersByMarket(market_id)
-
-    logging.info(f'claudiu--{current_market_orders=}')
-    logging.info(f'claudiu--{current_market_data=}')
 
     wait_for_market_data_update(market_id, 'bestBidPrice', '90000000')
     wait_for_market_data_update(market_id, 'bestBidVolume', '500000')
