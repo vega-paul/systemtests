@@ -114,3 +114,4 @@
 - [979](https://github.com/vegaprotocol/system-tests/pull/979) - fix: fixed `now=time.time()` before while loops
 - [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
 - [994](https://github.com/vegaprotocol/system-tests/pull/994) - fix: ensure `vegatools` is available on the path
+- [1017](https://github.com/vegaprotocol/system-tests/pull/1017) - Tests for `0021-MDAT-market_data_spec.md`
