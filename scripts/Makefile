@@ -10,7 +10,6 @@ WSL2_DETECTED=$(shell uname -a | grep WSL)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
-DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
@@ -98,7 +97,6 @@ check:
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
-	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
 	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
@@ -136,10 +134,6 @@ check:
 	fi
 	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
-		exit 1; \
-	fi
-	@if [ ! -d "${DATA_NODE_DIR}" ]; then \
-		echo -e "\n\tError: missing data-node repo.\n\tPlease checkout data-node into ${DATA_NODE_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${PROTOS_DIR}" ]; then \
@@ -209,13 +203,13 @@ vegacapsule-build-vega-tools:
 .PHONY: vegacapsule-build-vega-core
 vegacapsule-build-vega-core:
 	@echo "Build vega core: Start"
-	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
+	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
 .PHONY: vegacapsule-build-data-node
 vegacapsule-build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${DATA_NODE_DIR}" && go mod vendor && GOOS="" go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
+	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
 	@echo "Build data-node: End"
 
 .PHONY: vegacapsule-build-vega-wallet
@@ -241,8 +235,8 @@ vegacapsule-rebuild: vegacapsule-check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "./vegacapsule" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-linux" "${VEGACAPSULE_BIN_LINUX}" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
-		&& cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-${GOARCH}" "./vega" \
-		&& cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-${GOARCH}" "./data-node" \
+		&& cp "${VEGA_CORE_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_CORE_DIR}/data-node-${GOARCH}" "./data-node" \
 		&& cp "${VEGA_CORE_DIR}/vegawallet-${GOARCH}" "./vegawallet"
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
@@ -373,17 +367,13 @@ build-vega-core-docker-image:
 .PHONY: build-data-node
 build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${DATA_NODE_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
+	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
 	@echo "Build data-node: End"
 
 
 .PHONY: build-data-node-docker-image
 build-data-node-docker-image:
-	@echo "Build data-node docker image: Start"
-	@rm -rf "${DATA_NODE_DIR}/docker/bin"
-	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
-	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-${GOARCH}" "${DATA_NODE_DIR}/docker/bin/data-node"
-	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
+	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_CORE_DIR}/docker/data-node.dockerfile" "${VEGA_CORE_DIR}"
 	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
