@@ -19,9 +19,12 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 api = apiMod.API()
 
 
-def faucet_mint(key: str, asset: str, amount: str):
+def faucet_mint(key: str, asset: str, amount: str, add_precision=True):
     faucet_url = BASE_URL["faucetserver"]
-    prec_amount = scale_to_asset_decimal_places(asset, amount)
+    if add_precision:
+        prec_amount = scale_to_asset_decimal_places(asset, amount)
+    else:
+        prec_amount = amount
     req = {"amount": str(prec_amount), "asset": asset, "party": key}
     logging.info(f"Minting {amount} - party {key} requesting {prec_amount} of {asset}")
     now = time.time()
@@ -72,17 +75,19 @@ def deposit_asset(context=None,
                   trader_id=None,
                   pubKey=None,
                   asset_id=None,
-                  amount=None
+                  amount=None,
+                  add_precision=True,
                   ):
     if context is None:
         context = get_context()
     asset = get_asset_by_id(asset_id)
     if 'builtinAsset' in asset["details"]:
         return deposit_internal_asset(context, t_dict=t_dict, trader_id=trader_id, pubKey=pubKey, asset_id=asset_id,
-                                      amount=amount)
+                                      amount=amount, add_precision=add_precision)
     else:
         assert not t_dict, "t_dict not supported for ERC20 assets. Please use deposit_assets() to parallelise."
-        return deposit_erc20_asset(trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount)
+        return deposit_erc20_asset(trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount,
+                                   add_precision=add_precision)
 
 
 def deposit_internal_asset(context,
@@ -90,18 +95,22 @@ def deposit_internal_asset(context,
                            trader_id=None,
                            pubKey=None,
                            asset_id=None,
-                           amount=None
+                           amount=None,
+                           add_precision=True,
                            ):
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
-    expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
+    if add_precision:
+        expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
+    else:
+        expected_final_bal = amount
     logging.info(f"Party {pubKey} asset balance {pre_balance} amount={amount} expected final bal={expected_final_bal}")
     if t_dict:
         for trdr, pkey in t_dict.items():
-            assert faucet_mint(pkey, asset_id, amount)
+            assert faucet_mint(pkey, asset_id, amount, add_precision)
     else:
         if pubKey == None:
             pubKey = context['pubkeys'][trader_id]
-        response = faucet_mint(pubKey, asset_id, str(amount))
+        response = faucet_mint(pubKey, asset_id, str(amount), add_precision)
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
@@ -121,6 +130,7 @@ def deposit_erc20_asset(trader_id=None,
                         pubKey=None,
                         asset_id=None,
                         amount=None,
+                        add_precision=True,
                         ):
     assert not (trader_id and pubKey) and (trader_id or pubKey), "Please specify one of trader id and pubkey."
     if trader_id:
@@ -130,7 +140,7 @@ def deposit_erc20_asset(trader_id=None,
     contract_address = asset["details"]["erc20"]["contractAddress"]
     from modules.govMod import governMod
     asset = governMod.ERC20Asset(get_context(), vega_asset_id=asset_id, contract_address=contract_address)
-    asset.deposit_asset(pubKey, amount)
+    asset.deposit_asset(pubKey, amount, add_precision=add_precision)
 
 
 

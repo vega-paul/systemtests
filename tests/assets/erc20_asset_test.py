@@ -1,5 +1,6 @@
 import pytest
 from web3.exceptions import ContractLogicError
+from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
@@ -100,7 +101,6 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trader.
-    from modules.acctsMod import accountsMod
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
     order_profile_dict = [
         {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
@@ -339,7 +339,9 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
 @pytest.mark.erc20
 def test_modify_erc20_asset(context, proposer, traders):
     """
-    quantum is a required parameter (0027-ASSP-004)
+    As a node, when an existing asset is modified through governance changing any one of maximumLifetimeDeposit or
+    withdrawalDelayThreshold, emit a signed a payload to the world so that they can update the corresponding parameters
+    on the bridge (0027-ASSP-008)
     """
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]
@@ -368,8 +370,6 @@ def test_modify_erc20_asset(context, proposer, traders):
     erc20_asset.update_propose(proposer)
     erc20_asset.set_asset_limits()
 
-
-
     # Now deposit some tokens for this asset
     deposit_profile = [
         {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
@@ -380,21 +380,27 @@ def test_modify_erc20_asset(context, proposer, traders):
     market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
     market.propose(proposer, state="Enacted")
     # Put in enough orders to cause the market to leave opening auction and produce one trader.
-    from modules.acctsMod import accountsMod
-    balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
-    order_profile_dict = [
-        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 1, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 10000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-    ]
-    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
-    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
+
+    # balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
+    # order_profile_dict = [
+    #     {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+    #     {"market": market.id, 'size': 1, 'price': 1, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+    #     {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    #     {"market": market.id, 'size': 1, 'price': 10000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    # ]
+    # results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # # Wait for one of the orders to fill so that the balances have stabilised for the withdrawal call.
+    # ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
 
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                amount=1)
-
+    # Attempt to deposit an amount beyond the old lifetimeLimit, but less than new. Should work.
+    astsMod.deposit_assets_by_profile([{"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id,
+                                        "amount": as_life_limit, "add_precision": False}])
+    # Now deposit over the new lifetime limit.
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        astsMod.deposit_assets_by_profile([{"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id,
+                                            "amount": new_life_limit, "add_precision": False}])
 
 # Additional Cases:
 # - Withdrawal threshold : Respected, large limit. > max tokens, < 0, change contract after limit hit. Two transactions in one block.
