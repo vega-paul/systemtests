@@ -2,10 +2,7 @@
 Test set for market data
 """
 import logging
-import time
-
 import pytest
-import json
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -16,25 +13,19 @@ from modules.utils import utils
 
 api = apiMod.API()
 
-
-
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_empty_orderbook
-async def test_market_data_empty_orderbook(context):
+async def test_market_data_empty_orderbook(context, auction_market):
     """ 0021-MDAT-001 - If there are no buy orders on the order book, the best bid price is empty / nothing. """
     """ 0021-MDAT-002 - If there are no sell orders on the order book, the best offer price is empty / nothing. """
 
-    # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
-
     # Get the newly created market data
-    current_market_data = get_market_data(market_id)
+    current_market_data = get_market_data(auction_market)
 
     # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = GetOrdersByMarket(market_id)
-    logging.info(f'claudiu--{current_market_orders=}')
+    current_market_orders = GetOrdersByMarket(auction_market)
     assert current_market_orders.get("orders") == []
 
     # Assert that the best bid price is empty
@@ -48,13 +39,13 @@ async def test_market_data_empty_orderbook(context):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
-async def test_market_data_mid_price_buy(context):
+async def test_market_data_mid_price_buy(context, market):
     """ Run the test for the buy case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
+    market_id = market
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
@@ -80,13 +71,13 @@ async def test_market_data_mid_price_buy(context):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_sell
-async def test_market_data_mid_price_sell(context):
+async def test_market_data_mid_price_sell(context, market):
     """ Run the test for the sell case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
+    market_id = market
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
@@ -186,11 +177,11 @@ async def test_market_data_open_interest_no_positions(context, traders):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_open_positions
-async def test_market_data_open_interest_open_positions(context, traders):
+async def test_market_data_open_interest_open_positions(context, traders, auction_market):
     """ 0021-MDAT-008 - The Open interest (total volume of open orders) returns the sum of the size for all open positions where positions size is greater than 0. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
+    market_id = auction_market
 
     # Add traders needed for the following additional orders
     _tr = traders
@@ -208,19 +199,11 @@ async def test_market_data_open_interest_open_positions(context, traders):
     marketsTrading.market_check(market_id)
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    print(f'claudiu--{passive_id=}')
-    print(f'claudiu--{aggressive_id=}')
     marketsTrading.wait_for_trade(market_id, passive_id, aggressive_id, wait_time=60)
 
     # Wait for market updates
     wait_for_market_data_update(market_id, 'bestBidPrice', '90000000')
-    wait_for_market_data_update(market_id, 'openInterest', '500000')
-
-    # Get the newly created market data
-    current_market_data = get_market_data(market_id)
-
-    # Assert that the open interest is 0
-    assert current_market_data.get('openInterest') == '500000'
+    wait_for_market_data_update(market_id, 'openInterest', '1000000')
 
 
 @pytest.mark.asyncio
@@ -232,17 +215,13 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
     """ 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
-
-    # Add orders to the newly created market
-    ordersMod.submit_orders_to_add_price_liquidity(context, market_id)
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
 
     initial_market_data = get_market_data(market_id)
     initial_best_static_bid_price = initial_market_data["bestStaticBidPrice"]
     initial_best_static_bid_volume = initial_market_data["bestStaticBidVolume"]
     initial_best_static_offer_price = initial_market_data["bestStaticOfferPrice"]
     initial_best_static_offer_volume = initial_market_data["bestStaticOfferVolume"]
-    initial_static_mid_price = initial_market_data["staticMidPrice"]
 
     _tr = traders
 
@@ -256,7 +235,6 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
                                   tforce='GTC',
                                   pegRef="midPrice",
                                   pegOffset=2,
-                                  confirm_order=False,
                                   )
 
     ordersMod.pegged_order_submit(context,
@@ -267,7 +245,6 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
                                   tforce='GTC',
                                   pegRef="bestBidPrice",
                                   pegOffset=0,
-                                  confirm_order=False,
                                   )
 
     ordersMod.pegged_order_submit(context,
@@ -278,7 +255,6 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
                                   tforce='GTC',
                                   pegRef="midPrice",
                                   pegOffset=2,
-                                  confirm_order=False,
                                   )
     #
     ordersMod.pegged_order_submit(context,
@@ -289,40 +265,25 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
                                   tforce='GTC',
                                   pegRef="bestOfferPrice",
                                   pegOffset=0,
-                                  confirm_order=False,
+                                  confirm_datanode=True
                                   )
 
-    marketsTrading.market_check(market_id)
-    passive_id = order_list[0][1]
-    aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(market_id, passive_id, aggressive_id, wait_time=60)
 
-    # Get the newly created market data
-    current_market_data = get_market_data(market_id)
 
-    # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = GetOrdersByMarket(market_id)
+    wait_for_market_data_update(market_id, 'bestStaticBidPrice', initial_best_static_bid_price)
+    wait_for_market_data_update(market_id, 'bestStaticBidVolume', initial_best_static_bid_volume)
+    wait_for_market_data_update(market_id, 'bestStaticOfferPrice', initial_best_static_offer_price)
+    wait_for_market_data_update(market_id, 'bestStaticOfferVolume', initial_best_static_offer_volume)
 
-    wait_for_market_data_update(market_id, 'bestStaticBidPrice', current_market_data["bestStaticBidPrice"])
-    wait_for_market_data_update(market_id, 'bestStaticBidVolume', current_market_data["bestStaticBidVolume"])
-    wait_for_market_data_update(market_id, 'bestStaticOfferPrice', current_market_data["bestStaticOfferPrice"])
-    wait_for_market_data_update(market_id, 'bestStaticOfferVolume', current_market_data["bestStaticOfferVolume"])
-
-    current_best_static_bid_price = current_market_data["bestStaticBidPrice"]
-    current_best_static_bid_volume = current_market_data["bestStaticBidVolume"]
-    current_best_static_offer_price = current_market_data["bestStaticOfferPrice"]
-    current_best_static_offer_volume = current_market_data["bestStaticOfferVolume"]
-    current_static_mid_price = current_market_data["staticMidPrice"]
-
-    assert initial_best_static_bid_price == current_best_static_bid_price
-    assert initial_best_static_bid_volume == current_best_static_bid_volume
-    assert initial_best_static_offer_price == current_best_static_offer_price
-    assert initial_best_static_offer_volume == current_best_static_offer_volume
-    assert initial_static_mid_price == current_static_mid_price
 
 
     # 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values
+    # Get the newly created market orders - the test requires to have no orders on the order book
+    current_market_orders = GetOrdersByMarket(market_id)
     current_market_orders_list = current_market_orders.get('orders')
+
+    # Get the newly created market data
+    current_market_data = get_market_data(market_id)
 
     # filter only buy orders from current_market_orders
     filter_value_side_list_buy = ["SIDE_BUY"]
@@ -339,10 +300,11 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
 
     # filter out the pegged order added a few lines above
     active_side_buy_orders_wo_pegged = list(filter(lambda d: d.get('peggedOrder') is None, active_side_buy_orders))
+    active_side_sell_orders_wo_pegged = list(filter(lambda d: d.get('peggedOrder') is None, active_side_sell_orders))
 
     # get the prices from the filtered lists then invert them to int and then get the max and min
     max_price_buy_orders = max(list(map(int, [x.get('price') for x in active_side_buy_orders_wo_pegged])))
-    min_price_sell_orders = min(list(map(int, [x.get('price') for x in active_side_sell_orders])))
+    min_price_sell_orders = min(list(map(int, [x.get('price') for x in active_side_sell_orders_wo_pegged])))
 
     # 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values
     # Best static bid price: the highest bid price level on an order book for persistent, non pegged buy orders.
