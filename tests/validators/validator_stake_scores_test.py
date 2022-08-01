@@ -125,7 +125,7 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
 @pytest.mark.validators_node_joining
 def test_validators_node_joining(context,  require_five_nodes, new_node_generator, with_dropped_node):
     """
-    0069-VCBS-0033 Node joining
+    0069-VCBS-033 Node joining
     Set up a network with 4 validators, each with 1000 tokens delegated.
     Announce a new node and delegate it 1000 tokens.
     Assert that the stakeScore of all nodes is 0.2 at the beginning of the next epoch.
