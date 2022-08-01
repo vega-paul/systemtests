@@ -1,12 +1,15 @@
 """
 Test set for market data
 """
-import pytest
+import logging
+import time
 
+import pytest
+import json
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import get_market_data, GetOrdersByMarket, wait_for_market_data_update
+from modules.marketTrad.marketsTrading import get_market_data, GetOrdersByMarket, wait_for_market_data_update, wait_for_orders_count
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import cancel_order, limit_order_submit
 from modules.utils import utils
@@ -16,6 +19,7 @@ api = apiMod.API()
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_empty_orderbook
 async def test_market_data_empty_orderbook(context):
@@ -23,13 +27,14 @@ async def test_market_data_empty_orderbook(context):
     """ 0021-MDAT-002 - If there are no sell orders on the order book, the best offer price is empty / nothing. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
 
     # Get the newly created market orders - the test requires to have no orders on the order book
     current_market_orders = GetOrdersByMarket(market_id)
+    logging.info(f'claudiu--{current_market_orders=}')
     assert current_market_orders.get("orders") == []
 
     # Assert that the best bid price is empty
@@ -40,17 +45,16 @@ async def test_market_data_empty_orderbook(context):
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
-@pytest.mark.market_data_mid_price
-async def test_market_data_mid_price(context):
+@pytest.mark.market_data_mid_price_buy
+async def test_market_data_mid_price_buy(context):
+    """ Run the test for the buy case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
-
-    # Add orders to the newly created market
-    ordersMod.submit_orders_to_add_price_liquidity(context, market_id)
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
@@ -66,16 +70,47 @@ async def test_market_data_mid_price(context):
             cancel_order(context, market=market_id, trader=context['liquidity_providers'][1], orderId=order.get("id"),
                          confirm_cancel=True)
 
-
     wait_for_market_data_update(market_id, 'midPrice', '0')
 
     current_market_data = get_market_data(market_id)
-    current_market_orders = GetOrdersByMarket(market_id)
-
     assert current_market_data.get("midPrice") == '0'
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_data
+@pytest.mark.market_data_mid_price_sell
+async def test_market_data_mid_price_sell(context):
+    """ Run the test for the sell case """
+    """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
+    """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
+
+    # Create the Market
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
+
+    # Get the newly created market data
+    current_market_data = get_market_data(market_id)
+
+    # Get the newly created market orders - the test requires to have no orders on the order book
+    current_market_orders = GetOrdersByMarket(market_id)
+
+    assert float(current_market_data.get("midPrice")) == (
+                float(current_market_data.get("bestBidPrice")) + float(current_market_data.get("bestOfferPrice"))) / 2
+
+    for idx, order in enumerate(current_market_orders.get('orders')):
+        if order.get('side') == 'SIDE_BUY':
+            cancel_order(context, market=market_id, trader=context['liquidity_providers'][0], orderId=order.get("id"),
+                         confirm_cancel=True)
+
+
+    wait_for_market_data_update(market_id, 'midPrice', '0')
+
+    current_market_data = get_market_data(market_id)
+    assert current_market_data.get("midPrice") == '0'
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_multiple_orders
 async def test_market_data_multiple_orders(context, traders):
@@ -86,10 +121,7 @@ async def test_market_data_multiple_orders(context, traders):
         the best offer volume equals the sum of the sizes of these orders. """
 
     # Create the Market
-    market_id = governMod.market(context, create_new=True, reset=True, continuous=False)
-
-    # Add orders to the newly created market
-    ordersMod.submit_orders_to_add_price_liquidity(context, market_id)
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True)
 
     # Additional traders needed for the following additional orders
     _tr = traders
@@ -104,6 +136,9 @@ async def test_market_data_multiple_orders(context, traders):
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
+    # Wait for market orders by side and price
+    wait_for_orders_count(market_id, exp_count=3, order_side='SIDE_BUY', order_price='90000000')
+
     # Wait for market updates
     wait_for_market_data_update(market_id, 'bestBidVolume', '1500000')
 
@@ -115,6 +150,7 @@ async def test_market_data_multiple_orders(context, traders):
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
 async def test_market_data_open_interest_no_positions(context, traders):
@@ -142,14 +178,12 @@ async def test_market_data_open_interest_no_positions(context, traders):
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
 
-    # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = GetOrdersByMarket(market_id)
-
     # Assert that the open interest is 0
     assert current_market_data.get('openInterest') == '0'
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_open_positions
 async def test_market_data_open_interest_open_positions(context, traders):
@@ -191,6 +225,7 @@ async def test_market_data_open_interest_open_positions(context, traders):
 
 
 @pytest.mark.asyncio
+@pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_pegged_and_dynamic_orders
 async def test_market_data_pegged_and_dynamic_orders(context, traders):
@@ -207,16 +242,49 @@ async def test_market_data_pegged_and_dynamic_orders(context, traders):
 
     # 0021-MDAT-010 - Pegged orders are excluded from the best price and volume calculations.
     # Add a pegged order and confirm that it is successful `confirm_order=True`
-    oref, oid = ordersMod.pegged_order_submit(context,
+    ordersMod.pegged_order_submit(context,
+                                  market=market_id,
+                                  size=7,
+                                  side='Buy',
+                                  trader=_tr[0],
+                                  tforce='GTC',
+                                  pegRef="midPrice",
+                                  pegOffset=2,
+                                  confirm_order=True,
+                                  )
+
+    # ordersMod.pegged_order_submit(context,
+    #                               market=market_id,
+    #                               size=7,
+    #                               side='Buy',
+    #                               trader=_tr[0],
+    #                               tforce='GTC',
+    #                               pegRef="bestBidPrice",
+    #                               pegOffset=0,
+    #                               confirm_order=True,
+    #                               )
+
+    ordersMod.pegged_order_submit(context,
                                               market=market_id,
                                               size=7,
-                                              side='Buy',
-                                              trader=_tr[0],
+                                              side='Sell',
+                                              trader=_tr[1],
                                               tforce='GTC',
-                                              pegRef="bestBidPrice",
-                                              pegOffset=7,
+                                              pegRef="midPrice",
+                                              pegOffset=2,
                                               confirm_order=True,
                                               )
+    #
+    # ordersMod.pegged_order_submit(context,
+    #                                           market=market_id,
+    #                                           size=7,
+    #                                           side='Sell',
+    #                                           trader=_tr[1],
+    #                                           tforce='GTC',
+    #                                           pegRef="bestOfferPrice",
+    #                                           pegOffset=0,
+    #                                           confirm_order=True,
+    #                                           )
 
     # Get the newly created market data
     current_market_data = get_market_data(market_id)
