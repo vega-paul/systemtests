@@ -7,7 +7,6 @@ from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
-import settings
 
 
 # Mark all tests in this module as being networkMod tests.
@@ -27,7 +26,7 @@ def recover_network(require_five_nodes, context):
 
 def test_restart_from_checkpoint_equal_power(context, recover_network):
     """
-    0069-VCBS-047: with equal voting networkMod does not produce blocks if only 3 validators started
+    0069-VCBS-049: with equal voting networkMod does not produce blocks if only 3 validators started
     """
     # the three nodes we will bring back online
     nodes = networkMod.get_node_details()
@@ -38,7 +37,7 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     utils.pause_until_new_epoch()
 
     # stop the networkMod and get a checkpoint
-    logging.info("0069-VCBS-047 check networkMod does not restart when not enough voting power")
+    logging.info("0069-VCBS-049 check networkMod does not restart when not enough voting power")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
     checkpoint_json = lnlMod.convert_to_json(checkpoint_file)
 
@@ -105,6 +104,34 @@ def test_restart_from_checkpoint_unequal_power(context, recover_network):
 
     logging.info("0069-VCBS-046  voting power persists after checkpoint restore")
     assert_voting_power_persists(lnlMod.convert_to_json(checkpoint_file))
+
+
+
+def test_restart_from_checkpoint_extra_ersatz(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-047
+    Base + ersatz, check that when new node are added and a restore from a checkpoint happens, that those new nodes
+    are preserved in the checkpoint
+    """
+
+    node_generator = new_node_generator
+    
+    # spin up and announce two new nodes and make them ersatz
+    for _ in range(0,2):
+        new_node_details = node_generator()
+        new_node_details['id'] = utils.announce_node_to_pending(new_node_details["network_node"], new_node_details['pubKey'], new_node_details['index'])
+        networkMod.self_delegate(context, new_node_details["index"], 1)
+
+    # wait until we have the configuration we expect
+    utils.pause_until_new_epoch() 
+    utils.wait_for_node_types(5, 2, 0)
+
+    network.Network.restart_network_from_checkpoint()
+    utils.pause_until_new_epoch()
+
+    # check after the checkpoint restore we still have two ersatz
+    utils.wait_for_node_types(5, 2, 0)
+
 
 
 def set_delegation(context, node_details, target):
