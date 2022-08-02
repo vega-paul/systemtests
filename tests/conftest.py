@@ -203,60 +203,6 @@ def with_delegation_restore(context):
 
 
 
-# TODO move this to a general validator package conftest
-@pytest.fixture
-def with_new_node(context, require_five_nodes):
-    """
-    Add and then remove a new node for the duration of the dependent test
-    """
-
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
-    new_node = Network.add_node(start_node=True, from_snapshot=True)
-    logging.info(f"new node {new_node.get_name()} started from snapshot")
-
-    validator_index = new_node.get_index() - 1 
-    ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
-    context['pubkeys'][ruser] = node_wallet_pk
-
-    yield new_node, node_wallet_pk
-
-    logging.info("removing node")
-    Network.remove_node(new_node)
-
-
-
-@pytest.fixture
-def with_new_node_cleanup(context, with_new_node):
-    """
-    With a new node, clean-up all traces if it may have been added as a tendermint validator during a test
-    """
-    
-
-    new_node, node_wallet_pk = with_new_node
-    validator_index = new_node.get_index() - 1 
-    
-    yield new_node, node_wallet_pk
-
-    # stop the node, then clean up all traces
-    new_node.stop()
-    all_nodes = networkMod.get_node_details()
-    node_detail = next((item for item in all_nodes if item["pubKey"] == node_wallet_pk), None)
-    if node_detail is None:
-        logging.info("node was never added, no further cleanup necessary")
-        return
-
-
-    # undelegate anything delegated
-    n_staked_total = int(node_detail["stakedTotal"])
-    if n_staked_total > 0:
-        logging.info("undelegating before node removal")
-        networkMod.self_undelegate(context, validator_index, n_staked_total, already_scaled=True)
-
-    utils.wait_for_node_removal(node_detail["id"])
-
-
 @pytest.fixture
 def require_five_nodes(context):
 
