@@ -11,7 +11,7 @@ from modules.networkMod import networkMod
 from modules.vegacapsule.network import Network
 from modules.vegacapsule.vega_commands import announce_node
 from modules.utils import utils
-from .validator_utils import get_epoch, wait_for_validator_update, assert_node_status
+from .validator_utils import get_epoch, assert_node_status
 from settings import *
 
 
@@ -87,7 +87,7 @@ def test_validator_promotion_demotion(context, with_new_node_cleanup):
 
 
     # 0069-VCBS-045
-    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
+    validator_update = utils.wait_for_validator_update(node_wallet_pk, from_epoch)
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
 
@@ -154,7 +154,7 @@ def test_validator_announce_and_kicked(context, with_new_node):
 
 
     # 0069-VCBS-045
-    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
+    validator_update = utils.wait_for_validator_update(node_wallet_pk, from_epoch)
     logging.info(f"found update event: {validator_update}")
     assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
     node_id = validator_update['validatorUpdate']['nodeId']

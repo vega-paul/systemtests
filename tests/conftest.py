@@ -400,7 +400,6 @@ def new_node_generator():
     for node in new_nodes:
         if node_details is None:
             continue
-
         utils.wait_for_node_removal(node_detail["id"])
 
     for node in new_nodes:
