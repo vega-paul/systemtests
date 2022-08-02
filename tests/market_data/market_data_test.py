@@ -1,7 +1,6 @@
 """
 Test set for market data
 """
-import logging
 import pytest
 from modules.apiMod import apiMod
 from modules.govMod import governMod
@@ -13,11 +12,10 @@ from modules.utils import utils
 
 api = apiMod.API()
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_empty_orderbook
-async def test_market_data_empty_orderbook(context, auction_market):
+def test_market_data_empty_orderbook(context, auction_market):
     """ 0021-MDAT-001 - If there are no buy orders on the order book, the best bid price is empty / nothing. """
     """ 0021-MDAT-002 - If there are no sell orders on the order book, the best offer price is empty / nothing. """
 
@@ -35,11 +33,10 @@ async def test_market_data_empty_orderbook(context, auction_market):
     assert current_market_data.get('bestOfferPrice') == '0'
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_buy
-async def test_market_data_mid_price_buy(context, market):
+def test_market_data_mid_price_buy(context, market):
     """ Run the test for the buy case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
@@ -67,11 +64,10 @@ async def test_market_data_mid_price_buy(context, market):
     assert current_market_data.get("midPrice") == '0'
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_sell
-async def test_market_data_mid_price_sell(context, market):
+def test_market_data_mid_price_sell(context, market):
     """ Run the test for the sell case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
@@ -100,11 +96,10 @@ async def test_market_data_mid_price_sell(context, market):
     assert current_market_data.get("midPrice") == '0'
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_multiple_orders
-async def test_market_data_multiple_orders(context, traders):
+def test_market_data_multiple_orders(context, traders):
     """ 0021-MDAT-003 - If there are multiple buy orders on the order book with a price equal to the best bid price,
         the best bid volume equals the sum of the sizes of these orders.
 
@@ -140,11 +135,10 @@ async def test_market_data_multiple_orders(context, traders):
     assert current_market_data.get("bestOfferVolume") == '1500000'
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_no_positions
-async def test_market_data_open_interest_no_positions(context, traders):
+def test_market_data_open_interest_no_positions(context, traders):
     """ 0021-MDAT-009 - The Open interest (total volume of open orders) returns 0 if there are no positions on the market """
 
     # Create the Market
@@ -173,11 +167,10 @@ async def test_market_data_open_interest_no_positions(context, traders):
     assert current_market_data.get('openInterest') == '0'
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_open_positions
-async def test_market_data_open_interest_open_positions(context, traders, auction_market):
+def test_market_data_open_interest_open_positions(context, traders, auction_market):
     """ 0021-MDAT-008 - The Open interest (total volume of open orders) returns the sum of the size for all open positions where positions size is greater than 0. """
 
     # Create the Market
@@ -206,11 +199,10 @@ async def test_market_data_open_interest_open_positions(context, traders, auctio
     wait_for_market_data_update(market_id, 'openInterest', '1000000')
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_pegged_and_dynamic_orders
-async def test_market_data_pegged_and_dynamic_orders(context, traders):
+def test_market_data_pegged_and_dynamic_orders(context, traders):
     """ 0021-MDAT-010 - Pegged orders are excluded from the best price and volume calculations. """
     """ 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values """
 
