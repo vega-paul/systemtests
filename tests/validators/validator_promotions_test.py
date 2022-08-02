@@ -63,7 +63,6 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
 
 @pytest.mark.network_infra
 @pytest.mark.validators
-
 @pytest.mark.increased_slots
 def test_validators_increased_slots(context, require_five_nodes, new_node_generator):
     """
@@ -79,11 +78,6 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     6.Self-delegate to the pending validator
     7.Verify that at the end of the epoch they are promoted to Tendermint validator.
     """
-
-    # self_stakes = [int(n['stakedByOperator']) for n in networkMod.get_node_details()]
-    # biggest_stake = max(self_stakes)
-    # new_node_stake = biggest_stake + (biggest_stake//10)
-    # logging.info(f"setting minValStake to {new_node_stake} when all node stakes are {self_stakes}")
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
                            valChange="5")
@@ -113,12 +107,10 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
-    # now delegate that stake
-    # ruser = utils.inverse_trader_lookup(context, pubkey=new_node['pubKey'])
-    # networkMod.Delegate_Submission(context, new_node['id'], ruser, str(new_node_stake))
-    # utils.pause_until_new_epoch()
+    networkMod.self_delegate(context, new_node['id'], 10)
+    utils.pause_until_new_epoch()
 
-    # logging.info(f"checking that the new node is promoted straight to TM status")
-    # tm_nodes, _, _ = utils.wait_for_node_types(5, 1, 0)
-    # assert new_node['id'] in [n['id'] for n in tm_nodes], f"{new_node['id']} was not promoted to tendermint"
+    logging.info(f"checking that the new node is promoted to tendermint")
+    td_nodes, _, _ = utils.wait_for_node_types(6, 0, 0)
+    assert new_node['id'] in [n['id'] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
 
