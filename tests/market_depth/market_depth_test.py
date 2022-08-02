@@ -293,6 +293,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 
 
 @pytest.mark.asyncio
+@pytest.mark.flaky_fix
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
