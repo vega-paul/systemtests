@@ -183,7 +183,7 @@ vegacapsule-prepare:
 .PHONY: vegacapsule-build-vegacapsule
 vegacapsule-build-vegacapsule:
 	@echo "Build vegacapsule: Start"
-	@cd "${VEGACAPSULE_DIR}" && go mod vendor && GOOS="" go build -o ./vegacapsule-${GOARCH} ./main.go
+	@cd "${VEGACAPSULE_DIR}" && GOOS="" go build -o ./vegacapsule-${GOARCH} ./main.go
 	@cd "${VEGACAPSULE_DIR}" && GOOS="linux" go build -o ./vegacapsule-linux ./main.go
 	@echo "Build vegacapsule: End"
 
@@ -191,26 +191,26 @@ vegacapsule-build-vegacapsule:
 .PHONY: vegacapsule-build-vega-tools
 vegacapsule-build-vega-tools:
 	@echo "Build vegatools: Start"
-	@cd "${VEGATOOLS_DIR}" && go mod vendor && GOOS="" go build -o ./vegatools-linux-${GOARCH} ./main.go
+	@cd "${VEGATOOLS_DIR}" && GOOS="" go build -o ./vegatools-linux-${GOARCH} ./main.go
 	@echo "Build vegatools: End"
 
 
 .PHONY: vegacapsule-build-vega-core
 vegacapsule-build-vega-core:
 	@echo "Build vega core: Start"
-	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
 .PHONY: vegacapsule-build-data-node
 vegacapsule-build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
+	@cd "${VEGA_DIR}" && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
 	@echo "Build data-node: End"
 
 .PHONY: vegacapsule-build-vega-wallet
 vegacapsule-build-vega-wallet:
 	@echo "Build vega wallet: Start"
-	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
+	@cd "${VEGA_DIR}" && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
 	@echo "Build vega wallet: End"
 
 .PHONE: vegacapsule-rebuild
