@@ -90,6 +90,7 @@
 - [980](https://github.com/vegaprotocol/system-tests/pull/980) - Add test coverage for `0024-OSTA-order_status.md`
 
 ### 🔨 Chores
+- [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 - [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
