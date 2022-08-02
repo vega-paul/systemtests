@@ -309,7 +309,7 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     assert int(current_market_data['staticMidPrice']) == (int(current_market_data['bestStaticBidPrice']) + int(current_market_data['bestStaticOfferPrice'])) / 2
 
 
-#TODO """ 0021-MDAT-007 - The mark price calculation uses the methodology specified in the market framework. """
+#TODO """ MDAT-007 - The mark price calculation uses the methodology specified in the market framework. """
 
 
 
