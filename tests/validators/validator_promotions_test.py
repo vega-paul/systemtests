@@ -107,7 +107,7 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
-    networkMod.self_delegate(context, new_node['id'], 10)
+    networkMod.self_delegate(context, new_node['index'], 10)
     utils.pause_until_new_epoch()
 
     logging.info(f"checking that the new node is promoted to tendermint")
