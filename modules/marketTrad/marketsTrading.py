@@ -1528,18 +1528,52 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
 
-    logging.info(market_id)
     market_data = get_market_data(market_id)
-    logging.info(market_data)
-    if market_data[param] == exp_value: return True
+    logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
+
     start = time.time()
-    while time.time() <= start + timeout and {market_data[param]} != exp_value:
+    while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
-        if market_data[param] == exp_value: return True
+        if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-    return False
+
+    assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
+
+
+def get_orders_by_side(order_list, order_side):
+    filter_value_side_list = [order_side]
+    orders_by_side = list(
+        filter(lambda d: d['side'] in filter_value_side_list, order_list))
+    return orders_by_side
+
+def get_orders_by_price(order_list, order_price):
+    filter_value_price_list = [order_price]
+    orders_by_price = list(
+        filter(lambda d: d['price'] in filter_value_price_list, order_list))
+    return orders_by_price
+
+
+def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=None, timeout=10):
+    market_orders = GetOrdersByMarket(market_id).get('orders')
+    market_orders_by_side = get_orders_by_side(market_orders, order_side)
+    market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
+
+    logging.info(f'Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}')
+    logging.info(f"Market orders count by side and price is currently: {len(market_orders_by_side_and_price)}")
+
+    start = time.time()
+    while time.time() <= start + timeout and len(market_orders_by_side_and_price) != exp_count:
+        time.sleep(0.2)
+        market_orders = GetOrdersByMarket(market_id).get('orders')
+        market_orders_by_side = get_orders_by_side(market_orders, order_side)
+        market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
+
+        if market_orders_by_side_and_price == exp_count: break
+        logging.info(f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}")
+
+    assert len(market_orders_by_side_and_price) == exp_count, f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
