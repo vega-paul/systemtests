@@ -11,7 +11,7 @@ from modules.vegacapsule import network
 from settings import *
 
 
-from .validator_utils import get_previous_epoch, announce_node_to_pending
+from .validator_utils import get_previous_epoch
 
 
 @pytest.mark.network_infra
@@ -45,7 +45,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     new_node = node_generator()
 
     # announce the node
-    new_node['id'] = announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
     networkMod.self_delegate(context, new_node['index'], 5, already_scaled=False)
@@ -125,7 +125,7 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
 @pytest.mark.validators_node_joining
 def test_validators_node_joining(context,  require_five_nodes, new_node_generator, with_dropped_node):
     """
-    0069-VCBS-0033 Node joining
+    0069-VCBS-033 Node joining
     Set up a network with 4 validators, each with 1000 tokens delegated.
     Announce a new node and delegate it 1000 tokens.
     Assert that the stakeScore of all nodes is 0.2 at the beginning of the next epoch.
@@ -149,7 +149,7 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
                    "stakeScore"] == "0.25", f"expected a 0.25 stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
 
     # announce the node
-    announce_node_to_pending(dropped_node, dropped_node_wallet_pk, dropped_node.get_index())
+    utils.announce_node_to_pending(dropped_node, dropped_node_wallet_pk, dropped_node.get_index())
     utils.wait_for_node_types(4, 0, 1)
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")

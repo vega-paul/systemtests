@@ -9,8 +9,7 @@ WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 WSL2_DETECTED=$(shell uname -a | grep WSL)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
-VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
-PROTOS_DIR ?= "${WORK_DIR}/protos"
+VEGA_DIR ?= "${WORK_DIR}/vega"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
@@ -96,7 +95,7 @@ check:
 	@echo "Check local environment: Start"
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
-	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
+	@echo "VEGA_DIR=${VEGA_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
 	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
@@ -132,12 +131,8 @@ check:
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
 		exit 1; \
 	fi
-	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
-		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
-		exit 1; \
-	fi
-	@if [ ! -d "${PROTOS_DIR}" ]; then \
-		echo -e "\n\tError: missing protos repo.\n\tPlease checkout protos into ${PROTOS_DIR}.\n"; \
+	@if [ ! -d "${VEGA_DIR}" ]; then \
+		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${DEVOPS_DIR}" ]; then \
@@ -203,19 +198,19 @@ vegacapsule-build-vega-tools:
 .PHONY: vegacapsule-build-vega-core
 vegacapsule-build-vega-core:
 	@echo "Build vega core: Start"
-	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
 .PHONY: vegacapsule-build-data-node
 vegacapsule-build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
+	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
 	@echo "Build data-node: End"
 
 .PHONY: vegacapsule-build-vega-wallet
 vegacapsule-build-vega-wallet:
 	@echo "Build vega wallet: Start"
-	@cd "${VEGA_CORE_DIR}" && go mod vendor && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
+	@cd "${VEGA_DIR}" && go mod vendor && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
 	@echo "Build vega wallet: End"
 
 .PHONE: vegacapsule-rebuild
@@ -235,9 +230,9 @@ vegacapsule-rebuild: vegacapsule-check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "./vegacapsule" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-linux" "${VEGACAPSULE_BIN_LINUX}" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
-		&& cp "${VEGA_CORE_DIR}/vega-${GOARCH}" "./vega" \
-		&& cp "${VEGA_CORE_DIR}/data-node-${GOARCH}" "./data-node" \
-		&& cp "${VEGA_CORE_DIR}/vegawallet-${GOARCH}" "./vegawallet"
+		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/data-node-${GOARCH}" "./data-node" \
+		&& cp "${VEGA_DIR}/vegawallet-${GOARCH}" "./vegawallet"
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
@@ -349,17 +344,17 @@ build-vega-tools:
 .PHONY: build-vega-core
 build-vega-core:
 	@echo "Build vega core: Start"
-	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
 
 .PHONY: build-vega-core-docker-image
 build-vega-core-docker-image:
 	@echo "Build vega core docker image: Start"
-	@rm -rf "${VEGA_CORE_DIR}/docker/bin"
-	@mkdir -p "${VEGA_CORE_DIR}/docker/bin"
-	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-${GOARCH}" "${VEGA_CORE_DIR}/docker/bin/vega"
-	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
+	@rm -rf "${VEGA_DIR}/docker/bin"
+	@mkdir -p "${VEGA_DIR}/docker/bin"
+	@cp "${VEGA_DIR}/cmd/vega/vega-linux-${GOARCH}" "${VEGA_DIR}/docker/bin/vega"
+	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_DIR}/docker"
 	@docker run --rm --entrypoint "" "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
 	@echo "Build vega core docker image: End"
 
@@ -367,13 +362,13 @@ build-vega-core-docker-image:
 .PHONY: build-data-node
 build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
+	@cd "${VEGA_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
 	@echo "Build data-node: End"
 
 
 .PHONY: build-data-node-docker-image
 build-data-node-docker-image:
-	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_CORE_DIR}/docker/data-node.dockerfile" "${VEGA_CORE_DIR}"
+	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/data-node.dockerfile" "${VEGA_DIR}"
 	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
@@ -381,7 +376,7 @@ build-data-node-docker-image:
 .PHONY: build-vega-wallet-docker-image
 build-vega-wallet-docker-image:
 	@echo "Build vega wallet docker image: Start"
-	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_CORE_DIR}/docker/vegawallet.dockerfile" "${VEGA_CORE_DIR}"
+	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/vegawallet.dockerfile" "${VEGA_DIR}"
 	@docker run --rm "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build vega wallet docker image: End"
 
@@ -392,14 +387,13 @@ build-test-proto:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "VEGACORE=/workspace/vega" \
-		-e "VEGAPROTOS=/workspace/protos" \
+		-e "VEGAPROTOS=/workspace/vega/protos" \
 		-e "HOME=/tmp" \
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
-		-v "${VEGA_CORE_DIR}:/workspace/vega" \
-		-v "${PROTOS_DIR}:/workspace/protos" \
+		-v "${VEGA_DIR}:/workspace/vega" \
 		-w "/workspace/system-tests" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "git config --global --add safe.directory /workspace/protos && make preproto && make proto"
+			bash -c "git config --global --add safe.directory /workspace/vega && make preproto && make proto"
 	@echo "Build test proto: End"
 
 

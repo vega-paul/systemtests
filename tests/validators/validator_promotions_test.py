@@ -12,9 +12,6 @@ from modules.govMod import governMod
 from settings import *
 
 
-from .validator_utils import announce_node_to_pending
-
-
 @pytest.mark.network_infra
 @pytest.mark.validators
 def test_validators_random_demotion(context, require_five_nodes, new_node_generator):
@@ -43,7 +40,7 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
     new_node = node_generator()
 
     # announce the node
-    new_node['id'] = announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
     # now delegate that stake

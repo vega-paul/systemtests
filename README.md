@@ -105,9 +105,6 @@ To start using them, clone the following repositories:
 - vegacapsule
 - system-tests
 - vega
-- data-node
-- vegawallet
-- protos
 - vegatools
 
 Now you have change your directory to the `.../system-tests/scripts`, and you should be able run the following commands:
@@ -160,10 +157,7 @@ workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ```
 
@@ -172,10 +166,7 @@ Repositories to clone:
 - [devops-infra: https://github.com/vegaprotocol/devops-infra/](https://github.com/vegaprotocol/devops-infra/)
 - [vegacapsule: https://github.com/vegaprotocol/vegacapsule/](https://github.com/vegaprotocol/vegacapsule/)
 - [vega: https://github.com/vegaprotocol/vega/](https://github.com/vegaprotocol/vega/)
-- [data-node: https://github.com/vegaprotocol/data-node/](https://github.com/vegaprotocol/data-node/)
 - [system-test: https://github.com/vegaprotocol/system-test/](https://github.com/vegaprotocol/system-test/)
-- [vegawallet: https://github.com/vegaprotocol/vegawallet/](https://github.com/vegaprotocol/vegawallet/)
-- [protos: https://github.com/vegaprotocol/protos/](https://github.com/vegaprotocol/protos/)
 - [vegatools: https://github.com/vegaprotocol/vegatools/](https://github.com/vegaprotocol/vegatools/)
 
 
@@ -215,10 +206,7 @@ workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ├─ tests/
 	├─ vegacapsule

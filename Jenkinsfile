@@ -24,14 +24,14 @@ pipeline {
         string( name: 'VEGA_BRANCH', defaultValue: '',
                 description: '''Git branch, tag or hash of the vegaprotocol/vega repository.
                     e.g. "develop", "v0.44.0 or commit hash. Default empty: use latests published version.''')
-        string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
         string( name: 'VEGACAPSULE_BRANCH', defaultValue: '',
                 description: '''Git branch, tag or hash of the vegaprotocol/vegacapsule repository.
                     e.g. "main", "v0.1.0" or commit hash. Default empty: use the default version.''')
         string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'DEVOPSSCRIPTS_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/devopsscripts repository')
-        
+        string(name: 'JENKINS_SHARED_LIB_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/jenkins-shared-library repository')
+
         string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
         string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: 'smoke', description: 'Run tests only with the following pytest marks')
         string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
@@ -146,11 +146,11 @@ pipeline {
                         script {
                             systemTestsCapsule systemTests: commitHash,
                                 vegaVersion: params.VEGA_BRANCH,
-                                protos: params.PROTOS_BRANCH,
                                 vegacapsule: params.VEGACAPSULE_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
+                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
                                 testMark: "network_infra_smoke",
                                 testDirectory: params.SYSTEM_TESTS_TEST_DIRECTORY,
@@ -165,11 +165,11 @@ pipeline {
                         script {
                             systemTestsCapsule systemTests: commitHash,
                                 vegaVersion: params.VEGA_BRANCH,
-                                protos: params.PROTOS_BRANCH,
                                 vegacapsule: params.VEGACAPSULE_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
+                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
                                 testMark: params.SYSTEM_TESTS_TEST_MARK,
                                 testDirectory: params.SYSTEM_TESTS_TEST_DIRECTORY,

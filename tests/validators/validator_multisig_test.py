@@ -6,11 +6,10 @@ from modules.govMod import governMod
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import wait_for_signer_event, wait_for_validator_update, get_previous_epoch
+from .validator_utils import wait_for_signer_event, get_previous_epoch
 
 
 @pytest.mark.validators
-@pytest.mark.big_network
 @pytest.mark.network_infra
 def test_multisig_scores(context, with_dropped_node):
     """
@@ -23,33 +22,13 @@ def test_multisig_scores(context, with_dropped_node):
     # the dropped node will be reannounce and then known as the new node
     new_node, node_wallet_pk = with_dropped_node
 
-    # stake vega to get past spam protection
-    validator_index = new_node.get_index() # how do we normally do this
-    networkMod.set_stake_holder(context, None, eth_account=validator_index, pub_wallet=node_wallet_pk)
-
-
-    logging.info(f"announcing new node {node_wallet_pk}...")
-    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
-    vega_commands.announce_node(new_node, from_epoch)
-
-
-    validator_update = wait_for_validator_update(node_wallet_pk, from_epoch)
-    logging.info(f"found update event: {validator_update}")
-    assert validator_update['validatorUpdate']['vegaPubKey'] == node_wallet_pk
-    new_node_id = validator_update['validatorUpdate']['nodeId']
-
-    # self delegate 
-    logging.info(f"waiting for the first first heartbeat...")
-    n_wait = from_epoch + 1 - int(networkMod.getEpochData().epoch.seq) 
-    if n_wait > 0:
-        utils.pause_until_new_epoch(no_epochs=n_wait)
-    utils.wait_for_node_types(4, 0, 1)
+    validator_index = new_node.get_index()
+    new_node_id = utils.announce_node_to_pending(new_node, node_wallet_pk, validator_index)
     
     networkMod.self_delegate(context, validator_index, 100000)
 
     utils.wait_for_node_types(5, 0, 0)
     utils.pause_until_new_epoch() # we need to pause for another epoch because we look at the previous and the promoted node may still be pending in that epoch
-
 
 
     # check multisig score is 0 because its not on the contract but everyone elses is 1 because they are
