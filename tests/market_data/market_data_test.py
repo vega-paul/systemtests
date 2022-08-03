@@ -1,6 +1,8 @@
 """
 Test set for market data
 """
+import logging
+
 import pytest
 from modules.apiMod import apiMod
 from modules.govMod import governMod
@@ -12,18 +14,22 @@ from modules.utils import utils
 
 api = apiMod.API()
 
+@pytest.fixture(autouse=True, scope='module')
+def new_market(context):
+    return governMod.market(context, prefix="NewMarket", continuous=False, reset=True)
+
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_empty_orderbook
-def test_market_data_empty_orderbook(context, auction_market):
+def test_market_data_empty_orderbook(context, new_market):
     """ 0021-MDAT-001 - If there are no buy orders on the order book, the best bid price is empty / nothing. """
     """ 0021-MDAT-002 - If there are no sell orders on the order book, the best offer price is empty / nothing. """
 
     # Get the newly created market data
-    current_market_data = get_market_data(auction_market)
+    current_market_data = get_market_data(new_market)
 
     # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = GetOrdersByMarket(auction_market)
+    current_market_orders = GetOrdersByMarket(new_market)
     assert current_market_orders.get("orders") == []
 
     # Assert that the best bid price is empty
@@ -170,11 +176,11 @@ def test_market_data_open_interest_no_positions(context, traders):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_open_interest_open_positions
-def test_market_data_open_interest_open_positions(context, traders, auction_market):
+def test_market_data_open_interest_open_positions(context, traders, new_market):
     """ 0021-MDAT-008 - The Open interest (total volume of open orders) returns the sum of the size for all open positions where positions size is greater than 0. """
 
     # Create the Market
-    market_id = auction_market
+    market_id = new_market
 
     # Add traders needed for the following additional orders
     _tr = traders
@@ -196,7 +202,7 @@ def test_market_data_open_interest_open_positions(context, traders, auction_mark
 
     # Wait for market updates
     wait_for_market_data_update(market_id, 'bestBidPrice', '90000000')
-    wait_for_market_data_update(market_id, 'openInterest', '1000000')
+    wait_for_market_data_update(market_id, 'openInterest', '500000')
 
 
 @pytest.mark.full
