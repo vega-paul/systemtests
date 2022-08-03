@@ -127,10 +127,6 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     governMod.param_change(context=context, keyChange=ersatz_validators_count,
                            valChange="0")
 
-
-
-
-
 @pytest.mark.validators
 @pytest.mark.network_infra
 def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
