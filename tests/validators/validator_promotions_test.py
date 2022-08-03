@@ -92,8 +92,6 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     governMod.param_change(context=context, keyChange=ersatz_validators_count,
                            valChange="0")
 
-    # utils.pause_until_new_epoch()
-
     # add a new node which will get promoted
     node_generator = new_node_generator
     new_node = node_generator()
@@ -103,8 +101,6 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     logging.info(f"checking that the new node is pending")
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
-
-    # utils.pause_until_new_epoch()
 
     # increase the number of tendermint validators to 6
     governMod.param_change(context=context, keyChange=tendermint_validators_count,
