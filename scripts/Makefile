@@ -146,7 +146,7 @@ check:
 
 
 .PHONY: vegacapsule-check
-vegacapsule-check:
+vegacapsule-check: check
 	@echo "Additional check steps for vegacapsule: Start"
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
