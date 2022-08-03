@@ -7,6 +7,7 @@ Test set for complex validator promotions/demotions
 import pytest
 
 from modules.networkMod import networkMod
+from modules.networkMod.networkMod import return_network_param
 from modules.utils import utils
 from modules.govMod import governMod
 from settings import *
@@ -79,38 +80,55 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     7.Verify that at the end of the epoch they are promoted to Tendermint validator.
     """
 
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
-                           valChange="5")
-    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+    tendermint_validators_count = "network.validators.tendermint.number"
+    ersatz_validators_count = "network.validators.ersatz.multipleOfTendermintValidators"
+
+
+    if return_network_param(tendermint_validators_count) != '5':
+        governMod.param_change(context=context, keyChange=tendermint_validators_count,
+                               valChange="5")
+
+    governMod.param_change(context=context, keyChange=ersatz_validators_count,
                            valChange="0")
 
-    utils.pause_until_new_epoch()
+    # utils.pause_until_new_epoch()
 
     # add a new node which will get promoted
     node_generator = new_node_generator
     new_node = node_generator()
 
-    # announce the node
+    # announce the node and check it is in pending state
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     logging.info(f"checking that the new node is pending")
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
-    utils.pause_until_new_epoch()
+    # utils.pause_until_new_epoch()
 
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
+    # increase the number of tendermint validators to 6
+    governMod.param_change(context=context, keyChange=tendermint_validators_count,
                            valChange="6")
 
     utils.pause_until_new_epoch()
 
+    # verify that at the beginning of the next epoch the pending validator is still pending as their performance score is 0 (no self-stake)
     logging.info(f"checking that the new node is still pending")
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
+    # self-delegate to the pending validator
     networkMod.self_delegate(context, new_node['index'], 10)
     utils.pause_until_new_epoch()
 
+    # verify that at the end of the epoch they are promoted to tendermint validator
     logging.info(f"checking that the new node is promoted to tendermint")
     td_nodes, _, _ = utils.wait_for_node_types(6, 0, 0)
     assert new_node['id'] in [n['id'] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
+
+    # governMod.param_change(context=context, keyChange=tendermint_validators_count, valChange="5")
+    # governMod.param_change(context=context, keyChange=ersatz_validators_count,
+    #                        valChange="0")
+    # utils.pause_until_new_epoch()
+
+
 
