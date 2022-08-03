@@ -1,36 +1,31 @@
+import json
 import logging
 import time
-import json
-from datetime import datetime
 import pytest
 
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
 from modules.utils import utils
-from modules.apiMod import apiMod
-from managers import layer
 from modules.assetsMod.astsMod import scale_to_asset_decimal_places
-from modules.govMod.governMod import Market, NetworkParam, Genesis
-from settings import *
-np = Genesis()
+import settings
 
-prep_data = layer.Prep_data()
-context = {}
+
 
 
 def add_mprec(amount, market=None, ovr=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
 
 
 def add_pprec(size, market=None):
-    market = prep_data.context['MarketID'] if market is None else market
+    market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
 
 
 def add_aprec(bal, asset=None):
-    asset = prep_data.context['AssetID'] if asset is None else asset
+    asset = settings.context['AssetID'] if asset is None else asset
     return scale_to_asset_decimal_places(asset=asset, amount=bal)
 
 
@@ -41,12 +36,12 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def auction_trading_setup(context):
-    min_auction_duration = apiMod.return_network_param("market.auction.minimumDuration")
+    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
     if min_auction_duration != "2s":
         governMod.param_change(context, "market.auction.minimumDuration", "2s")
-    prep_data.traders(context, count=2, deposit=True)
-    prep_data.market(context)
-    prep_data.context = context
+    marketsTrading.traders(context, count=2, deposit=True)
+    governMod.market(context)
+    settings.context = context
 
 
 
@@ -111,6 +106,7 @@ def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
     0068-MATC-022
     GTC/GTT/GFA
     All MARKET orders are rejected.
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -142,6 +138,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
     """
     0068-MATC-023, 0026-AUCT-004
     LIMIT orders are placed into the book and no matching takes place
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -192,7 +189,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     As a user, the market depth API provides the same data that would be sent during continuous trading (0026-AUCT-007)
     As an API user, I can identify if and why a market is in Auction, auction start and end times (0026-AUCT-008)
     """
-    prep_data.market(context, create_new=True)
+    governMod.market(context, create_new=True)
 
     # Now that we have a market in Continuous trading mode
     # Get market data and assert the data elements to satisfy acceptance criteria
@@ -233,11 +230,13 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
                                            tforce=order_param[0],
                                            expireInSecs=expireInSecs)
 
-    _ipa = get_updated_market_data(market_id=context["MarketID"], market_data='indicativePrice', expected_data=add_mprec("1000"))
-    _iva = get_updated_market_data(market_id=context["MarketID"], market_data='indicativeVolume', expected_data=add_pprec("1"))
+    _ipa = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
+                                                      exp_value=str(add_mprec("1000")))
+    _iva = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
+                                                      exp_value=str(add_pprec("1")))
 
-    assert int(_ipa) == add_mprec(1000)
-    assert int(_iva) == add_mprec(1)
+    assert _ipa is True, f"Expected value not found in market data for indicative price"
+    assert _iva is True, f"Expected value not found in market data for indicative volume"
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
@@ -269,6 +268,7 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
     """
     0068-MATC-025
     PEGGED orders are parked (and have their status set to PARKED).
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -443,6 +443,7 @@ def test_cancelActiveAndParkedOrdersInAuction(
     """
     0068-MATC-033
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
+    0024-OSTA-004
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -674,7 +675,7 @@ def test_update_cancelled_orders_rejected_auction(
                                                  price=960,
                                                  trader=context["traders"][1],
                                                  tforce='GTT',
-                                                 expireInSecs=1,
+                                                 expireInSecs=-1,
                                                  confirm_status="Rejected")
 
     limit_expired_id = ordersMod.find_and_verify_order_event(context,
@@ -712,14 +713,14 @@ def test_update_cancelled_orders_rejected_auction(
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'price': 971,
           'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'pegOff':110, 'confirm_amendment':True, 'status':'Parked'}]
-    prep_data.submit_to_pool(context, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'sizeDelta': 2,
          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'sizeDelta': 2,
          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'sizeDelta': 2, 'confirm_amendment':True, 'status':'Parked'}]
-    prep_data.submit_to_pool(context, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'timeInForce': 'GTT', 'expireInSecs': 60,
           'error_msg': "Invalid Order ID", 'confirm_amendment':False},
@@ -727,7 +728,7 @@ def test_update_cancelled_orders_rejected_auction(
           'wallet_error_msg': "cannot amend to time in force GFA", 'confirm_amendment':False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'timeInForce': 'GFA','confirm_amendment':True, 'status':'Parked',
          'wallet_error_msg': "cannot amend to time in force GFA"}]
-    prep_data.submit_to_pool(context, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     
 
 @pytest.mark.full
@@ -735,10 +736,10 @@ def test_update_cancelled_orders_rejected_auction(
 def test_create_new_market_opening_auction(context):
     """
     0026-AUCT-001
-    Create a new market and check for Opening Auction and Opening Auction Duration
+    As a user, I can configure a market through the market configuration to use auction mode
     """
     # Create a standard Market
-    prep_data.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True)
     market_id = context["MarketID"]
     logging.info(f"Market Created is {market_id}")
 
@@ -748,17 +749,11 @@ def test_create_new_market_opening_auction(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    # Check the MARKET_DATA event stream for Continuous trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
-
-    # Check the market trading mode via the grpc api
-    marketsTrading.market_check(marketId=context["MarketID"], reqd_state="TRADING_MODE_CONTINUOUS")
-
-    # Check market details via the datanode rest api
-    check_market_rest_api(context)
-
-    # Check the market data details via the datanode rest api
-    check_market_data_rest_api(context)
+    # Retrieve the market details from grpc api and check the details
+    # This is calling MarketByIDRequest gRPC method
+    # Returns tradingMode which is set to TRADING_MODE_OPENING_AUCTION
+    market_details = marketsTrading.get_market(marketId=market_id)
+    assert market_details["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
 
 @pytest.mark.full
@@ -770,12 +765,13 @@ def test_create_new_market_opening_auction_duration(context):
     """
     # Create a standard Market with the enactment time offset set to the auction call duration
     auction_call_duration = 30
-    proposal_response = governMod.just_propose_market(prep_data.context, proposer=context["valid_proposer"][0][0],
+    proposal_response = governMod.just_propose_market(context, proposer=context["valid_proposer"][0][0],
                                                       state='Passed', enactTimeOffset=auction_call_duration)
 
     # Check if data node has been refreshed and the auction start time has been updated
-    market_data = get_updated_market_data(market_id=proposal_response["id"], market_data="auctionStart",
-                                          expected_data=auction_call_duration)
+    marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
+                                                             param="auctionStart",
+                                                             exp_value=str(auction_call_duration))
 
     # Now get the updated market data and assert the auction duration
     market_data = marketsTrading.get_market_data(marketId=proposal_response["id"])
@@ -785,7 +781,7 @@ def test_create_new_market_opening_auction_duration(context):
 
     # Time difference is in nanoseconds , so covert to seconds before checking
     auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
-    assert auction_call_duration - auction_open_duration <= 1
+    assert auction_call_duration - auction_open_duration <= 5, f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
 
 
 @pytest.mark.full
@@ -798,16 +794,15 @@ def test_create_new_market_rejected(context):
     """
     # Check and update as necessary the below network param to satisfy the test
     reset_network_param = False
-    min_auction_duration = apiMod.return_network_param("market.auction.minimumDuration")
+    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
     if min_auction_duration != "30s":
         reset_network_param = True
         governMod.param_change(context, "market.auction.minimumDuration", "30s")
 
     # Create a new market which is rejected as the min auction duration is greater than the auction duration
-    prep_data.market(context=context,
+    governMod.market(context=context,
                      create_new=True,
                      continuous=False,
-                     price_monitoring=False,
                      state="Rejected",
                      proposal_exception_expected=True)
 
@@ -823,7 +818,7 @@ def test_create_new_market_rejected(context):
 
 def check_auction_events_for_opening_auction(context):
     # Retrieve the AUCTION events for Opening Auction from the Auction events
-    ebus = utils.scan_events(busEventTypeDict.get("Auction")["Name"],
+    ebus = utils.scan_events(settings.busEventTypeDict.get("Auction")["Name"],
                              search_list=["leave"],
                              marketId=context["MarketID"])
 
@@ -837,7 +832,7 @@ def check_auction_events_for_opening_auction(context):
 
 def check_market_events_for_trading_mode(context, trading_mode):
     # Retrieve the MARKET events for Opening Auction
-    ebus = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
+    ebus = utils.scan_events(settings.busEventTypeDict.get("MarketData")["Name"],
                              search_list=[trading_mode],
                              marketId=context["MarketID"],
                              rows_reqd=1)
@@ -849,34 +844,6 @@ def check_market_events_for_trading_mode(context, trading_mode):
         if trading_mode == "TRADING_MODE_OPENING_AUCTION":
             assert json_event["marketData"]["trigger"] == "AUCTION_TRIGGER_OPENING"
 
-
-def check_market_rest_api(context):
-    # Retrieve market details via the data node Rest API and check for
-    # state, trading mode and opening auction duration
-    market = apiMod.get_datanode_rest_api_market(market_id=context["MarketID"])
-    assert int(market["openingAuction"]["duration"]) > 8
-    assert market["tradingMode"] == "TRADING_MODE_CONTINUOUS"
-    assert market["state"] == "STATE_ACTIVE"
-
-
-def check_market_data_rest_api(context):
-    # Retrieve Market data and assert for Opening Auction duration
-    market_data = apiMod.get_datanode_rest_api_market_data(market_id=context["MarketID"])
-    assert market_data["marketData"]["marketTradingMode"] == "TRADING_MODE_CONTINUOUS"
-
-
-def get_updated_market_data(market_id=None, market_data=None, expected_data=None):
-    # Get the market data for the market from the data node
-    # It may take sometime for data node to be refreshed and hence the retry loop
-    now = time.time()
-    while time.time() <= now + 10:
-        updated_data = marketsTrading.get_market_data(marketId=market_id, marketData=market_data)
-        if expected_data is not None and updated_data != expected_data:
-            time.sleep(0.2)
-            continue
-        else:
-            break
-    return updated_data
 
 
 

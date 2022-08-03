@@ -1,16 +1,12 @@
 import logging
-
 import pytest
-
-from managers import layer
 from modules.acctsMod import accountsMod
-from modules.apiMod import apiMod
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
-from modules.smartContractsMod import contractMod
 from modules.govMod import governMod
 
-prep_data = layer.Prep_data()
 
 
 @pytest.mark.full
@@ -19,9 +15,9 @@ def test_party_with_no_balance_no_transactions(context, market, proposer):
     A party with no balance in any account must have their transactions rejected. (0017-PART-005)
     """
     # Grab a trader with no balance.
-    trader = prep_data.traders(context, deposit=False, deposit_amount=0, asset_to_deposit=None, update_balance=False,
+    trader = marketsTrading.traders(context, deposit=False, deposit_amount=0, asset_to_deposit=None, update_balance=False,
                                trader_type="no_balance")[0]
-    accounts = apiMod.get_api_accounts(party_id=context["pubkeys"][trader])["accounts"]
+    accounts = accountsMod.get_api_accounts(party_id=context["pubkeys"][trader])["accounts"]
     assert len(accounts) == 0  # Check we got a party with no asset, like we asked.
     ordersMod.limit_order_submit(context,
                                  market,
@@ -48,29 +44,29 @@ def test_party_with_only_stake_no_balance(context, market, proposer):
                            valChange="15s", reset_param=False)
 
     # Grab a trader with only stake BUT no balance.
-    trader = prep_data.stakeholders(context=context, stakeholder_type="test_stakeholder", force_new=True,
+    trader = networkMod.stakeholders(context=context, stakeholder_type="test_stakeholder", force_new=True,
                                     top_up_stake=False, deposit=False)
 
-    accounts = apiMod.get_api_accounts(party_id=trader[0][1])["accounts"]
+    accounts = accountsMod.get_api_accounts(party_id=trader[0][1])["accounts"]
     assert len(accounts) == 0  # Check we got a party with no asset.
 
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     initial_stake_balance = int(stake["currentStakeAvailable"])
     assert initial_stake_balance > 0
     assert len(stake["stakeLinkings"]) == 1
 
     # Top up more stake for the stakeholder
-    contractMod.set_stake_holder(context=context, no_tokens=5, eth_account=context["test_stakeholder"][0][2],
+    networkMod.set_stake_holder(context=context, no_tokens=5, eth_account=context["test_stakeholder"][0][2],
                                  pub_wallet=trader[0][1], already_scaled=False)
 
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     updated_stake_balance = int(stake["currentStakeAvailable"])
 
     assert updated_stake_balance > initial_stake_balance
     assert len(stake["stakeLinkings"]) == 2
 
     # Check that the stakeholder hasn't got any accounts after the stake top up
-    accounts = apiMod.get_api_accounts(party_id=trader[0][1])["accounts"]
+    accounts = accountsMod.get_api_accounts(party_id=trader[0][1])["accounts"]
     assert len(accounts) == 0
 
     # Now that the stakeholder has got a stake balance BUT no accounts / asset balance ,
@@ -86,17 +82,17 @@ def test_party_with_only_stake_no_balance(context, market, proposer):
                                  )
 
     # Now delegate stake to a validator
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     n = node_details[0]
     n_id = n["id"]
 
-    contractMod.Delegate_Submission(context=context, node_id=n_id, trader=trader[0][0], amount=updated_stake_balance)
+    networkMod.Delegate_Submission(context=context, node_id=n_id, trader=trader[0][0], amount=updated_stake_balance)
     # Pause for an epoch for the delegations to be applied
     utils.pause_until_new_epoch(no_epochs=2)
 
     # Now retrieve the delegations for the epoch and assert the values
-    stakeholder_delegations = apiMod.get_api_delegations(party=trader[0][1],
-                                                         epoch_seq=apiMod.getEpochData().epoch.seq - 1, node_id=n_id)
+    stakeholder_delegations = networkMod.get_api_delegations(party=trader[0][1],
+                                                         epoch_seq=networkMod.getEpochData().epoch.seq - 1, node_id=n_id)
 
     logging.info(f"Delegations is {stakeholder_delegations}")
     assert len(stakeholder_delegations) > 0
@@ -105,48 +101,48 @@ def test_party_with_only_stake_no_balance(context, market, proposer):
     assert stakeholder_delegations["delegations"][0]["amount"] == str(updated_stake_balance)
 
     # Now that delegation is successful, check and ensure the stakeholders stake balance is intact
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     assert int(stake["currentStakeAvailable"]) == updated_stake_balance
 
     # Now undelegate from the validator
-    contractMod.undelegate_Submission(context=context, node_id=n_id, trader=trader[0][0],
+    networkMod.undelegate_Submission(context=context, node_id=n_id, trader=trader[0][0],
                                       amount=str(updated_stake_balance))
     # Pause for an epoch for the undelegations to be applied
     utils.pause_until_new_epoch(no_epochs=2)
 
     # Now retrieve the delegations for the epoch and assert the values
-    stakeholder_delegations = apiMod.get_api_delegations(party=trader[0][1],
-                                                         epoch_seq=apiMod.getEpochData().epoch.seq - 1, node_id=n_id)
+    stakeholder_delegations = networkMod.get_api_delegations(party=trader[0][1],
+                                                         epoch_seq=networkMod.getEpochData().epoch.seq - 1, node_id=n_id)
     assert len(stakeholder_delegations) > 0
     assert stakeholder_delegations["delegations"][0]["party"] == trader[0][1]
     assert stakeholder_delegations["delegations"][0]["nodeId"] == n_id
     assert stakeholder_delegations["delegations"][0]["amount"] == "0"
 
     # Now that undelegation is successful, check and ensure the stakeholders stake balance is intact
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     assert int(stake["currentStakeAvailable"]) == updated_stake_balance
 
     logging.info(f"UN Delegations is {stakeholder_delegations}")
 
     # Now try and transfer some stake to a different ethereum account
-    contractMod.transfer_stake_to_another_eth_account(context=context, party_id=trader[0][1], amount=5,
+    networkMod.transfer_stake_to_another_eth_account(context=context, party_id=trader[0][1], amount=5,
                                                       from_eth_account=context["test_stakeholder"][0][2])
 
     # Now that the transfer to another ethereum account is succesful,
     # check and ensure the total stakeholders stake balance is intact
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     assert int(stake["currentStakeAvailable"]) == updated_stake_balance
 
     # Now try and remove the stake from the stakeholder - from initial eth account
-    contractMod.remove_stake_from_bridge(context=context, party_id=trader[0][1],
+    networkMod.remove_stake_from_bridge(context=context, party_id=trader[0][1],
                                          eth_account=context["test_stakeholder"][0][2])
 
     # Now try and remove the stake from the stakeholder - from the transferred to eth account
-    contractMod.remove_stake_from_bridge(context=context, party_id=trader[0][1])
+    networkMod.remove_stake_from_bridge(context=context, party_id=trader[0][1])
 
     # Pause for an epoch for the stake removal to be applied
     utils.pause_until_new_epoch(no_epochs=2)
 
-    stake = apiMod.get_parties_stake(partyId=trader[0][1])
+    stake = networkMod.get_parties_stake(partyId=trader[0][1])
     assert int(stake["currentStakeAvailable"]) == 0
     assert len(stake["stakeLinkings"]) == 4

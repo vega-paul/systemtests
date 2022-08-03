@@ -45,5 +45,7 @@ main.js
 VEGACAPSULE_BIN
 Deterministic
 teardown
+HyperV
+Docker
 dockerized
 vegaprotocol

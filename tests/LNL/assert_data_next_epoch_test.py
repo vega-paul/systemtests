@@ -2,11 +2,11 @@ from pathlib import Path
 from definitions import ROOT_DIR
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
-from modules.utils import utils
-from modules import grpc_stub_trd_data
 import pytest
 import logging
 import os
+
+from modules.networkMod import networkMod
 
 input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'tests/LNL' / 'system_state')
@@ -38,7 +38,7 @@ def test_lnl_check_next_epoch(
 
     logging.info("Loading saved data from pre-checkpoint")
 
-    logging.info("Retrieve and compare data using APIs from new network")
+    logging.info("Retrieve and compare data using APIs from new networkMod")
     mismatch = False
 
     filename = input_folder / 'epoch.txt'
@@ -71,8 +71,8 @@ def test_lnl_check_next_epoch(
     ##########################
     # ensure pending delegations for future epochs
     ##########################
-    current_epoch = apiMod.getEpochData().epoch.seq
-    pending_delegation_result = len(apiMod.get_api_delegations(epoch_seq=current_epoch+1)) > 0
+    current_epoch = networkMod.getEpochData().epoch.seq
+    pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch+1)) > 0
 
     ##########################
     # check partiesStakeLinkings
@@ -90,7 +90,7 @@ def test_lnl_check_next_epoch(
     accounts_result = lnlMod.check_account_balances()
 
     ##########################
-    # check network parameters
+    # check networkMod parameters
     ##########################
 
     np_result = lnlMod.check_nps()
@@ -108,7 +108,7 @@ def test_lnl_check_next_epoch(
 
 
 def check_in_next_epoch(reward_epoch_expiry_time, next_epoch):
-    epoch_data = apiMod.getEpochData()
+    epoch_data = networkMod.getEpochData()
     logging.info(f"Expecting epoch {next_epoch}. Found epoch: {epoch_data.epoch.seq}")
     new_epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
     new_epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000

@@ -1,6 +1,7 @@
 """
 Utilities for calling into vegacapsule to enquire about, or change the running network
 """
+import json
 import subprocess
 
 from settings import *

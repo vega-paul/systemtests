@@ -3,14 +3,13 @@ import time
 
 import pytest
 
-from managers import layer
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.marketTrad.marketsTrading import wait_for_market_state, get_market, wait_for_market_terminated
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 
-prep_data = layer.Prep_data()
 
 context = None
 
@@ -18,7 +17,7 @@ context = None
 @pytest.fixture(scope='module')
 def dsri_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -26,13 +25,13 @@ def dsri_proposer(context,
                   dsri_available_stakeholders,
                   ):
     prop = dsri_available_stakeholders[0][0]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset='AssetID')
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset='AssetID')
     return prop
 
 
 @pytest.fixture(scope='function')
 def dsri_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders')
 
 
 @pytest.mark.skip("Value sources are not implemented yet")

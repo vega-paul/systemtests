@@ -1,9 +1,7 @@
-import logging
 import time
 
 import pytest
 
-from managers import layer
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import UpdateMarket
@@ -11,26 +9,24 @@ from modules.marketTrad import marketsTrading
 from modules.acctsMod.accountsMod import wait_for_balances_greater, get_balances
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, get_market, \
     wait_for_market_state
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
-from modules.apiMod import apiMod
+import settings
 
-prep_data = layer.Prep_data()
-
-context = None  # Let's not pass context around everywhere.
 
 
 @pytest.fixture(scope='module')
 def oracle_asset(context):
-    new_asset = prep_data.create_asset(context)
+    new_asset = astsMod.create_asset(context)
     return new_asset
 
 
 @pytest.fixture(scope='module')
 def o_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
-    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -41,7 +37,7 @@ def o_proposer(context,
     prop = o_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -52,7 +48,7 @@ def liq_prov(oracle_asset):
 
 @pytest.fixture(scope='function')
 def o_traders(context):
-    return prep_data.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
                              new_trader_set=True)
 
 
@@ -326,13 +322,13 @@ def test_oracle_update(context,
     WaitOrderFilled(order2ref)
 
     # create a second stakeholder to change oracle pubkey
-    stakeholder2 = prep_data.stakeholders(context)
+    stakeholder2 = networkMod.stakeholders(context)
     proposer2 = stakeholder2[0][0]
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    prep_data.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
 
     # update market with a different key and filter
-    updated_market = UpdateMarket(prep_data.context,
+    updated_market = UpdateMarket(context,
                                   _market.id,
                                   proposer2,
                                   oracle_settlement_condition="LessThan",
@@ -407,7 +403,7 @@ def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_pr
     # update market to use timeout termination trigger oracle
     delta_seconds = 25
     timestamp = int(time.time()) + delta_seconds
-    updated_market = UpdateMarket(prep_data.context,
+    updated_market = UpdateMarket(context,
                                   _market.id,
                                   proposer,
                                   oracle_termination_key_name="vegaprotocol.builtin.timestamp",
@@ -477,7 +473,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
         assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # update market with a different filter
-    updated_market = UpdateMarket(prep_data.context,
+    updated_market = UpdateMarket(context,
                                   _market.id,
                                   proposer,
                                   oracle_settlement_condition="LessThan",
@@ -534,7 +530,7 @@ def test_oracles_available_through_api(context,
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
 
-    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -542,7 +538,7 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
 
-    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -550,7 +546,7 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
-    termination_oracle, settlement_oracle = apiMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
     assert termination_oracle["status"] == "STATUS_DEACTIVATED"
     assert settlement_oracle["status"] == "STATUS_DEACTIVATED"
 

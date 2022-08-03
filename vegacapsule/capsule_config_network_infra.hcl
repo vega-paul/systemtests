@@ -43,7 +43,7 @@ EOT
 
   pre_start {
     docker_service "ganache-1" {
-      image = "vegaprotocol/ganache:v1.2.2"
+      image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
       args = [
         "--blockTime", "1",
@@ -114,7 +114,6 @@ EOT
 		"market.auction.minimumDuration": "1s",
 		"market.fee.factors.infrastructureFee": "0.001",
 		"market.fee.factors.makerFee": "0.004",
-		"market.monitor.price.updateFrequency": "4s",
 		"market.liquidity.stakeToCcySiskas": "0.2",
 		"market.liquidity.targetstake.triggering.ratio": "0",
 		"network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
@@ -310,11 +309,13 @@ EOT
 [Staking]
     Level = "Debug"
 
+[Ethereum]
+  RPCEndpoint = "{{.ETHEndpoint}}"
+
 [NodeWallet]
     Level = "Debug"
     [NodeWallet.ETH]
         Level = "Debug"
-		Address = "{{.ETHEndpoint}}"
 
 [Processor]
     Level = "Debug"
@@ -447,11 +448,13 @@ EOT
 	[EvtForward.Ethereum]
 		Level = "Debug"
 
+[Ethereum]
+  RPCEndpoint = "{{.ETHEndpoint}}"
+
 [NodeWallet]
 		Level = "Debug"
 	[NodeWallet.ETH]
 		Level = "Debug"
-		Address = "{{.ETHEndpoint}}"
 
 [Processor]
 	Level = "Debug"

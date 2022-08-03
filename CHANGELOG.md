@@ -9,6 +9,9 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1012](https://github.com/vegaprotocol/system-tests/pull/1012) - Add test coverage for `0032-PRIM-price_monitoring.md`
+- [1002](https://github.com/vegaprotocol/system-tests/pull/1002) - Add clef support for system tests
+- [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
 - [974](https://github.com/vegaprotocol/system-tests/pull/974) - Add test coverage for `0051-PROD-product.md`
 - [901](https://github.com/vegaprotocol/system-tests/pull/901) - Add test coverage for `0039-MKTD-market_depth_calculation.md`
 - [943](https://github.com/vegaprotocol/system-tests/pull/943) - Add test coverage for `0013-ACCT-accounts.md`
@@ -87,6 +90,7 @@
 - [980](https://github.com/vegaprotocol/system-tests/pull/980) - Add test coverage for `0024-OSTA-order_status.md`
 
 ### 🔨 Chores
+- [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
 - [731](https://github.com/vegaprotocol/system-tests/pull/731) - Update smart contract image for VC system-tests
 - [941](https://github.com/vegaprotocol/system-tests/pull/941) - Add dynamic environment variable for VC configuration filename
@@ -109,3 +113,8 @@
 - [882](https://github.com/vegaprotocol/system-tests/pull/882) - Improved handling of large precisions, added balance difference support, switched on test
 - [944](https://github.com/vegaprotocol/system-tests/pull/944) - Rename `test_validators_ranking_scores_stake` to `test_validators_rewards_scores_stake`
 - [979](https://github.com/vegaprotocol/system-tests/pull/979) - fix: fixed `now=time.time()` before while loops
+- [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
+- [994](https://github.com/vegaprotocol/system-tests/pull/994) - fix: ensure `vegatools` is available on the path
+- [1017](https://github.com/vegaprotocol/system-tests/pull/1017) - Tests for `0021-MDAT-market_data_spec.md`
+- [1025](https://github.com/vegaprotocol/system-tests/pull/1025) - fix: remove go mod vendor from makefile
+

@@ -1,16 +1,14 @@
 import json
 import time
 from google.protobuf.json_format import MessageToJson, MessageToDict
-from modules import grpc_stub_trd_data
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from modules.apiMod.apiMod import API
 
-from managers import layer
-
-prep_data = layer.Prep_data()
+api = API()
 
 
 class Transfers:
@@ -35,7 +33,7 @@ class Transfers:
                  ):
         self.context = context
         if self.context is None:
-            self.context = prep_data.context
+            self.context = get_context()
         if transfer_from_account is not None:
             assert transfer_from_account in self.context[
                 'pubkeys'], "Will not be able to set up this transfer. Don't have pubkey associated with this account."
@@ -85,8 +83,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -126,8 +123,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
             metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
@@ -219,7 +215,7 @@ def get_transfer_requests_for_party(party_id=None, is_to=None, is_from=None, exp
     now = time.time()
     while time.time() <= now + 10:
         request = trd.TransfersRequest(pubkey=party_id, is_from=is_from, is_to=is_to)
-        response = grpc_stub_trd_data().Transfers(request)
+        response = api.grpc_stub_trd_data.Transfers(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)

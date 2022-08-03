@@ -1,33 +1,27 @@
 import pathlib
-import logging
 import time
 
 import pytest
 
-from managers import layer
 from modules.acctsMod import accountsMod
-from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
-from modules.genMod import genesis
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.vegacapsule import network
-from settings import *
+# Mark all tests in this module as being networkMod tests.
+from settings import network_params, CHECKPOINT_SAVE_DIR
 
-prep_data = layer.Prep_data()
-np = genesis.Genesis()
-# Mark all tests in this module as being network tests.
 pytestmark = pytest.mark.network_infra
 
 
 @pytest.fixture(scope="module", autouse=True)
 def lnl_module_setup(context):
-    # contractMod.all_nodes_self_delegate(context)
+    # networkMod.all_nodes_self_delegate(context)
     pass
 
 
@@ -37,13 +31,13 @@ def test_restart_from_checkpoint_basic():
     Happy path restart from checkpoint case. (0073-LIMN-003)
     """
     network.Network.restart_network_from_checkpoint()
-    # Just check that the network still appears "active". Other tests validate data/functionality etc...
+    # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
     utils.pause_until_new_epoch()
     
 
 def test_checkpoint_frequency_set_in_net_params(context):
     """
-    Checkpoints are created every network.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
+    Checkpoints are created every networkMod.checkpoint.timeElapsedBetweenCheckpoints period of time passes.
     (0073-LIMN-001)
     """
     if not governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1):
@@ -83,25 +77,25 @@ def test_accepted_non_enacted_market_restored(context,
     ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[2], tforce="GTC",
                                  confirm_datanode=True)
 
-    accounts_before = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     market_before = marketsTrading.get_market(marketId=market.id)
     orders_before = marketsTrading.GetOrdersByMarket(marketId=market.id)
-    trader_accounts_before = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
+    trader_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     assert market_before["state"] == "STATE_PENDING"
     assert market_before["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
-    # Now restart the network from checkpoint.
+    # Now restart the networkMod from checkpoint.
     network.Network.restart_network_from_checkpoint()
 
     # Proposer accounts should be untouched. Trader account should
-    accounts_after = apiMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     market_after = marketsTrading.get_market(marketId=market.id)
     assert market_after
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
     orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)
-    trader_accounts_after = apiMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
+    trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
     assert len(orders_after_checkpoint) == 0
 
@@ -195,7 +189,6 @@ def test_rejected_market_proposal_not_restored(context,
 
 
 @pytest.mark.network_infra_smoke
-@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5194")
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
     """
     Orders and positions are not maintained across resets, balances are (0073-LIMN-008)
@@ -254,8 +247,19 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
     market_after = marketsTrading.get_market(marketId=market)
     assert market_after, f"Did not find market {market} after checkpoint restore."
-    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
+    # Need to add one extra order to make sure the market is able to leave opening auction.
+    order_profile_dict.append({
+        # Order with really low buy price, to remain on the book and keep the market open when the other trades go through.
+        "market": market,
+        "size": 1,
+        "price": 1,
+        "side": "Buy",
+        "trader": traders[0],
+        "tforce": "GTC",
+        })
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
     ordersMod.wait_for_order_volume_remaining(orders[1][0],
@@ -268,19 +272,19 @@ def test_recurring_rewards_transfer(context):
     Checks that recurring rewards transfers are persisted after checkpoint save/load. (0073-LIMN-022)
     """
     utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_amount = 1 * 10 ** 18
     transfer_cost = 1001 * 10 ** 15  # 0.001 fee on top of trade.
 
     # Set up a user which can fund the transfer.
-    traders = prep_data.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
+    traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
     trader0_pubkey = context["pubkeys"][traders[0]]
     # And some users which have stake delegated, so that they can earn rewards.
-    delegators = delegate_stake_for_default_proposers()
+    delegators = delegate_stake_for_default_proposers(context)
 
     # Set up an account which does a recurring transfer to the global reward account
-    balance = contractMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
-    start_epoch = apiMod.getEpochData().epoch.seq + 1
+    balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
+    start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = bankingMod.Transfers(
         transfer_from_account=traders[0],
@@ -322,40 +326,40 @@ def test_pending_delegations(context):
     """
     # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
     stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
-    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
+    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
     prop_pub_key = context["pubkeys"][proposers[0]]
     # Work out which node, and how much we plan to stake.
-    nodes = apiMod.get_node_details()
+    nodes = networkMod.get_node_details()
     node = nodes[0]['id']
-    amount = ensure_available_stake_and_undelegated(proposers[:1])[0]
+    amount = ensure_available_stake_and_undelegated(context, proposers[:1])[0]
     assert int(amount) > 0, f"Party reports no stake available for delegation."
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
     # Delegate for next epoch
-    contractMod.Delegate_Submission(context, node, proposers[0], amount)
-    contractMod.wait_for_delegation(context, node, prop_pub_key, amount)
+    networkMod.Delegate_Submission(context, node, proposers[0], amount)
+    networkMod.wait_for_delegation(context, node, prop_pub_key, amount)
     # Restart, check we're in current epoch still.
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
     # Now check for the pending delegation in checkpoint.
     check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount)
     # Check no delegation in checkpoint epoch, but that there is one in the next epoch.
-    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch)["delegations"]
+    deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch)["delegations"]
     assert len(deles) == 0, f"Did not expect delegation for party in current epoch: {deles}"
     # Check
-    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
+    deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
     assert len(deles) == 1, f"Expected delegation pending: {deles}"
     assert deles[0]['amount'] == str(amount)
     assert deles[0]['nodeId'] == node
     # Now wait until the next epoch, check that it still exists, and is ready for the next one too.
     utils.pause_until_new_epoch(max_wait=65)
-    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
+    deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
     assert len(deles) == 1
-    deles = apiMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 2)["delegations"]
+    deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 2)["delegations"]
     assert len(deles) == 1
 
     # now undelegate again to not upset downstream tests
-    contractMod.undelegate_all_for_party(proposers[0])
+    networkMod.undelegate_all_for_party(proposers[0])
 
 
 def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
@@ -370,12 +374,12 @@ def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
     assert pending_delegations[0]['epochSeq'] == str(restart_epoch + 1)
 
 
-def delegate_stake_for_default_proposers():
+def delegate_stake_for_default_proposers(context):
     stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
-    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
-    min_stake_for_proposals = int(np.spam_protection_delegation_min_tokens)
+    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
+    min_stake_for_proposals = int(context[network_params]['spam.protection.delegation.min.tokens'])
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    prep_data.pool_delegations(prep_data.context, delegation_profile, proposers)
+    networkMod.pool_delegations(context, delegation_profile, proposers)
     return proposers
 
 
@@ -391,11 +395,11 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     # Set really long checkpoint time so that we know new checkpoints are due to deposit/withdrawal.
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10m")
 
-    token = contractMod.Token()
-    erc20_bridge = contractMod.ERC20Bridge()
-    vega_asset_id = contractMod.return_VEGA_asset_details()[1]
+    token = network.Token()
+    erc20_bridge = network.ERC20Bridge()
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     start_balance = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
-    trader_eth = contractMod.get_eth_accounts()[8]
+    trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 10
     old_cp = lnlMod.get_latest_checkpoint()
     erc20_bridge.erc20_deposits(context,
@@ -440,17 +444,17 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
 @pytest.mark.network_infra_smoke
 def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_instance):
     """
-    Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
+    Takes two traders with stake delegated to nodes. Stops the networkMod for a checkpoint. Adds stake to one trader and
     removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
     (0073-LIMN-additional-tests)
     """
     # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
     stakeholder_profile = (
-        "checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(contractMod.return_VEGA_asset_details()[1],
+        "checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(networkMod.return_VEGA_asset_details()[1],
                                                                             amount=100))
-    proposers = [r[0] for r in prep_data.stakeholders(prep_data.context, stakeholder_type=stakeholder_profile)]
-    amounts = ensure_available_stake_and_undelegated(proposers)
-    node_ids = [n.get("id") for n in apiMod.get_node_details()]
+    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
+    amounts = ensure_available_stake_and_undelegated(context, proposers)
+    node_ids = [n.get("id") for n in networkMod.get_node_details()]
     # Stake unevenly for proposers, to make sure auto-delegation notices.
     pr_0_nd_0_dele = round(amounts[0] / 4)
     pr_0_nd_1_dele = amounts[0] - pr_0_nd_0_dele
@@ -460,42 +464,42 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
                           (node_ids[1], 0, pr_0_nd_1_dele),  # proposer 0, node 1, 3/4 stake
                           (node_ids[0], 1, pr_1_nd_0_dele),  # proposer 1, node 0, 3/4 stake
                           (node_ids[1], 1, pr_1_nd_1_dele)]  # proposer 1, node 1, 1/4 stake
-    prep_data.pool_delegations(context, delegation_profile, proposers)
+    networkMod.pool_delegations(context, delegation_profile, proposers)
     eth_accnt_0 = utils.staked_vega_eth_account_lookup(proposers[0])
     eth_accnt_1 = utils.staked_vega_eth_account_lookup(proposers[1])
-    pub_key_0 = prep_data.context["pubkeys"][proposers[0]]
-    pub_key_1 = prep_data.context["pubkeys"][proposers[1]]
+    pub_key_0 = context["pubkeys"][proposers[0]]
+    pub_key_1 = context["pubkeys"][proposers[1]]
     acc_0_stake_available = amounts[0]
     acc_1_stake_available = amounts[1]
-    # Now take the network down.
+    # Now take the networkMod down.
     checkpoint = network.Network.stop_network_ready_for_checkpoint_restore()
     # Remove some stake for first proposer. Make it easy to calculate difference across the two nodes.
     # i.e: If 1000 was staked, remove 400. This way, round numbers i.e: 100 removed from one node, 300 from the other.
     stake_to_remove = 4 * 10 ** (len(str(amounts[0])) - 2)
-    contractMod.StakingBridge().removeStakeFromStakingBridge(
+    network.StakingBridge().removeStakeFromStakingBridge(
         stake_to_remove,
         pub_key_0,
         eth_accnt_0)
     # Now add extra stake for second proposer
     # Call helper function rather than contract function, since this func will top up the eth account if needed.
-    contractMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True,
+    networkMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True,
                                  already_scaled=True)
     network.Network.start_network_from_checkpoint(checkpoint)
-    contractMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4),
+    networkMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4),
                                     timeout=60)
-    contractMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
-    contractMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
-    contractMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
+    networkMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
+    networkMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
+    networkMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
 
     # tidy up the delegations
-    contractMod.undelegate_all_existing_parties(context)
+    networkMod.undelegate_all_existing_parties(context)
 
-def ensure_available_stake_and_undelegated(proposers):
+def ensure_available_stake_and_undelegated(context, proposers):
     amounts = []
     for proposer in proposers:
-        contractMod.undelegate_all_for_party(proposer)
-        pub_key = prep_data.context["pubkeys"][proposer]
-        amount = int(apiMod.get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
+        networkMod.undelegate_all_for_party(proposer)
+        pub_key = context["pubkeys"][proposer]
+        amount = int(networkMod.get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
         assert amount > 0, f"Party reports no stake available for delegation."
         amounts.append(amount)
     return amounts

@@ -1,13 +1,14 @@
+import json
+
 from deepdiff import DeepDiff
 from timeit import default_timer as get_time
 from pathlib import Path
 import subprocess
 import time
+from modules.acctsMod import accountsMod
 from settings import *
-import managers
-from modules.apiMod import apiMod
 from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
+from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from modules.utils import utils
 
@@ -16,7 +17,6 @@ input_folder = Path(
 )
 INTERMEDIATE_JSON = "checkpoint-resume.json"
 
-prep_data = managers.layer.Prep_data()
 
 ##############################################################
 # Helper functions for create_test
@@ -38,7 +38,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
     logging.info("Output json data - start")
     json_start = get_time()
     # write epoch data - this the first new epoch after delegations
-    epoch_data = apiMod.getEpochData()
+    epoch_data = networkMod.getEpochData()
     epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
     epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     cur_epoch = epoch_data.epoch.seq
@@ -46,17 +46,17 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
     (output_folder / "epoch.txt").write_text(
         str(cur_epoch) + "," + str(epoch_start) + "," + str(epoch_expiry)
     )
-    parties_json = apiMod.get_api_parties()
+    parties_json = networkMod.get_api_parties()
     (output_folder / 'parties.json').write_text(
         json.dumps(parties_json)
     )
-    networkparams_json = apiMod.GetNetworkParams()
+    networkparams_json = networkMod.GetNetworkParams()
     (output_folder / 'networkparams.json').write_text(
         json.dumps(networkparams_json)
     )
     with open(output_folder / 'network_params_proposals.txt', 'w') as f:
         f.write(' '.join(str(tp) for tp in network_params_proposals) + '\n')
-    delegations_json = apiMod.get_api_delegations()
+    delegations_json = networkMod.get_api_delegations()
     (output_folder / 'delegations.json').write_text(
         json.dumps(delegations_json)
     )
@@ -68,7 +68,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
 
         trader = proposers[dep[1]]
         pubKey = context["pubkeys"][trader]
-        accounts_json = apiMod.get_api_accounts(party_id=pubKey, epoch_safe=True)
+        accounts_json = accountsMod.get_api_accounts(party_id=pubKey, epoch_safe=True)
 
         data.append(accounts_json)
         with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
@@ -80,11 +80,11 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
             data = json.load(feedsjson)
         trader = proposers[delegate[1]]
         pubKey = context["pubkeys"][trader]
-        response = apiMod.get_parties_stake_linkings(partyId=pubKey)
+        response = networkMod.get_parties_stake_linkings(partyId=pubKey)
         data.append(response)
         with open(output_folder / f"partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
             json_output.write(json.dumps(data, indent=2))
-    reward_bal = apiMod.get_api_asset_reward_pool()
+    reward_bal = networkMod.get_api_asset_reward_pool()
     logging.info(f"Final reward balance before shutdown {reward_bal}")
     logging.info("Output json data - end %s secs" % (get_time() - json_start))
 
@@ -153,7 +153,7 @@ def check_stake_linkings():
             pubkey = stake_record[0]["party"]
             logging.info(f"Comparing stake linkings for {pubkey}")
 
-            new_parties_stake_linkings_json = apiMod.get_parties_stake_linkings(partyId=pubkey)
+            new_parties_stake_linkings_json = networkMod.get_parties_stake_linkings(partyId=pubkey)
             with open(input_folder / 'restored_partiesStakeLinkings.json') as feedsjson:
                 data = json.load(feedsjson)
 
@@ -186,9 +186,9 @@ def check_account_balances(data_save_epoch):
     for party in acc_data:
         # Each party can have multiple accounts saved.
         pre_check_accounts = party["accounts"]
-        # Grab the current accounts from the network.
+        # Grab the current accounts from the networkMod.
         pubkey = pre_check_accounts[0]["owner"]
-        new_accounts_json = apiMod.get_api_accounts(party_id=pubkey, epoch_safe=True)["accounts"]
+        new_accounts_json = accountsMod.get_api_accounts(party_id=pubkey, epoch_safe=True)["accounts"]
         newaccounts.append(new_accounts_json)
 
         for pre_check_account in pre_check_accounts:
@@ -201,9 +201,9 @@ def check_account_balances(data_save_epoch):
             # Notably the new balance will be different to the value stored in the file for the VEGA token,
             # due to rewards being distributed. We know which epoch we took the balance, we know what epoch
             # it is now, so we know how many rewards it should have been given.
-            if pre_check_account["asset"] == contractMod.return_VEGA_asset_details()[1]:
+            if pre_check_account["asset"] == networkMod.return_VEGA_asset_details()[1]:
                 # We need extra 1000 tokens per epoch.
-                extra_rewards = ((apiMod.getEpochData().epoch.seq - int(data_save_epoch))) * 1000
+                extra_rewards = ((networkMod.getEpochData().epoch.seq - int(data_save_epoch))) * 1000
                 logging.info(f"Compensating for extra rewards in VEGA token account. Adding {extra_rewards} tokens.")
                 pre_check_account["balance"] = str(int(pre_check_account["balance"]) + extra_rewards)
 
@@ -225,7 +225,7 @@ def check_parties():
     check_parties_success = True
     filename = input_folder / 'parties.json'
     parties_json = json.loads(filename.read_bytes())
-    new_parties_json = apiMod.get_api_parties()
+    new_parties_json = networkMod.get_api_parties()
 
     (input_folder / "restored_parties.json").write_text(
         json.dumps(new_parties_json)
@@ -248,7 +248,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
                       expect_rewards=True, global_greater_than=False):
     check_the_rewards_success = True
     if not skip_global:
-        reward_balance = apiMod.get_api_asset_reward_pool()
+        reward_balance = networkMod.get_api_asset_reward_pool()
         logging.info(reward_balance)
         err_msg = f"Reward balance has not been restored {reward_balance}"
         if global_greater_than:
@@ -256,7 +256,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
         else:
             assert int(reward_balance) == global_reward_balance, err_msg
         logging.info(f"Reward balance has been restored {reward_balance}")
-    current_epoch = apiMod.getEpochData().epoch.seq
+    current_epoch = networkMod.getEpochData().epoch.seq
     # Check all the delegations in the checkpoint file are there
     # Check that any additional epochs are also present, if we missed those.
     # Check for rewards if we think there should be rewards present (assumes all should have if specified, or None)
@@ -273,7 +273,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
             nodes_to_check.add(nodeid)
         for node in nodes_to_check:
             # check node party for validator rewards
-            node_pubkey = apiMod.get_node_details(node=node)["pubKey"]
+            node_pubkey = networkMod.get_node_details(node=node)["pubKey"]
             found_rewards = check_rewards(reward_epoch_start, node_pubkey)
             if not found_rewards:
                 check_the_rewards_success = False
@@ -286,21 +286,21 @@ def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
     still exist, and that rewards have been paid in every epoch since the checkpoint."""
     active_delegations = checkpoint_json['delegate']['active']
     restart_epoch = int(checkpoint_json['epoch']['seq'])
-    current_epoch = apiMod.getEpochData().epoch.seq
+    current_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Expecting to find rewards from epoch {restart_epoch} to {current_epoch - 1}")
     now = time.time()
     while True:
         try:
             for trader in traders:
-                party_id = prep_data.context["pubkeys"][trader]
+                party_id = get_context()["pubkeys"][trader]
                 t_dels = [d for d in active_delegations if d['party'] == party_id]
                 assert len(t_dels) > 0, f"Trader {party_id} delegations were not found in checkpoint delegations: {active_delegations}"
-                rewards = apiMod.get_api_rewards(partyId=party_id)["rewards"]
+                rewards = networkMod.get_api_rewards(partyId=party_id)["rewards"]
                 # For each epoch, check we have a reward of each type.
                 for e_num in range(restart_epoch, current_epoch):
                     logging.info(f"Checking rewards for epoch: {e_num}")
                     rewards_in_epoch = [r for r in rewards if int(r.get('epoch')) == e_num]
-                    assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch} for {prep_data.context['pubkeys'][trader]}. Checkpoint epoch was: {restart_epoch}, current epoch: {current_epoch}, looking at epoch: {e_num}"
+                    assert len(rewards_in_epoch) == 2, f"Didn't find expected rewards in {rewards_in_epoch} for {get_context()['pubkeys'][trader]}. Checkpoint epoch was: {restart_epoch}, current epoch: {current_epoch}, looking at epoch: {e_num}"
                     for d in rewards_in_epoch:
                         assert int(d.get('amount')) > 0
             logging.info("Found all expected rewards")
@@ -318,7 +318,7 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False, e
     # Will return success if we find no failures
     check_the_delegations_success = True
 
-    new_delegations_json = apiMod.get_api_delegations(epoch_seq=epoch)
+    new_delegations_json = networkMod.get_api_delegations(epoch_seq=epoch)
     new_delegations_json = new_delegations_json["delegations"]
     (input_folder / "restored_delegations.json").write_text(
         json.dumps(new_delegations_json)
@@ -351,7 +351,7 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False, e
 
 def check_nps():
     check_nps_success = True
-    # Get list of network params to override from the original genesis file
+    # Get list of networkMod params to override from the original genesis file
     with open(pathlib.Path(f"{ROOT_DIR}/docker/zero-genesis.json")) as f:
         genesis = json.load(f)
         np = genesis["app_state"]["network_parameters"]
@@ -360,7 +360,7 @@ def check_nps():
 
     filename = input_folder / 'networkparams.json'
     networkparams_json = json.loads(filename.read_bytes())
-    new_networkparams_json = apiMod.GetNetworkParams()
+    new_networkparams_json = networkMod.GetNetworkParams()
 
     if new_networkparams_json is []:
         return False
@@ -374,16 +374,16 @@ def check_nps():
         ddiff = DeepDiff(networkparams_json, new_networkparams_json, view="tree", ignore_order=True,
                          report_repetition=True)
         network_params_with_difference = ddiff["values_changed"]
-        # For the list of network params which are different, get the network param key and check if its in the override list
+        # For the list of networkMod params which are different, get the networkMod param key and check if its in the override list
         for i in range(len(network_params_with_difference)):
             changes = list(network_params_with_difference)[i]
             logging.info(f"Network Param mismatching values {changes}")
             network_param_changed = changes.up.t1["key"]
             logging.info(f"Network Param key that mismatches  {network_param_changed}")
-            # If the network param key is NOT in the list of network params to override - then fail the test
+            # If the networkMod param key is NOT in the list of networkMod params to override - then fail the test
             if network_param_changed not in network_params_to_override:
                 logging.info(
-                    f"Network param {network_param_changed} not restored correctly after checkpoint load - network param value mismatch !!!")
+                    f"Network param {network_param_changed} not restored correctly after checkpoint load - networkMod param value mismatch !!!")
                 check_nps_success = False
             else:
                 if str(np[network_param_changed]) == str(changes.t2):
@@ -448,7 +448,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
 
 
 def check_rewards(reward_epoch_start, party, this_epoch=False):
-    rd = apiMod.get_rewards(party)
+    rd = networkMod.get_rewards(party)
     if not rd:
         return 0
 
@@ -477,13 +477,13 @@ def _convert_chk_deles_to_unique_current_set(delegations, chosen_epoch):
     return delegations
 
 def check_can_accrue_new_rewards(context, checkpoint_delegations):
-    # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
+    # Check rewards again now that we're in a new epoch. This enables us to check that the networkMod is capable of handing
     # out new rewards after it restarts.
-    new_epoch = apiMod.getEpochData().epoch.seq
-    contractMod.setup_reward_pool(context)
+    new_epoch = networkMod.getEpochData().epoch.seq
+    networkMod.setup_reward_pool(context)
     # It takes some time for the rewards to go in. Not easy to reliably detects when this happens right now, so
     # just confirm we see some rewards in an epoch fairly soon.
-    if new_epoch == apiMod.getEpochData().epoch.seq:
+    if new_epoch == networkMod.getEpochData().epoch.seq:
         utils.pause_until_new_epoch()
     timeout=30
     now = time.time()

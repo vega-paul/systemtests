@@ -17,7 +17,6 @@ from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest
@@ -1312,7 +1311,7 @@ def test_ZeroFee(
 def test_GtThanMaxFee(context):
     """
     LP Submission with the fee bid that is greater
-    than the network parameter max liquidity fee
+    than the networkMod parameter max liquidity fee
     LP Submission is Rejected
     """
 
@@ -1564,7 +1563,7 @@ def test_OverMaxShapesAllowed(context):
     """
     Provides Liquidity Provision with shapes that
     are greater than 10, which is max allowed as
-    per network parameter.
+    per networkMod parameter.
     LP Submission is Rejected.
     """
     liqProvDict = dict()
@@ -2107,7 +2106,7 @@ def test_CloseOutLPWithLimitTrades(
     #                    asset=context["AssetID"],
     #                    balance='28201')
     marketsTrading.AssertLastTrade(
-        context, marketId=marketId, price="5000", buyer=ruser_2, seller="network", size="7"
+        context, marketId=marketId, price="5000", buyer=ruser_2, seller="networkMod", size="7"
     )
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)

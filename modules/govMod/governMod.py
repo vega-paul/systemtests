@@ -1,30 +1,31 @@
+from __future__ import annotations
+
 import calendar
 import datetime
+import json
 import sys
+import logging
 import time
 from decimal import Decimal
-from types import SimpleNamespace
-
 import grpc
 import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from types import SimpleNamespace
-
 from decorators import timefunc
-import modules.smartContractsMod.contractMod
-from modules import grpc_stub_trd, exceptionHandler, grpc_stub_trd_data, grpc_stub_trd_data_v2
+from modules import exceptionHandler
 from modules.acctsMod import accountsMod
-from modules.apiMod import apiMod
+from modules.networkMod import networkMod
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
-from modules.smartContractsMod import contractMod
 from modules.utils import utils
+from modules.vegacapsule import network
 from modules.walletMod import walletsMod
-from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.data_node.api.v2 import trading_data as trdv2
+from modules.apiMod.apiMod import API
+from settings import get_context, network_params, busEventTypeDict, proposalVoteDict, test_level_param_changes, \
+    oracleCondOper, w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
+
 from vegaapiclient.generated.vega import (
     governance as gov,
     markets as mrkt,
@@ -33,27 +34,31 @@ from vegaapiclient.generated.vega import (
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
+import vegaapiclient.generated.vega.oracles.v1 as oracles
 
-from managers import layer
-
-prep_data = layer.Prep_data()
+api = API()
 
 
-def define_price_monitoring_trigger(horizon, probability, auctExt):
+def define_price_monitoring_trigger(triggers: list | dict):
+    """Trigger dictionary or list of trigger dictionaries containing: horizon, probability, auctionExtension"""
+    trigger_list = [triggers] if isinstance(triggers, dict) else triggers
     pmTrigs = []
     pmParams = None
-    if horizon and probability and auctExt:
-        for i, _ in enumerate(horizon):
-            pmTrigs.extend(
-                [
-                    mrkt.PriceMonitoringTrigger(
-                        horizon=horizon[i],
-                        probability=probability[i],
-                        auction_extension=auctExt[i],
-                    )
-                ]
-            )
-        pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
+    if trigger_list is not None:
+        for trigger in trigger_list:
+            if (
+                    all(key in trigger.keys() for key in ['horizon', 'probability', 'auctionExtension'])
+                    and all(value is not None for value in trigger.values())):
+                pmTrigs.extend(
+                    [
+                        mrkt.PriceMonitoringTrigger(
+                            horizon=trigger['horizon'],
+                            probability=trigger['probability'],
+                            auction_extension=trigger['auctionExtension'],
+                        )
+                    ]
+                )
+            pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
     return pmParams
 
 
@@ -74,23 +79,12 @@ def define_liquidity_monitoring_params(time_window, scaling_factor, triggering_r
     return lmParams
 
 
-class Genesis(object):
-    def __init__(self):
-        with open(pathlib.Path(f"{ROOT_DIR}/docker/zero-genesis.json")) as f:
-            genesis = json.load(f)
-            np = genesis["app_state"]["network_parameters"]
-            for key, val in np.items():
-                key = key.replace('.', '_')
-                self.__setattr__(key, val)
-
-    def __getattr__(self, attr):
-        return self[attr]
-
-
 class Proposal:
     voter_responses = None
 
     def __init__(self):
+        self.keyChange = None
+        self.context = None
         self.reset_param = True
         self.tx_error_msg = None
         self.first_state = None
@@ -196,7 +190,7 @@ class Proposal:
                                                      tmout=enactment_time + time_to_arrive_on_data_node,
                                                      state=reqd_event_state,
                                                      prop=self.id,
-                                                     rows_reqd=1) # refresh proposal.event
+                                                     rows_reqd=1)  # refresh proposal.event
                 self.check_event_exception(post_vote_events, proposal_exception_expected, event_type='Proposal')
                 if self.tx_error is not None: return
                 self.event = json.loads(post_vote_events[0])
@@ -259,30 +253,28 @@ class Proposal:
                 exception_expected = vote_exception_expected[str(idx)]
             else:
                 exception_expected = False  # if no vote exception matrix supplied then expect no exceptions
-            self.check_wallet_exception(exception_expected)
-            if self.wallet_exception is None:
-                if not confirm_vote: continue
-                vote_search1 = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
-                vote_search2 = self.wallet_response['txHash']
-                allow_time_for_block_to_return = 10
-                # If vote closure time isn't set, assume essentially no timeout.
-                # (Still allow for network & data node update).
-                if vote_closure_time == 0:
-                    tmout = time.time() + allow_time_for_block_to_return
-                else:
-                    tmout = vote_closure_time + allow_time_for_block_to_return
-
-                vote_event = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
-                                               search_list=['and', vote_search1, vote_search2],
-                                               tmout=tmout,
-                                               prop=self.id,
-                                               rows_reqd=1)
-                self.check_event_exception(vote_event, vote_exception_expected, event_type='Vote')
-                if self.tx_error is not None: return
-                logging.info(
-                    f"Found VOTE event from voter {voter} proposal {self.id} containing [{vote_search1},{vote_search2}]")
+            self.check_wallet_exception(exception_expected, caller='Vote')
+            if self.wallet_exception is not None: return
+            if not confirm_vote: continue
+            vote_search1 = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
+            vote_search2 = self.wallet_response['txHash']
+            allow_time_for_block_to_return = 10
+            # If vote closure time isn't set, assume essentially no timeout.
+            # (Still allow for network & data node update).
+            if vote_closure_time == 0:
+                tmout = time.time() + allow_time_for_block_to_return
             else:
-                self.vote_wallet_exception = self.wallet_exception
+                tmout = vote_closure_time + allow_time_for_block_to_return
+
+            vote_event = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
+                                           search_list=['and', vote_search1, vote_search2],
+                                           tmout=tmout,
+                                           prop=self.id,
+                                           rows_reqd=1)
+            self.check_event_exception(vote_event, vote_exception_expected, event_type='Vote')
+            if self.tx_error is not None: return
+            logging.info(
+                f"Found VOTE event from voter {voter} proposal {self.id} containing [{vote_search1},{vote_search2}]")
 
     def submit_proposal(self):
         req = {
@@ -296,7 +288,7 @@ class Proposal:
 
     def log_balance(self, proposer):
         threshold = token_threshold(type(self).__name__)
-        staking_bridge = contractMod.StakingBridge()
+        staking_bridge = network.StakingBridge()
         proposer_pubkey = self.context['pubkeys'][proposer]
         proposer_eth_address = \
             [combo[proposer_pubkey] for combo in self.context['pubkey:eth_address'] if proposer_pubkey in combo][0]
@@ -324,7 +316,7 @@ class Proposal:
         self.submission.terms.enactment_timestamp = calendar.timegm(time.gmtime()) + self.enactTimeOffset
         self.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + self.valTimeOffset
 
-    def check_wallet_exception(self, wallet_exception_expected):
+    def check_wallet_exception(self, wallet_exception_expected, caller='Proposal'):
         """
         handle wallet exceptions / dump events / assert or return
 
@@ -336,7 +328,10 @@ class Proposal:
         if 'txHash' not in self.wallet_response:
             logging.info(
                 f"Wallet/core response does not contain a tx_hash wallet response={self.wallet_response} - this may be ok")
-            self.wallet_exception = self.wallet_response
+            if 'Proposal' in caller:
+                self.wallet_exception = self.wallet_response
+            else:
+                self.vote_wallet_exception = self.wallet_response
             if wallet_exception_expected is False:
                 raise AssertionError(f"Unexpected wallet/core response missing error field {self.wallet_response}")
             else:
@@ -382,7 +377,8 @@ class Proposal:
                     self.error_details = found_event['proposal']['errorDetails']
                 logging.info(self.tx_error)
             if exception_expected is False:
-                raise AssertionError(f"Exception is not expected but occurred anyway...\n\n{self.rejection_reason} {self.error_details}")
+                raise AssertionError(
+                    f"Exception is not expected but occurred anyway...\n\n{self.rejection_reason} {self.error_details}")
         else:
             if event_type == 'Proposal':
                 self.state = json.loads(events_found[0])['proposal']['state']  # store final proposal state from event
@@ -422,23 +418,22 @@ class NetworkParam(Proposal):
     @property
     def generate_submission(self):
         return cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            update_network_parameter=gov.UpdateNetworkParameter(
-                changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
+            terms=gov.ProposalTerms(
+                update_network_parameter=gov.UpdateNetworkParameter(
+                    changes=vega.NetworkParameter(key=self.keyChange, value=self.valChange)
+                ),
             ),
-        ),
-        rationale=gov.ProposalRationale(
-            description="Update network parameter"
+            rationale=gov.ProposalRationale(
+                description="Update network parameter"
+            )
         )
-    )
 
 
 class UpdateMarket(Proposal):
 
     def __init__(self, context, marketId, proposer,
                  rmod_ravp=None, rmodp_r=None, rmodp_sgm=None, rmodp_mu=None, rmod_tau=None,
-                 horizon=None, probability=None,
-                 auctExt=None,
+                 price_mon_triggers: dict | list = None,
                  oracle_settlement_key_name=None,
                  oracle_settlement_condition=None,
                  oracle_settlement_value=None,
@@ -496,26 +491,11 @@ class UpdateMarket(Proposal):
         else:
             self.rmod_tau = curr_market_details['tradableInstrument']['logNormalRiskModel']['tau']
 
-        try:
-            price_mon_triggers = curr_market_details['priceMonitoringSettings']['parameters']['triggers'][0]
-            if horizon is not None:
-                self.horizon = [int(horizon)]
-            else:
-                self.horizon = [int(price_mon_triggers['horizon'])] if price_mon_triggers['horizon'] != 0 else None
-            if probability is not None:
-                self.probability = [str(probability)]
-            else:
-                self.probability = [str(price_mon_triggers['probability'])] if price_mon_triggers[
-                                                                                   'probability'] != 0 else None
-            if auctExt is not None:
-                self.auctExt = [int(auctExt)]
-            else:
-                self.auctExt = [int(price_mon_triggers['auctionExtension'])] if price_mon_triggers[
-                                                                                    'auctionExtension'] != 0 else None
-        except IndexError:
-            self.horizon = None
-            self.probability = None
-            self.auctExt = None
+        if price_mon_triggers:
+            self.pmParams = define_price_monitoring_trigger(price_mon_triggers)
+        else:
+            self.pmParams = define_price_monitoring_trigger(
+                {"horizon": None, "probability": None, "auctionExtension": None})
 
         if ins_quote is not None:
             self.ins_quote = ins_quote
@@ -614,14 +594,12 @@ class UpdateMarket(Proposal):
 
         self.ins_code = ins_code
         self.product = product
-        self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
         self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
                                                            auction_extension)
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle,
-                               market_precision)
+            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle, market_precision)
         else:
             self.fut = None
 
@@ -654,8 +632,8 @@ class UpdateMarket(Proposal):
 class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
-                 rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
-                 auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
+                 rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
+                 liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
                  valTimeOffset=0, time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
@@ -671,9 +649,7 @@ class Market(Proposal):
         self.rmodp_r = rmodp_r
         self.rmodp_sgm = rmodp_sgm
         self.rmodp_mu = rmodp_mu
-        self.horizon = horizon
-        self.probability = probability
-        self.auctExt = auctExt
+        self.price_monitoring_triggers = price_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
         if self.oracle is None:
@@ -709,7 +685,7 @@ class Market(Proposal):
             fmt = "%Y-%m-%dT%H:%M:%SZ"
             t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
             self.maturity = datetime.datetime.strftime(t, fmt)
-        self.pmParams = define_price_monitoring_trigger(self.horizon, self.probability, self.auctExt)
+        self.pmParams = define_price_monitoring_trigger(self.price_monitoring_triggers)
         self.lmParams = define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio,
                                                            auction_extension)
         self.tags = []
@@ -843,15 +819,16 @@ class ERC20Asset(BaseAsset):
                  **kwargs,
                  ):
         super().__init__(context, closeTimeOffSec=closeTimeOffSec, enactTimeOffSec=enactTimeOffSec,
-                       validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
-                       decimals=decimals, maxDeposit=maxDeposit, **kwargs)
+                         validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
+                         decimals=decimals, maxDeposit=maxDeposit, **kwargs)
         self.faucet_amount = faucet_amount
         self.contract_address = contract_address
         self.lifetime_limit = lifetime_limit
         self.withdraw_threshold = withdraw_threshold
         self._vega_asset_id = vega_asset_id
+        self.context = context
         if self.contract_address:
-            self.token = contractMod.Token(erc20_token=self.sym, contract_address=contract_address)
+            self.token = network.Token(erc20_token=self.sym, contract_address=contract_address)
             asset = astsMod.get_asset_by_id(vega_asset_id)
             # We were given the address for a token vega already knows about, load details.
             if asset:
@@ -879,13 +856,13 @@ class ERC20Asset(BaseAsset):
     def deploy_contract(self):
         """Deploys the ERC20 contract by calling Vega Capsule with appropriate parameters."""
         assert not self.contract_address, "Contract address supplied or already made. Does deploying a new contract make sense?"
-        token, tx_receipt = contractMod.register_new_token_to_ethereum(name=self.name,
-                                                                       symbol=self.sym,
-                                                                       decimals=self.decimals,
-                                                                       total_supply=self.totalSupply,
-                                                                       faucet_amount=self.faucet_amount,
-                                                                       )
-        self.token = contractMod.Token(erc20_token=self.name, contract_instance=token)
+        token, tx_receipt = networkMod.register_new_token_to_ethereum(name=self.name,
+                                                                      symbol=self.sym,
+                                                                      decimals=self.decimals,
+                                                                      total_supply=self.totalSupply,
+                                                                      faucet_amount=self.faucet_amount)
+        self.token = network.Token(erc20_token=self.name, contract_instance=token)
+        self.deployer_eth = w3.eth.accounts[0]
         self.contract_address = tx_receipt.contractAddress
 
     def list_asset(self):
@@ -894,22 +871,8 @@ class ERC20Asset(BaseAsset):
         collect_api_bundle:     Whether to collect the bundle via the API. If false, manually collects via command line
                                 from individual vega nodes.
         """
-        # Signature bundle may be empty until data node catches up with core
-        timeout = 5
-        now = time.time()
-        result = None
-        while time.time() <= now + timeout:
-            result = get_list_asset_bundle(self.id)
-            assert "signatures" in result
-            if len(result["signatures"]) <= 2:
-                logging.info(f"Waiting for valid signature bundle in data node.")
-                time.sleep(0.2)
-            else:
-                break
-        bundle = result["signatures"]
-        nonce = result["nonce"]
-        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
-        bridge = contractMod.ERC20Bridge()
+        bundle, nonce = self.wait_for_signature_bundle()
+        bridge = network.ERC20Bridge()
         bridge.list_asset(
             asset_source=self.contract_address,
             vega_asset_id=self.vega_asset_id,
@@ -922,7 +885,7 @@ class ERC20Asset(BaseAsset):
         # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
         # TODO: When fixed, revert to single API call. Will clean up test code.
         # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
-        assets = apiMod.get_api_assets()["assets"]
+        assets = astsMod.get_api_assets()["assets"]
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
             status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
         expected_status = "STATUS_ENABLED"
@@ -932,12 +895,38 @@ class ERC20Asset(BaseAsset):
                 break
             time.sleep(0.2)
             # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
-            assets = apiMod.get_api_assets()["assets"]
+            assets = astsMod.get_api_assets()["assets"]
             if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
                 status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
 
-
         assert status == expected_status
+
+    def wait_for_signature_bundle(self):
+        # Signature bundle may be empty until data node catches up with core
+        timeout = 5
+        now = time.time()
+        result = None
+        num_nodes = len(networkMod.get_node_details())
+        expected_sig_length = 130 * num_nodes + 2
+        while time.time() <= now + timeout:
+            result = networkMod.get_list_asset_bundle(self.id)
+            assert "signatures" in result
+            sigs_returned = (len(result['signatures']) - 2) / 130
+            assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
+            if len(result["signatures"]) <= 2:
+                logging.info(f"Waiting for valid signature bundle in data node.")
+                time.sleep(0.2)
+            elif sigs_returned < num_nodes:
+                logging.info(f"Waiting for signatures from all nodes. Currently have: {sigs_returned} / {num_nodes}")
+                time.sleep(0.2)
+            elif sigs_returned > num_nodes:
+                raise Exception(f"Too many signatures returned: {result}")
+            else:
+                break
+        bundle = result["signatures"]
+        nonce = result["nonce"]
+        assert len(bundle) > 2, f"Bad list asset bundle: {result}"
+        return bundle, nonce
 
     def deposit_asset(self,
                       to_vega_wallet,
@@ -955,12 +944,12 @@ class ERC20Asset(BaseAsset):
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
-        trader = utils.inverse_trader_lookup(prep_data.context,
+        trader = utils.inverse_trader_lookup(get_context(),
                                              pubkey=to_vega_wallet)
 
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
-        bridge = contractMod.ERC20Bridge()
+        bridge = network.ERC20Bridge()
         bridge.erc20_deposit_workflow(
             self.token,
             wallet_public_key=to_vega_wallet,
@@ -985,14 +974,14 @@ class ERC20Asset(BaseAsset):
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
-        trader = utils.inverse_trader_lookup(prep_data.context,
+        trader = utils.inverse_trader_lookup(self.context,
                                              pubkey=from_vega_wallet)
 
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
-        bridge = contractMod.ERC20Bridge()
+        bridge = network.ERC20Bridge()
         bridge.erc20_withdrawals(
-            prep_data.context,
+            self.context,
             self.token,
             trader=trader,
             trader_eth=to_eth_acc,
@@ -1000,6 +989,7 @@ class ERC20Asset(BaseAsset):
             already_scaled=True,
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
+
 
 def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=0,
                           confirm_vote=False):
@@ -1033,7 +1023,7 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         vote_search = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
         allow_time_for_block_to_return = 4
 
-        # If vote closure time isn't set, assume essentially no timeout. (Still allow for network & data node update).
+        # If vote closure time isn't set, assume essentially no timeout. (Still allow for networkMod & data node update).
         if vote_closure_time == 0:
             tmout = time.time() + allow_time_for_block_to_return
         else:
@@ -1047,99 +1037,6 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         assert len(vstrm) > 0, f"Unable to locate vote {propID} {vote_search}"
         logging.info(f"Found proposal voter {voter} vote on event stream {propID} {vote_search}")
     return True
-
-
-# def NewAsset(context,
-#              proposer,
-#              voter,
-#              closeTimeOffset=8,
-#              enactTimeOffset=10,
-#              voteVal="Y",
-#              state="Enacted",
-#              maxDep=100000000,
-#              name="My New Asset",
-#              submit_only=False
-#              ):
-#     party = context["pubkeys"][proposer]
-#
-#     prop_retry = 0
-#     prop_id = None
-#     while prop_retry <= max_prop_retry:
-#
-#         prop_retry += 1
-#
-#         now = time.time()
-#         vote_closure_time = now + closeTimeOffset
-#         enactment_time = now + enactTimeOffset
-#         ref = utils.stringRand(15)
-#
-#         logging.info(
-#             f"PROPOSING NEW ASSET Party {ref} {party} at state {utils.propstate(state)} submit_only={submit_only} - retry {prop_retry}")
-#
-#         submission_success = NewBuiltInAsset_Proposal_Chain_Submission(
-#             context=context,
-#             trader=proposer,
-#             ref=ref,
-#             closeTimeOffSec=closeTimeOffset,
-#             enactTimeOffSec=enactTimeOffset,
-#             validTimeOffSec=5,
-#             name=name,
-#             sym="GTK",
-#             totalSupply="100000000000",
-#             decimals=5,
-#             maxDeposit=maxDep,
-#         )
-#
-#         if not submission_success:
-#             continue
-#
-#         if submit_only:
-#             logging.info(f"NewAsset 'submission only' required - returning")
-#             return
-#
-#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-#                                  search_list=[],
-#                                  tmout=vote_closure_time,
-#                                  ref=ref,
-#                                  state='STATE_OPEN')
-#         if len(ebus) == 0:
-#             continue
-#         else:
-#             prop_id = json.loads(ebus[0])['proposal'].get('id')
-#             logging.info(f"Proposal Id = {prop_id}")
-#
-#         if prop_id is None:
-#             return None
-#
-#         if state == "Open":
-#             return prop_id
-#
-#         found_vote = SubmitVoteForProposal(
-#             voter_profile=voter,
-#             propID=prop_id,
-#             vote_profile=voteVal,
-#             context=context,
-#             vote_closure_time=vote_closure_time
-#         )
-#
-#         if not found_vote:
-#             continue
-#
-#         end_state = utils.proposalStateDict[state].get("Name")
-#         logging.info(f"Search for event containing final proposal state {end_state}")
-#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-#                                  search_list=[],
-#                                  tmout=enactment_time + 10,
-#                                  ref=ref,
-#                                  state=end_state)
-#         if len(ebus) == 0:
-#             continue
-#         else:
-#             assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-#         prop_id = json.loads(ebus[0])['proposal'].get('id')
-#         logging.info("Found {} Asset: {}".format(state, prop_id))
-#         return prop_id
-#     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
 def UpdateNetworkParam(
@@ -1469,7 +1366,7 @@ def UpdateNetworkParam_Chain_Submission(
             ),
         ),
         rationale=gov.ProposalRationale(
-            description="Update network parameter"
+            description="Update networkMod parameter"
         )
     )
 
@@ -1505,7 +1402,7 @@ def Exception_Vote_Proposal(context, errMsg, trader, propID, voteYN):
         voteVal = proposalVoteDict.get("No")["Val"]
     else:
         voteVal = proposalVoteDict.get("Unspecified")["Val"]
-    request = trd.PrepareVoteRequest(
+    request = api.trd.PrepareVoteRequest(
         vote=gov.Vote(
             value=voteVal,
             party_id=context["pubkeys"][trader],
@@ -1515,7 +1412,7 @@ def Exception_Vote_Proposal(context, errMsg, trader, propID, voteYN):
     try:
         with pytest.raises(ValueError) as e_info:
             try:
-                grpc_stub_trd.PrepareVote(request)
+                api.grpc_stub_trd.PrepareVote(request)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     exceptionHandler.get_status_metadata(e)
@@ -1529,11 +1426,11 @@ def Exception_Vote_Proposal(context, errMsg, trader, propID, voteYN):
 
 
 def CheckVoteForProposalId(context, trader, propId, vote):
-    req = trd.GetProposalByIDRequest(proposal_id=propId)
+    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
     now = time.time()
     voteCheck = False
     while now + 10 > time.time():
-        resp = grpc_stub_trd_data().GetProposalByID(req)
+        resp = api.grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
         vl = jsons["data"][vote]
         if vl:
@@ -1551,11 +1448,11 @@ def CheckVoteForProposalId(context, trader, propId, vote):
 
 
 def GetVoteCountForProposalId(context, propId, vote, partyId=None):
-    req = trd.GetProposalByIDRequest(proposal_id=propId)
+    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
     now = time.time()
     voteCount = 0
     while now + 10 > time.time():
-        resp = grpc_stub_trd_data().GetProposalByID(req)
+        resp = api.grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
         vl = jsons["data"][vote]
         if vl:
@@ -1575,8 +1472,8 @@ def GetVoteCountForProposalId(context, propId, vote, partyId=None):
 
 
 def GetVoteCountForParty(propId, party, vote):
-    req = trd.GetProposalByIDRequest(proposal_id=propId)
-    resp = grpc_stub_trd_data().GetProposalByID(req)
+    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
+    resp = api.grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     # logging.info("json is: ", jsons)
     voteCount = 0
@@ -1627,9 +1524,9 @@ def GetBusErrStream(estream=None):
 
 
 def GetProposalByRef(context, ref=None, state=None, partyId=None):
-    req = trd.GetProposalByReferenceRequest(reference=ref)
+    req = api.trd.GetProposalByReferenceRequest(reference=ref)
     try:
-        resp = grpc_stub_trd_data().GetProposalByReference(req)
+        resp = api.grpc_stub_trd_data.GetProposalByReference(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     except grpc.RpcError as e:
         logging.info(str(e))
@@ -1658,8 +1555,8 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
     while time.time() - start <= max_wait:
         try:
             if propId:
-                req = trd.GetProposalByIDRequest(proposal_id=propId)
-                resp = grpc_stub_trd_data().GetProposalByID(req)
+                req = api.trd.GetProposalByIDRequest(proposal_id=propId)
+                resp = api.grpc_stub_trd_data.GetProposalByID(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
@@ -1672,8 +1569,8 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                 logging.info(f"Matched proposal with required state at {state}")
                 return True
             else:
-                req = trd.GetProposalByReferenceRequest(reference=ref)
-                resp = grpc_stub_trd_data().GetProposalByReference(req)
+                req = api.trd.GetProposalByReferenceRequest(reference=ref)
+                resp = api.grpc_stub_trd_data.GetProposalByReference(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
@@ -1746,154 +1643,56 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         return True
 
 
-def NewERC20Asset_Proposal_Chain_Submission(
-        context,
-        trader,
-        ref,
-        closeTimeOffSec,
-        enactTimeOffSec,
-        validTimeOffSec,
-        name,
-        sym,
-        totalSupply,
-        decimals,
-        maxDeposit,
-
-    ):
-    submission = cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-            enactment_timestamp=calendar.timegm(time.gmtime())
-                                + enactTimeOffSec,
-            validation_timestamp=calendar.timegm(time.gmtime())
-                                 + validTimeOffSec,
-            new_asset=gov.NewAsset(
-                changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
-            ),
-        ),
-        rationale=gov.ProposalRationale(
-            description="New asset"
-        )
-    )
-
-    if ref:
-        submission.reference = ref
-
-    req = {
-        'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
-    }
-
-    walletsMod.wallet_sign_submit_txn_v2(trader, req)
-    logging.info("New ERC20 asset proposal signed and submitted")
-
-def Exception_NewBuiltInAsset_Proposal(
-        context, trader=None,
-        ref=None,
-        errMsg=None,
-        closeTimeOffSec=None,
-        enactTimeOffSec=None,
-        validTimeOffSec=None,
-        name=None,
-        sym=None,
-        totalSupply=None,
-        decimals=None,
-        maxDeposit=None,
-):
-    submission = cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-            enactment_timestamp=calendar.timegm(time.gmtime())
-                                + enactTimeOffSec,
-            validation_timestamp=calendar.timegm(time.gmtime())
-                                 + validTimeOffSec,
-            new_asset=gov.NewAsset(
-                changes=assets.AssetDetails(builtin_asset=assets.BuiltinAsset())
-            ),
-        ),
-        rationale=gov.ProposalRationale(
-            description="New asset"
-        )
-    )
-
-    if name:
-        submission.terms.new_asset.changes.name = name
-    if sym:
-        submission.terms.new_asset.changes.symbol = sym
-    if totalSupply:
-        submission.terms.new_asset.changes.total_supply = (
-            totalSupply
-        )
-    if decimals:
-        try:
-            submission.terms.new_asset.changes.decimals = (
-                decimals
-            )
-        except ValueError:
-            pass
-    if maxDeposit:
-        submission.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = str(
-            maxDeposit
-        )
-    if ref:
-        submission.reference = ref
-
-    req = {
-        'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
-    }
-    err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"New asset proposal {ref} submitted {req} with {err}")
-
-
 @timefunc
 def CheckNetworkParam(key, val, wait=20):
     """
     We need to wait time for node to refresh API data to return expected param
     value after proposal
     """
-    logging.info(f"Checking network param {key} = {val} (waiting max {wait}s)")
-    resp = apiMod.GetNetworkParams()
+    logging.info(f"Checking networkMod param {key} = {val} (waiting max {wait}s)")
+    resp = networkMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     now = time.time()
     matched = False
     while time.time() <= now + wait and not matched:
-        resp = apiMod.GetNetworkParams()
+        resp = networkMod.GetNetworkParams()
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
         if str(val) == str(paramVal[0]):
             matched = True
         else:
             time.sleep(0.2)
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    logging.info(f"Found network param set to: {paramVal[0]}, matched expected={matched}")
+    logging.info(f"Found networkMod param set to: {paramVal[0]}, matched expected={matched}")
     return matched
 
 
 def check_network_limits(key, val, wait=0):
-    logging.info(f"Checking network limits {key} = {val}")
-    resp = apiMod.get_network_limits()
+    logging.info(f"Checking networkMod limits {key} = {val}")
+    resp = networkMod.get_network_limits()
     try:
         paramVal = resp['networkLimits'][key]
     except KeyError:
-        logging.info(f"{key} does not exist in the network limits response")
+        logging.info(f"{key} does not exist in the networkMod limits response")
         return False
     now = time.time()
     while time.time() <= now + wait:
         if len(paramVal) > 0:
             break
         time.sleep(0.2)
-        resp = apiMod.get_network_limits()
+        resp = networkMod.get_network_limits()
         paramVal = resp['networkLimits'][key]
-    logging.info(f"Found network limit set to: {paramVal}")
+    logging.info(f"Found networkMod limit set to: {paramVal}")
     return val == paramVal
 
 
 def NoProposalByRef(ref):
     logging.info("Checking no proposal created for ref %s" % ref)
     time.sleep(4)
-    req = trd.GetProposalByReferenceRequest(reference=ref)
+    req = api.trd.GetProposalByReferenceRequest(reference=ref)
     try:
         with pytest.raises(ValueError) as e_info:
             try:
-                grpc_stub_trd_data().GetProposalByReference(req)
+                api.grpc_stub_trd_data.GetProposalByReference(req)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     exceptionHandler.get_status_metadata(e)
@@ -2103,11 +1902,11 @@ def NewFreeFormProposal_Chain_Submission(
 
 
 def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
-    req = trd.GetProposalByIDRequest(proposal_id=propID)
+    req = api.trd.GetProposalByIDRequest(proposal_id=propID)
     now = time.time()
     while time.time() <= now + (extra_wait + 10):
         try:
-            resp = grpc_stub_trd_data().GetProposalByID(req)
+            resp = api.grpc_stub_trd_data.GetProposalByID(req)
             jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
             if expect_err is None:
                 return jsons
@@ -2123,8 +1922,8 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
 
 
 def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
-    prop = GetProposalByID(prop_id)
     now = time.time()
+    prop = GetProposalByID(prop_id)
     while time.time() <= now + wait:
         if len(prop['data']['no']) == no and len(prop['data']['yes']) == yes:
             break
@@ -2136,9 +1935,7 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
 
 
 def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
-
     logging.info(f"looking for proposal {prop_id} in state {state}")
-
     prop = GetProposalByID(prop_id)
     c = 0
     now = time.time()
@@ -2155,41 +1952,39 @@ def wait_for_proposal_state(prop_id, state="STATE_OPEN", wait=5):
 
 
 def minimum_proposer_stake(type='NetworkParam'):
-    genesis = Genesis()
     rp = 0
     if type == 'NetworkParam':
-        rp = Decimal(genesis.governance_proposal_updateNetParam_minProposerBalance)
+        rp = Decimal(get_context()[network_params]['governance.proposal.updateNetParam.minProposerBalance'])
     if type == 'Market':
-        rp = Decimal(genesis.governance_proposal_market_minProposerBalance)
+        rp = Decimal(get_context()[network_params]['governance.proposal.market.minProposerBalance'])
     if type == 'UpdateMarket':
-        rp = Decimal(genesis.governance_proposal_updateMarket_minProposerBalance)
+        rp = Decimal(get_context()[network_params]['governance.proposal.updateMarket.minProposerBalance'])
     if type == 'Asset':
-        rp = Decimal(genesis.governance_proposal_asset_minProposerBalance)
+        rp = Decimal(get_context()[network_params]['governance.proposal.asset.minProposerBalance'])
     return int(rp)
 
 
 def token_threshold(type='NetworkParam'):
-    token = modules.smartContractsMod.contractMod.Token()
+    token = network.Token()
     total_supply = token.totalSupply()
-    genesis = Genesis()
     rp = 0
     if type == 'NetworkParam':
-        rp = Decimal(genesis.governance_proposal_updateNetParam_requiredParticipation)
+        rp = Decimal(get_context()[network_params]['governance.proposal.updateNetParam.requiredParticipation'])
     if type == 'Market':
-        rp = Decimal(genesis.governance_proposal_market_requiredParticipation)
+        rp = Decimal(get_context()[network_params]['governance.proposal.market.requiredParticipation'])
     if type == 'UpdateMarket':
-        rp = Decimal(genesis.governance_proposal_updateMarket_requiredParticipation)
+        rp = Decimal(get_context()[network_params]['governance.proposal.updateMarket.requiredParticipation'])
     if type == 'Asset':
-        rp = Decimal(genesis.governance_proposal_asset_requiredParticipation)
+        rp = Decimal(get_context()[network_params]['governance.proposal.asset.requiredParticipation'])
     if type == 'NewFreeFormProposal':
-        rp = Decimal(genesis.governance_proposal_freeform_requiredParticipation)
+        rp = Decimal(get_context()[network_params]['governance.proposal.freeform.requiredParticipation'])
     threshold = total_supply * rp
     return int(threshold)
 
 
 def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
     if proposer is None:
-        prep_data.stakeholders(context)
+        networkMod.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
         voter_profile = proposer
     else:
@@ -2197,16 +1992,9 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    assert CheckNetworkParam(keyChange, valChange, wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
+    assert CheckNetworkParam(keyChange, valChange,
+                             wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
     return proposal
-
-
-def get_list_asset_bundle(proposal_id):
-    """Returns the bundle for the given (enacted) proposal id for an ERC20 asset."""
-    req = trdv2.GetERC20ListAssetBundleRequest(asset_id=proposal_id)
-    resp = grpc_stub_trd_data_v2().GetERC20ListAssetBundle(req)
-    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    return jsons
 
 
 def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
@@ -2221,3 +2009,124 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
                 "voter_responses": _market.voter_responses,
                 "vote_wallet_exception": _market.vote_wallet_exception}
     return response
+
+
+def get_proposals():
+    try:
+        request = api.trd.GetProposalsRequest()
+        response = api.grpc_stub_trd_data.GetProposals(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            return {}
+    except Exception as e:
+        raise e
+    assert response is not None
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+def market(context,
+           state="Enacted",
+           prefix="MarketID",
+           asset_to_use='AssetID',
+           create_new=False,
+           continuous=True,
+           reset=False,
+           price_monitoring_triggers: dict | list = None,
+           proposal_exception_expected=False):
+    create_new = create_new and not USE_CACHE
+    marketKey = f"{prefix}"
+    logging.info(f"Create market - {marketKey} - force new {create_new}")
+    if not marketKey in context or create_new:
+        if not asset_to_use in context:
+            logging.info(f"Create market - No existing asset {asset_to_use}")
+            astsMod.create_asset(context, asset_name=asset_to_use)
+            # create proposer with threshold tokens (and reuse proposer for voting if necessary)
+        stakeholder_type = ("valid_proposer", 2, int(token_threshold(type='Market')))
+        available_stakeholders = networkMod.stakeholders(context, stakeholder_type,
+                                                         force_new=False, asset_to_deposit=asset_to_use)
+        proposer = available_stakeholders[0][0]
+        if price_monitoring_triggers:
+            price_mon_triggers = price_monitoring_triggers
+            sgm = 2.0
+        else:
+            price_mon_triggers = {"horizon": None, "probability": None, "auctionExtension": None}
+            sgm = 1.5
+        logging.info(f"Create market - {marketKey} - in progress")
+        _market = Market(context,
+                         proposer=proposer,
+                         assetId=context[asset_to_use],
+                         rmodp_sgm=sgm,
+                         price_mon_triggers=price_mon_triggers)
+        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
+        context[marketKey] = _market.id
+        if continuous:
+            logging.info(f"Create market - {marketKey} - resetting market")
+            if 'traders' not in context:
+                context['traders'] = []
+            ordersMod.reset_market(context, market=context[marketKey])
+    else:
+        logging.info(f"Create market - {marketKey} - found existing")
+        found_market = context[marketKey]
+        state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+        if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
+            logging.info(f"Create market - {marketKey} - resetting order book and price data")
+            ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
+        md = marketsTrading.get_market_data(marketId=context[marketKey])
+        current_state = md['marketTradingMode']
+        logging.info(md)
+        if current_state != state_reqd and not reset:
+            logging.info(f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
+            ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
+        marketsTrading.market_check(found_market, reqd_state=state_reqd)
+    return context[marketKey]
+
+
+def pool_np_proposals(context, profile, a_sync=False):
+    logging.info(f"Create NP proposals - submitting - {profile}")
+    _now = time.time()
+    _pool_instance = utils.return_pool(workers=len(profile))
+    if a_sync:
+        _pool_call = _pool_instance.starmap_async
+    else:
+        _pool_call = _pool_instance.starmap
+
+    """
+    context,
+    proposer,
+    voter,
+    closeTimeOffset=10,
+    enactTimeOffset=12,
+    valTimeOffset=0,
+    voteVal="Y",
+    state="Enacted",
+    keyChange=None,
+    valChange=None
+    """
+    props = _pool_call(
+        UpdateNetworkParam,
+        [
+            (
+                context,
+                param[0],
+                param[1],
+                param[2],
+                param[3],
+                param[4],
+                param[5],
+                param[6],
+                param[7],
+                param[8],
+            )
+            for param in profile
+        ],
+    )
+    if not a_sync:
+        _pool_instance.close()
+        _pool_instance.join()
+    else:
+        return props
+    logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
+    return props

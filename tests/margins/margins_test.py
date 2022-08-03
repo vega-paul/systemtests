@@ -1,10 +1,10 @@
+import json
+
 import pytest
 from google.protobuf.json_format import MessageToJson
-
-from managers.layer import Prep_data
-from modules import *
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
@@ -12,8 +12,9 @@ from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from modules.apiMod.apiMod import API
 
-prep_data = Prep_data()
+api = API()
 
 global mdstream
 
@@ -23,8 +24,8 @@ global mdstream
 def setup_margins(
 context
 ):
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context)
+    marketsTrading.traders(context, count=5, deposit=True, trader_type='traders')
+    governMod.market(context)
 
 
 
@@ -35,7 +36,7 @@ def test_NoMarginAcctsIfNoOrders(context):
     """
     for pubKey in context["pubkeys"]:
         request = trd.PartyAccountsRequest(party_id=pubKey)
-        response = grpc_stub_trd_data().PartyAccounts(request)
+        response = api.grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -61,7 +62,7 @@ def test_MarginLevels(context):
     """
     for pubKey in context["pubkeys"]:
         request = trd.MarginLevelsRequest(party_id=pubKey)
-        response = grpc_stub_trd_data().MarginLevels(request)
+        response = api.grpc_stub_trd_data.MarginLevels(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -538,7 +539,7 @@ def test_StoppedFOK_NonMatch(context):
     immediately. Order is Stopped. 0068-MATC-008
     """
 
-    trader = prep_data.traders(context, new_trader_set=True)[0]  # Get a new trader to be sure we have enough funds.
+    trader = marketsTrading.traders(context, new_trader_set=True)[0]  # Get a new trader to be sure we have enough funds.
     ordersMod.reset_market(context, market=context["MarketID"])
 
     logging.info("Step1. Submit Market FOK order")

@@ -3,7 +3,6 @@ import time
 
 import pytest
 
-from managers.layer import Prep_data
 from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -12,7 +11,6 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 
-prep_data = Prep_data()
 
 traders = []
 for n in range(8):
@@ -21,9 +19,9 @@ for n in range(8):
 
 @pytest.fixture(autouse=True, scope='module')
 def setup_order_exceptions_tests(context):
-    prep_data.traders(context, count=3, deposit=True, new_trader_set=True)
-    prep_data.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
-    prep_data.market(context, create_new=True)
+    marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True)
+    marketsTrading.traders(context, count=1, deposit=False, trader_type="zero_balance_trader")
+    governMod.market(context, create_new=True)
 
 
 
@@ -39,6 +37,7 @@ def test_SubmitInvalidGTCOrder(context, order_param):
     Order fails to submit when
     expiresAt is specified for GTC/GFN order.
     Acceptance Criteria - 0025-OCRE-additional-tests
+    0024-OSTA-004
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
@@ -155,7 +154,7 @@ def test_SubmitInvalidMarketIdOrder(
     ordersMod.reset_market(context, market=context["MarketID"])
 
     mId = utils.stringRand(15)
-    assert not ordersMod.limit_order_submit(context,
+    assert '{"errors":{"order_submission.market_id":["should be a valid vega ID"]}}' in ordersMod.limit_order_submit(context,
                                             market=mId,
                                             size=5000,
                                             price=70,
@@ -163,10 +162,8 @@ def test_SubmitInvalidMarketIdOrder(
                                             trader=context["traders"][0],
                                             tforce="GTT",
                                             expireInSecs=60,
-                                            confirm_order=True,
-                                            confirm_status=False,
-                                            tx_err="OrderError: Invalid Market ID"
-                                            )
+                                            confirm_order=False,
+                                            confirm_status=False)
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 
@@ -483,7 +480,7 @@ def test_AmendNegPriceGTCOrder(
 
 @pytest.mark.full
 @pytest.mark.orders
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendExpiredGTTOrder(
         context
 ):
@@ -556,7 +553,7 @@ def test_AmendExpiredGTTOrder(
 
 
 @pytest.mark.full
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendSizePartiallyFilledIOCOrder(
         context
 ):
@@ -986,7 +983,7 @@ def test_NoWash_DifferentMarkets(
     # Save the Market ID
     market_id = context["MarketID"]
     # Create another Market
-    prep_data.market(context, create_new=True)
+    governMod.market(context, create_new=True)
 
     ord_ref_2 = ordersMod.limit_order_submit(context,
                                              market=context["MarketID"],
@@ -1041,7 +1038,7 @@ def test_NoWash_DifferentMarkets(
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendGTC_IOC_FOK_Order(
         context,
         order_param,
@@ -1099,7 +1096,7 @@ def test_AmendGTC_IOC_FOK_Order(
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
-@pytest.mark.amend
+@pytest.mark.order_amend
 def test_AmendGTT_IOC_FOK_Order(
         context,
         order_param,
@@ -1481,7 +1478,7 @@ def test_SubmitMarketInsuffAssets(
     Submit Market orders where the trader has no sufficient funds.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    prep_data.market(context) # reset market
+    governMod.market(context) # reset market
     oref, oid = ordersMod.market_order_submit(context,
                                          market=context["MarketID"],
                                          size=order_param[0],
@@ -1624,7 +1621,7 @@ def test_Submit_Pegged_InsuffBal_Active(
     indirect=True,
 )
 @pytest.mark.pegged
-@pytest.mark.amend
+@pytest.mark.order_amend
 @pytest.mark.full
 def test_Amend_Pegged_InvalidTForce_Active(
         context,

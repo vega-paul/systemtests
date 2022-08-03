@@ -1,4 +1,3 @@
-import json
 import os
 import shutil
 import socket
@@ -13,7 +12,7 @@ import vegaapiclient.generated.vega.oracles.v1 as oracles
 import multiprocessing
 import pathlib
 import logging
-from web3 import Web3, exceptions
+from web3 import Web3
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
 USE_VEGACAPSULE = len(os.getenv("USE_VEGACAPSULE", "")) > 0
@@ -22,7 +21,7 @@ ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-default_home_path = f"{ROOT_DIR}/../tests/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
+default_home_path = f"{ROOT_DIR}/../networkdata/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 MAINNET_TEST_CASE = os.getenv("DV_MAINNET", "").lower() == "true"
@@ -41,24 +40,25 @@ VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 VEGA_POOL_ADDR = '0' * 64
 INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad913f93d47ac"
 
-# Override solc_binary path before we attempt to import it in contractMod.
+# Override solc_binary path before we attempt to import it in networkMod.
 solc_binary_path=f"{ROOT_DIR}/solc_binary"
 if not os.path.exists(solc_binary_path):
     os.mkdir(solc_binary_path)
 os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
 
-
 assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
+
 def check_network(net_host, port=3003):
-   s = socket.socket(socket.AF_INET, 
-           socket.SOCK_STREAM)
-   try:
-      s.connect((net_host, int(port)))
-      s.shutdown(2)
-      return True
-   except:
-      return False
+    s = socket.socket(socket.AF_INET,
+                      socket.SOCK_STREAM)
+    try:
+        s.connect((net_host, int(port)))
+        s.shutdown(2)
+        return True
+    except:
+        return False
+
 
 def get_base_urls(use_vegacapsule):
     # Mostly for linux and macos local testing
@@ -81,9 +81,8 @@ def get_base_urls(use_vegacapsule):
             network_addr = 'host.docker.internal'
             ganache_addr = network_addr
 
-
         base_urls = {
-            
+
             "core_grpc_node": f"{network_addr}:3002",
             "core_rest_url": f"http://{network_addr}:3003",
             "core_gql_node": f"http://{network_addr}:3028/query",
@@ -96,22 +95,21 @@ def get_base_urls(use_vegacapsule):
             "network_addr": network_addr
         }
 
-
-        # Find the data-node. Its ports move depending on how many nodes are in the network. 
+        # Find the data-node. Its ports move depending on how many nodes are in the network.
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is 
         # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates 
         # import cycles. It would take a big refactor to untangle, so it is not a task for now...
         offset = 0
-        for i in range(1,10):
-            if check_network(network_addr, str(3008+(i*10))):
+        for i in range(1, 10):
+            if check_network(network_addr, str(3008 + (i * 10))):
                 offset = str(i)
                 break
 
         assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
-        base_urls['data_grpc_node'] = f"{network_addr}:30"+offset+"7"
-        base_urls['data_gql_node'] = f"http://{network_addr}:30"+offset+"8/query"
-        base_urls['data_rest_url'] = f"http://{network_addr}:30"+offset+"9"
-        base_urls['local_vegatools'] = f"{network_addr}:30"+offset+"7"
+        base_urls['data_grpc_node'] = f"{network_addr}:30" + offset + "7"
+        base_urls['data_gql_node'] = f"http://{network_addr}:30" + offset + "8/query"
+        base_urls['data_rest_url'] = f"http://{network_addr}:30" + offset + "9"
+        base_urls['local_vegatools'] = f"{network_addr}:30" + offset + "7"
 
         return base_urls
     else:
@@ -130,6 +128,7 @@ def get_base_urls(use_vegacapsule):
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
             "local_vegatools": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}"
         }
+
 
 BASE_URL = get_base_urls(USE_VEGACAPSULE)
 
@@ -1097,3 +1096,8 @@ oracleSpecStatus = {
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
 network_params = 'app_state.network_parameters'
 test_level_param_changes = 'param_changes'
+
+
+context = None
+def get_context():
+    return context

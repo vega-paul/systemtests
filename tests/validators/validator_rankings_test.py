@@ -1,28 +1,15 @@
 '''
 Test set for validator ranking scores
 '''
-
-
-import logging
+import json
 import time
 import math
-
 import pytest
 
-from settings import VEGATOOLS
-from google.protobuf.json_format import MessageToJson
-from modules.utils import tendermint, utils
-from modules.apiMod import apiMod
-from modules.govMod import governMod
-from modules.smartContractsMod import contractMod
-
-from modules.vegacapsule.network import Network
-from managers.layer import Prep_data
+from modules.networkMod import networkMod
+from modules.utils import utils
 from settings import *
-
 from .validator_utils import get_epoch
-
-prep_data = Prep_data()
 
 
 @pytest.mark.full
@@ -42,11 +29,11 @@ def test_validators_ranking_scores_general(context):
     utils.pause_until_scanner_ready(busEventTypeDict.get("ValidatorRanking")["Name"])
     
     # get all nodes
-    node_ids = [n["id"] for n in apiMod.get_node_details()]
+    node_ids = [n["id"] for n in networkMod.get_node_details()]
 
     # wait an epoch incase the scanner started mid epoch
     utils.pause_until_new_epoch()
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
 
     # look for the rankingEvent for this epoch for each node
     evt_rankings = dict()
@@ -61,7 +48,7 @@ def test_validators_ranking_scores_general(context):
         assert validator.get('rankingScore', None) is not None
 
     # check the scores make sense (see spec for details)
-    incumbent_bonus = float(apiMod.return_network_param("network.validators.incumbentBonus"))
+    incumbent_bonus = float(networkMod.return_network_param("network.validators.incumbentBonus"))
     for ranking in evt_rankings.values():
         perf_score = float(ranking["performanceScore"])
         stake_score = float(ranking["stakeScore"])
@@ -89,7 +76,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-029) No stake, zero score")
     utils.reset_epoch(context, "30s")
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for node in node_details:
         assert node["rankingScore"]["stakeScore"] == "0", f"expected a zero stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
 
@@ -97,12 +84,12 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) delegate an equal stake to all nodes")
     for node_detail in node_details:
-        node_idx =  contractMod.get_node_idx_for_node(node_detail["pubKey"])
-        contractMod.self_delegate(context, node_idx, 1000)
+        node_idx =  networkMod.get_node_idx_for_node(node_detail["pubKey"])
+        networkMod.self_delegate(context, node_idx, 1000)
 
     utils.pause_until_new_epoch()
 
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for node in node_details:
         expected_stake = 1/len(node_details)
         stake_score = float(node["rankingScore"]["stakeScore"])
@@ -112,11 +99,11 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
     undelegated = node_details[0]["pubKey"]
-    contractMod.self_undelegate(context, contractMod.get_node_idx_for_node(undelegated), 1000)
+    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(undelegated), 1000)
 
     utils.pause_until_new_epoch()
 
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for node in node_details:
 
         if node["pubKey"] == undelegated:
@@ -127,23 +114,20 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
         stake_score = float(node["rankingScore"]["stakeScore"])
         assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
 
-
-
     logging.info("(0069-VCBS-031) delegate different amounts to all nodes")
-    contractMod.all_nodes_undelegate()
+    networkMod.all_nodes_undelegate()
     total_delegated = 0
     node_id_to_delegated = dict()
     for i, node_detail in enumerate(node_details):
         amount = 1000 + (100 * (i+1)) # each node has 100 more than the previous
-        node_idx = contractMod.get_node_idx_for_node(node_detail["pubKey"])
+        node_idx = networkMod.get_node_idx_for_node(node_detail["pubKey"])
         node_id_to_delegated[node_detail["id"]] = amount
-        contractMod.self_delegate(context, node_idx, amount)
+        networkMod.self_delegate(context, node_idx, amount)
         total_delegated += amount
 
     utils.pause_until_new_epoch()
 
-
-    node_details = apiMod.get_node_details()
+    node_details = networkMod.get_node_details()
     for node_detail in node_details:
         delegated = node_id_to_delegated[node_detail["id"]]
         expected_stake = delegated/total_delegated

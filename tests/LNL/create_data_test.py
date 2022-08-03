@@ -1,21 +1,17 @@
 import time
 from timeit import default_timer as get_time
 import pytest
-from modules.apiMod import apiMod
 from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.lnlMod import lnlMod
-from modules.genMod import genesis
 from definitions import ROOT_DIR
-from modules.smartContractsMod import contractMod
 from pathlib import Path
 from settings import *
 import logging
 
-from managers import layer
 
-np = genesis.Genesis()
-prep_data = layer.Prep_data()
 
 
 @pytest.mark.lnl_create
@@ -26,13 +22,13 @@ def test_lnl_create(context):
     )
 
     lnlMod.clean_output_folder(output_folder)
-    traders = prep_data.traders(context, count=2, deposit=False)
+    traders = marketsTrading.traders(context, count=2, deposit=False)
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
     threshold = governMod.token_threshold(type='NetworkParam')
     stakeholder_type = ("valid_proposer", 2, threshold)
-    responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
+    responses = networkMod.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
     #
@@ -56,7 +52,7 @@ def test_lnl_create(context):
     # Also make sure we set/reset the epoch length to what the test expects, if needed.
     if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
         network_params_proposals.append((proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"))
-    np_proposal_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=False)
+    np_proposal_ids = governMod.pool_np_proposals(context, network_params_proposals, a_sync=False)
     logging.info(f"NP proposals completed - {np_proposal_ids}")
     utils.pause_until_new_epoch()
 
@@ -64,25 +60,25 @@ def test_lnl_create(context):
 
     # Now make sure there are actually some rewards available to hand out.
 
-    contractMod.setup_reward_pool(context)
+    networkMod.setup_reward_pool(context)
 
     # delegations to nodes
-    min_stake_for_proposals = np.spam_protection_delegation_min_tokens
+    min_stake_for_proposals = context[network_params]['spam.protection.delegation.min.tokens']
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    delegation_promise = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
+    delegation_promise = networkMod.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegations promise created {delegation_promise}')
 
-    traders_eth = [contractMod.get_eth_accounts()[x] for x in range(5, 7)]
+    traders_eth = [networkMod.get_eth_accounts()[x] for x in range(5, 7)]
     # token deposits from eth to vega wallets via erc20 bridge
     deposit_profiles = [('VEGA', 0, 4), ('VEGA', 1, 20)]
     now = time.time()
-    deposit_logs = prep_data.pool_erc20_deposit_workflows(context, deposit_profiles, traders, traders_eth)
+    deposit_logs = networkMod.pool_erc20_deposit_workflows(context, deposit_profiles, traders, traders_eth)
     logging.info(f'Deposit elapsed {time.time() - now} logs {deposit_logs}')
 
     # partial withdrawals to leave tokens on erc20 bridge
     withdrawal_profiles = [('VEGA', 0, 2), ('VEGA', 1, 10)]
     now = time.time()
-    withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
+    withdrawal_logs = networkMod.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
     delegation_promise.get()
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
@@ -106,7 +102,7 @@ def pre_checkpoint_rewards_check():
     """
     Check that rewards are being paid. We'll check that they're being paid the correct rate post checkpoint.
     """
-    r_balance = apiMod.get_api_asset_reward_pool()
+    r_balance = networkMod.get_api_asset_reward_pool()
     assert r_balance < 100000000000000000000, "Rewards not being paid out pre-checkpoint."
     assert r_balance > 99999999999999000000, "Expected more tokens to be available in the pool at this point."
 

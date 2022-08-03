@@ -1,9 +1,11 @@
+import json
+
 import grpc
 import pytest
-from modules.orderMod import ordersMod
-from modules import grpc_stub_trd_data, exceptionHandler
 
-import json
+from modules import exceptionHandler
+from modules.govMod import governMod
+from modules.orderMod import ordersMod
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 
@@ -15,9 +17,9 @@ from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from settings import *
 import logging
-from managers.layer import Prep_data
+from modules.apiMod.apiMod import API
 
-prep_data = Prep_data()
+api = API()
 
 
 global mdstrm
@@ -35,8 +37,8 @@ def createWallets_topUpAccounts(
 context
 ):
     utils.reset_epoch(context)
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, reset=True)
+    marketsTrading.traders(context, count=5, deposit=True, trader_type='traders')
+    governMod.market(context, reset=True)
 
 
 
@@ -68,31 +70,13 @@ def test_CheckWithdrawalsForParties(context):
             assert wdrawals["withdrawals"][0]["amount"] == "1000"
 
 
-# def test_Statistics(GetStatistics, grpc_stub_trd_data):
-#     """
-#     Checks Core statistics.
-#     """
-#     try:
-#         response = GetStatistics()
-#     except grpc.RpcError as e:
-#         if e.code() == grpc.StatusCode.INTERNAL:
-#             exceptionHandler.get_status_metadata(e)
-#         else:
-#             raise e
-#     except Exception as e:
-#         raise e
-#     if response:
-#         jsons = json.loads(
-#             MessageToJson(response, including_default_value_fields=True))
-
-
 def test_Markets(context):
     """
     Gets all the markets and checks that
     data structure is as expected.
     """
     try:
-        response = grpc_stub_trd_data().Markets(Empty())
+        response = api.grpc_stub_trd_data.Markets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -225,7 +209,7 @@ def test_MarketsData(context):
     Gets all the markets data and checks that
     data structure is as expected.
     """
-    response = grpc_stub_trd_data().MarketsData(Empty())
+    response = api.grpc_stub_trd_data.MarketsData(Empty())
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons["marketsData"])):
@@ -255,7 +239,7 @@ def test_MarketDataByID(context):
     """
     marketList = []
     try:
-        response = grpc_stub_trd_data().Markets(Empty())
+        response = api.grpc_stub_trd_data.Markets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -270,7 +254,7 @@ def test_MarketDataByID(context):
     for market in marketList:
         request = trd.MarketDataByIDRequest(market_id=market)
         try:
-            response = grpc_stub_trd_data().MarketDataByID(request)
+            response = api.grpc_stub_trd_data.MarketDataByID(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 print("Market: ", market)
@@ -312,7 +296,7 @@ def test_get_markets_by_id(context):
     """
     marketList = []
     try:
-        response = grpc_stub_trd_data().Markets(Empty())
+        response = api.grpc_stub_trd_data.Markets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -328,7 +312,7 @@ def test_get_markets_by_id(context):
     for market in marketList:
         request = trd.MarketByIDRequest(market_id=market)
         try:
-            response = grpc_stub_trd_data().MarketByID(request)
+            response = api.grpc_stub_trd_data.MarketByID(request)
         except grpc.RpcError as grpc_error:
             if grpc_error.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(grpc_error)
@@ -730,7 +714,7 @@ def test_MarketDataBestBid(context):
         )
     time.sleep(4)
     request = trd.MarketDataByIDRequest(market_id=context["MrktID_Enacted"])
-    response = grpc_stub_trd_data().MarketDataByID(request)
+    response = api.grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -755,7 +739,7 @@ def test_MarketDataBestAsk(context):
         )
     time.sleep(4)
     request = trd.MarketDataByIDRequest(market_id=context["MrktID_Enacted"])
-    response = grpc_stub_trd_data().MarketDataByID(request)
+    response = api.grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -857,7 +841,7 @@ def test_OrdersByMarket(context
     """
     logging.info("Step1. Call OrdersByMarketRequest for single market")
     request = trd.OrdersByMarketRequest(market_id=context["MarketID"])
-    response = grpc_stub_trd_data().OrdersByMarket(request)
+    response = api.grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step2. Go through the list of all orders, check all fields present")
     assert len(jsons["orders"]) > 0
@@ -897,7 +881,7 @@ def test_OrdersByPartyId(context, order_param):
     ordersMod.Get_Order_ById(orderId=oid)
     # Now retrieve by party.
     request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
-    response = grpc_stub_trd_data().OrdersByParty(request)
+    response = api.grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
     assert len(jsons["orders"]) > 0
@@ -978,7 +962,7 @@ def test_OrderByReference(
     )
     time.sleep(5)
     request = trd.OrderByReferenceRequest(reference=str(ord_ref))
-    response = grpc_stub_trd_data().OrderByReference(request)
+    response = api.grpc_stub_trd_data.OrderByReference(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     ordersMod.OrderHasAllFields(jsons)
 
@@ -989,7 +973,7 @@ def test_PartyById(context):
     """
     for trader in traders:
         request = trd.PartyByIDRequest(party_id=context["pubkeys"][trader])
-        response = grpc_stub_trd_data().PartyByID(request)
+        response = api.grpc_stub_trd_data.PartyByID(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert jsons["party"]["id"] == context["pubkeys"][trader]
 
@@ -998,7 +982,7 @@ def test_GetAllParties(context):
     """
     Retrieves parties by PartyID
     """
-    response = grpc_stub_trd_data().Parties(Empty())
+    response = api.grpc_stub_trd_data.Parties(Empty())
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert len(jsons["parties"]) > 0, "Parties not returned"
     all_parties = [x["id"] for x in jsons["parties"] if x["id"] != "network"]

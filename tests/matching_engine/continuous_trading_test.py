@@ -1,16 +1,11 @@
-import logging
-import time
-
 import pytest
-from managers import layer
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.utils import utils
 from settings import *
 
-prep_data = layer.Prep_data()
 
-
-context = {}
 
 @pytest.fixture()
 def marketId(context):
@@ -19,10 +14,10 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def continuous_setup(context):
-    prep_data.traders(context, count=4, deposit=True, new_trader_set=True)
-    prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
-    prep_data.market(context, create_new=True)
-    prep_data.context = context
+    marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    governMod.market(context, create_new=True)
+
 
 
 
@@ -743,7 +738,7 @@ def test_PriceMovementEnterAuction(
     A market will enter auction if the mark price moves
     by a larger amount than the price monitoring settings allow.
     """
-    monitored = prep_data.market(context, prefix='MonitoredID', price_monitoring=True)
+    monitored = governMod.market(context, prefix='MonitoredID', price_monitoring=True)
 
     ord_ref, id = ordersMod.limit_order_submit(context,
                                                market=monitored,
@@ -1110,14 +1105,14 @@ def test_amend_price_active_and_parked_orders_in_trading(
     order_profile_dict = [{"market": marketId,  'price':960, 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GFN'},
                           {"market": marketId, 'price':961, 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTT', 'expireInSecs':120}]
 
-    limit_results = prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    limit_results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     active_GFA, GFA_id = limit_results[0]
     active_GTT, GTT_id = limit_results[1]
 
     order_profile_dict = [{"market": marketId,  'pegOffset':1000, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTC','confirm_status':'Parked'},
                           {"market": marketId, 'pegOffset':100, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':context["traders"][0], 'tforce':'GTC', 'confirm_status':'Active'}]
 
-    pegged_results = prep_data.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
+    pegged_results = utils.submit_to_pool(context, ordersMod.pegged_order_submit, order_profile_dict)
     parked_ref, pegg_id = pegged_results[0]
     active_peg, active_peg_id = pegged_results[1]
 
@@ -1128,7 +1123,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
     amend_profile_dict = [
         {'market': marketId, 'trader': context['traders'][0], 'orderId': GFA_id, 'price': 971, 'confirm_amendment':True},
         {'market': marketId, 'trader': context['traders'][0], 'orderId': GTT_id, 'price': 971, 'confirm_amendment':True}]
-    prep_data.submit_to_pool(context, ordersMod.amend_order, amend_profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, amend_profile_dict)
 
     # The last two amends will cause the pegged orders to have their price amended.
     ordersMod.find_and_verify_order_event(context, market=marketId, trader=context["traders"][0],
@@ -1236,7 +1231,7 @@ def test_amend_size_active_and_parked_orders_in_trading(
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-@pytest.mark.amend
+@pytest.mark.order_amend
 @pytest.mark.pegged
 def test_amend_tif_persistent_orders_in_trading(
         context, marketId
@@ -1364,5 +1359,5 @@ def test_update_cancelled_orders_rejected_trading(
         {'market': marketId, 'trader': context['traders'][3], 'orderId': cancel_id, 'sizeDelta': 4,
          'error_msg': "Invalid Order ID", 'confirm_amendment':False}
     ]
-    prep_data.submit_to_pool(context, ordersMod.amend_order, profile_dict)
+    utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 

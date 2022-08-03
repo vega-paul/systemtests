@@ -26,7 +26,7 @@ def test_hot_key_rotation(context):
 
     # For the retrieved node ID identify and store the validator's current public key
     # This will be the public key that will be rotated
-    api_node_details = apiMod.get_node_details()
+    api_node_details = networkMod.get_node_details()
     for n in api_node_details:
         if n["id"] == node_master_key:
             wallet_current_key = n["pubKey"]
@@ -37,7 +37,7 @@ def test_hot_key_rotation(context):
     assert int(original_party_stake) > 0, f"No stake available for the validator public key {wallet_current_key}"
 
     # For the current validator public key , retrieve and store the delegations
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
     original_party_delegation = apiMod.get_api_delegations(party=wallet_current_key, epoch_seq=epoch_seq,
                                                            node_id=node_master_key)
     original_party_delegation = original_party_delegation["delegations"][0]["amount"]
@@ -78,7 +78,7 @@ def test_hot_key_rotation(context):
                                      block_height=target_block)
 
     # Check the node details and ensure that the pubkey of the node has been changed to the new key
-    api_node_details = apiMod.get_node_details(node=node_master_key)
+    api_node_details = networkMod.get_node_details(node=node_master_key)
     assert api_node_details["id"] == node_master_key
     assert api_node_details["pubKey"] == wallet_new_key
 
@@ -86,7 +86,7 @@ def test_hot_key_rotation(context):
     # Checking the old key first
     # Wait for an epoch for the stake and delegations of the rotated key to be processed
     utils.pause_until_new_epoch()
-    epoch_seq = apiMod.getEpochData().epoch.seq
+    epoch_seq = networkMod.getEpochData().epoch.seq
 
     old_party_stake = apiMod.get_parties_stake(partyId=wallet_current_key)
     assert old_party_stake[

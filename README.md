@@ -105,9 +105,6 @@ To start using them, clone the following repositories:
 - vegacapsule
 - system-tests
 - vega
-- data-node
-- vegawallet
-- protos
 - vegatools
 
 Now you have change your directory to the `.../system-tests/scripts`, and you should be able run the following commands:
@@ -160,10 +157,7 @@ workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ```
 
@@ -172,10 +166,7 @@ Repositories to clone:
 - [devops-infra: https://github.com/vegaprotocol/devops-infra/](https://github.com/vegaprotocol/devops-infra/)
 - [vegacapsule: https://github.com/vegaprotocol/vegacapsule/](https://github.com/vegaprotocol/vegacapsule/)
 - [vega: https://github.com/vegaprotocol/vega/](https://github.com/vegaprotocol/vega/)
-- [data-node: https://github.com/vegaprotocol/data-node/](https://github.com/vegaprotocol/data-node/)
 - [system-test: https://github.com/vegaprotocol/system-test/](https://github.com/vegaprotocol/system-test/)
-- [vegawallet: https://github.com/vegaprotocol/vegawallet/](https://github.com/vegaprotocol/vegawallet/)
-- [protos: https://github.com/vegaprotocol/protos/](https://github.com/vegaprotocol/protos/)
 - [vegatools: https://github.com/vegaprotocol/vegatools/](https://github.com/vegaprotocol/vegatools/)
 
 
@@ -209,15 +200,13 @@ cd .../workspace/vegawallet
 go build -o .../workspace/tests/vegawallet ./main.go
 ```
 Finally, your directory structure should look like below:
+
 ```
 workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ├─ tests/
 	├─ vegacapsule
@@ -272,13 +261,9 @@ workspace/
 
 #### 4. Setup multisig smart contract running in ganache
 
-This step will be automated in future. It requires some changes both in `vegacapsule` and `vega core`.
 
 ```bash
-cd .../workspace/system-tests/vegacapsule/multisig-setup/
-
-npm install
-node main.js ".../workspace/testnet/smartcontracts/addresses.json" ".../workspace/testnet/validators.json"
+./vegacapsule ethereum multisig init --home-path ./testnet
 ```
 
 #### 5. Prepare system-tests containers
@@ -307,3 +292,53 @@ export VEGACAPSULE_BIN=".../workspace/vegacapsule-linux"
 
 make test
 ```
+
+
+# Troubleshooting
+
+### Networking issues on the WSL2 and Docker under the Hyper-V
+
+```
+ERROR:root:Failed to connect to data node at: 172.17.243.3:3027. Was this the IP/port you meant?
+```
+
+You may spot the issue when you use a computer with the following configuration:
+
+- Windows 10/11
+- WSL2
+- Docker Desktop under the HyperV
+
+
+### Debugging
+Start your Vegacapsule network in the WSL2 machine.
+
+Get your IP for the WSL2 machine with the following command: `hostname -I | awk '{print $1}'`
+
+Then start a dummy container within the WSL2 machine with the following command:
+
+```
+docker run -ti --network=host ubuntu bash
+```
+
+It may return a similar IP: `172.17.243.3`
+
+Try to communicate with the WSL 2 machine with the following command:
+
+```
+apt-get update && apt-get install curl
+curl <IP-OF-THE-WSL2-MACHINE>:3027
+# for example: curl 172.17.243.3:3027
+```
+
+If you are getting a similar error: 
+
+```
+curl: (7) Failed to connect to 172.17.243.3 port 3027: No route to host
+```
+This is the exact problem described in this section.
+
+### Solution
+
+Open the `Hyper-V Manager` and for your docker VM change the Connection type to: `External Network`, then select your internet controller.
+
+![/assets/hyper-v-issue.png](/assets/hyper-v-issue.png)

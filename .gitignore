@@ -84,7 +84,7 @@ eventscanner/*
 test_logs/*
 */logs/*
 *_.log*
-**/logs/system-test.log
+**/system-test.log
 
 # Visual Studio Code
 .vscode/
@@ -109,4 +109,6 @@ node_modules
 vegacapsule-bin*
 vegacapsule/**/*lock.json
 !modules/vegacapsule
+vegacapsule/**
+checkpoints/
 

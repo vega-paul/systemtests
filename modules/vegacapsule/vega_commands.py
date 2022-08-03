@@ -7,7 +7,7 @@ from settings import *
 from modules.apiMod import apiMod
 
 
-def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key):
+def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to
     Burn an nonce before it gets used by a user. Useful in case the
@@ -17,9 +17,13 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key):
     submitter = eth address of submitter
     private_key = eth_wallet_address
     """
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
+                   submitter, "--private-key", private_key]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
+                   submitter, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
 
-    command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
-               submitter, "--private-key", private_key]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -30,7 +34,7 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key):
     return trx_sig
 
 
-def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bridge_address, private_key):
+def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
 
@@ -38,10 +42,15 @@ def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bri
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
+                   withdrawal_delay, "--nonce", nonce, "--bridge-address",
+                   bridge_address, "--private-key", private_key]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
+                   withdrawal_delay, "--nonce", nonce, "--bridge-address",
+                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
 
-    command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
-               withdrawal_delay, "--nonce", nonce, "--bridge-address",
-               bridge_address, "--private-key", private_key]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -83,7 +92,7 @@ def vega_bridge_erc20_list_asset(node_home, token_address, vega_asset_id, bridge
     return trx_sig
 
 
-def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_address, private_key):
+def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to remove asset listed on bridge
 
@@ -91,14 +100,24 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     bridge_address = erc20 bridge address
     nonce = Vega-assigned single-use number that provides replay attack protection
     """
-    wallet_passphrase = node_home + "/" + "node-vega-wallet-pass.txt"
-    command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
-               "--home", node_home,
-               "--private-key", private_key,
-               "--passphrase-file", wallet_passphrase,
-               "--nonce", nonce,
-               "--bridge-address", bridge_address,
-               "--token-address", token_address]
+    wallet_passphrase = node_wallet_pass
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
+                   "--home", node_home,
+                   "--private-key", private_key,
+                   "--passphrase-file", wallet_passphrase,
+                   "--nonce", nonce,
+                   "--bridge-address", bridge_address,
+                   "--token-address", token_address]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
+                   "--home", node_home,
+                   "--eth.clef-address", clef_address,
+                   "--passphrase-file", wallet_passphrase,
+                   "--nonce", nonce,
+                   "--bridge-address", bridge_address,
+                   "--token-address", token_address]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -109,7 +128,7 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     return trx_sig
 
 
-def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_key):
+def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to trigger the global bridge stop
     that halts all withdrawals and deposits until it is resumed
@@ -117,8 +136,14 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
-    command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce, "--bridge-address",
-               bridge_address, "--private-key", private_key]
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce, "--bridge-address",
+                   bridge_address, "--private-key", private_key]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce,
+                   "--bridge-address",
+                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -129,15 +154,22 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_
     return trx_sig
 
 
-def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, private_key):
+def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to resume bridge operations from the stopped state
 
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
-    command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce, "--bridge-address",
-               bridge_address, "--private-key", private_key]
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
+                   "--bridge-address",
+                   bridge_address, "--private-key", private_key]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
+                   "--bridge-address",
+                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -149,7 +181,7 @@ def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, privat
 
 
 def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit, threshold, nonce, bridge_address,
-                                       private_key):
+                                       private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
 
@@ -158,10 +190,17 @@ def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit,
     token_address = asset token address
     private_key = eth_wallet_address
     """
-    command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
-               threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
-               "--bridge-address",
-               bridge_address, "--token-address", token_address, "--private-key", private_key]
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
+                   threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
+                   "--bridge-address",
+                   bridge_address, "--token-address", token_address, "--private-key", private_key]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
+                   threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
+                   "--bridge-address",bridge_address, "--token-address", token_address,
+                   "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

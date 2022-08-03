@@ -1,34 +1,10 @@
-
-import logging
+import json
 import time
-import pytest
-
-from modules.genMod import genesis
-from modules.apiMod import apiMod
-from modules.govMod import governMod
-
-
 from google.protobuf.json_format import MessageToJson
-from modules.vegacapsule import vega_commands
-
-from modules.vegacapsule.network import Network
-from modules.vegacapsule.vega_commands import announce_node
-from modules.smartContractsMod import contractMod
+from modules.networkMod import networkMod
 from modules.utils import utils
-from managers.layer import Prep_data
 from settings import *
 
-prep_data = Prep_data()
-
-def wait_for_validator_update(node_wallet_pk, expected_events=1):
-    """
-    Find any validator updates that happen
-    """
-    update_events = utils.scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
-    update_events = [json.loads(e) for e in update_events]
-    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk]
-    assert len(evts) == expected_events
-    return evts[-1]
 
 
 def wait_for_signer_event(eth_address, event_type, expected_events=1):
@@ -53,7 +29,7 @@ def assert_node_status(pubkey, current, previous, voting_power=None):
 
     now = time.time()
     while time.time() <= now + 30:
-        all_nodes = apiMod.get_node_details()
+        all_nodes = networkMod.get_node_details()
         node_details = next((item for item in all_nodes if item["pubKey"] == pubkey), None)
 
         if node_details is not None and node_details["rankingScore"]["status"] == current and node_details["rankingScore"]["previousStatus"] == previous:
@@ -69,8 +45,9 @@ def assert_node_status(pubkey, current, previous, voting_power=None):
 
 
 def get_epoch(seq = 0):
-    response = apiMod.getEpochData(id=seq)
+    response = networkMod.getEpochData(id=seq)
     return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
+
 
 def get_previous_epoch():
     current_seq = int(get_epoch()["seq"]) - 1
@@ -129,22 +106,3 @@ def log_node_changes(from_epoch):
     logging.info("NodeIDs to enumeration")
     for i, node_id in enumerate(all_nodes_ever):
         logging.info(f"nodeID {node_id} -> {i}")
-
-
-def announce_node_to_pending(network_node, pubkey, index):
-    logging.info(f"announcing node with pubkey {pubkey} into the validator set")
-
-    contractMod.set_stake_holder(prep_data.context, None, eth_account=index, pub_wallet=pubkey)
-    network_node.wait_until_ready()
-
-    from_epoch = int(apiMod.getEpochData().epoch.seq) + 3
-    announce_node(network_node, from_epoch)
-    validator_update = wait_for_validator_update(pubkey)
-    logging.info(f"found update event: {validator_update}")
-    node_id = validator_update['validatorUpdate']['nodeId']
-
-    while int(apiMod.get_api_epoch_data()['seq']) < int(from_epoch):
-        utils.pause_until_new_epoch()
-
-    apiMod.get_node_details(node=node_id)
-    return node_id

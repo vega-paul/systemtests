@@ -2,11 +2,11 @@ import asyncio
 import logging
 import pytest
 from concurrent.futures import ThreadPoolExecutor
-from managers import layer
+
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
-
-prep_data = layer.Prep_data()
+from modules.utils import utils
 
 
 @pytest.mark.asyncio
@@ -14,8 +14,8 @@ prep_data = layer.Prep_data()
 @pytest.mark.market_depth
 async def test_multiple_clients_can_listen_to_stream(context):
     """0039-MKTD-004 - All subscribed clients must receive all the data necessary to build their own view of the market depth"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
     _executor = ThreadPoolExecutor(5)
     # subscribe two users on snapshot stream
@@ -54,8 +54,8 @@ async def test_multiple_clients_can_listen_to_stream(context):
     ("GFA", None, 2)])
 async def test_orders_created_updates_via_api_and_stream(context, order_type, expiry, new_depth_items_count):
     """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
     _executor = ThreadPoolExecutor(2)
 
     # send the market to auction mode to test for GFA orders
@@ -80,7 +80,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         # add two orders with the same size but different price on one side, which will NOT aggregate in the depth API response
         {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type, 'expireInSecs': expiry},
         {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type, 'expireInSecs': expiry}]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # check stream
     bdepth = {'price': '112500000',
@@ -103,8 +103,8 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 @pytest.mark.parametrize('size_delta', [-3, 10])
 async def test_order_amend_visible_via_api_and_stream(context, size_delta):
     """MKTD-001 - The market depth builder must be able to handle all available order types"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
     size = 5
     price = 1115
@@ -164,8 +164,8 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
 @pytest.mark.market_depth
 async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(context):
     """MKTD-001 - The market depth builder must be able to handle all available order types"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
 
     size = 6
@@ -234,8 +234,8 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
 @pytest.mark.market_depth
 async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api_and_stream(context):
     """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
@@ -266,7 +266,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
         {"market": market_id, 'size': 20, 'price': 3000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
         {"market": market_id, 'size': 20, 'price': 3000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
         {"market": market_id, 'size': 1, 'price': 100_000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'}]
-    prep_data.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_market_state(market_id, 'STATE_SUSPENDED')
 
     orders_depth = marketsTrading.get_marketDepth(market_id)
@@ -293,12 +293,13 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 
 
 @pytest.mark.asyncio
+@pytest.mark.flaky_fix
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
     """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
-    traders = prep_data.traders(context, 2)
-    market_id = prep_data.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
     # start listening to stream
     _executor = ThreadPoolExecutor(5)
@@ -337,6 +338,17 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
         tforce='GFA',
         expireInSecs=None
     )
+    # place a GTC order which will stay on the order book after auction is finished
+    ord_ref3, ord_id3 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=1,
+        price=1456,
+        side="Sell",
+        trader=traders[1],
+        tforce='GTC',
+        expireInSecs=None
+    )
 
     sdepth = {'price': '140000000', 'numberOfOrders': '1', 'volume': '2000000'}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
@@ -346,13 +358,13 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     buy_gfa_depth = len(depth['buy'])
     sell_gfa_depth = len(depth['sell'])
     assert buy_depth == buy_gfa_depth - 1
-    assert sell_depth == sell_gfa_depth - 1
+    assert sell_depth == sell_gfa_depth - 2
 
     # make sure the orders are cancelled when moving back to regular trading
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
     ordersMod.reset_market(context, market_id, keep_orders=True)
 
-    sdepth = {'price': '95100000', 'numberOfOrders': '1', 'volume': '500000'}
+    sdepth = {'price': '145600000', 'numberOfOrders': '1', 'volume': '100000'}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     ordersMod.find_and_verify_order_event(context,
