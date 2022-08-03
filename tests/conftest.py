@@ -355,3 +355,5 @@ def new_node_generator():
     for node in new_nodes:
         Network.remove_node(node['network_node'])
 
+    _, ez_nodes, _ = utils.wait_for_node_types(5, 0, 0)
+

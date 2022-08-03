@@ -122,6 +122,14 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     td_nodes, _, _ = utils.wait_for_node_types(6, 0, 0)
     assert new_node['id'] in [n['id'] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
 
+    governMod.param_change(context=context, keyChange=tendermint_validators_count,
+                           valChange="5")
+    governMod.param_change(context=context, keyChange=ersatz_validators_count,
+                           valChange="0")
+
+
+
+
 
 @pytest.mark.validators
 @pytest.mark.network_infra
