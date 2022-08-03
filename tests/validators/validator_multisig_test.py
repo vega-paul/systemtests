@@ -4,9 +4,10 @@ from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import vega_commands
+from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import wait_for_signer_event, get_previous_epoch
+from .validator_utils import get_epoch, wait_for_signer_event, get_previous_epoch
 
 
 @pytest.mark.validators
@@ -107,4 +108,129 @@ def test_multisig_forced_remove(context, require_five_nodes):
                 assert v["rewardScore"]["multisigScore"] == "0"
     finally:
         networkMod.add_node_to_multisig_contract(node)
+
+
+
+@pytest.mark.validators
+@pytest.mark.network_infra
+def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-011
+    Tendermint validators excess signature
+    """
+
+    node_generator = new_node_generator
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=10, already_scaled=False)
+
+    node_to_demote = networkMod.get_node_details()[-1]
+    logging.info(f"node_id {node_to_demote['id']} chosen for demotion")
+
+
+    # change network parameters and delegations such that out node to demote is under the necessary threshold
+    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(node_to_demote['pubKey']), 5, already_scaled=False)
+    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "7000000000000000000")
+    utils.pause_until_new_epoch()
+
+
+
+    # check ranking score of node to demote is zero
+    node_to_demote = networkMod.get_node_details(node_to_demote['id'])
+    ranking_score = node_to_demote['rankingScore']
+    logging.info(f"ranking score of node to demote {ranking_score}")
+    assert ranking_score["rankingScore"] == "0", f"expected ranking score of node to be 0 due to insufficient stake, got {ranking_score}"
+
+
+    # now announce a new nodes that can replace our node_to_demote
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    ruser = utils.inverse_trader_lookup(context, pubkey=new_node['pubKey'])
+    networkMod.Delegate_Submission(context, new_node['id'], ruser, "7000000000000000000")
+    utils.pause_until_new_epoch() 
+
+    demoted_epoch_seq = get_previous_epoch()['seq']
+    logging.info(f"checking that {node_to_demote['id']} was demoted and {new_node['id']} was promoted")
+    tm_nodes, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
+    assert ez_nodes[0]['id'] == node_to_demote['id'], f"expected {node_to_demote['id']} to be demoted but instead {ez_nodes[0]['id']} did"
+    utils.pause_until_new_epoch()
+
+
+    # now check that all tenderming validators have a multisig score of 0
+    epoch_data = get_previous_epoch()
+    for validator in epoch_data["validators"]:
+        if validator['id'] == node_to_demote['id']:
+            continue
+
+        logging.info(f"checking {validator['id']}for zero multisig score {validator['rewardScore']}")
+        assert validator["rewardScore"]["multisigScore"] == "0", f"multisig score for {validator['id']} {validator['rewardScore']['multisigScore']}, expected 0"
+
+    logging.info(f"seq {epoch_data['seq']}")
+    bundle_seq = str(int(epoch_data['seq'])-1)
+    logging.info(f"seq {bundle_seq}")
+    # all existing tendermint validators will be able to remove the demoted node so check the data-node has
+    # signatures for them all
+    to_remove = Network.get_node(node_to_demote['pubKey'])
+    for node_details in tm_nodes:
+
+        # get the tendermint nodes ethreum address
+        submitter = Network.get_node(node_details['pubKey'])
+        eth_address = submitter.get_ethereum_address()
+
+        # ask the data-node for the sig bundle
+        resp = networkMod.get_erc20_multisig_signer_removed_bundles(node_to_demote['id'], eth_address, demoted_epoch_seq)
+        assert len(resp['bundles']) == 1
+
+        # use the signatures to remove from the bundle
+        signatures = resp['bundles'][0]['signatures']
+        nonce = resp['bundles'][0]['nonce']
+        
+    # all the signature bundles have the same nonce so once one has removed it we cannot test the others work
+    remove_with_datanode_bundle(to_remove, submitter, signatures, nonce)
+
+
+    # the promoted node will be able to add themselves onto the contract so we check can get that bundle from the data-node
+    resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], demoted_epoch_seq)
+    assert len(resp['bundles']) == 1
+
+    # submit the bundle to the contract
+    bundle = resp['bundles'][0]
+    add_with_datanode_bundle(new_node["network_node"], bundle['signatures'], bundle['nonce'])
+
+
+
+def remove_with_datanode_bundle(to_remove, to_submit, signatures, nonce):
+    """
+    Talks to the multisig control contract to remove `to_remove` using the signatures and nonce provided
+    automatically from the data-node
+    """
+    logging.info(f"removing node {to_remove.get_name()} from the multisig contract with {to_submit.get_name()}")
+    logging.info(f"")
+    submitter = to_submit.get_ethereum_address()
+    priv_key = to_submit.get_ethereum_private_key()
+    signer_to_remove = to_remove.get_ethereum_address()
+
+    logging.info(f"nonce {nonce} signatures {signatures}")
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    contract.remove_signer(signer_to_remove, nonce, signatures)
+    assert not contract.is_valid_signer(signer_to_remove)
+    logging.info(f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+
+
+def add_with_datanode_bundle(to_add, signatures, nonce):
+    """
+    Talks to the multisig control contract to add `to_add` using the signatures and nonce provided
+    automatically from the data-node
+    """
+
+    logging.info(f"adding node {to_add.get_name()} to multisig contract")
+    submitter = to_add.get_ethereum_address()
+    priv_key = to_add.get_ethereum_private_key()
+    signer_to_add = to_add.get_ethereum_address()
+
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    contract.add_signer(signer_to_add, nonce, signatures)
+    assert contract.is_valid_signer(signer_to_add)
+    logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
 

@@ -194,6 +194,7 @@ def test_mkt_ord_events_precision(context):
 
 @pytest.mark.full
 @pytest.mark.markets
+@pytest.mark.markets_user_precision_prices
 def test_user_precision_prices(context):
     """
     As a user I should see the market data prices using market precision. (0070-MKTD-005)
@@ -228,7 +229,7 @@ def test_user_precision_prices(context):
     assert trade['size'] == str(marketsTrading.apply_position_precision(market=market.id, size=size))
 
     # wait for certianty that market data has been updated before checking all prices/sizes
-    assert marketsTrading.wait_for_market_data_update(market.id, 'markPrice', str(marketsTrading.apply_market_precision(market=market.id, price=price)))
+    marketsTrading.wait_for_market_data_update(market.id, 'markPrice', str(marketsTrading.apply_market_precision(market=market.id, price=price)))
     md = marketsTrading.get_market_data(marketId=market.id)
     assert md['bestBidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=900))
     assert md['bestBidVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
@@ -239,7 +240,7 @@ def test_user_precision_prices(context):
     assert md['bestStaticOfferPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1200))
     assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
     assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1050))
-    assert marketsTrading.wait_for_market_data_update(market.id,'openInterest', str(marketsTrading.apply_position_precision(market=market.id, size=15)))
+    marketsTrading.wait_for_market_data_update(market.id,'openInterest', str(marketsTrading.apply_position_precision(market=market.id, size=15)))
     assert md['targetStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 4047.228))
     assert md['suppliedStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
     assert md['marketValueProxy'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))

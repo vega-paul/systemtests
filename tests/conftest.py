@@ -248,7 +248,7 @@ def require_five_nodes(context):
         if multisig.is_valid_signer(n.get_ethereum_address()):
             continue
         
-        logging.info(f"node {n.get_name()} left off the mutlisig contract -- try to recover")
+        logging.info(f"node {n.get_name()} left off the multisig contract -- try to recover")
         # the test left an original node off the multisig contract, try to add it back in
         networkMod.add_node_to_multisig_contract(n)
 
@@ -322,15 +322,19 @@ def new_node_generator():
 
     yield _add_new_node
 
+    # stop the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
         node["network_node"].stop()
+        networkMod.remove_node_from_multisig_contract(node["network_node"])
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
         node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
         node["details"] = node_detail
 
-    # shorten the epoch length to speed up cleanup
+    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
+    # original nodes can recover and get promoted again
+    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
     utils.reset_epoch(context, epoch_len="5s")
     for node in new_nodes:
         node_details = node["details"]
