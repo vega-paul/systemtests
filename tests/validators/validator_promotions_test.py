@@ -61,6 +61,7 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
 
 
 
+
 @pytest.mark.network_infra
 @pytest.mark.validators
 @pytest.mark.increased_slots
@@ -113,4 +114,40 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     logging.info(f"checking that the new node is promoted to tendermint")
     td_nodes, _, _ = utils.wait_for_node_types(6, 0, 0)
     assert new_node['id'] in [n['id'] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
+
+
+@pytest.mark.validators
+@pytest.mark.network_infra
+def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-024
+    Pending validators do not get promoted when score is equal to all ersatz
+    """
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
+
+
+    # change network parameter so we have 3 TM and 2 Erstaz
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8")
+    utils.wait_for_node_types(3, 2, 0)
+
+    # announce two nodes and delegate the same amount of tokens as everyone else
+    new_nodes = []
+    node_generator = new_node_generator
+    for i in range(1,3):
+        new_node_details = node_generator()
+        new_node_details['id'] = utils.announce_node_to_pending(new_node_details["network_node"], new_node_details['pubKey'], new_node_details['index'])
+        networkMod.self_delegate(context, new_node_details["index"], 1000)
+        _, _, pnodes = utils.wait_for_node_types(3, 2, i)
+
+        assert new_node_details['id'] in {n['id'] for n in pnodes}, f"expected {new_node_details['id']} to be a pending node but it is not"
+        new_nodes.append(new_node_details)
+
+
+    utils.pause_until_new_epoch()
+    logging.info("checking that the pending nodes have still not been promoted")
+    _, _, pnodes = utils.wait_for_node_types(3, 2, 2)
+    assert {n['id'] for n in pnodes} == {n['id'] for n in new_nodes}
 

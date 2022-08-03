@@ -293,8 +293,12 @@ def get_asset_by_id(asset):
 
 
 def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precision=None):
-    if amount is None: return
-    amount = Decimal(amount)
+    if amount is None:
+        raise AssertionError(f"Must provide a value for amount, not {amount}")
+    # First convert the amount into a decimal type. (If given float values, *some* convert nicely if you cast them
+    # to string first). Really we want integer or string values to be passed to this function anyway, but we can try
+    # to be as helpful as possible.
+    amount = Decimal(str(amount))
     if asset is None and override_asset_precision is None:
         return amount
     if override_asset_precision is None:
@@ -303,8 +307,9 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
         asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
     else:
         asset_precision = override_asset_precision
-    precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
-    return precision_amount
+    precision_amount = amount * Decimal(10) ** Decimal(asset_precision)
+    assert precision_amount == int(precision_amount), f"Should not need to round: {precision_amount}"
+    return int(precision_amount)
 
 
 def get_api_assets():

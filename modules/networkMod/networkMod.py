@@ -354,8 +354,7 @@ def add_node_to_multisig_contract(to_add):
     Given a Network node, forcible add it to the multisig contract by signing it in by
     all available signers
     """
-
-    # remove it from the multisig control contract
+    # add it from the multisig control contract
     logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
     node_home = to_add.get_vega_home()
     submitter = to_add.get_ethereum_address()
@@ -378,7 +377,7 @@ def add_node_to_multisig_contract(to_add):
         signature_bundle += signature[2:].strip('\n')
 
     contract.add_signer(signer_to_add, nonce, signature_bundle)
-    logging.info(f"eth-address {signer_to_add} successfully added from the multisig control contract, nonce: {nonce}")
+    logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
 
 
 def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=False):
@@ -797,11 +796,11 @@ def get_api_key_rotations_for_node(node_id=None):
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
 
-def get_erc20_multisig_signer_added_bundles(new_node_id):
+def get_erc20_multisig_signer_added_bundles(node_id, epoch_seq):
     now = time.time()
     while time.time() <= now + 10:
-        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=new_node_id)
-        response = api.grpc_stub_trd_data_v2().GetERC20MultiSigSignerAddedBundles(request)
+        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, epoch_seq=epoch_seq)
+        response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerAddedBundles(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -812,7 +811,7 @@ def get_erc20_multisig_signer_added_bundles(new_node_id):
 
         time.sleep(0.2)
         continue
-    raise AssertionError(f"Did not find signer add bundle for {new_node_id}")
+    raise AssertionError(f"Did not find signer add bundle for {node_id}")
 
 
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
@@ -830,10 +829,10 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
     assert False, f"Expected value not found, value found is {n_performance_score}"
 
 
-def get_erc20_multisig_signer_removed_bundles(old_node_id, submitter):
+def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
     now = time.time()
     while time.time() <= now + 10:
-        request = api.trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=old_node_id, submitter=submitter)
+        request = api.trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
         response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerRemovedBundles(request)
         if response:
             jsons = json.loads(
@@ -845,8 +844,7 @@ def get_erc20_multisig_signer_removed_bundles(old_node_id, submitter):
 
         time.sleep(0.2)
         continue
-    raise AssertionError(f"Did not find signer remove bundle for {old_node_id}")
-
+    raise AssertionError(f"Did not find signer remove bundle for {node_id} for submitter {submitter}")
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
     """
@@ -895,7 +893,7 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCE
         try:
             stake_object = api.grpc_stub_trd_data.PartyStake(req)
             stake_linkings_list = stake_object.stake_linkings
-            if c % 4 == 0:
+            if c % 20 == 0:
                 logging.info(f"Party Stake Linking response...{stake_linkings_list}")
         except grpc.RpcError:
             continue
