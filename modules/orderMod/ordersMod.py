@@ -420,8 +420,10 @@ def wait_for_last_order_in_data_node():
             Get_Order_ByRef(o_ref, timeout=5)
             logging.info(f"Found order ref: {o_ref}")
 
-
-def cancel_all_market_orders(context, market):
+@timefunc
+def cancel_all_market_orders(context, market, side=None):
+    if side:
+        assert side in ['SIDE_BUY', 'SIDE_SELL']
     now = time.time()
     logging.info(f"Cancel all applicable orders for market {market}")
     orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
@@ -430,9 +432,13 @@ def cancel_all_market_orders(context, market):
         return
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
-        logging.info(f"cancelling {ord['id']} status {ord['status']}")
-        trader = utils.inverse_trader_lookup(context, ord['partyId'])
-        cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
+        if side is None or ord['side'] == side:
+            logging.info(f"cancelling {ord['id']} status {ord['status']}")
+            trader = utils.inverse_trader_lookup(context, ord['partyId'])
+            cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
+        else:
+            logging.info(f"ignoring order with id: {ord['id']}")
+
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
 
