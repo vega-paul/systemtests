@@ -427,6 +427,7 @@ def cancel_all_market_orders(context, market, side=None):
         logging.info(f"Cancel all applicable orders for {market=} and {side=}")
     else:
         logging.info(f"Cancel all applicable orders for {market=}")
+
     now = time.time()
 
     orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
