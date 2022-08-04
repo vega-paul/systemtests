@@ -302,7 +302,6 @@ def new_node_generator():
     """
 
     context = settings.context
-    all_initial_tendermint_nodes, all_initial_ersatz_nodes, all_initial_pending_nodes = utils.wait_for_node_types(n_tendermint=None, n_ersatz=None, n_pending=None, do_assert=False)
 
     new_nodes = []
     def _add_new_node():
@@ -356,6 +355,3 @@ def new_node_generator():
 
     for node in new_nodes:
         Network.remove_node(node['network_node'])
-
-    utils.wait_for_node_types(len(all_initial_tendermint_nodes), len(all_initial_ersatz_nodes), len(all_initial_pending_nodes))
-
