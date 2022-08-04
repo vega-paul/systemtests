@@ -463,8 +463,6 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
             return False
         cancellation.order_id = orderId
 
-
-
     req = {
         "orderCancellation": MessageToDict(
             cancellation, including_default_value_fields=True
