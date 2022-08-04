@@ -614,7 +614,6 @@ def get_market_data(marketId=None, marketData=None):
         )["marketData"]
     return marketData
 
-
 def GetOrdersByMarket(marketId):
     request = trd.OrdersByMarketRequest(market_id=marketId)
     response = None
@@ -635,6 +634,16 @@ def GetOrdersByMarket(marketId):
     orders = json.loads(MessageToJson(response, including_default_value_fields=True))
     return orders
 
+def get_order_by_market_and_state(market_id, state) -> list:
+    """ Filter by market id and state
+        Gets a market id and state as strings and returns a list of filtered orders by state
+        Uses the GetOrdersByMarket as a source for orders
+    """
+    orders = GetOrdersByMarket(market_id).get('orders')
+
+    filter_by_state = list(state)
+    filtered_orders_list = list(filter(lambda d: d['side'] in filter_by_state, orders))
+    return filtered_orders_list
 
 def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
