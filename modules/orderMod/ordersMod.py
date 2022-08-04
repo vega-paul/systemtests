@@ -436,7 +436,7 @@ def cancel_all_market_orders(context, market, side=None):
         return
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
-        if (side is None or ord['side'] == side) and ord['partyId'] != 'network':
+        if (side is None or ord['side'] == side) and ord['partyId'] != 'network' and ord['type'] != 'TYPE_NETWORK':
             logging.info(f"cancelling {ord['id']} status {ord['status']}")
             trader = utils.inverse_trader_lookup(context, ord['partyId'])
             cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
