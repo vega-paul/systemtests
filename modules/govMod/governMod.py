@@ -7,7 +7,6 @@ import sys
 import logging
 import time
 from decimal import Decimal
-from enum import Enum
 
 import grpc
 import pytest
@@ -1251,10 +1250,10 @@ class Oracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_message(self, message: dict):
+    def send_message(self, message):
         payload = bytes(json.dumps(message), 'utf-8')
         msg = orcl.OracleDataSubmission(
-            source=OracleSource.ORACLE_SOURCE_JSON,
+            source="ORACLE_SOURCE_JSON",
             payload=payload,
         )
         req = {
