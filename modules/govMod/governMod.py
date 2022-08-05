@@ -1133,7 +1133,7 @@ class NewOracle:
                  termination_value="True"
                  ):
         self.context = context
-        self.public_key = public_key
+        self.public_key: list | int = public_key
         self.settlement_key_name = settlement_key_name
         self.settlement_condition = settlement_condition
         self.settlement_value = settlement_value
@@ -1143,7 +1143,8 @@ class NewOracle:
 
     @property
     def id(self):
-        id = oracles.spec.OracleSpec
+        """todo: figure out how to get the spec ID"""
+        id = oracles.spec.OracleSpec.id
         return
 
     @property
