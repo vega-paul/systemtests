@@ -7,6 +7,8 @@ import sys
 import logging
 import time
 from decimal import Decimal
+from enum import Enum
+
 import grpc
 import pytest
 from _pytest.outcomes import Failed
@@ -1247,19 +1249,25 @@ class Oracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_message(self, message):
+    def send_message(self, pubkey: str, message: dict):
         payload = bytes(json.dumps(message), 'utf-8')
         msg = orcl.OracleDataSubmission(
-            source="ORACLE_SOURCE_JSON",
+            source=OracleSource.ORACLE_SOURCE_JSON,
             payload=payload,
         )
         req = {
             'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
         }
         logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
         logging.info(f"Submission response: {resp}")
         return resp
+
+
+class OracleSource(Enum):
+    ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
+    ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
+    ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
 
 
 def CreateOracleSpecforTradingTerm(context,
