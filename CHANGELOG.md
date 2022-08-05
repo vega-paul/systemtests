@@ -118,3 +118,5 @@
 - [1029](https://github.com/vegaprotocol/system-tests/pull/1029) - fix: Add test coverage for `0069-VCBS-041-number-of-slots-increased`
 - [1017](https://github.com/vegaprotocol/system-tests/pull/1017) - Tests for `0021-MDAT-market_data_spec.md`
 - [1025](https://github.com/vegaprotocol/system-tests/pull/1025) - fix: remove go mod vendor from makefile
+- [1033](https://github.com/vegaprotocol/system-tests/pull/1033) - fix: fixed failing tests on full run due to network order type
+

@@ -424,15 +424,19 @@ def wait_for_last_order_in_data_node():
 def cancel_all_market_orders(context, market, side=None):
     if side:
         assert side in ['SIDE_BUY', 'SIDE_SELL']
+        logging.info(f"Cancel all applicable orders for {market=} and {side=}")
+    else:
+        logging.info(f"Cancel all applicable orders for {market=}")
+
     now = time.time()
-    logging.info(f"Cancel all applicable orders for market {market}")
+
     orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
     if len(orders) == 0:
         logging.info(f"No orders found for market")
         return
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
-        if side is None or ord['side'] == side:
+        if (side is None or ord['side'] == side) and ord['partyId'] != 'network' and ord['type'] != 'TYPE_NETWORK':
             logging.info(f"cancelling {ord['id']} status {ord['status']}")
             trader = utils.inverse_trader_lookup(context, ord['partyId'])
             cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
@@ -458,6 +462,7 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
             logging.info(f"Order to cancel is not correct status {order_status}")
             return False
         cancellation.order_id = orderId
+
     req = {
         "orderCancellation": MessageToDict(
             cancellation, including_default_value_fields=True
