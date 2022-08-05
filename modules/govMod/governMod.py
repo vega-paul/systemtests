@@ -1126,10 +1126,28 @@ def UpdateNetworkParam(
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
+def send_oracle_message(context, pubkey: str, message: dict):
+    """This was extracted from the Oracle class because anyone can send an oracle message, but a single key must be used.
+    Oracles, on the other hand, can be set with multiple keys.
+    """
+    payload = bytes(json.dumps(message), 'utf-8')
+    msg = orcl.OracleDataSubmission(
+        source=OracleSource.ORACLE_SOURCE_JSON,
+        payload=payload,
+    )
+    req = {
+        'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
+    }
+    logging.info("Sending oracle data message %s" % message)
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, pubkey, req)
+    logging.info(f"Submission response: {resp}")
+    return resp
+
+
 class NewOracle:
     def __init__(self,
                  context,
-                 public_key,
+                 public_keys: str | list,
                  settlement_key_name="price.BTC.value",
                  settlement_condition="Equals",
                  settlement_value="100",
@@ -1137,7 +1155,7 @@ class NewOracle:
                  termination_value="True"
                  ):
         self.context = context
-        self.public_key: list | int = public_key
+        self.public_keys: list | int = public_keys
         self.settlement_key_name = settlement_key_name
         self.settlement_condition = settlement_condition
         self.settlement_value = settlement_value
@@ -1149,30 +1167,30 @@ class NewOracle:
     def id(self):
         """todo: figure out how to get the spec ID"""
         id = oracles.spec.OracleSpec.id
-        return
+        return id
 
     @property
     def settlement_spec(self):
         return CreateOracleSpecForSettPrice(self.context,
-                                            self.public_key,
+                                            self.public_keys,
                                             self.settlement_key_name,
                                             self.settlement_condition,
                                             self.settlement_value,
                                             )
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False):
+    def send_settlement_price(self, pubkey, price, precision=None, already_scaled=False):
         if not already_scaled:
             if precision is None:
                 precision = self.market_precision
             scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
         else:
             scaled_price = price
-        self.send_message({self.settlement_key_name: str(scaled_price)})
+        send_oracle_message(self.context, pubkey, {self.settlement_key_name: str(scaled_price)})
 
     @property
     def termination_spec(self):
         return CreateOracleSpecforTradingTerm(self.context,
-                                              self.public_key,
+                                              self.public_keys,
                                               self.termination_key_name,
                                               self.termination_value,
                                               )
@@ -1183,21 +1201,6 @@ class NewOracle:
         bindings.settlement_price_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
-
-    def send_message(self, message):
-        payload = bytes(json.dumps(message), 'utf-8')
-        msg = orcl.OracleDataSubmission(
-            source="ORACLE_SOURCE_JSON",
-            payload=payload,
-        )
-        req = {
-            'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
-        }
-        logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
-        logging.info(f"Submission response: {resp}")
-        return resp
-
 
 class Oracle:
     def __init__(self,
@@ -1251,7 +1254,7 @@ class Oracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_message(self, pubkey: str, message: dict):
+    def send_message(self, message: dict):
         payload = bytes(json.dumps(message), 'utf-8')
         msg = orcl.OracleDataSubmission(
             source=OracleSource.ORACLE_SOURCE_JSON,
@@ -1261,12 +1264,12 @@ class Oracle:
             'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
         }
         logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
         logging.info(f"Submission response: {resp}")
         return resp
 
 
-class OracleSource(Enum):
+class OracleSource:
     ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
     ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
     ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"

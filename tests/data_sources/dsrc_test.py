@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -14,7 +15,6 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 import settings
-
 
 
 @pytest.fixture(scope='module')
@@ -49,7 +49,7 @@ def liq_prov(oracle_asset):
 @pytest.fixture(scope='function')
 def o_traders(context):
     return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
-                             new_trader_set=True)
+                                  new_trader_set=True)
 
 
 @pytest.mark.full
@@ -509,6 +509,8 @@ def test_dsrc_11():
  """
 
 
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracles_available_through_api(context,
                                        o_available_stakeholders,
                                        o_proposer,
@@ -521,7 +523,7 @@ def test_oracles_available_through_api(context,
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
                               settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
+                              settlement_condition="GtThanEqual",
                               settlement_value="0",
                               termination_key_name="oracle.test.termination" + randomstring,
                               termination_value="True"
@@ -539,6 +541,7 @@ def test_oracles_available_through_api(context,
     wait_for_market_terminated(_market1.id)
 
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
+
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -547,16 +550,15 @@ def test_oracles_available_through_api(context,
     wait_for_market_settled(_market1.id)
 
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
-    assert termination_oracle["status"] == "STATUS_DEACTIVATED"
-    assert settlement_oracle["status"] == "STATUS_DEACTIVATED"
+    marketsTrading.wait_for_oracle_spec_deactivation(proposer_pubkey)
 
 
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
                          [
-                          (1000.45678, 1100.4568000, 5, 4),
-                          (1000.45678, 1100.456800000000, 10, 2),
+                             (1000.45678, 1100.4568000, 5, 4),
+                             (1000.45678, 1100.456800000000, 10, 2),
                          ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
                                     oracle_precision, decimals, trade_price,
@@ -613,7 +615,8 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     oracle.send_settlement_price(settlement_price)
     wait_for_market_settled(_market.id)
     buy_side_final = init_bal_buy + 104  # profit + maker fee
-    sell_side_final = init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)  # loss+taker fee
+    sell_side_final = init_bal_sell - astsMod.scale_to_asset_decimal_places(asset=oracle_asset,
+                                                                            amount=406)  # loss+taker fee
     wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)
 
 
@@ -643,3 +646,53 @@ def test_dsrc_016():
     """
     Future work
     """
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracles_multisigner(context,
+                             o_available_stakeholders,
+                             o_proposer,
+                             liq_prov,
+                             oracle_asset,
+                             o_traders):
+    """0045-DSRC-012 - Data sources are retrievable via API """
+    proposer = o_proposer
+    trader = o_traders[1]
+    randomstring = utils.stringRand(5)
+    proposer_pubkey = context['valid_proposer'][0][1]
+    trader_pubkey = context['pubkeys'][trader]
+
+    oracle_signers = [proposer, trader]
+    pubkey_set = [proposer_pubkey, trader_pubkey]
+
+    oracle = governMod.NewOracle(context=context,
+                                 public_keys=oracle_signers,
+                                 settlement_key_name="oracle.test.settlement" + randomstring,
+                                 settlement_condition="GtThanEqual",
+                                 settlement_value="0",
+                                 termination_key_name="oracle.test.termination" + randomstring,
+                                 termination_value="True"
+                                 )
+
+    _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market1.propose(proposer, state="Enacted")
+
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
+    assert termination_oracle["status"] == "STATUS_ACTIVE"
+    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+
+    # terminate trading and recheck oracle status
+    governMod.send_oracle_message(context, trader, ({oracle.termination_key_name: "True"}))
+    wait_for_market_terminated(_market1.id)
+
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
+
+    assert termination_oracle["status"] == "STATUS_ACTIVE"
+    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+
+    # settle and wait until oracle deactivates
+    governMod.send_oracle_message(context, proposer, {oracle.settlement_key_name: "90"})
+    wait_for_market_settled(_market1.id)
+
+    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)

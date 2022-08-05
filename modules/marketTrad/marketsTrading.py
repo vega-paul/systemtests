@@ -10,6 +10,7 @@ from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 
 from modules import exceptionHandler
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from vegaapiclient.generated.vega import events
@@ -644,6 +645,21 @@ def get_order_by_market_and_state(market_id, state) -> list:
     filter_by_state = list(state)
     filtered_orders_list = list(filter(lambda d: d['side'] in filter_by_state, orders))
     return filtered_orders_list
+
+
+def wait_for_oracle_spec_deactivation(pubkeys, timeout=10):
+    now = time.time()
+
+    while time.time() < now + timeout:
+        oracles = networkMod.get_oracles_by_pubkey_set(pubkeys)
+        if all([oracle['status'] == 'STATUS_DEACTIVATED' for oracle in oracles]):
+
+            logging.info(f'All oracles succesfully deactivated')
+            return
+        else:
+            time.sleep(0.2)
+    raise Exception(f"Oracles not deactivated. Oracle specs:\n{oracles}")
+
 
 def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
