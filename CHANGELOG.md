@@ -117,4 +117,5 @@
 - [994](https://github.com/vegaprotocol/system-tests/pull/994) - fix: ensure `vegatools` is available on the path
 - [1017](https://github.com/vegaprotocol/system-tests/pull/1017) - Tests for `0021-MDAT-market_data_spec.md`
 - [1025](https://github.com/vegaprotocol/system-tests/pull/1025) - fix: remove go mod vendor from makefile
+- [1033](https://github.com/vegaprotocol/system-tests/pull/1033) - fix: fixed failing tests on full run due to network order type
 
