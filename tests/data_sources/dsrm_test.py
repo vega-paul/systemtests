@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -222,6 +223,69 @@ def test_oracle_from_settled_market(context,
     time.sleep(10)  # Wait 10 seconds to check second market was unaffected
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
-    oracle2.send_message({oracle2.settlement_key_name: "130"})
+    o = oracle2.send_message({oracle2.settlement_key_name: "130"})
+    logging.info(f'\noracle response\n{o}')
     wait_for_market_settled(_market.id)
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracle_status_change(context,
+                                    dsrm_proposer,
+                                    liq_prov,
+                                    dsrm_traders,
+                                    dsrm_asset):
+    """
+    Retrieve oracle spec id and status
+    """
+    proposer = dsrm_proposer
+    oracle1 = governMod.Oracle(context=context,
+                               public_key=proposer,
+                               settlement_key_name="oracle.test.settlement",
+                               settlement_condition="GtThanEqual",
+                               settlement_value="130",
+                               termination_key_name="oracle.test.termination",
+                               termination_value="True"
+                               )
+    # propose, terminate and settle first market
+    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
+    _market.propose(proposer, state="Enacted")
+
+    market_params = get_market(_market.id)
+    future_params = market_params['tradableInstrument']['instrument']['future']
+    settlement_spec = future_params['oracleSpecForSettlementPrice']
+    termination_spec = future_params['oracleSpecForTradingTermination']
+    logging.info(f'\nMARKET PARAMS active:\n{market_params}')
+    logging.info(f'\ntermination status:\n{termination_spec["status"]}')
+    logging.info(f'\ntermination id:\n{termination_spec["id"]}')
+    logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
+    logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
+
+    oracle1.send_message({oracle1.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    market_params = get_market(_market.id)
+    future_params = market_params['tradableInstrument']['instrument']['future']
+    settlement_spec = future_params['oracleSpecForSettlementPrice']
+    termination_spec = future_params['oracleSpecForTradingTermination']
+    logging.info(f'\nMARKET PARAMS terminated:\n{market_params}')
+    logging.info(f'\ntermination status:\n{termination_spec["status"]}')
+    logging.info(f'\ntermination id:\n{termination_spec["id"]}')
+    logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
+    logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
+
+    oracle1.send_message({oracle1.settlement_key_name: "130"})
+    wait_for_market_settled(_market.id)
+
+    market_params = get_market(_market.id)
+    future_params = market_params['tradableInstrument']['instrument']['future']
+    settlement_spec = future_params['oracleSpecForSettlementPrice']
+    termination_spec = future_params['oracleSpecForTradingTermination']
+    logging.info(f'\nMARKET PARAMS settled:\n{market_params}')
+    logging.info(f'\ntermination status: {termination_spec["status"]}')
+    logging.info(f'\ntermination id: {termination_spec["id"]}')
+    logging.info(f'\nsettlement status: {settlement_spec["status"]}')
+    logging.info(f'\nsettlement id: {settlement_spec["id"]}')
+
+    logging.info(f'RESEND SETTL:\n{oracle1.send_message({oracle1.settlement_key_name: "130"})}')
 
