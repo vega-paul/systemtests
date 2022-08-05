@@ -1161,11 +1161,6 @@ class NewOracle:
         self.termination_value = termination_value
         self.market_precision = 0
 
-    @property
-    def id(self):
-        """todo: figure out how to get the spec ID"""
-        id = oracles.spec.OracleSpec.id
-        return id
 
     @property
     def settlement_spec(self):
@@ -1176,14 +1171,6 @@ class NewOracle:
                                             self.settlement_value,
                                             )
 
-    def send_settlement_price(self, pubkey, price, precision=None, already_scaled=False):
-        if not already_scaled:
-            if precision is None:
-                precision = self.market_precision
-            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
-        else:
-            scaled_price = price
-        send_oracle_message(self.context, pubkey, {self.settlement_key_name: str(scaled_price)})
 
     @property
     def termination_spec(self):
@@ -1199,6 +1186,16 @@ class NewOracle:
         bindings.settlement_price_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
+
+    def send_settlement_price(self, pubkey, price, precision=None, already_scaled=False):
+        if not already_scaled:
+            if precision is None:
+                precision = self.market_precision
+            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        else:
+            scaled_price = price
+        send_oracle_message(self.context, pubkey, {self.settlement_key_name: str(scaled_price)})
+
 
 class Oracle:
     def __init__(self,
