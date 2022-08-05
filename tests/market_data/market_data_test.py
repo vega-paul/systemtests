@@ -48,16 +48,11 @@ def test_market_data_mid_price_buy(context, market):
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(market_id)
 
-
     assert float(current_market_data.get("midPrice")) == (
                 float(current_market_data.get("bestBidPrice")) + float(current_market_data.get("bestOfferPrice"))) / 2
 
-
     cancel_all_market_orders(context, market_id, side='SIDE_SELL')
-
-
     marketsTrading.wait_for_market_data_update(market_id, 'midPrice', '0')
-
     current_market_data = marketsTrading.get_market_data(market_id)
     assert current_market_data.get("midPrice") == '0'
 
@@ -76,17 +71,11 @@ def test_market_data_mid_price_sell(context, market):
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(market_id)
 
-    # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = marketsTrading.GetOrdersByMarket(market_id)
-
     assert float(current_market_data.get("midPrice")) == (
                 float(current_market_data.get("bestBidPrice")) + float(current_market_data.get("bestOfferPrice"))) / 2
 
     cancel_all_market_orders(context, market_id, side='SIDE_BUY')
-
-
     marketsTrading.wait_for_market_data_update(market_id, 'midPrice', '0')
-
     current_market_data = marketsTrading.get_market_data(market_id)
     assert current_market_data.get("midPrice") == '0'
 

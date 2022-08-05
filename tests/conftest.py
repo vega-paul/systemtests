@@ -302,6 +302,7 @@ def new_node_generator():
     """
 
     context = settings.context
+
     new_nodes = []
     def _add_new_node():
         new_node = Network.add_node(start_node=True)
@@ -354,4 +355,3 @@ def new_node_generator():
 
     for node in new_nodes:
         Network.remove_node(node['network_node'])
-
