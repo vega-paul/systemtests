@@ -373,8 +373,8 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     proposer = settings.context['valid_np_proposer'][0]
     party = settings.context['valid_np_proposer'][1]
 
-    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
-        governMod.param_change(settings.context, 'spam.protection.max.proposals', '3')
+    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '2'):
+        governMod.param_change(settings.context, 'spam.protection.max.proposals', '2')
 
     utils.pause_until_new_epoch()
 
@@ -382,12 +382,10 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
                       {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
                       {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
                       {"proposer": proposer, "state":"Open", "proposal_exception_expected":None}]
     pool_response =utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
-    assert len(pool_response) == 6, f"Not all proposal responses where returned {pool_response}"
-    assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 3, f"we didnt see 3 transactions captured by spam"
+    assert len(pool_response) == 4, f"Not all proposal responses where returned {pool_response}"
+    assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 2, f"we didnt see 1 transactions captured by spam"
 
     utils.pause_until_new_epoch()
 
@@ -405,4 +403,4 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     utils.reset_epoch(settings.context, '5s')
 
     assert proposal_response['wallet_exception'] is None, f"Invalid proposal return for party {party} {proposal_response} - is party still blocked?"
-    assert governMod.GetProposalByID(propID=proposal_response['id'])['data']['proposal']['partyId'] == party, f"Proposal returned does not contain unblcoked party {party}"
+    assert governMod.GetProposalByID(propID=proposal_response['id'])['data']['proposal']['partyId'] == party, f"Proposal returned does not contain unblocked party {party}"

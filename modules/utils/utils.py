@@ -327,10 +327,12 @@ def return_pool(workers=None):
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
     multiprocessing.pool.worker = wrapped_worker_method
-
     pool = context.Pool(
         workers, worker_init, [logging_queue, get_context()]
     )
+    no_of_workers_allocated = pool._processes
+    if no_of_workers_allocated < workers:
+        logging.info(f"Worker pool has less workers {no_of_workers_allocated} than required {workers} - worker concurrency and subsequency results are compromised!")
     return pool
 
 

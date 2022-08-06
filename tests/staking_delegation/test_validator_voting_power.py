@@ -19,20 +19,13 @@ def test_validator_voting_power_equal_delegation(context):
     node_details = networkMod.get_node_details()
     logging.info(f"Node details are - {node_details}")
 
-    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
-    tokens_to_delegate = 2000.345
-    number_of_validators = 0
-
-    for n in node_details:
-        networkMod.undelegate_all_existing_parties(context,node_id=n['id'])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-        number_of_validators += 1
-        # if only self delegation exists - self undelegate them
-        if int(n['stakedByOperator']) > 0:
-            networkMod.self_undelegate(context, node_idx, n['stakedByOperator'], already_scaled=True)
-
-        # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_to_delegate)
+    # refresh the delegations
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=2000.345)
+    
+    number_of_validators = len(node_details)
     # Check and assert the voting power
     check_validator_tendermint_voting_power(number_of_validators)
 

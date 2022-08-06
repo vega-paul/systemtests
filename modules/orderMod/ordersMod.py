@@ -1215,6 +1215,7 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
             response = api.grpc_stub_trd_data.OrderByID(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
+            logging.info(e)
             time.sleep(0.2)
         else:
             return jsons["order"]
