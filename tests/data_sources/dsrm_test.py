@@ -173,7 +173,7 @@ def test_oracle_from_settled_market(context,
     Fail to reuse the oracle from an already settled market to settle another market
     """
     proposer = dsrm_proposer
-    oracle1 = governMod.Oracle(context=context,
+    oracle1 = governMod.NewOracle(context=context,
                                public_key=proposer,
                                settlement_key_name="oracle.test.settlement",
                                settlement_condition="GtThanEqual",
@@ -197,7 +197,7 @@ def test_oracle_from_settled_market(context,
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
     networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
 
-    oracle2 = governMod.Oracle(context=context,
+    oracle2 = governMod.NewOracle(context=context,
                                public_key=proposer2,
                                settlement_key_name="oracle.test.settlement",
                                settlement_condition="GtThanEqual",
@@ -233,20 +233,20 @@ def test_oracle_from_settled_market(context,
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracles_can_be_signed_with_multiple_keys(context,
-                             o_available_stakeholders,
-                             o_proposer,
+                             dsrm_available_stakeholders,
+                             dsrm_proposer,
                              liq_prov,
-                             oracle_asset,
-                             o_traders):
+                             dsrm_asset,
+                             dsrm_traders):
     """
     0046-DSRM-016
     Reject any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
     source), even if it is signed by a different signer (assuming the source has multiple configured signers) or
     was submitted by a different Vega key.
     """
-    proposer = o_proposer
-    trader_good_key = o_traders[1]
-    trader_bad_key = o_traders[0]
+    proposer = dsrm_proposer
+    trader_good_key = dsrm_traders[1]
+    trader_bad_key = dsrm_traders[0]
     randomstring = utils.stringRand(5)
     proposer_pubkey = context['valid_proposer'][0][1]
     trader_pubkey = context['pubkeys'][trader_good_key]
@@ -255,7 +255,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     pubkey_set = [proposer_pubkey, trader_pubkey]
 
     oracle = governMod.NewOracle(context=context,
-                                 public_keys=oracle_signers,
+                                 public_key=oracle_signers,
                                  settlement_key_name="oracle.test.settlement" + randomstring,
                                  settlement_condition="GtThanEqual",
                                  settlement_value="0",
@@ -263,7 +263,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
                                  termination_value="True"
                                  )
 
-    _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market1 = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
 
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
@@ -271,12 +271,12 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # attempt to terminate trading with an oracle message signed by a key never used in an oracle
-    governMod.send_oracle_message(context, trader_bad_key, ({oracle.termination_key_name: "True"}))
+    oracle.send_message(({oracle.termination_key_name: "True"}), trader_bad_key)
     with pytest.raises(AssertionError):
         wait_for_market_terminated(_market1.id)
 
     # terminate trading using one oracle key form the set and recheck oracle status
-    governMod.send_oracle_message(context, trader_good_key, ({oracle.termination_key_name: "True"}))
+    oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_key)
     wait_for_market_terminated(_market1.id)
 
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
@@ -285,7 +285,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # settle using another oracle key from the set and wait until oracle deactivates
-    governMod.send_oracle_message(context, proposer, {oracle.settlement_key_name: "90"})
+    oracle.send_message({oracle.settlement_key_name: "90"}, proposer)
     wait_for_market_settled(_market1.id)
 
     marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)
