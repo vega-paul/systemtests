@@ -73,8 +73,8 @@ class Network:
         trust_height, trust_hash = tendermint.trusted_block_hash()
         config = new_node.read_tm_config()
         config["statesync"]["enable"] = "true"
-        config["statesync"]["trust-height"] = trust_height
-        config["statesync"]["trust-hash"] = trust_hash
+        config["statesync"]["trust_height"] = trust_height
+        config["statesync"]["trust_hash"] = trust_hash
 
         new_node.write_tm_config(config)
         logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
