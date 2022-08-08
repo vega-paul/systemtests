@@ -304,7 +304,7 @@ def get_termination_and_settlement_specs(market_id):
     return termination_spec, settlement_spec
 
 
-@pytest.skip("https://github.com/vegaprotocol/vega/issues/5697")
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5697")
 def test_oracle_status_change_via_market_details(context,
                                     dsrm_proposer,
                                     liq_prov,
