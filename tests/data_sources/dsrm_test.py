@@ -291,7 +291,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)
 
 
-def present_spec_data(market_id):
+def get_termination_and_settlement_specs(market_id):
     market_params = get_market(market_id)
     future_params = market_params['tradableInstrument']['instrument']['future']
     settlement_spec = future_params['oracleSpecForSettlementPrice']
@@ -301,15 +301,17 @@ def present_spec_data(market_id):
     logging.info(f'\ntermination id:\n{termination_spec["id"]}')
     logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
     logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
+    return termination_spec, settlement_spec
 
 
-def test_oracle_status_change(context,
+@pytest.skip("https://github.com/vegaprotocol/vega/issues/5697")
+def test_oracle_status_change_via_market_details(context,
                                     dsrm_proposer,
                                     liq_prov,
                                     dsrm_traders,
                                     dsrm_asset):
     """
-    Retrieve oracle spec id and status via market details
+    Oracle spec id and status are updated in market details API response
     """
     proposer = dsrm_proposer
     oracle1 = governMod.Oracle(context=context,
@@ -323,14 +325,20 @@ def test_oracle_status_change(context,
     # propose, terminate and settle first market
     _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
     _market.propose(proposer, state="Enacted")
-    present_spec_data(_market.id)
+    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
+    assert termination_spec["status"] == 'STATUS_ACTIVE'
+    assert settlement_spec["status"] == 'STATUS_ACTIVE'
 
     oracle1.send_message({oracle1.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
-    present_spec_data(_market.id)
+    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
+    assert termination_spec["status"] == 'STATUS_ACTIVE'
+    assert settlement_spec["status"] == 'STATUS_ACTIVE'
 
     oracle1.send_message({oracle1.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
-    present_spec_data(_market.id)
 
-    logging.info(f'ORACLE DISCARDED MESSAGE:\n{oracle1.send_message({oracle1.settlement_key_name: "130"})}')
+    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
+    assert termination_spec["status"] == 'STATUS_DEACTIVATED'
+    assert settlement_spec["status"] == 'STATUS_DEACTIVATED'
+
