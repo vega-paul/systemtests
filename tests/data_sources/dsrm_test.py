@@ -53,7 +53,7 @@ def liq_prov(dsrm_asset):
 
 @pytest.fixture(scope='function')
 def dsrm_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders')
+    return marketsTrading.traders(context, count=3, deposit=True, trader_type='traders', new_trader_set=True)
 
 
 @pytest.mark.full
@@ -245,14 +245,15 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     was submitted by a different Vega key.
     """
     proposer = dsrm_proposer
-    trader_good_key = dsrm_traders[1]
+    trader_good_1 = dsrm_traders[1]
+    trader_good_2 = dsrm_traders[2]
     trader_bad_key = dsrm_traders[0]
     randomstring = utils.stringRand(5)
-    proposer_pubkey = context['valid_proposer'][0][1]
-    trader_pubkey = context['pubkeys'][trader_good_key]
+    trader_good_pubkey1 = context['pubkeys'][trader_good_1]
+    trader_good_pubkey2 = context['pubkeys'][trader_good_2]
 
-    oracle_signers = [proposer, trader_good_key]
-    pubkey_set = [proposer_pubkey, trader_pubkey]
+    oracle_signers = [trader_good_1, trader_good_2]
+    pubkey_set = [trader_good_pubkey1, trader_good_pubkey2]
 
     oracle = governMod.Oracle(context=context,
                                  public_key=oracle_signers,
@@ -276,7 +277,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
         wait_for_market_terminated(_market1.id)
 
     # terminate trading using one oracle key form the set and recheck oracle status
-    oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_key)
+    oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_1)
     wait_for_market_terminated(_market1.id)
 
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
@@ -285,7 +286,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # settle using another oracle key from the set and wait until oracle deactivates
-    oracle.send_message({oracle.settlement_key_name: "90"}, proposer)
+    oracle.send_message({oracle.settlement_key_name: "90"}, trader_good_2)
     wait_for_market_settled(_market1.id)
 
     marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)

@@ -48,7 +48,7 @@ def liq_prov(oracle_asset):
 
 @pytest.fixture(scope='function')
 def o_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
+    return marketsTrading.traders(context, count=3, deposit=True, trader_type='traders', deposit_amount=2000,
                                   new_trader_set=True)
 
 
@@ -515,13 +515,16 @@ def test_oracles_available_through_api(context,
                                        o_available_stakeholders,
                                        o_proposer,
                                        liq_prov,
-                                       oracle_asset):
+                                       oracle_asset,
+                                       o_traders):
     """0045-DSRC-012 - Data sources are retrievable via API """
     proposer = o_proposer
+    datasource_trader = o_traders[2]
     randomstring = utils.stringRand(5)
-    proposer_pubkey = context['valid_proposer'][0][1]
+
+    datasource__pubkey = context['pubkeys'][datasource_trader]
     oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
+                              public_key=datasource_trader,
                               settlement_key_name="oracle.test.settlement" + randomstring,
                               settlement_condition="GtThanEqual",
                               settlement_value="0",
@@ -532,7 +535,7 @@ def test_oracles_available_through_api(context,
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
 
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -540,7 +543,7 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
 
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
 
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
@@ -549,8 +552,7 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
-    marketsTrading.wait_for_oracle_spec_deactivation(proposer_pubkey)
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource__pubkey)
 
 
 @pytest.mark.full
