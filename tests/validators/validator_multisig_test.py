@@ -180,11 +180,15 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
         # ask the data-node for the sig bundle
         resp = networkMod.get_erc20_multisig_signer_removed_bundles(node_to_demote['id'], eth_address, demoted_epoch_seq)
-        assert len(resp['bundles']) == 1
+        logging.info(f"resp: {resp}")
+        edges = resp['bundles']['edges']
+        assert len(edges) == 1
+        
 
         # use the signatures to remove from the bundle
-        signatures = resp['bundles'][0]['signatures']
-        nonce = resp['bundles'][0]['nonce']
+        bundle = edges[0]['node']
+        signatures = bundle['signatures']
+        nonce = bundle['nonce']
         
     # all the signature bundles have the same nonce so once one has removed it we cannot test the others work
     remove_with_datanode_bundle(to_remove, submitter, signatures, nonce)
@@ -192,10 +196,11 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
     # the promoted node will be able to add themselves onto the contract so we check can get that bundle from the data-node
     resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], demoted_epoch_seq)
-    assert len(resp['bundles']) == 1
+    edges = resp['bundles']['edges']
+    assert len(edges) == 1
 
     # submit the bundle to the contract
-    bundle = resp['bundles'][0]
+    bundle = edges[0]['node']
     add_with_datanode_bundle(new_node["network_node"], bundle['signatures'], bundle['nonce'])
 
 

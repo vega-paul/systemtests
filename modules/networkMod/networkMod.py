@@ -806,7 +806,7 @@ def get_erc20_multisig_signer_added_bundles(node_id, epoch_seq):
                 MessageToJson(response, including_default_value_fields=True)
             )
 
-            if len(jsons["bundles"]) > 0:
+            if len(jsons["bundles"]["edges"]) > 0:
                 return jsons
 
         time.sleep(0.2)
@@ -839,7 +839,7 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
                 MessageToJson(response, including_default_value_fields=True)
             )
 
-            if len(jsons["bundles"]) > 0:
+            if len(jsons["bundles"]["edges"]) > 0:
                 return jsons
 
         time.sleep(0.2)
