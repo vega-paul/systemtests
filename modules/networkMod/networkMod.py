@@ -866,10 +866,8 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
     response_dict = json.loads(MessageToJson(response, including_default_value_fields=True))
     all_specs = response_dict["oracleSpecs"]
     assert isinstance(all_specs, list), f"\nAPI response: {response_dict}"
-    matching_oracles = []
-    for spec in all_specs:
-        if sorted(spec["pubKeys"]) == sorted(search_pubkey_set):
-            matching_oracles.append(spec)
+    matching_oracles = [spec for spec in all_specs if sorted(spec["pubKeys"]) == sorted(search_pubkey_set)]
+    logging.info(f'\nMatching oracles: {matching_oracles}')
     return matching_oracles
 
 

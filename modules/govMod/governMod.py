@@ -1132,7 +1132,7 @@ class OracleSource:
     ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
 
 
-class NewOracle:
+class Oracle:
     def __init__(self,
                  context,
                  public_key: str | list,
@@ -1143,7 +1143,7 @@ class NewOracle:
                  termination_value="True"
                  ):
         self.context = context
-        self.public_keys: list | int = public_key
+        self.public_key: list | int = public_key
         self.settlement_key_name = settlement_key_name
         self.settlement_condition = settlement_condition
         self.settlement_value = settlement_value
@@ -1154,7 +1154,7 @@ class NewOracle:
     @property
     def settlement_spec(self):
         return CreateOracleSpecForSettPrice(self.context,
-                                            self.public_keys,
+                                            self.public_key,
                                             self.settlement_key_name,
                                             self.settlement_condition,
                                             self.settlement_value,
@@ -1163,7 +1163,7 @@ class NewOracle:
     @property
     def termination_spec(self):
         return CreateOracleSpecforTradingTerm(self.context,
-                                              self.public_keys,
+                                              self.public_key,
                                               self.termination_key_name,
                                               self.termination_value,
                                               )
@@ -1181,10 +1181,10 @@ class NewOracle:
         Source is parametrized, to allow for different oracle sources in the future
         """
         if not pubkey:
-            if isinstance(self.public_keys, str):
-                pubkey = self.public_keys
-            elif isinstance(self.public_keys, list):
-                pubkey = self.public_keys[0]
+            if isinstance(self.public_key, str):
+                pubkey = self.public_key
+            elif isinstance(self.public_key, list):
+                pubkey = self.public_key[0]
 
         payload = bytes(json.dumps(message), 'utf-8')
         msg = orcl.OracleDataSubmission(
@@ -1204,74 +1204,7 @@ class NewOracle:
             scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
         else:
             scaled_price = price
-        self.send_oracle_message(self.context, message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey)
-
-
-class Oracle:
-    def __init__(self,
-                 context,
-                 public_key,
-                 settlement_key_name="price.BTC.value",
-                 settlement_condition="Equals",
-                 settlement_value="100",
-                 termination_key_name="trading.termination",
-                 termination_value="True"
-                 ):
-        self.context = context
-        self.public_key = public_key
-        self.settlement_key_name = settlement_key_name
-        self.settlement_condition = settlement_condition
-        self.settlement_value = settlement_value
-        self.termination_key_name = termination_key_name
-        self.termination_value = termination_value
-        self.market_precision = 0
-
-    @property
-    def settlement_spec(self):
-        return CreateOracleSpecForSettPrice(self.context,
-                                            self.public_key,
-                                            self.settlement_key_name,
-                                            self.settlement_condition,
-                                            self.settlement_value,
-                                            )
-
-    def send_settlement_price(self, price, precision=None, already_scaled=False):
-        if not already_scaled:
-            if precision is None:
-                precision = self.market_precision
-            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
-        else:
-            scaled_price = price
-        self.send_message({self.settlement_key_name: str(scaled_price)})
-
-    @property
-    def termination_spec(self):
-        return CreateOracleSpecforTradingTerm(self.context,
-                                              self.public_key,
-                                              self.termination_key_name,
-                                              self.termination_value,
-                                              )
-
-    @property
-    def spec_binding(self):
-        bindings = mrkt.OracleSpecToFutureBinding()
-        bindings.settlement_price_property = self.settlement_key_name
-        bindings.trading_termination_property = self.termination_key_name
-        return bindings
-
-    def send_message(self, message):
-        payload = bytes(json.dumps(message), 'utf-8')
-        msg = orcl.OracleDataSubmission(
-            source="ORACLE_SOURCE_JSON",
-            payload=payload,
-        )
-        req = {
-            'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
-        }
-        logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
-        logging.info(f"Submission response: {resp}")
-        return resp
+        self.send_message(message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey)
 
 
 def CreateOracleSpecforTradingTerm(context,

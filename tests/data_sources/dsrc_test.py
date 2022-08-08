@@ -620,6 +620,55 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)
 
 
+@pytest.mark.full
+@pytest.mark.oracles
+def test_reject_data_source_without_active_references(context,
+                             o_proposer,
+                             liq_prov,
+                             oracle_asset):
+    """
+    0046-DSRC-002
+    When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
+    market), data source no longer needs to be tracked and can be discarded. Any transactions that would previously have
+    matched and been selected by that data source would be rejected/ignored.
+    0045-DSRC-011
+    Rejection of data sources either before submission/sequencing as transactions or when/if data is filtered/rejected
+    after being sequenced on chain (if this happens - it should be avoided wherever possible to prevent spam attacks and
+    reduce network load) must either result in an event queue message, return an error to the client, or enable the
+    rejection (or not) to be confirmed by querying a core API (e.g. the filter, selector, or type check that failed)
+    0046-DSRM-015
+    Ignore any data source tx that is not explicitly required, so this would include a tx:
+    For a pubkey only used in data sources referenced by markets (or other things) that are no longer being managed by
+    the core (i.e. once a marked is in Closed or Settled or Cancelled state according to the market framework) or before
+    the enactment date of the market proposal
+    """
+    proposer = o_proposer
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="100",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market.propose(proposer, state="Enacted")
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # terminate and settle market
+    termination_message = {oracle.termination_key_name: "True"}
+    settlement_message = {oracle.settlement_key_name: "130"}
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    oracle.send_message({oracle.settlement_key_name: "130"})
+    wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
+    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
+
+
 @pytest.mark.skip('COSMIC ELEVATOR candidate')
 def test_dsrc_013():
     """
