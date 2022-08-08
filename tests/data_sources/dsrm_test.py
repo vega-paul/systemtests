@@ -297,11 +297,11 @@ def get_termination_and_settlement_specs(market_id):
     future_params = market_params['tradableInstrument']['instrument']['future']
     settlement_spec = future_params['oracleSpecForSettlementPrice']
     termination_spec = future_params['oracleSpecForTradingTermination']
-    logging.info(f'\nMARKET PARAMS active:\n{market_params}')
-    logging.info(f'\ntermination status:\n{termination_spec["status"]}')
-    logging.info(f'\ntermination id:\n{termination_spec["id"]}')
-    logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
-    logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
+    # logging.info(f'\nMARKET PARAMS active:\n{market_params}')
+    # logging.info(f'\ntermination status:\n{termination_spec["status"]}')
+    # logging.info(f'\ntermination id:\n{termination_spec["id"]}')
+    # logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
+    # logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
     return termination_spec, settlement_spec
 
 
