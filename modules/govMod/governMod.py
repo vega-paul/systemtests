@@ -795,6 +795,7 @@ class BuiltinAsset(BaseAsset):
     """
     Class which assists with the creation of a built-in asset in vega.
     """
+
     @property
     def builtin_asset(self):
         return True
@@ -941,7 +942,8 @@ class ERC20Asset(BaseAsset):
         """
         if from_eth_acc is None:
             from_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
-        logging.info(f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
+        logging.info(
+            f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
@@ -971,7 +973,8 @@ class ERC20Asset(BaseAsset):
         """
         if to_eth_acc is None:
             to_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
-        logging.info(f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
+        logging.info(
+            f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
@@ -1125,28 +1128,16 @@ def UpdateNetworkParam(
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
-def send_oracle_message(context, pubkey: str, message: dict):
-    """This was extracted from the Oracle class because anyone can send an oracle message, but a single key must be used.
-    Oracles, on the other hand, can be set with multiple keys.
-    """
-    payload = bytes(json.dumps(message), 'utf-8')
-    msg = orcl.OracleDataSubmission(
-        source=OracleSource.ORACLE_SOURCE_JSON,
-        payload=payload,
-    )
-    req = {
-        'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
-    }
-    logging.info("Sending oracle data message %s" % message)
-    resp = walletsMod.wallet_sign_submit_txn_v2(context, pubkey, req)
-    logging.info(f"Submission response: {resp}")
-    return resp
+class OracleSource:
+    ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
+    ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
+    ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
 
 
 class NewOracle:
     def __init__(self,
                  context,
-                 public_keys: str | list,
+                 public_key: str | list,
                  settlement_key_name="price.BTC.value",
                  settlement_condition="Equals",
                  settlement_value="100",
@@ -1154,14 +1145,13 @@ class NewOracle:
                  termination_value="True"
                  ):
         self.context = context
-        self.public_keys: list | int = public_keys
+        self.public_keys: list | int = public_key
         self.settlement_key_name = settlement_key_name
         self.settlement_condition = settlement_condition
         self.settlement_value = settlement_value
         self.termination_key_name = termination_key_name
         self.termination_value = termination_value
         self.market_precision = 0
-
 
     @property
     def settlement_spec(self):
@@ -1171,7 +1161,6 @@ class NewOracle:
                                             self.settlement_condition,
                                             self.settlement_value,
                                             )
-
 
     @property
     def termination_spec(self):
@@ -1188,14 +1177,36 @@ class NewOracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_settlement_price(self, pubkey, price, precision=None, already_scaled=False):
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_JSON):
+        """
+        The default pubkey will be the first one passed into the oracle definition
+        Source is parametrized, to allow for different oracle sources in the future
+        """
+        if not pubkey:
+            if isinstance(self.public_keys, str):
+                pubkey = self.public_keys
+            elif isinstance(self.public_keys, list):
+                pubkey = self.public_keys[0]
+
+        payload = bytes(json.dumps(message), 'utf-8')
+        msg = orcl.OracleDataSubmission(
+            source=source,
+            payload=payload,
+        )
+        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
+        logging.info("Sending oracle data message %s" % message)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        logging.info(f"Submission response: {resp}")
+        return resp
+
+    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None):
         if not already_scaled:
             if precision is None:
                 precision = self.market_precision
             scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
         else:
             scaled_price = price
-        send_oracle_message(self.context, pubkey, {self.settlement_key_name: str(scaled_price)})
+        self.send_oracle_message(self.context, message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey)
 
 
 class Oracle:
@@ -1263,12 +1274,6 @@ class Oracle:
         resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
         logging.info(f"Submission response: {resp}")
         return resp
-
-
-class OracleSource:
-    ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
-    ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
-    ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
 
 
 def CreateOracleSpecforTradingTerm(context,
@@ -2158,7 +2163,8 @@ def market(context,
         current_state = md['marketTradingMode']
         logging.info(md)
         if current_state != state_reqd and not reset:
-            logging.info(f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
+            logging.info(
+                f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         marketsTrading.market_check(found_market, reqd_state=state_reqd)
     return context[marketKey]
