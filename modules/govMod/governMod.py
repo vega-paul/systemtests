@@ -890,7 +890,7 @@ class ERC20Asset(BaseAsset):
             status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() <= now + 30 and status != expected_status:
+        while time.time() <= now + 40 and status != expected_status:
             if status == expected_status:
                 break
             time.sleep(0.2)
