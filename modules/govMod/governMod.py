@@ -1129,6 +1129,7 @@ def UpdateNetworkParam(
 
 
 class OracleSource:
+    """This is to keep a finite list of oracle sources"""
     ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
     ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
     ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
