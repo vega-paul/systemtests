@@ -118,7 +118,7 @@ def test_internal_oracle_filters(context,
         trader=traders[1],
         tforce="GTC"
     )
-    WaitOrderFilled(order2ref)
+    WaitOrderFilled(order2ref, 20)
     # make sure a market with trading intended before a time in the past is never terminated
     if filter_condition in ["LessThan", "LessThanEqual"]:
         try:
