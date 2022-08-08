@@ -6,11 +6,102 @@ Test set for complex validator promotions/demotions
 
 import pytest
 
+from modules.vegacapsule.network import Network
 from modules.networkMod import networkMod
 from modules.networkMod.networkMod import return_network_param
 from modules.utils import utils
 from modules.govMod import governMod
 from settings import *
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-040
+    Swap last due to performance: we annouce a node with a lower ranking score, then shutdown two higher scoring Tendermint nodes
+    so that one if demoted and the new node is promoted.
+    """
+
+    node_generator = new_node_generator
+    chosen_nodes, nodes_to_shutdown = pick_nodes_to_shutdown()
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=500)
+    governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
+
+    # given we are stopping 2 nodes out of 5 we need the remaining 3 to have >70% of the delegations otherwise the network stops
+    # so we undelegate some from the shutdown ones
+    for n in chosen_nodes:
+        idx = networkMod.get_node_idx_for_node(n['pubKey'])
+        networkMod.self_undelegate(context, idx, 400, already_scaled=False)
+
+    utils.reset_epoch(context, epoch_len="50s")
+
+
+    # announce a new node that will be promoted
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    networkMod.self_delegate(context, new_node['index'], 200, already_scaled=False)
+    _,ez_nodes,_ = utils.wait_for_node_types(5, 1, 0)
+    utils.pause_until_new_epoch()
+
+
+    # shutdown two nodes for an epoch
+    for n in nodes_to_shutdown:
+        n.stop()
+
+    utils.pause_until_new_epoch()
+    tm_nodes, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
+
+    # start these fellas up again, we do it automatically in the fixture teardowns but the sooner the better
+    for n in nodes_to_shutdown:
+        n.start()
+
+
+    # check that the node we expected to be promoted was, and that one of the shutdown ones was demoted    
+    assert ez_nodes[0]['id'] in {n['id'] for n in chosen_nodes}
+    assert new_node['id'] in {n['id'] for n in tm_nodes}, f"expected {new_node['id']} to be promoted to tendermint, it was not"
+
+    # check voting power of nodes
+    logging.info("checking votingPower calculations check out...")
+    ranking_score_sum = sum([float(d['rankingScore']['stakeScore']) * float(d['rankingScore']['performanceScore']) for d in tm_nodes ])
+    for node_detail in tm_nodes:
+        ranking = node_detail['rankingScore']
+        logging.info(f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}")
+        tm_voting_power = 10000 * float(ranking['stakeScore']) * float(ranking['performanceScore'])/ranking_score_sum
+        assert int(ranking['votingPower']) == int(tm_voting_power), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
+
+
+
+def pick_nodes_to_shutdown():
+    """
+    Pick two nodes from the set to shutdown.
+    Awkwardly we need to *not* pick node0 since the test-framework always talks to that node for a core-RPC connection
+    so if we stop that one, we're in trouble because all our util functions will fail
+    """
+
+    # this is the port of the node we *don't* want to pick
+    core_rpc_port = int(BASE_URL['core_grpc_node'].split(":")[-1])
+    logging.info(f"looking for nodes without RPC port of {core_rpc_port}")
+    def _get_port(n):
+        cfg = n.read_vega_config()
+        return cfg["API"]["Port"]
+
+    # we go from node_details -> network_nodes -> list of node ports -> index of the port we don't want
+    node_details = networkMod.get_node_details()
+    all_network_nodes = [Network.get_node(n['pubKey']) for n in node_details]
+    all_network_node_ports = [_get_port(n) for n in all_network_nodes]
+    logging.info(f"all ports {all_network_node_ports}")
+
+    bad_index = all_network_node_ports.index(core_rpc_port)
+    logging.info(f"ports found {all_network_node_ports}, bad node at index {bad_index}")
+
+    all_network_nodes.pop(bad_index)
+    node_details.pop(bad_index)
+
+    return node_details[-2:], all_network_nodes[-2:]
 
 
 @pytest.mark.network_infra
