@@ -173,7 +173,7 @@ def test_oracle_from_settled_market(context,
     Fail to reuse the oracle from an already settled market to settle another market
     """
     proposer = dsrm_proposer
-    oracle1 = governMod.NewOracle(context=context,
+    oracle1 = governMod.Oracle(context=context,
                                public_key=proposer,
                                settlement_key_name="oracle.test.settlement",
                                settlement_condition="GtThanEqual",
@@ -197,7 +197,7 @@ def test_oracle_from_settled_market(context,
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
     networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
 
-    oracle2 = governMod.NewOracle(context=context,
+    oracle2 = governMod.Oracle(context=context,
                                public_key=proposer2,
                                settlement_key_name="oracle.test.settlement",
                                settlement_condition="GtThanEqual",
@@ -254,7 +254,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     oracle_signers = [proposer, trader_good_key]
     pubkey_set = [proposer_pubkey, trader_pubkey]
 
-    oracle = governMod.NewOracle(context=context,
+    oracle = governMod.Oracle(context=context,
                                  public_key=oracle_signers,
                                  settlement_key_name="oracle.test.settlement" + randomstring,
                                  settlement_condition="GtThanEqual",
@@ -342,3 +342,84 @@ def test_oracle_status_change_via_market_details(context,
     assert termination_spec["status"] == 'STATUS_DEACTIVATED'
     assert settlement_spec["status"] == 'STATUS_DEACTIVATED'
 
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracle_messages_signed_with_wrong_key_are_rejected(context,
+                                                            dsrm_proposer,
+                                                            liq_prov,
+                                                            dsrm_traders,
+                                                            dsrm_asset):
+    """
+    0046-DSRM-013
+    Reject any data source tx that is not explicitly required, so this would include a tx:
+    For a pubkey never used in a data source
+    """
+    proposer = dsrm_proposer
+    traders = dsrm_traders[:2]
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="130",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market.propose(proposer, state="Enacted")
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # update oracle with wrong pubkey
+    oracle.public_key = context['pubkeys'][traders[1]]
+    # try to terminate market and catch the error from wallet
+    with pytest.raises(KeyError, match=r".*pubKey*"):
+        oracle.send_message({oracle.termination_key_name: "True"})
+    # make sure market is still active
+    wait_for_market_state(_market.id, 'STATE_ACTIVE')
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_reject_duplicated_or_filtered_out_messages(context,
+                                                    dsrm_proposer,
+                                                    liq_prov,
+                                                    dsrm_asset):
+    """
+    0046-DSRM-016
+    Ignore any SubmitData tx that is a duplicate (i.e. contains exactly the same data payload and is for the same data
+    source), even if it is signed by a different signer (assuming the source has multiple configured signers) or was
+    submitted by a different Vega key.
+    0046-DSRM-014
+    Ignore any data source tx that is not explicitly required, so this would include a tx:
+        - For a data source where a filter rejects the message based on its contents
+    """
+    proposer = dsrm_proposer
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="130",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
+    _market.propose(proposer, state="Enacted")
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    # duplicate message, same key. must be ignored, market remains terminated
+    oracle.send_message({oracle.termination_key_name: "True"})
+
+    # filtered out settlement price. must be ignored, market remains terminated
+    oracle.send_message({oracle.settlement_key_name: "70"})
+    with pytest.raises(AssertionError):
+        wait_for_market_state(_market.id, 'STATE_SETTLED')
+    logging.info("Market remains terminated, as expected")
+    wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED')
