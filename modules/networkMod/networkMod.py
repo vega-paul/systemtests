@@ -848,7 +848,8 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
     """
-    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches
+    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches.
+    It may be important to create unique traders to be used with this function, to avoid data pollution from other tests using defaults
     """
     if isinstance(search_pubkey_set, str):
         search_pubkey_set = [search_pubkey_set]
