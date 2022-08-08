@@ -1180,7 +1180,7 @@ class Oracle:
     def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_JSON):
         """
         The default pubkey will be the first one passed into the oracle definition
-        Source is parametrized, to allow for different oracle sources in the future
+        Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
         """
         if not pubkey:
             if isinstance(self.public_key, str):
@@ -1199,14 +1199,14 @@ class Oracle:
         logging.info(f"Submission response: {resp}")
         return resp
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None):
+    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None, source=OracleSource.ORACLE_SOURCE_JSON):
         if not already_scaled:
             if precision is None:
                 precision = self.market_precision
             scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
         else:
             scaled_price = price
-        self.send_message(message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey)
+        self.send_message(message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey, source=source)
 
 
 def CreateOracleSpecforTradingTerm(context,
