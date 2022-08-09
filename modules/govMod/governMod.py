@@ -314,11 +314,8 @@ class Proposal:
         timegm = calendar.timegm(time.gmtime())
         self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
         self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
-        try:
-            if hasattr(self, 'valTimeOffset'):
-                self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
-        except:
-            pass
+        if hasattr(self, 'valTimeOffset'):
+            self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
 
     def check_wallet_exception(self, wallet_exception_expected, caller='Proposal'):
         """
