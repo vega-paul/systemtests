@@ -1837,11 +1837,8 @@ def NewFreeFormProposal(
 
 
 def NewFreeFormProposal_Chain_Submission(
-        context, trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, url, description, hash
+        context, trader, ref, closeTimeOffSec, enactTimeOffSec, url, description, hash
 ):
-    if validTimeOffSec >= closeTimeOffSec:
-        sys.exit("validTimeOffSec >= closeTimeOffSec")
-
     if enactTimeOffSec == None:
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
