@@ -610,7 +610,7 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
   cache_size = 20000
 
 [consensus]
-  skip_timeout_commit = false
+  skip_timeout_commit = true
 
 [statesync]
   enable = false
