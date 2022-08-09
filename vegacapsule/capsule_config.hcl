@@ -355,8 +355,8 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr_book-strict = false
-  max_packet_msg_payload-size = 4096
+  addr_book_strict = false
+  max_packet_msg_payload_size = 4096
   pex = false
   allow_duplicate_ip = true
 
@@ -585,9 +585,9 @@ EOT
 // ============================
 
 	  tendermint = <<-EOT
-log-level = "info"
+log_level = "info"
 
-proxy-app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
 moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [rpc]
@@ -596,26 +596,25 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr-book-strict = false
-  max-packet-msg-payload-size = 4096
+  addr_book_strict = false
+  max_packet_msg_payload_size = 4096
   pex = false
-  allow-duplicate-ip = true
-  persistent-peers = "{{- range $i, $peer := .NodePeers -}}
+  allow_duplicate_ip = true
+  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
-  queue = "simple-priority"
 
 [mempool]
   size = 10000
-  cache-size = 20000
+  cache_size = 20000
 
 [consensus]
-  skip-timeout-commit = false
+  skip_timeout_commit = false
 
 [statesync]
   enable = false
-  rpc-servers = "{{- range $i, $peer := .NodePeers -}}
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7
   {{- end -}}"
