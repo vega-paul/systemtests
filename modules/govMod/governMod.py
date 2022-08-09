@@ -1752,7 +1752,6 @@ def NewFreeFormProposal(
         voter,
         closeTimeOffset=6,
         enactTimeOffset=None,
-        valTimeOffset=0,
         voteVal="Y",
         state="Enacted",
         url=None,
@@ -1784,7 +1783,6 @@ def NewFreeFormProposal(
             ref=ref,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=valTimeOffset,
             url=url,
             description=description,
             hash=hash
@@ -1848,8 +1846,6 @@ def NewFreeFormProposal_Chain_Submission(
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
                 new_freeform=gov.NewFreeform(),
             ),
             rationale=gov.ProposalRationale(
@@ -1862,8 +1858,6 @@ def NewFreeFormProposal_Chain_Submission(
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
                                     + enactTimeOffSec,
                 new_freeform=gov.NewFreeform(),
