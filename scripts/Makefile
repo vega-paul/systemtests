@@ -19,6 +19,7 @@ VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hc
 TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
+TEST_EXTRA_PYTEST_ARGS ?= ""
 
 # patch for wsl2. If the WSL2_DETECTED variable is not 
 # empty export hostname as VEGACAPSULE_NET_ADDR
@@ -117,6 +118,7 @@ check:
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "TEST_MARK=${TEST_MARK}"
+	@echo "TEST_EXTRA_PYTEST_ARGS=${TEST_EXTRA_PYTEST_ARGS}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
@@ -500,6 +502,7 @@ run-tests:
 			pytest -v \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
+				${TEST_EXTRA_PYTEST_ARGS} \
 				-k "${TEST_FUNCTION}" \
 				-m "${TEST_MARK}" \
 				${TEST_DIRECTORY}
