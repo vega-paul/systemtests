@@ -508,7 +508,6 @@ def ensure_available_stake_and_undelegated(context, proposers):
 
 
 @pytest.mark.network_infra
-@pytest.mark.treasury_account_balances_restored_after_network_restart
 def test_treasury_account_balances_restored_after_network_restart(context):
     """
         0055-TREA-010 - The network treasury account balances are restored after a network restart
