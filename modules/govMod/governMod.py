@@ -7,6 +7,7 @@ import sys
 import logging
 import time
 from decimal import Decimal
+
 import grpc
 import pytest
 from _pytest.outcomes import Failed
@@ -794,6 +795,7 @@ class BuiltinAsset(BaseAsset):
     """
     Class which assists with the creation of a built-in asset in vega.
     """
+
     @property
     def builtin_asset(self):
         return True
@@ -940,7 +942,8 @@ class ERC20Asset(BaseAsset):
         """
         if from_eth_acc is None:
             from_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
-        logging.info(f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
+        logging.info(
+            f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
@@ -970,7 +973,8 @@ class ERC20Asset(BaseAsset):
         """
         if to_eth_acc is None:
             to_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
-        logging.info(f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
+        logging.info(
+            f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
                                                            amount=amount)
@@ -1124,10 +1128,17 @@ def UpdateNetworkParam(
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
+class OracleSource:
+    """This is to keep a finite list of oracle sources"""
+    ORACLE_SOURCE_JSON = "ORACLE_SOURCE_JSON"
+    ORACLE_SOURCE_UNSPECIFIED = "ORACLE_SOURCE_UNSPECIFIED"
+    ORACLE_SOURCE_OPEN_ORACLE = "ORACLE_SOURCE_OPEN_ORACLE"
+
+
 class Oracle:
     def __init__(self,
                  context,
-                 public_key,
+                 public_key: str | list,
                  settlement_key_name="price.BTC.value",
                  settlement_condition="Equals",
                  settlement_value="100",
@@ -1135,7 +1146,7 @@ class Oracle:
                  termination_value="True"
                  ):
         self.context = context
-        self.public_key = public_key
+        self.public_key: list | int = public_key
         self.settlement_key_name = settlement_key_name
         self.settlement_condition = settlement_condition
         self.settlement_value = settlement_value
@@ -1152,15 +1163,6 @@ class Oracle:
                                             self.settlement_value,
                                             )
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False):
-        if not already_scaled:
-            if precision is None:
-                precision = self.market_precision
-            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
-        else:
-            scaled_price = price
-        self.send_message({self.settlement_key_name: str(scaled_price)})
-
     @property
     def termination_spec(self):
         return CreateOracleSpecforTradingTerm(self.context,
@@ -1176,19 +1178,36 @@ class Oracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_message(self, message):
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_JSON):
+        """
+        The default pubkey will be the first one passed into the oracle definition
+        Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
+        """
+        if not pubkey:
+            if isinstance(self.public_key, str):
+                pubkey = self.public_key
+            elif isinstance(self.public_key, list):
+                pubkey = self.public_key[0]
+
         payload = bytes(json.dumps(message), 'utf-8')
         msg = orcl.OracleDataSubmission(
-            source="ORACLE_SOURCE_JSON",
+            source=source,
             payload=payload,
         )
-        req = {
-            'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
-        }
+        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
         logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
         logging.info(f"Submission response: {resp}")
         return resp
+
+    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None, source=OracleSource.ORACLE_SOURCE_JSON):
+        if not already_scaled:
+            if precision is None:
+                precision = self.market_precision
+            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
+        else:
+            scaled_price = price
+        self.send_message(message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey, source=source)
 
 
 def CreateOracleSpecforTradingTerm(context,
@@ -2078,7 +2097,8 @@ def market(context,
         current_state = md['marketTradingMode']
         logging.info(md)
         if current_state != state_reqd and not reset:
-            logging.info(f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
+            logging.info(
+                f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         marketsTrading.market_check(found_market, reqd_state=state_reqd)
     return context[marketKey]
