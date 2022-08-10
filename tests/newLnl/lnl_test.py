@@ -13,8 +13,10 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
+
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
+from settings import VEGA_POOL_ADDR
 
 pytestmark = pytest.mark.network_infra
 
@@ -503,3 +505,33 @@ def ensure_available_stake_and_undelegated(context, proposers):
         assert amount > 0, f"Party reports no stake available for delegation."
         amounts.append(amount)
     return amounts
+
+
+@pytest.mark.full
+@pytest.mark.treasury
+@pytest.mark.treasury_account_balances_restored_after_network_restart
+def test_treasury_account_balances_restored_after_network_restart(context):
+    """
+        0055-TREA-010 - The network treasury account balances are restored after a network restart
+    """
+    new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
+
+    networkMod.get_api_asset_reward_pool(new_asset, 0)
+
+    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    assert initial_rewards_account_balance == 0
+    top_up = 5
+    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
+                                        assetId=new_asset,
+                                        amount=top_up)
+
+    # network restart
+    network.Network.restart_network_from_checkpoint()
+    # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
+    utils.pause_until_new_epoch()
+
+    # get account balance after restart
+    after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+
+    # assert that The network treasury account balances are restored after a network restart
+    assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
