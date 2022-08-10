@@ -240,6 +240,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
                                               marketsTrading.apply_position_precision(market=market, size=1))
     accountsMod.wait_for_balance_not(start_balances[0], traders[0])
     accountsMod.wait_for_balance_not(start_balances[1], traders[1])
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2])
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3])
     new_general_balances = accountsMod.get_balances(traders[:4])
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     network.Network.restart_network_from_checkpoint()
