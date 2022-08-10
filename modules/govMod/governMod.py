@@ -100,7 +100,6 @@ class Proposal:
         self.proposer = None
         self.event = None
         self.rejection_reason = None
-        self.valTimeOffset = None
         self.enactTimeOffset = None
         self.closeTimeOffset = None
         self.tx_error = None
@@ -313,9 +312,11 @@ class Proposal:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
 
     def apply_proposal_offsets(self):
-        self.submission.terms.closing_timestamp = calendar.timegm(time.gmtime()) + self.closeTimeOffset
-        self.submission.terms.enactment_timestamp = calendar.timegm(time.gmtime()) + self.enactTimeOffset
-        self.submission.terms.validation_timestamp = calendar.timegm(time.gmtime()) + self.valTimeOffset
+        timegm = calendar.timegm(time.gmtime())
+        self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
+        self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
+        if hasattr(self, 'valTimeOffset'):
+            self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
 
     def check_wallet_exception(self, wallet_exception_expected, caller='Proposal'):
         """
@@ -412,7 +413,6 @@ class NetworkParam(Proposal):
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.valTimeOffset = valTimeOffset
         self.keyChange = keyChange
         self.valChange = valChange
 
@@ -460,7 +460,6 @@ class UpdateMarket(Proposal):
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.valTimeOffset = valTimeOffset
         self.proposer = proposer
         self.assetId = curr_market_details['tradableInstrument']['instrument']['future']['settlementAsset']
 
@@ -637,13 +636,12 @@ class Market(Proposal):
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
-                 valTimeOffset=0, time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
+                 time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
         super().__init__()
         self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
-        self.valTimeOffset = valTimeOffset
         self.assetId = assetId
         self.proposer = proposer
         self.rmod_ravp = rmod_ravp
@@ -1773,7 +1771,6 @@ def NewFreeFormProposal(
         voter,
         closeTimeOffset=6,
         enactTimeOffset=None,
-        valTimeOffset=0,
         voteVal="Y",
         state="Enacted",
         url=None,
@@ -1805,7 +1802,6 @@ def NewFreeFormProposal(
             ref=ref,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=valTimeOffset,
             url=url,
             description=description,
             hash=hash
@@ -1860,17 +1856,12 @@ def NewFreeFormProposal(
 
 
 def NewFreeFormProposal_Chain_Submission(
-        context, trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, url, description, hash
+        context, trader, ref, closeTimeOffSec, enactTimeOffSec, url, description, hash
 ):
-    if validTimeOffSec >= closeTimeOffSec:
-        sys.exit("validTimeOffSec >= closeTimeOffSec")
-
     if enactTimeOffSec == None:
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
                 new_freeform=gov.NewFreeform(),
             ),
             rationale=gov.ProposalRationale(
@@ -1883,8 +1874,6 @@ def NewFreeFormProposal_Chain_Submission(
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + validTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
                                     + enactTimeOffSec,
                 new_freeform=gov.NewFreeform(),
