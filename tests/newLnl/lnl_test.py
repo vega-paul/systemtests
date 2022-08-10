@@ -507,15 +507,15 @@ def ensure_available_stake_and_undelegated(context, proposers):
     return amounts
 
 
-@pytest.mark.full
 @pytest.mark.network_infra
+@pytest.mark.treasury_account_balances_restored_after_network_restart
 def test_treasury_account_balances_restored_after_network_restart(context):
     """
         0055-TREA-010 - The network treasury account balances are restored after a network restart
     """
     new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
 
-    networkMod.get_api_asset_reward_pool(new_asset, 0)
+    networkMod.wait_for_asset_reward_account(new_asset)
 
     initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
