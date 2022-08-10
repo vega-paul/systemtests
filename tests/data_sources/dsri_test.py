@@ -118,7 +118,7 @@ def test_internal_oracle_filters(context,
         trader=traders[1],
         tforce="GTC"
     )
-    WaitOrderFilled(order2ref)
+    WaitOrderFilled(order2ref, 20)
     # make sure a market with trading intended before a time in the past is never terminated
     if filter_condition in ["LessThan", "LessThanEqual"]:
         try:
@@ -211,6 +211,5 @@ def test_update_term_past_trigger(context,
                                      oracle_termination_value=updated_trading_stamp,
                                      oracle_termination_condition='GtThanEqual')
     _update.propose(proposer)
-    # no need to wait for termination - should be immediate
-
+    # no need to send message for termination - should be immediate
     marketsTrading.wait_for_market_terminated(_market.id)
