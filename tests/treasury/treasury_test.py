@@ -57,3 +57,31 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-007
     final_balance = networkMod.get_api_asset_reward_pool(new_asset)
     assert final_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
+
+
+@pytest.mark.full
+@pytest.mark.treasury
+@pytest.mark.treasury_account_balances_restored_after_network_restart
+def test_treasury_account_balances_restored_after_network_restart(context):
+    """
+        0055-TREA-010 - The network treasury account balances are restored after a network restart
+    """
+    new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
+    time.sleep(2)  # make sure there is time on the CI/CD to create the reward account
+
+    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    assert initial_rewards_account_balance == 0
+    top_up = 5
+    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
+                                        assetId=new_asset,
+                                        amount=top_up)
+
+    #network restart
+    network.Network.restart_network_from_checkpoint()
+    # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
+    utils.pause_until_new_epoch()
+
+    after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
+
+
