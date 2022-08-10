@@ -31,7 +31,6 @@ def test_treasury_topup_via_erc_20_transfer(context):
 
 @pytest.mark.full
 @pytest.mark.treasury
-@pytest.mark.treasury_topup_via_deposit_to_normal_asset
 def test_treasury_topup_via_deposit_to_normal_asset(context):
     """
     This test uses a standard asset instead of the ERC20 default one, just to prove the same behavior works for all assets
