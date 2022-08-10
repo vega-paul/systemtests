@@ -508,7 +508,6 @@ def ensure_available_stake_and_undelegated(context, proposers):
 
 
 @pytest.mark.full
-@pytest.mark.network_infra
 @pytest.mark.network_infra_smoke
 def test_treasury_account_balances_restored_after_network_restart(context):
     """
@@ -527,8 +526,6 @@ def test_treasury_account_balances_restored_after_network_restart(context):
 
     # network restart
     network.Network.restart_network_from_checkpoint()
-    # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
-    utils.pause_until_new_epoch()
 
     # get account balance after restart
     after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
