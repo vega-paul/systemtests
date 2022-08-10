@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "system-tests"
+version = "0.1.0"
+description = "Vega System Tests"
+authors = ["Your Name <you@example.com>"]
+
+[tool.poetry.dependencies]
+python = "^3.8"
+pytest = "^7.1.2"
+psutil = "^5.9.1"
+protobuf = "3.19.3"
+grpcio = "^1.47.0"
+web3 = "^5.30.0"
+googleapis-common-protos = "^1.56.4"
+pandas = "^1.4.3"
+toml = "^0.10.2"
+deepdiff = "^5.8.1"
+pytest-bdd = "^6.0.1"
+py-solc-x = "^1.1.1"
+pytest-instafail = "^0.4.2"
+
+[tool.poetry.dev-dependencies]
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
