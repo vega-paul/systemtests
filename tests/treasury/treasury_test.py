@@ -31,6 +31,7 @@ def test_treasury_topup_via_erc_20_transfer(context):
 
 @pytest.mark.full
 @pytest.mark.treasury
+@pytest.mark.treasury_topup_via_deposit_to_normal_asset
 def test_treasury_topup_via_deposit_to_normal_asset(context):
     """
     This test uses a standard asset instead of the ERC20 default one, just to prove the same behavior works for all assets
@@ -81,7 +82,10 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
     utils.pause_until_new_epoch()
 
+    #get account balance after restart
     after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+
+    #assert that The network treasury account balances are restored after a network restart
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
