@@ -32,6 +32,8 @@ jobs:
     name: 'Linked Issues & Project Board Automation'
     runs-on: ubuntu-latest
     permissions: write-all
+    outputs:
+      bot-pr-output: ${{ steps.bot-pr.outputs.is-bot }}
     steps:
       #######
       ## Gather data, reopen closed issues and ensure work item is on the board
@@ -39,6 +41,8 @@ jobs:
       # yamllint disable rule:line-length
       - name: 'Get linked issue id and state'
         id: linked-issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh api graphql -f query='
             query($pr_url: URI!) {
@@ -57,13 +61,12 @@ jobs:
           echo 'LINKED_ISSUE_ID='$(jq '.data.resource.closingIssuesReferences.nodes[] | .id' data.json) >> $GITHUB_ENV
       - name: 'Check if PR raised by bot'
         id: bot-pr
-        if: startsWith(github.head_ref, 'renovate/') == true || startsWith(github.head_ref, 'dependabot/') == true
-        uses: actions/github-script@v6.1.0
-        with:
-          github-token: ${{secrets.GITHUB_TOKEN}}
-          script: |
-            console.log("Bot created PR!");
-            echo 'BOT_PR = true' >> $GITHUB_ENV
+        if: |
+          ((startsWith(github.head_ref, 'renovate/') == true || startsWith(github.head_ref, 'dependabot/') == true)
+           || (github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]'))
+        run: |
+          echo 'BOT_PR=true' >> $GITHUB_ENV
+          echo "::set-output name=is-bot::1"
       - name: 'Check for linked issue'
         id: linked
         if: |
@@ -74,7 +77,6 @@ jobs:
           github-token: ${{secrets.GITHUB_TOKEN}}
           script: |
             console.log("Linked Issue Found!");
-
       - name: 'Check for linked issue exclusion label'
         id: exclude-linked
         if: |
@@ -204,8 +206,21 @@ jobs:
       - name: 'Add exclusion labeled PR to the project'
         id: pr-to-project
         if: |
-          env.BOT_PR == true || steps.issue-to-project.outcome == 'skipped' &&
+          steps.issue-to-project.outcome == 'skipped' &&
            contains(github.event.pull_request.labels.*.name, env.EXCLUDE_LABEL) == true
+        run: |
+          pr_item_id="$( gh api graphql -f query='
+            mutation($project:ID!, $pr:ID!) {
+              addProjectNextItem(input: {projectId: $project, contentId: $pr}) {
+                projectNextItem {
+                  id
+                }
+              }
+            }' -f project=$PROJECT_ID -f pr=$PR_ID --jq '.data.addProjectNextItem.projectNextItem.id')"
+          echo 'BOARD_ITEM_ID='$pr_item_id >> $GITHUB_ENV
+      - name: 'Add BOT PR to the project'
+        id: bot-pr-to-project
+        if: steps.bot-pr.outcome == 'success'
         run: |
           pr_item_id="$( gh api graphql -f query='
             mutation($project:ID!, $pr:ID!) {
@@ -218,7 +233,7 @@ jobs:
           echo 'BOARD_ITEM_ID='$pr_item_id >> $GITHUB_ENV
       - name: 'Reopen if the linked issue closed'
         id: reopen-issue
-        if: steps.issue-to-project.outcome == 'success' && env.LINKED_ISSUE_STATE == '"CLOSED"'  && env.PR_STATE != '"MERGED"'
+        if: steps.issue-to-project.outcome == 'success' && env.LINKED_ISSUE_STATE == '"CLOSED"' && env.PR_STATE != '"MERGED"'
         run: |
           gh api graphql -f query='
             mutation($clientMutationId:String!, $issueId:ID!) {
@@ -252,14 +267,17 @@ jobs:
       - name: 'Set work item for in review column'
         id: changes-requested
         if: |
-          steps.draft-pr.outcome == 'skipped' && env.REVIEWS_COUNT != 'null' &&
-           env.REVIEW_DECISION == '"CHANGES_REQUESTED"' || env.LATEST_REVIEW_STATE == '"COMMENTED"'
+          (steps.draft-pr.outcome == 'skipped' && env.REVIEWS_COUNT != 'null' &&
+           (env.REVIEW_DECISION == '"CHANGES_REQUESTED"' || env.LATEST_REVIEW_STATE == '"COMMENTED"'
+           || env.LATEST_REVIEW_STATE == '"DISMISSED"'))
         run: |
           echo 'ITEM_ID='${{  env.BOARD_ITEM_ID }} >> $GITHUB_ENV
           echo 'CURRENT_STATUS='${{ env.IN_REVIEW_COLUMN }} >> $GITHUB_ENV
       - name: 'Set work item for approved column'
         id: approved
-        if: steps.draft-pr.outcome == 'skipped' && env.REVIEW_DECISION == '"APPROVED"'
+        if: |
+          (steps.draft-pr.outcome == 'skipped' && (env.REVIEW_DECISION == '"APPROVED"' ||
+           env.LATEST_REVIEW_STATE == '"APPROVED"'))
         run: |
           echo 'ITEM_ID='${{  env.BOARD_ITEM_ID }} >> $GITHUB_ENV
           echo 'CURRENT_STATUS='${{ env.APPROVED_COLUMN }} >> $GITHUB_ENV
@@ -334,16 +352,29 @@ jobs:
               -f iteration_field=$ITERATION_FIELD_ID \
               -f iteration_value=${{ env.CURRENT_ITERATION }}
   verify-changelog-updated:
-    if: |
-      startsWith(github.head_ref, 'renovate/') != true && github.event.pull_request.draft != true
-       && contains(github.event.pull_request.labels.*.name, 'no-changelog') != true
     name: Verify CHANGELOG Updated
+    needs: project-board-automation
     runs-on: ubuntu-latest
+    env:
+      IS_BOT: ${{needs.project-board-automation.outputs.bot-pr-output}}
     steps:
+      - run: env
+      - name: Check bot
+        id: check-bot
+        if: env.IS_BOT == '1'
+        run: echo "Pull request opened by bot - no changelog required"
+      - name: No changelog required
+        id: changelog-excluded
+        if: github.event.pull_request.draft == true || contains(github.event.pull_request.labels.*.name, 'no-changelog') == true
+        run: echo "Changelog requirment excluded"
       - name: Checkout
+        id: checkout
+        if: steps.check-bot.outcome == 'skipped' && steps.changelog-excluded.outcome == 'skipped'
         uses: actions/checkout@v3
       # yamllint enable rule:line-length
       - name: Check changelog entry
+        id: changelog-check
+        if: steps.checkout.outcome == 'success'
         uses: Zomzog/changelog-checker@v1.2.0
         with:
           fileName: CHANGELOG.md
