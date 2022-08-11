@@ -634,14 +634,14 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
     now = time.time()
     bal = 0
     while time.time() <= now + 10:
-        assetPoolReq = api.trd.GlobalRewardPoolAccountsRequest()
-        assetPoolResp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
-        if len(assetPoolResp.accounts) == 0:
+        asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
+        asset_pool_resp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(asset_pool_req)
+        if len(asset_pool_resp.accounts) == 0:
             return 0
         if asset is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset = return_VEGA_asset_details()[1]
-        accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
+        accounts = [account for account in asset_pool_resp.accounts if account.asset == asset]
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
         bal = reward_balance
@@ -651,6 +651,20 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
             time.sleep(0.2)
             continue
     raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {bal}")
+
+
+def wait_for_asset_reward_account(asset) -> int:
+    now = time.time()
+    while time.time() <= now + 10:
+        asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
+        asset_pool_resp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(asset_pool_req)
+        accounts = [account for account in asset_pool_resp.accounts if account.asset == asset]
+        if len(accounts) == 0:
+            time.sleep(0.2)
+        else:
+            return True
+
+    raise AssertionError(f"Did not find expected asset reward account: {asset}")
 
 
 def get_api_statistics(as_json=False):
