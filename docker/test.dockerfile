@@ -22,7 +22,7 @@ RUN apt update && DEBIAN_FRONTEND=noninteractive apt install -y --no-install-rec
 
 COPY --from=grpc_plugins /usr/local/bin/protoc* /usr/local/bin/
 COPY --from=grpc_plugins /usr/local/bin/grpc_python_plugin /usr/local/bin/
-ENV BUF_VER="0.56.0"
+ENV BUF_VER="1.0.0-rc12"
 RUN \
 	wget -q -O /usr/local/bin/buf https://github.com/bufbuild/buf/releases/download/v$BUF_VER/buf-Linux-$(uname -m) && \
 	chmod 0755 /usr/local/bin/buf
