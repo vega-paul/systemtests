@@ -2819,12 +2819,20 @@ context
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5486")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (10, "Expired", 1049),
+        (40, "Active", 898),
+    ],
+    indirect=True,
+)
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_all_fields_on_pegged_order(context,
                                           traders,
-                                          market):
+                                          market,
+                                          order_param):
     """
     0004-AMND-012
     All amendable fields can be amended in the same amend message
@@ -2840,11 +2848,10 @@ def test_amend_all_fields_on_pegged_order(context,
                                               )
     # Now amend all fields at once.
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1, pegOff=2, pegRef="bestBidPrice",
-                          timeInForce="GTT", expireInSecs="10")
+                          timeInForce="GTT", expireInSecs=order_param[0], status=order_param[1])
     logging.info(f"Found this order at: {ordersMod.Get_Order_ById(orderId=oid_1)}")
     ordersMod.find_and_verify_order_event(context, market=market, trader=traders[0], ordRef=oref_1, size=2, side="Buy",
-                                 status="Cancelled", pegOrdOff=2, pegOrdRef="bestBidPrice", price=1010)
-
+    status=order_param[1], pegOrdOff=2, pegOrdRef="bestBidPrice", price=order_param[2], amendVer=2)
 
 
 @pytest.mark.full
