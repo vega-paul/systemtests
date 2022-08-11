@@ -12,11 +12,11 @@ import toml
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from web3 import exceptions
-
 import conftest
 import modules.vegacapsule.commands as vegacapsule
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import API
+from modules.genMod.genesis import Genesis
 from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
@@ -137,7 +137,8 @@ class Network:
         return checkpoint_file
 
     @staticmethod
-    def start_network_from_checkpoint(checkpoint_file=None, timeout=60, check_ready=True, network_nodes=[]):
+    def start_network_from_checkpoint(checkpoint_file=None, timeout=60, check_ready=True, network_nodes=[],
+                                      genesis_file=None):
         """
         Starts the vegacapsule networkMod from checkpoint, including resetting test processes/env if/as necessary.
         parameters:
@@ -145,6 +146,8 @@ class Network:
 
         """
         vegacapsule.unsafe_reset_all()
+        if genesis_file is not None:
+            vegacapsule.update_network_with_genesis(genesis_file)
         vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
 
         # Finally, start the network again. If network_nodes is non-empty then we restart
@@ -281,6 +284,12 @@ class Network:
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
         return signature_bundle_bytes, nonce
+
+    @staticmethod
+    def current_network_genesis_as_json():
+        """Returns the default genesis file used by vegacapsule as json."""
+        current_network_genesis_path= pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
+        return Genesis(genesis_path=current_network_genesis_path).genesis
 
 
 class Node:

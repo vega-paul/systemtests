@@ -2,8 +2,6 @@ import json
 
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import *
-from modules.apiMod import apiMod
 from modules.genMod import genesis
 from modules.lnlMod.lnlMod import json_compare
 import logging

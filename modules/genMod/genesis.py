@@ -13,7 +13,11 @@ class Genesis(object):
                 key = key.replace('.', '_')
                 self.__setattr__(key, val)
 
-            override_params = self.genesis["app_state"]["network_parameters_checkpoint_overwrite"]
+            override_params = None
+            if "network_parameters_checkpoint_overwrite" in self.genesis["app_state"]:
+                override_params = self.genesis["app_state"]["network_parameters_checkpoint_overwrite"]
+            # Sometimes explicitly set to None in JSON. Other times might be missing.
+            override_params = [] if override_params is None else override_params
             override_dict = {}
             for param in override_params:
                 override_dict[param] = self.genesis["app_state"]["network_parameters"][param]
