@@ -147,6 +147,40 @@ def test_funding_reward_accounts_recurring(context):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
+def test_distribute_market_proposer_rewards_no_eligibility(context):
+    """
+    0056-REWA-040
+    Distributing market creation rewards - no eligibility
+    """
+    # Set epoch length to a higher number
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+    utils.pause_until_new_epoch()
+
+    # Create the Market
+    governMod.market(context=context, create_new=True)
+
+    # Create the Transfer
+    reward_account_type = "Reward_MarketProposer"
+    # Identify the accounts for the from and to accounts
+    transfer_to_account = context["AssetID"]
+
+    # All set - perform the transfer
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1000)
+    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+                               asset_id=context["AssetID"], account_type=reward_account_type,
+                               transfer_amount=transfer_amount)
+
+    # Wait for an epoch to pass
+    utils.pause_until_new_epoch()
+
+    # Ensure there is NO rewards payout
+    check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                     amount=str(transfer_amount), reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                     market_id=context["MarketID"], asset_id=context["AssetID"], expected_events=0)
+
+
+@pytest.mark.full
+@pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_one_market(context):
     """
     0056-REWA-041
