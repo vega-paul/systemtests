@@ -32,6 +32,7 @@ buf-generate: buf-build
 	@rm -rf $(GENERATED_DIR)
 	@mkdir -p $(GENERATED_DIR)
 	@buf generate
+	@buf generate buf.build/grpc-ecosystem/grpc-gateway
 
 .PHONY: clean
 clean:

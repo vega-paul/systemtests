@@ -472,7 +472,7 @@ run-tests:
 	@echo "Run tests: Start"
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
-		-e "PYTHONPATH=/workspace" \
+		-e "PYTHONPATH=/workspace:/workspace/vegaapiclient/generated" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
