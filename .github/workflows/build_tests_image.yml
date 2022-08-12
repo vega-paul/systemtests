@@ -1,8 +1,9 @@
+---
 name: "Build & Push system tests image"
 "on":
   push:
     branches:
-    - develop
+      - develop
 
 jobs:
   release-docker:
