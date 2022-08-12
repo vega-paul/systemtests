@@ -44,7 +44,7 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     yield
     session_finish_time = time.time()
-    st_end = f"Teardown Test Levek Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
     logging.info("*"*len(st_end))
     logging.info(st_end)
     logging.info("*"*len(st_end))
