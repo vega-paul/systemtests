@@ -730,7 +730,7 @@ class Market(Proposal):
 
 class BaseAsset(Proposal):
     def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9,
-                 name='test_asset', sym='TAS', ref=None, totalSupply=100000000000, decimals=18, maxDeposit=100000000):
+                 name='test_asset', sym='TAS', ref=None, decimals=18, maxDeposit=100000000):
         super().__init__()
         self.context = context
         self.closeTimeOffset = closeTimeOffSec
@@ -738,7 +738,6 @@ class BaseAsset(Proposal):
         self.valTimeOffset = validTimeOffSec
         self.name = name
         self.sym = sym
-        self.totalSupply = totalSupply
         self.decimals = decimals
         # max deposit/mintable tokens base value is 1000 with no asset precision
         # increase this according to required asset precision
@@ -766,7 +765,6 @@ class BaseAsset(Proposal):
                     changes=assets.AssetDetails(
                         name=self.name,
                         symbol=self.sym,
-                        total_supply=str(self.totalSupply),
                         decimals=self.decimals,
                         quantum="1",
                     )
@@ -819,8 +817,9 @@ class ERC20Asset(BaseAsset):
                  **kwargs,
                  ):
         super().__init__(context, closeTimeOffSec=closeTimeOffSec, enactTimeOffSec=enactTimeOffSec,
-                         validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref, totalSupply=totalSupply,
+                         validTimeOffSec=validTimeOffSec, name=name, sym=sym, ref=ref,
                          decimals=decimals, maxDeposit=maxDeposit, **kwargs)
+        self.totalSupply = totalSupply
         self.faucet_amount = faucet_amount
         self.contract_address = contract_address
         self.lifetime_limit = lifetime_limit
@@ -839,7 +838,6 @@ class ERC20Asset(BaseAsset):
                 self.sym = asset["details"]["symbol"]
                 self.decimals = asset["details"]["decimals"]
                 self.quantum = asset["details"]["quantum"]
-                self.totalSupply = asset["details"]["totalSupply"]
 
     @property
     def builtin_asset(self):
@@ -1617,7 +1615,6 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         validTimeOffSec,
         name,
         sym,
-        totalSupply,
         decimals,
         maxDeposit,
 ):
@@ -1632,7 +1629,6 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
                 changes=assets.AssetDetails(
                     name=name,
                     symbol=sym,
-                    total_supply=totalSupply,
                     decimals=decimals,
                     quantum="1",
                     builtin_asset=assets.BuiltinAsset(

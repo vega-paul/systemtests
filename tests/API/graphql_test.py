@@ -23,7 +23,6 @@ def test_Assets():
               contractAddress
             }
           }
-          totalSupply
           decimals
         }
     }
