@@ -3,30 +3,31 @@ from __future__ import annotations
 import calendar
 import datetime
 import json
-import sys
 import logging
+import sys
 import time
 from decimal import Decimal
+from types import SimpleNamespace
 
 import grpc
 import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
-from types import SimpleNamespace
+
+import vegaapiclient.generated.vega.oracles.v1 as oracles
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.acctsMod import accountsMod
-from modules.networkMod import networkMod
+from modules.apiMod.apiMod import API
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
-from modules.apiMod.apiMod import API
 from settings import get_context, network_params, busEventTypeDict, proposalVoteDict, test_level_param_changes, \
     oracleCondOper, w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
-
 from vegaapiclient.generated.vega import (
     governance as gov,
     markets as mrkt,
@@ -35,7 +36,6 @@ from vegaapiclient.generated.vega import (
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
-import vegaapiclient.generated.vega.oracles.v1 as oracles
 
 api = API()
 
@@ -82,6 +82,7 @@ def define_liquidity_monitoring_params(time_window, scaling_factor, triggering_r
 
 class Proposal:
     voter_responses = None
+    _needs_validation_timestamp = True
 
     def __init__(self):
         self.keyChange = None
@@ -315,7 +316,7 @@ class Proposal:
         timegm = calendar.timegm(time.gmtime())
         self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
         self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
-        if hasattr(self, 'valTimeOffset'):
+        if self._needs_validation_timestamp:
             self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
 
     def check_wallet_exception(self, wallet_exception_expected, caller='Proposal'):
@@ -407,6 +408,8 @@ def just_submit_vote(context, id, voter, vote_yn):
 
 class NetworkParam(Proposal):
 
+    _needs_validation_timestamp = False
+
     def __init__(self, context, closeTimeOffset=10, enactTimeOffset=12, keyChange=None,
                  valChange=None):
         super().__init__()
@@ -432,6 +435,8 @@ class NetworkParam(Proposal):
 
 
 class UpdateMarket(Proposal):
+
+    _needs_validation_timestamp = False
 
     def __init__(self, context, marketId, proposer,
                  rmod_ravp=None, rmodp_r=None, rmodp_sgm=None, rmodp_mu=None, rmod_tau=None,
@@ -633,6 +638,8 @@ class UpdateMarket(Proposal):
 
 class Market(Proposal):
 
+    _needs_validation_timestamp = False
+
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
@@ -809,17 +816,14 @@ class BaseAsset(Proposal):
                 closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
                 enactment_timestamp=calendar.timegm(time.gmtime())
                                     + self.enactTimeOffset,
-                validation_timestamp=calendar.timegm(time.gmtime())
-                                     + self.valTimeOffset,
                 update_asset=gov.UpdateAsset(
                     changes=assets.AssetDetailsUpdate(
                         name=self.name,
                         symbol=self.sym,
                         total_supply=str(self.totalSupply),
-                        decimals=self.decimals,
                         quantum=str(self.quantum),
                     ),
-                asset_id = self.vega_asset_id,
+                    asset_id=self.vega_asset_id,
                 ),
             ),
             rationale=gov.ProposalRationale(
@@ -839,10 +843,12 @@ class BaseAsset(Proposal):
 
     def update_propose(self, *args, **kwargs):
         """
-        Makes an update proposal on the current asset.
+        Makes an update proposal on the current asset using the values set on the current asset Once the proposal
+        succeeds, it is necessary to update the bridge contract (such as by calling set_asset_limits() .
         """
         # First set up the new proposal
         self._submission = self.generate_update_submission()
+        self._needs_validation_timestamp = False
         # Now call propose.
         self.propose(*args, **kwargs)
 

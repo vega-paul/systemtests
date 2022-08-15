@@ -534,14 +534,30 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
-def test_erc20_asset_remembered_in_checkpoint(context, proposer):
-    """Checks erc20 assets are stored in checkpoints"""
+def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
+    """
+    Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
+    An ERC20 asset loaded from checkpoint can be used to propose new markets (0073-LIMN-024)
+    An ERC20 asset loaded from checkpoint can be updated (0073-LIMN-025)
+    An ERC20 asset loaded from checkpoint can be used in newly proposed markets (0073-LIMN-026)
+    Can deposit and withdraw funds to/from ERC20 asset loaded from checkpoint (0073-LIMN-027)
+    Can update an ERC20 asset loaded from checkpoint (0073-LIMN-028)
+    """
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader2_pubkey = context["pubkeys"][traders[1]]
+    proposer_deposit = 10000000
+    proposer_pubkey = context["pubkeys"][proposer]
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+
     erc20_asset = governMod.ERC20Asset(context,
                                        name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
-                                       withdraw_threshold='1000',
-                                       lifetime_limit='1000',
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
                                        decimals=18,
                                        )
     # Create the token in ganache
@@ -550,8 +566,47 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer):
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
+
+    # Restart from checkpoint and check the asset still exists in vega.
     network.Network.restart_network_from_checkpoint()
-    assets = astsMod.get_api_assets()
+    assert erc20_asset.vega_asset_id in [a['id'] for a in astsMod.get_api_assets()['assets']]
+
+    # Now deposit some tokens for this asset
+    deposit_profile = [
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+    ]
+    astsMod.deposit_assets_by_profile(deposit_profile)
+    # Propose a market
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market.propose(proposer, state="Enacted")
+    # Put in enough orders to cause the market to leave opening auction and produce one trader.
+    balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
+    order_profile_dict = [
+        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 1, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 10000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    ]
+    # Trade
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
+    # Withdraw
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+                               amount=1)
+
+    new_with_thresh = astsMod.scale_to_asset_decimal_places(amount=100, override_asset_precision=18)
+    new_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000, override_asset_precision=18)
+    erc20_asset.withdraw_threshold = new_with_thresh
+    erc20_asset.lifetime_limit = new_life_limit
+    erc20_asset.update_propose(proposer)
+    erc20_asset.set_asset_limits()
+    # Now deposit funds which will be > than the new lifetime limit, to prove this is not possible.
+    erc20_asset.deposit_asset(trader1_pubkey, new_life_limit, add_precision=False)
+    # Same for withdrawal
+    erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
 
 
 # pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
