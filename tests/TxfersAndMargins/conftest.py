@@ -2,7 +2,7 @@ import pytest
 import csv
 from tests import conftest as coreConftest
 from vega import (
-    vega as vega_pb2,
+    vega_pb2,
 )
 
 txferTypeDict = {

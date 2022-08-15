@@ -20,7 +20,6 @@ from tests import conftest
 from settings import *
 from modules import exceptionHandler
 from data_node.api.v1 import trading_data as trd
-import vega.events.v1 as events
 from modules.utils import utils
 
 voters = set()

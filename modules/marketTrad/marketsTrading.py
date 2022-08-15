@@ -13,8 +13,8 @@ from modules import exceptionHandler
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
-from vega import events
-from data_node.api.v1 import trading_data as trd
+from vega.events.v1 import events_pb2
+from data_node.api.v1 import trading_data_pb2 as trd
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
@@ -992,7 +992,7 @@ def GetAccBalListFromEBus(
     accEvtsList = [
         x
         for x in eventsList
-        if x.type == events.events.BusEventType.BUS_EVENT_TYPE_ACCOUNT
+        if x.type == events_pb2.BusEventType.BUS_EVENT_TYPE_ACCOUNT
     ]
     if accEvtsList:
         for i in range(0, len(accEvtsList)):
@@ -1899,7 +1899,7 @@ class Position:
 
     ### Split the traded volume (signed, -ve is sold volume, +ve is bought) into position volume is closed (reduced absolute size) and opened (increases it)
     ### Note that if both opened and closed volume are non-zero, that means the position switched direction from long to short or vice versa.
-    def calculate_open_closed_volume(self, traded_volume: int) -> (int, int):
+    def calculate_open_closed_volume(self, traded_volume: int) -> Tuple[int, int]:
         if self.open_volume != 0 and ((self.open_volume > 0) != (
                 traded_volume > 0)):  # If sign of open volume and traded volume differ then some volume has been closed
             closed_volume = self.open_volume if abs(traded_volume) > abs(self.open_volume) else -traded_volume

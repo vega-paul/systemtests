@@ -17,7 +17,7 @@ from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
 from vega import vega_pb2 as vega
-from vega.commands.v1 import commands as cmd
+from vega.commands.v1 import commands_pb2 as cmd
 from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, \
     orderErrorDict
 

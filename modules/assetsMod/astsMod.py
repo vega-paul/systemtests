@@ -13,7 +13,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from settings import *
-from vega.commands.v1 import commands as cmd
+from vega.commands.v1 import commands_pb2 as cmd
 
 
 api = apiMod.API()

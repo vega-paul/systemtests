@@ -11,7 +11,7 @@ from google.protobuf.empty_pb2 import Empty
 
 import time
 import asyncio
-from data_node.api.v1 import trading_data as trd
+from data_node.api.v1 import trading_data_pb2 as trd
 from modules.assetsMod import astsMod
 from modules.utils import utils
 from modules.marketTrad import marketsTrading

@@ -12,7 +12,7 @@ from modules.networkMod import networkMod
 from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
-from data_node.api.v1 import trading_data as trd
+from data_node.api.v1 import trading_data_pb2 as trd
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from modules.assetsMod import astsMod

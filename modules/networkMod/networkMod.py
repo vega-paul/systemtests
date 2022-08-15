@@ -26,8 +26,8 @@ from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
 from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
     NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
-from vega import events
-from vega.commands.v1 import commands as cmd
+from vega.events.v1 import events_pb2
+from vega.commands.v1 import commands_pb2 as cmd
 
 api = API()
 
@@ -915,7 +915,7 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCE
         else:
             logging.info(f"Party Stake Linking response...{stake_linkings_list}")
             for sl in stake_linkings_list:
-                sl_status = events.v1.events._STAKELINKING_STATUS.values_by_number[sl.status].name
+                sl_status = events_pb2._STAKELINKING_STATUS.values_by_number[sl.status].name
                 sl_amount = int(sl.amount)
                 if sl_status != status:
                     continue
