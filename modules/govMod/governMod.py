@@ -27,15 +27,15 @@ from modules.apiMod.apiMod import API
 from settings import get_context, network_params, busEventTypeDict, proposalVoteDict, test_level_param_changes, \
     oracleCondOper, w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
 
-from vegaapiclient.generated.vega import (
+from vega import (
     governance as gov,
     markets as mrkt,
     vega,
     assets,
 )
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
-import vegaapiclient.generated.vega.oracles.v1 as oracles
+from vega.commands.v1 import commands as cmd
+from vega.commands.v1 import oracles as orcl
+import vega.oracles.v1 as oracles
 
 api = API()
 

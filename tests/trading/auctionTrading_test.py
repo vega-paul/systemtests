@@ -10,7 +10,7 @@ from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from tests import conftest
 from settings import *
-import vegaapiclient.generated.vega.events.v1 as events
+import vega.events.v1 as events
 from modules.utils import utils
 
 

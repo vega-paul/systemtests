@@ -16,8 +16,8 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
-from vegaapiclient.generated.vega import vega_pb2 as vega
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega import vega_pb2 as vega
+from vega.commands.v1 import commands as cmd
 from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, \
     orderErrorDict
 

@@ -22,8 +22,8 @@ from modules import *
 from tests import conftest
 from settings import *
 from modules import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-import vegaapiclient.generated.vega.events.v1 as events
+from data_node.api.v1 import trading_data as trd
+import vega.events.v1 as events
 from modules.utils import utils
 import random
 

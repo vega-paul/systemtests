@@ -14,7 +14,7 @@ from modules.acctsMod import accountsMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
-from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
+from vega.api.v1 import core_grpc as trading_grpc
 import conftest
 from modules.apiMod.apiMod import API
 from modules.lnlMod import lnlMod

@@ -3,11 +3,11 @@ import grpc
 import logging
 import sys
 import requests
-from vegaapiclient.generated.vega.api.v1 import corestate as crs
+from vega.api.v1 import corestate as crs
 from settings import BASE_URL
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
-from vegaapiclient.generated.data_node.api.v2 import trading_data as trd_v2, trading_data_grpc as trading_data_grpc_v2
-from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc, corestate_grpc as crs_grpc
+from data_node.api.v1 import trading_data as trd, trading_data_grpc
+from data_node.api.v2 import trading_data as trd_v2, trading_data_grpc as trading_data_grpc_v2
+from vega.api.v1 import core as trd_svc, core_grpc as trading_grpc, corestate_grpc as crs_grpc
 
 
 class API:

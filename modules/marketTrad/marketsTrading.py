@@ -13,8 +13,8 @@ from modules import exceptionHandler
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
-from vegaapiclient.generated.vega import events
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vega import events
+from data_node.api.v1 import trading_data as trd
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
@@ -2043,4 +2043,3 @@ def traders(
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")
     return [trader[0] for trader in build_list]
-

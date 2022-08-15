@@ -1,16 +1,9 @@
 import argparse
-import pathlib
 import logging
 import subprocess
-import sys
 
-try:
-    from settings import ROOT_DIR, VEGATOOLS, BASE_URL
-except ModuleNotFoundError:
-    # Our package structure means we can't import settings from outside of test runs. Work around that.
-    path_to_settings = str(pathlib.Path(__file__).resolve().parent.parent.parent)
-    sys.path.append(path_to_settings)
-    from settings import ROOT_DIR, VEGATOOLS, BASE_URL
+from settings import ROOT_DIR, VEGATOOLS, BASE_URL
+
 
 url = BASE_URL["local_vegatools"]
 

@@ -7,6 +7,8 @@ import subprocess
 import sys
 import time
 import pytest
+import os
+import pathlib
 
 # Import the rewriter first.
 from modules.utils import assertion_rewriter
@@ -72,11 +74,19 @@ def start_scanners():
     python_command = sys.executable
     scanners_list = get_scanners()
     global event_scanner_list
+    working_dir = pathlib.Path().resolve()
+    pythonpath = ":".join([
+        working_dir.as_posix(),
+        (working_dir / "vegaapiclient" / "generated").as_posix(),
+    ])
     event_scanner_list = [subprocess.Popen([python_command, s],
                                            start_new_session=True,
                                            stdout=subprocess.PIPE,
                                            stderr=subprocess.STDOUT,
-                                           shell=False)
+                                           shell=False,
+                                           cwd=working_dir.as_posix(),
+                                           env=dict(os.environ, PYTHONPATH=pythonpath),
+                                           )
                           for s in scanners_list]
     pids = [popen.pid for popen in event_scanner_list]
     logging.info(f"Scanners starting {pids}")

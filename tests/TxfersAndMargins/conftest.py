@@ -1,7 +1,7 @@
 import pytest
 import csv
 from tests import conftest as coreConftest
-from vegaapiclient.generated.vega import (
+from vega import (
     vega as vega_pb2,
 )
 

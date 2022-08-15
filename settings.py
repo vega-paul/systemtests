@@ -2,13 +2,13 @@ import os
 import shutil
 import socket
 
-from vegaapiclient.generated.vega import (
+from vega import (
     governance as gov,
     vega as vega_pb2,
     markets_pb2 as markets,
 )
-import vegaapiclient.generated.vega.events.v1 as events
-import vegaapiclient.generated.vega.oracles.v1 as oracles
+import vega.events.v1 as events
+import vega.oracles.v1 as oracles
 import multiprocessing
 import pathlib
 import logging

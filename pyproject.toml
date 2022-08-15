@@ -24,7 +24,7 @@ pytest-instafail = "^0.4.2"
 [tool.pytest.ini_options]
 pythonpath = [
   ".",
-  "./vegaapiclient/generated"
+  "./vegaapiclient/generated",
 ]
 
 [build-system]

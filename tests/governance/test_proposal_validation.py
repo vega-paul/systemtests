@@ -10,7 +10,7 @@ from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
 from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 from decorators import *
 from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state

@@ -10,7 +10,7 @@ from modules import marketTrad, exceptionHandler
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from data_node.api.v1 import trading_data as trd
 
 api = apiMod.API()
 

@@ -26,8 +26,8 @@ from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
 from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
     NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
-from vegaapiclient.generated.vega import events
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega import events
+from vega.commands.v1 import commands as cmd
 
 api = API()
 
