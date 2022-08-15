@@ -48,44 +48,4 @@ do
 	) >> "$generated_dir/$x/__init__.py"
 done
 
-for x in \
-	vega/api \
-	vega/checkpoint \
-	vega/commands \
-	vega/events \
-	vega/oracles \
-	vega/snapshot \
-	vega/wallet
-do
-	cat >"$generated_dir/$x/__init__.py" <<EOF
-from . import v1
-
-__all__ = ["v1"]
-EOF
-done
-
-for x in \
-	data_node/api
-do
-	cat >"$generated_dir/$x/__init__.py" <<EOF
-from . import v1, v2
-
-__all__ = ["v1", "v2"]
-EOF
-done
-
-cat >"$generated_dir/data_node/__init__.py" <<EOF
-from . import api
-
-__all__ = ["api"]
-EOF
-
 python3 generate_vega_init.py >"$generated_dir/vega/__init__.py"
-
-cat >"$generated_dir/__init__.py" <<EOF
-from . import data_node, vega
-
-__all__ = ["data_node", "vega"]
-EOF
-
-find "$generated_dir" -name '*.py' -print0 | xargs -0r sed --in-place -re 's#[ \t]+$##'
