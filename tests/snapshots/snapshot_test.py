@@ -182,4 +182,3 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     for current, next in zip(snapshot_data, snapshot_data[1:]):
         diff = current["height"] - next["height"]
         assert abs(diff) == expected_snapshot_interval, f"height between snapshots not as expected {current} {next}"
-

@@ -698,6 +698,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
         if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
             logging.info("node types as expected")
             return found_tendermint, found_ersatz, found_pending
+        logging.info(f"current node sets (tm, ez, pending) {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}")
         time.sleep(1)
 
     if not do_assert:

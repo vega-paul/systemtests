@@ -12,6 +12,7 @@ from modules.networkMod.networkMod import return_network_param
 from modules.utils import utils
 from modules.govMod import governMod
 from settings import *
+from modules.vegacapsule import network
 
 
 @pytest.mark.network_infra
@@ -253,3 +254,86 @@ def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
     _, _, pnodes = utils.wait_for_node_types(3, 2, 2)
     assert {n['id'] for n in pnodes} == {n['id'] for n in new_nodes}
 
+
+
+@pytest.mark.network_infra
+def test_validators_promotion_swap(context, require_five_nodes, new_node_generator):
+    """
+    0069-VCBS-039
+    Promote and swap in the same epoch
+    """
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=150, already_scaled=False)
+
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(network.Token().erc20_token_formatter(10)))
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
+    governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
+    utils.reset_epoch(context, "30s")
+    node_generator = new_node_generator
+
+    # two new nodes please
+    new_nodes = [node_generator(), node_generator()]
+
+
+    # first get some stake for out new nodes and wait for them to be alive
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 4
+    announce_nodes_in_preparation(new_nodes, from_epoch, "100")
+
+    # we've not hit from_epoch yet so they should not show up as pending
+    logging.info(f"checking new nodes haven't appeared yet....")
+    utils.wait_for_node_types(5, 0, 0)
+
+    # now undelegate from one of the 4 tendermint nodes
+    chosen_node = networkMod.get_node_details()[-1]
+    logging.info(f"chosen node: {chosen_node}")
+    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(chosen_node['pubKey']), 145, already_scaled=False)
+
+    # wait until the announced nodes will appear
+    while int(networkMod.get_api_epoch_data()['seq']) <= int(from_epoch):
+        utils.pause_until_new_epoch()
+    tm_nodes, _, _ = utils.wait_for_node_types(5, 0, 2)
+
+    # wait until next epoch where they'll have their first heartbeat logged
+    utils.pause_until_new_epoch()
+    tm_nodes, _, _ = utils.wait_for_node_types(6, 1, 0)
+    for n in new_nodes:
+        assert n['pubKey'] in { n['pubKey'] for n in tm_nodes}
+
+
+    # check the ranking scores of all tendermint nodes check out
+    ranking_score_sum = sum([float(d['rankingScore']['stakeScore']) * float(d['rankingScore']['performanceScore']) for d in tm_nodes ])
+    logging.info(f"checking votingPower calculations check out... {ranking_score_sum} ")
+    for node_detail in tm_nodes:
+        ranking = node_detail['rankingScore']
+        logging.info(f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}")
+        tm_voting_power = 10000 * float(ranking['stakeScore']) * float(ranking['performanceScore'])/ranking_score_sum
+        assert int(ranking['votingPower']) == int(tm_voting_power), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+
+
+def announce_nodes_in_preparation(nodes_to_annouce, from_epoch, to_stake):
+    """
+    Announce the given nodes and delegate to them `to_stake` but do not wait until we reach `from_epoch`
+    """
+
+    context = get_context()
+    token = network.Token()
+    scaled_stake = token.erc20_token_formatter(to_stake)
+
+
+    # the staking and waiting until the nodes are ready take time so we do those first before announcing so that we do 
+    # not get to `from_epoch` too quickly
+    for node in nodes_to_annouce:
+        networkMod.set_stake_holder(context, int(scaled_stake), eth_account=node["index"], pub_wallet=node["pubKey"], already_scaled=True)
+        node["network_node"].wait_until_ready()
+
+    for node in nodes_to_annouce:    
+        utils.announce_node(node["network_node"], from_epoch)
+        validator_update = utils.wait_for_validator_update(node["pubKey"], from_epoch)
+        logging.info(f"found update event: {validator_update}")
+        node['id'] = validator_update['validatorUpdate']['nodeId']
+
+        # now delegate what was staked earlier
+        ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
+        networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake))
