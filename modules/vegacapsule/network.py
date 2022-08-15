@@ -82,6 +82,11 @@ class Network:
         if start_node:
             new_node.start()
 
+            # turn snapshots off again so that if the node is bounced again we don't
+            # state-sync in again when that might not have been the intention
+            config["statesync"]["enable"] = "false"
+            new_node.write_tm_config(config)
+
         return new_node
 
 
@@ -364,7 +369,11 @@ class Node:
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
             stats = self.statistics(as_json=True)
-            block_height = stats['blockHeight']
+            block_height = stats.get('blockHeight')
+            if block_height is None:
+                logging.info("no block height in statistics, node is maybe still starting")
+                continue
+
             logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
             replay_finished = int(block_height) >= int(target_block_height)
 

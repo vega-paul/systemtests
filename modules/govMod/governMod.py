@@ -407,7 +407,7 @@ def just_submit_vote(context, id, voter, vote_yn):
 
 class NetworkParam(Proposal):
 
-    def __init__(self, context, closeTimeOffset=10, enactTimeOffset=12, valTimeOffset=0, keyChange=None,
+    def __init__(self, context, closeTimeOffset=10, enactTimeOffset=12, keyChange=None,
                  valChange=None):
         super().__init__()
         self.context = context

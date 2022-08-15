@@ -44,7 +44,7 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     yield
     session_finish_time = time.time()
-    st_end = f"Teardown Test Levek Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
     logging.info("*"*len(st_end))
     logging.info(st_end)
     logging.info("*"*len(st_end))
@@ -305,7 +305,7 @@ def new_node_generator():
 
     new_nodes = []
     def _add_new_node():
-        new_node = Network.add_node(start_node=True)
+        new_node = Network.add_node(start_node=True, from_snapshot=True)
         logging.info(f"new node {new_node.get_name()} started from snapshot")
 
         validator_index = new_node.get_index() - 1 

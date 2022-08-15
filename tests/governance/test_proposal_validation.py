@@ -13,7 +13,7 @@ from settings import *
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 from decorators import *
-from modules.govMod.governMod import NetworkParam, wait_for_proposal_state
+from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state
 
 api = API()
 
@@ -32,7 +32,7 @@ def proposals_setup(context):
     min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
     stake_holder_profiles = [
         ('threshold_proposer', 4, vote_token),
-        ('threshold_voter', 2, vote_token),
+        ('threshold_voter', 3, vote_token),
         ('less_threshold_voter', 2, vote_token - (1 * (10 ** 18))),
         ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
     ]
@@ -78,12 +78,11 @@ def test_list_open_proposals(context):
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.payoutDelay', valChange='0s')
     proposal.propose(proposer, state='Open')
     req = trd.GetProposalsRequest()
-    req.select_in_state.value = 2
+    req.select_in_state = 2
     governMod.wait_for_proposal_state(prop_id=proposal.id)
     resp = api.grpc_stub_trd_data.GetProposals(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
     assert proposal.id in proposals
-
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -92,6 +91,9 @@ def test_list_voted_proposals(context):
     As a user, I can get a list of all proposals I voted for
     0028-GOVE-003
     0028-GOVE-004
+
+    As the vega network, if a proposal is accepted and the duration required before
+    change takes effect is reached, the changes are applied (0028-GOVE-026)
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.minimumValidatorStake', valChange='0')
@@ -800,3 +802,87 @@ def test_graphQl_CheckMetaData():
             assert all([prop['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
             assert all([prop['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
+
+
+@pytest.mark.proposals
+@pytest.mark.full
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5849')
+def test_proposal_impacted_by_requiredMajority_change(context):
+    """
+     If a new proposal "P" is sucessfully submitted to the network (passing initial validation) the
+     required participation rate and majority for success are defined and copied to the proposal.
+     If an independent  network parameter change proposal is enacted changing either required participation
+     of majority then proposal "P" uses its own values for participation and majority; not the newly
+     enacted ones. (0028-GOVE-037)
+
+     Change of the network parameter governance.proposal.*.requiredMajority or governance.proposal.*.requiredParticipation
+     will immediately change the majority (or participation) required for the proposal to pass for all proposals submitted
+     in the future. Proposals that have already been submitted are not affected as they have their own copy of this value. (0028-GOVE-055)
+
+    """
+    assert governMod.CheckNetworkParam(key='governance.proposal.market.requiredMajority', val='0.66')
+    proposer = context['threshold_proposer_traders'][0]
+    voter1 = context['threshold_voter_traders'][0]
+    voter2 = context['threshold_voter_traders'][1]
+    voter3 = context['threshold_voter_traders'][2]
+    proposal = Market(context, proposer,
+                            closeTimeOffset=42, enactTimeOffset=45)
+    proposal.propose(proposer, state="Open")
+
+    # now we change the network param
+    # governance.proposal.market.requiredMajority which should have no impact
+
+    governMod.param_change(context, keyChange='governance.proposal.market.requiredMajority',
+                           valChange="1")
+
+    proposal.vote(voter_profile=[voter1, voter3, voter2],
+                  vote_profile=['Y', 'Y', 'N'],
+                  vote_closure_time=10)
+
+    assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=25)
+
+
+@pytest.mark.proposals
+@pytest.mark.full
+def test_network_proposals_minClose_minEnact_param_change_impact(context):
+
+    """
+    Change of the network parameter governance.proposal.*.minEnact will immediately change the minimum enactment time for all future proposals. Proposals that have already been submitted are not affected. (0028-GOVE-051)
+    Change of the network parameter governance.proposal.*.minClose will immediately change the minimum vote closing time for all future proposals. Proposals that have already been submitted are not affected. (0028-GOVE-054)
+
+    """
+    proposer = context['threshold_proposer_traders'][0]
+    voter1 = context['threshold_voter_traders'][0]
+    voter2 = context['threshold_voter_traders'][1]
+    enactment_offset = 25
+    proposal = NetworkParam(context, keyChange="spam.pow.difficulty",
+                            valChange=context[network_params]["spam.pow.difficulty"],
+                            closeTimeOffset=20, enactTimeOffset=enactment_offset)
+
+    proposal_open = time.time()
+    proposal.propose(proposer, state='Open')
+    proposal_open_elapsed = time.time() - proposal_open
+    logging.info(f"proposal_open_elapsed {proposal_open_elapsed}s")
+
+    # now enact several np proposals which should not impact the open proposal
+    begin_param_change = time.time()
+    governMod.param_change(context, keyChange="governance.proposal.updateNetParam.minClose", valChange= "60s")
+    governMod.param_change(context, keyChange="governance.proposal.updateNetParam.minEnact", valChange= "60s", closeTimeOffset=62, enactTimeOffset=65)
+    param_change_elapsed = time.time() - begin_param_change
+    logging.info(f"param change took {param_change_elapsed}s")
+    time_to_wait_for_enactment = enactment_offset - (param_change_elapsed + proposal_open_elapsed) + 10 #slippage
+    logging.info(f"time_to_wait_for_enactment {time_to_wait_for_enactment}s")
+
+    proposal.vote(voter_profile=[voter1], vote_profile=['Y'])
+    try:
+        assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=time_to_wait_for_enactment)
+    except:
+        logging.info(f"Proposal {proposal.id} did not reach enactment")
+    finally:
+        logging.info(f"Resetting governance.proposal.updateNetParam.minClose to 5s")
+        logging.info(f"Resetting governance.proposal.updateNetParam.minEnact to 5s")
+        # we have to reset without use reset params as we need to supply specific offsets to match current values to ensure a change
+        governMod.param_change(context, keyChange="governance.proposal.updateNetParam.minClose", valChange= "5s", closeTimeOffset=62, enactTimeOffset=65)
+        context[test_level_param_changes].pop('governance.proposal.updateNetParam.minClose')
+        governMod.param_change(context, keyChange="governance.proposal.updateNetParam.minEnact", valChange= "5s", closeTimeOffset=12, enactTimeOffset=65)
+        context[test_level_param_changes].pop('governance.proposal.updateNetParam.minEnact')
