@@ -21,7 +21,7 @@ GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 TEST_EXTRA_PYTEST_ARGS ?= ""
 
-# patch for wsl2. If the WSL2_DETECTED variable is not 
+# patch for wsl2. If the WSL2_DETECTED variable is not
 # empty export hostname as VEGACAPSULE_NET_ADDR
 ifeq ($(strip $(WSL2_DETECTED)),)
 	VEGACAPSULE_NET_ADDR ?= ""
@@ -324,6 +324,7 @@ prepare-go-dirs:
 prepare-test-docker-image: build-vega-tools
 	@echo "Build test docker image: Start"
 	@docker build \
+		--cache-from ghcr.io/vegaprotocol/system-tests:latest \
 		-f "${SYSTEM_TEST_DIR}/docker/test.dockerfile" \
 		-t "system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 		"${SYSTEM_TEST_DIR}"
