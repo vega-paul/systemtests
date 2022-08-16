@@ -1,5 +1,6 @@
 import pathlib
 import time
+from web3.exceptions import ContractLogicError
 
 import pytest
 
@@ -604,9 +605,11 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     erc20_asset.update_propose(proposer)
     erc20_asset.set_asset_limits()
     # Now deposit funds which will be > than the new lifetime limit, to prove this is not possible.
-    erc20_asset.deposit_asset(trader1_pubkey, new_life_limit, add_precision=False)
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        erc20_asset.deposit_asset(trader1_pubkey, new_life_limit, add_precision=False)
     # Same for withdrawal
-    erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
+    with pytest.raises(ContractLogicError, match="revert large withdraw is not old enough"):
+        erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
 
 
 # pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")

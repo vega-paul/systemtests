@@ -820,7 +820,6 @@ class BaseAsset(Proposal):
                     changes=assets.AssetDetailsUpdate(
                         name=self.name,
                         symbol=self.sym,
-                        total_supply=str(self.totalSupply),
                         quantum=str(self.quantum),
                     ),
                     asset_id=self.vega_asset_id,
