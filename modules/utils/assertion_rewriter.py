@@ -1,0 +1,31 @@
+import logging
+import pathlib
+import pkgutil
+import pytest
+import sys
+# Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
+# but we want to do useful asserts in helper functions.
+# This has to happen before we import any of those modules.
+
+def get_modules(path, prefix=None):
+    p = pathlib.Path(path).absolute()
+    if prefix is None:
+        prefix = path.parts[-1] + "."
+    final_list = list(pkgutil.iter_modules([str(path)], prefix))
+    dirs = [str(x) for x in p.iterdir() if x.is_dir()]
+    for dir in dirs:
+        prefix = prefix + dir.split("/")[-1] + "."
+        final_list.extend(get_modules(dir, prefix))
+    return final_list
+
+current_dir = pathlib.Path(__file__).resolve().parent
+assert_rewrite_files = get_modules(pathlib.Path(current_dir).parent)
+for module in assert_rewrite_files:
+    broken = False
+    if module.name in sys.modules:
+        logging.error(f"{module.name} imported before assertion rewriter.")
+    if broken:
+        logging.error("Import order disturbed. Must import assertion_rewriter before library modules to get improved error reporting on failures.")
+        sys.exit(1)
+assert_rewrite_files = [a.name for a in assert_rewrite_files]
+pytest.register_assert_rewrite(*assert_rewrite_files)
