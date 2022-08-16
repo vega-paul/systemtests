@@ -191,6 +191,8 @@ class Network:
 
         now = int(time.time() * 10000000)
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
+        epoch_start = None
+        epoch_expiry = None
         while time.time() <= start + timeout:
             try:
                 timestamps = networkMod.get_api_epoch_data()["timestamps"]
@@ -205,6 +207,7 @@ class Network:
                     logging.info(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
                 else:
                     logging.exception(f"Network not ready due to Data node RPC error.")
+        assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
 
