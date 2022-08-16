@@ -25,7 +25,7 @@ def test_NewFreeFormProposal_Enacted(context):
 
     # Enacted Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.test.com", description="Desc", hash="SomeHash")
+                                                description="Desc")
 
     # Retrieve the Proposal details and assert the data
     governMod.wait_for_proposal_state(prop_id=proposal_id, state="STATE_ENACTED")
@@ -50,7 +50,7 @@ def test_NewFreeFormProposal_Declined(context):
 
     # Declined Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="N", state="Declined",
-                                                url="www.declined.com", description="DeclinedProposal", hash="DeclinedHash")
+                                                description="DeclinedProposal")
 
     # Retrieve the Proposal details and assert the data
     governMod.wait_for_proposal_state(prop_id=proposal_id, state="STATE_DECLINED")
@@ -75,8 +75,7 @@ def test_NewFreeFormProposal_Open(context):
 
     # Open Proposal
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Open",
-                                                closeTimeOffset=1000000,
-                                                url="www.open.com", description="OpenStatus", hash="OpenHash")
+                                                closeTimeOffset=1000000, description="OpenStatus")
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
@@ -98,8 +97,7 @@ def test_NewFreeFormProposal_Null_Description(context):
     voter = context["valid_proposer"][0][0]
 
     # Proposal with NO description provided - proposal created with null description
-    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.nodescription.com", hash="SomeHash")
+    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted")
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
@@ -124,8 +122,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
     voter = context["valid_proposer"][0][0]
 
     # Proposal with NO description provided - proposal created with null description
-    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.nodescription.com", description="", hash="SomeHash")
+    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted", description="")
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
@@ -150,9 +147,9 @@ def test_NewFreeFormProposal_255Char_Description(context):
     voter = context["valid_proposer"][0][0]
 
     desc = "A" * 255
-    # Proposal with NO description provided - proposal created with null description
+    # Proposal with 255 char description provided - proposal created with null description
     proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.verylongdesc.com", description=desc, hash="SomeHash")
+                                                description=desc)
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
@@ -176,53 +173,13 @@ def test_NewFreeFormProposal_256Char_Description(context):
     proposer = context["valid_proposer"][0][0]
     voter = context["valid_proposer"][0][0]
 
-    desc = "A" * 300
-    # Proposal with NO description provided - proposal created with null description
+    desc = "A" * 256
+    # Proposal with 256 char description provided - proposal created with null description
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.verylongdesc.com", description=desc, hash="SomeHash")
+                                                description=desc)
 
     logging.info(f"Response from proposal submission with 256 Character description is {resp}")
     assert '{"errors":{"proposal_submission.rationale.description":["is required"]}}' in resp
-
-
-@pytest.mark.freeformproposals
-@pytest.mark.full
-def test_NewFreeFormProposal_Invalid_Hash(context):
-    """
-    Create a new Free Form Proposal with NO value for Hash
-    Proposal creation fails as Hash is a required field
-    Test to satisfy Acceptance Criteria 0028-GOVE-020
-    """
-    logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = context["valid_proposer"][0][0]
-    voter = context["valid_proposer"][0][0]
-
-    # Proposal submission where NO URL is provided
-    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                url="www.somelink.com", description="Proposal with NO HASH")
-
-    logging.info(f"Response from proposal submission with NO HASH is {resp}")
-    assert '{"errors":{"proposal_submission.rationale.hash":["is required"]}}' in resp
-
-
-@pytest.mark.freeformproposals
-@pytest.mark.full
-def test_NewFreeFormProposal_Invalid_Link(context):
-    """
-    Create a new Free Form Proposal with NO value for URL
-    Proposal creation fails as URL is a required field
-    Test to satisfy Acceptance Criteria 0028-GOVE-021
-    """
-    logging.info("Create Freeform Proposal - stakeholders now available")
-    proposer = context["valid_proposer"][0][0]
-    voter = context["valid_proposer"][0][0]
-
-    # Proposal submission where NO URL is provided
-    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                description="Proposal with NO URL", hash="SomeHash")
-
-    logging.info(f"Response from proposal submission with NO URL Link is {resp}")
-    assert '{"errors":{"proposal_submission.rationale.url":["is required"]}}' in resp
 
 
 @pytest.mark.freeformproposals
@@ -239,8 +196,7 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
 
     # Proposal with Enacted Time Offset provided
     resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
-                                                enactTimeOffset=100,
-                                                url="www.test.com", description="Desc", hash="SomeHash")
+                                                enactTimeOffset=100, description="Desc")
 
     logging.info(f"Response from proposal submission with Enacted Time is {resp}")
     assert '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not a valid value"]}}' in resp
