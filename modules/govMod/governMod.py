@@ -425,6 +425,7 @@ class NetworkParam(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
+                title=f"Network Param Update: {self.keyChange}",
                 description="Update network parameter"
             )
         )
@@ -624,7 +625,8 @@ class UpdateMarket(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                description="Update market"
+                title=f"Market Update Proposal: {self.assetId}",
+                description="Update market",
             )
         )
 
@@ -723,7 +725,8 @@ class Market(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                description="New market"
+                title=f"Market Proposal: {self.assetId}",
+                description="New market",
             )
         )
 
@@ -771,7 +774,8 @@ class BaseAsset(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                description="New asset"
+                title=f"Asset Proposal: {self.name}",
+                description="New asset",
             )
         )
         # Subclasses will define either the builtin asset fields, or the erc20 asset fields.
@@ -1381,7 +1385,8 @@ def UpdateNetworkParam_Chain_Submission(
             ),
         ),
         rationale=gov.ProposalRationale(
-            description="Update networkMod parameter"
+            title=f"Network Param Update: {key}",
+            description="Update networkMod parameter",
         )
     )
 
@@ -1638,7 +1643,8 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
             ),
         ),
         rationale=gov.ProposalRationale(
-            description="New asset"
+            title=f"Asset Proposal: {name}",
+            description="New asset",
         )
     )
 
@@ -1769,9 +1775,7 @@ def NewFreeFormProposal(
         enactTimeOffset=None,
         voteVal="Y",
         state="Enacted",
-        url=None,
         description=None,
-        hash=None
 ):
     party = context["pubkeys"][proposer]
 
@@ -1798,9 +1802,7 @@ def NewFreeFormProposal(
             ref=ref,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
-            url=url,
             description=description,
-            hash=hash
         )
         if submission_success == True:
             logging.info(f"Proposal submission status is {submission_success}")
@@ -1852,7 +1854,7 @@ def NewFreeFormProposal(
 
 
 def NewFreeFormProposal_Chain_Submission(
-        context, trader, ref, closeTimeOffSec, enactTimeOffSec, url, description, hash
+        context, trader, ref, closeTimeOffSec, enactTimeOffSec, description
 ):
     if enactTimeOffSec == None:
         submission = cmd.ProposalSubmission(
@@ -1861,9 +1863,8 @@ def NewFreeFormProposal_Chain_Submission(
                 new_freeform=gov.NewFreeform(),
             ),
             rationale=gov.ProposalRationale(
+                title=f"Freeform Proposal",
                 description=description,
-                url=url,
-                hash=hash
             )
         )
     else:
@@ -1875,9 +1876,8 @@ def NewFreeFormProposal_Chain_Submission(
                 new_freeform=gov.NewFreeform(),
             ),
             rationale=gov.ProposalRationale(
+                title="Freeform Proposal",
                 description=description,
-                url=url,
-                hash=hash
             )
         )
 
