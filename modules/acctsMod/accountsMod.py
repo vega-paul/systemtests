@@ -6,11 +6,11 @@ from decimal import Decimal
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from modules.apiMod import apiMod
-from modules import marketTrad, exceptionHandler
+from modules import exceptionHandler
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from data_node.api.v1 import trading_data_pb2 as trd
 
 api = apiMod.API()
 

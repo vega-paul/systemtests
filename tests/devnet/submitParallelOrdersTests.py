@@ -2,7 +2,7 @@ import time
 import pytest
 import asyncio
 from tests import conftest
-from vegaapiclient.generated.vega.api.v1 import core as trd
+from vega.api.v1 import core as trd
 from concurrent.futures import ThreadPoolExecutor
 
 MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"

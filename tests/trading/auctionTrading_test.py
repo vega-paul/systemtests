@@ -10,7 +10,7 @@ from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from tests import conftest
 from settings import *
-import vegaapiclient.generated.vega.events.v1 as events
+from vega.events.v1 import events_pb2
 from modules.utils import utils
 
 
@@ -1536,9 +1536,9 @@ def test_NoCloseOutInOpenAuction(
     marketsTrading.CheckMarketData(marketId=newMarketId, state="OpenAuction")
 
     evtBusTypeList = [
-        events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-        events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-        events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
+        events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+        events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
     ]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
     ordersMod.limit_order_submit(context,

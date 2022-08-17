@@ -15,9 +15,9 @@ from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
 from modules.apiMod.apiMod import API
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.api.v1 import core as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from data_node.api.v1 import trading_data_pb2 as trd
+from vega.api.v1 import core_pb2 as trd
+from vega.commands.v1 import commands_pb2 as cmd
 
 api = API()
 

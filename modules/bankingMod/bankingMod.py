@@ -4,8 +4,8 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from data_node.api.v1 import trading_data_pb2 as trd
+from vega.commands.v1 import commands_pb2 as cmd
 from modules.apiMod.apiMod import API
 
 api = API()

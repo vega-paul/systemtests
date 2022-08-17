@@ -387,13 +387,13 @@ build-test-proto:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "VEGACORE=/workspace/vega" \
-		-e "VEGAPROTOS=/workspace/vega/protos" \
+		-e "VEGAPROTOS=/workspace/vega/protos/sources" \
 		-e "HOME=/tmp" \
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_DIR}:/workspace/vega" \
 		-w "/workspace/system-tests" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "git config --global --add safe.directory /workspace/vega && make preproto && make proto"
+			bash -c "git config --global --add safe.directory /workspace/vega && make proto"
 	@echo "Build test proto: End"
 
 
@@ -470,7 +470,6 @@ run-tests: vegacapsule-check
 	@echo "Run tests: Start"
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
-		-e "PYTHONPATH=/workspace:/workspace/vegaapiclient/generated" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
