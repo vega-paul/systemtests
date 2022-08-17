@@ -32,12 +32,6 @@ pipeline {
         string(name: 'DEVOPSSCRIPTS_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/devopsscripts repository')
         string(name: 'JENKINS_SHARED_LIB_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/jenkins-shared-library repository')
 
-        string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
-        string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: 'smoke', description: 'Run tests only with the following pytest marks')
-        string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
-        string(name: 'CAPSULE_CONFIG', defaultValue: '', description: 'Run tests using the given vegacapsule config file')
-        booleanParam(name: 'SYSTEM_TESTS_DEBUG', defaultValue: false, description: 'Enable debug logs for system-tests execution')
-        booleanParam(name: 'PRINT_NETWORK_LOGS', defaultValue: false, description: 'By default logs are only archived as as Jenkins Pipeline artifact. If this is checked, the logs will be printed in jenkins as well')
     }
 
     stages {
@@ -141,7 +135,7 @@ pipeline {
 
         stage(' ') {
             parallel {
-                stage('System Tests Network Smoke') {
+                stage('System Tests') {
                     steps {
                         script {
                             systemTestsCapsule systemTests: commitHash,
@@ -150,32 +144,7 @@ pipeline {
                                 vegatools: params.VEGATOOLS_BRANCH,
                                 devopsInfra: params.DEVOPS_INFRA_BRANCH,
                                 devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
-                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH,
-                                testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
-                                testMark: "network_infra_smoke",
-                                testDirectory: params.SYSTEM_TESTS_TEST_DIRECTORY,
-                                capsuleConfig: params.CAPSULE_CONFIG,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                printNetworkLogs: params.PRINT_NETWORK_LOGS
-                        }
-                    }
-                }
-                stage('Capsule System Tests') {
-                    steps {
-                        script {
-                            systemTestsCapsule systemTests: commitHash,
-                                vegaVersion: params.VEGA_BRANCH,
-                                vegacapsule: params.VEGACAPSULE_BRANCH,
-                                vegatools: params.VEGATOOLS_BRANCH,
-                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
-                                devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
-                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH,
-                                testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
-                                testMark: params.SYSTEM_TESTS_TEST_MARK,
-                                testDirectory: params.SYSTEM_TESTS_TEST_DIRECTORY,
-                                capsuleConfig: params.CAPSULE_CONFIG,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                printNetworkLogs: params.PRINT_NETWORK_LOGS
+                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH
                         }
                     }
                 }
