@@ -146,7 +146,7 @@ check:
 
 
 .PHONY: vegacapsule-check
-vegacapsule-check:
+vegacapsule-check: check
 	@echo "Additional check steps for vegacapsule: Start"
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
@@ -246,9 +246,6 @@ vegacapsule-start-nomad: vegacapsule-rebuild
 
 .PHONE: vegacapsule-build
 vegacapsule-build: vegacapsule-rebuild
-
-.PHONE: vegacapsule-test
-vegacapsule-test: vegacapsule-check test
 
 .PHONE: vegacapsule-cleanup
 vegacapsule-cleanup: vegacapsule-check
@@ -468,7 +465,7 @@ stop-dockerised-vega:
 
 
 .PHONY: run-tests
-run-tests:
+run-tests: vegacapsule-check
 	@touch "${VEGACAPSULE_BIN}"
 	@echo "Run tests: Start"
 	@docker run --rm -t \
@@ -531,6 +528,7 @@ resume-restart: resume-restart-dockerised-vega
 start: start-dockerised-vega
 test: run-tests
 tests: test
+vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
 stop: stop-dockerised-vega
