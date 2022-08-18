@@ -13,7 +13,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from settings import *
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega.commands.v1 import commands_pb2 as cmd
 
 
 api = apiMod.API()
@@ -403,4 +403,3 @@ def deposit_assets_by_profile(deposit_profile_dict):
     """
     for args in deposit_profile_dict:
         deposit_asset(**args)
-

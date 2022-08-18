@@ -4,7 +4,7 @@ import pytest
 from pytest_bdd import given, when, then, scenario, scenarios
 
 from modules.networkMod.networkMod import web3_instance
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega.commands.v1 import commands as cmd
 
 
 scenarios("../features/staking_delegation.feature")
@@ -904,5 +904,3 @@ async def test_validator_withdraws(context,
         response_ERC20_vega=response_ERC20_vega,
         test_eth_account=eth_wallet
     )
-
-

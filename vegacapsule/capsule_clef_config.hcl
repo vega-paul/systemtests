@@ -355,7 +355,7 @@ EOT
 
 [Snapshot]
     Level = "Debug"
-    KeepRecent = 10000
+    KeepRecent = 10
 
 
 [StateVar]
@@ -547,7 +547,7 @@ EOT
 
 [Snapshot]
 	Level = "Debug"
-	KeepRecent = 10000
+	KeepRecent = 10
 
 [StateVar]
 	Level = "Debug"

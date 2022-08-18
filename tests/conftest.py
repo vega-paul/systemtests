@@ -305,7 +305,7 @@ def new_node_generator():
 
     new_nodes = []
     def _add_new_node():
-        new_node = Network.add_node(start_node=True, from_snapshot=True)
+        new_node = Network.add_node(start_node=True, from_snapshot=False)
         logging.info(f"new node {new_node.get_name()} started from snapshot")
 
         validator_index = new_node.get_index() - 1 

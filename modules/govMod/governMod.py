@@ -14,7 +14,6 @@ import pytest
 from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 
-import vegaapiclient.generated.vega.oracles.v1 as oracles
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.acctsMod import accountsMod
@@ -28,14 +27,16 @@ from modules.vegacapsule import network
 from modules.walletMod import walletsMod
 from settings import get_context, network_params, busEventTypeDict, proposalVoteDict, test_level_param_changes, \
     oracleCondOper, w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
-from vegaapiclient.generated.vega import (
-    governance as gov,
-    markets as mrkt,
-    vega,
-    assets,
+
+from vega import (
+    governance_pb2 as gov,
+    markets_pb2 as mrkt,
+    vega_pb2 as vega,
+    assets_pb2 as assets,
 )
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
+from vega.commands.v1 import commands_pb2 as cmd
+from vega.commands.v1 import oracles_pb2 as orcl
+from vega.oracles.v1 import spec_pb2 as spec
 
 api = API()
 
@@ -1318,11 +1319,11 @@ def CreateOracleSpecforTradingTerm(context,
     except TypeError:
         raise AssertionError(f"Failed to convert termination condition - is {termination_condition} valid")
 
-    cond2 = oracles.spec.Condition(
+    cond2 = spec.Condition(
         value=termination_value, operator=condition
     )
-    fltr = oracles.spec.Filter(
-        key=oracles.spec.PropertyKey(), conditions=[cond2]
+    fltr = spec.Filter(
+        key=spec.PropertyKey(), conditions=[cond2]
     )
     fltr.key.name = termination_key_name
     fltr.key.type = oraclePropKeyType.get(termination_fltr_key_type)["Val"]
@@ -1333,7 +1334,7 @@ def CreateOracleSpecforTradingTerm(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
+    orclSpecForTradingTermination = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForTradingTermination
@@ -1346,11 +1347,11 @@ def CreateOracleSpecForSettPrice(context,
                                  settlement_value="100",
                                  settlement_fltr_key_type="Integer"
                                  ):
-    cond = oracles.spec.Condition(
+    cond = spec.Condition(
         value=settlement_value, operator=oracleCondOper.get(settlement_condition)["Val"]
     )
-    fltr = oracles.spec.Filter(
-        key=oracles.spec.PropertyKey(), conditions=[cond]
+    fltr = spec.Filter(
+        key=spec.PropertyKey(), conditions=[cond]
     )
     fltr.key.name = settlement_key_name
     fltr.key.type = oraclePropKeyType.get(settlement_fltr_key_type)["Val"]
@@ -1361,7 +1362,7 @@ def CreateOracleSpecForSettPrice(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
+    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
     )
     return orclSpecForSettlementPrice

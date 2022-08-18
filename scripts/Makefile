@@ -146,7 +146,7 @@ check:
 
 
 .PHONY: vegacapsule-check
-vegacapsule-check:
+vegacapsule-check: check
 	@echo "Additional check steps for vegacapsule: Start"
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
 	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
@@ -246,9 +246,6 @@ vegacapsule-start-nomad: vegacapsule-rebuild
 
 .PHONE: vegacapsule-build
 vegacapsule-build: vegacapsule-rebuild
-
-.PHONE: vegacapsule-test
-vegacapsule-test: vegacapsule-check test
 
 .PHONE: vegacapsule-cleanup
 vegacapsule-cleanup: vegacapsule-check
@@ -390,13 +387,13 @@ build-test-proto:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "VEGACORE=/workspace/vega" \
-		-e "VEGAPROTOS=/workspace/vega/protos" \
+		-e "VEGAPROTOS=/workspace/vega/protos/sources" \
 		-e "HOME=/tmp" \
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_DIR}:/workspace/vega" \
 		-w "/workspace/system-tests" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "git config --global --add safe.directory /workspace/vega && make preproto && make proto"
+			bash -c "git config --global --add safe.directory /workspace/vega && make proto"
 	@echo "Build test proto: End"
 
 
@@ -468,12 +465,11 @@ stop-dockerised-vega:
 
 
 .PHONY: run-tests
-run-tests:
+run-tests: vegacapsule-check
 	@touch "${VEGACAPSULE_BIN}"
 	@echo "Run tests: Start"
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
-		-e "PYTHONPATH=/workspace:/workspace/vegaapiclient/generated" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
@@ -531,6 +527,7 @@ resume-restart: resume-restart-dockerised-vega
 start: start-dockerised-vega
 test: run-tests
 tests: test
+vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
 stop: stop-dockerised-vega

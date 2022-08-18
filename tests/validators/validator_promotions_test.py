@@ -277,8 +277,7 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
 
 
     # first get some stake for out new nodes and wait for them to be alive
-    from_epoch = int(networkMod.getEpochData().epoch.seq) + 4
-    announce_nodes_in_preparation(new_nodes, from_epoch, "100")
+    from_epoch = announce_nodes_in_preparation(new_nodes, "100", 2)
 
     # we've not hit from_epoch yet so they should not show up as pending
     logging.info(f"checking new nodes haven't appeared yet....")
@@ -290,7 +289,7 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(chosen_node['pubKey']), 145, already_scaled=False)
 
     # wait until the announced nodes will appear
-    while int(networkMod.get_api_epoch_data()['seq']) <= int(from_epoch):
+    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
         utils.pause_until_new_epoch()
     tm_nodes, _, _ = utils.wait_for_node_types(5, 0, 2)
 
@@ -312,7 +311,7 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
 
 
-def announce_nodes_in_preparation(nodes_to_annouce, from_epoch, to_stake):
+def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
     """
     Announce the given nodes and delegate to them `to_stake` but do not wait until we reach `from_epoch`
     """
@@ -328,6 +327,9 @@ def announce_nodes_in_preparation(nodes_to_annouce, from_epoch, to_stake):
         networkMod.set_stake_holder(context, int(scaled_stake), eth_account=node["index"], pub_wallet=node["pubKey"], already_scaled=True)
         node["network_node"].wait_until_ready()
 
+    # +2 epochs to get us by the delegation submissions and then +epoch-delay for the caller chosen delay 
+    # to announing nodes
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 2 + epoch_delay
     for node in nodes_to_annouce:    
         utils.announce_node(node["network_node"], from_epoch)
         validator_update = utils.wait_for_validator_update(node["pubKey"], from_epoch)
@@ -337,3 +339,5 @@ def announce_nodes_in_preparation(nodes_to_annouce, from_epoch, to_stake):
         # now delegate what was staked earlier
         ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
         networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake))
+
+    return from_epoch

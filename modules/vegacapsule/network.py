@@ -21,8 +21,10 @@ from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
+from vega.api.v1 import core_pb2_grpc as trading_grpc
+from modules.apiMod.apiMod import API
+from modules.lnlMod import lnlMod
 from settings import *
-from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
 
 api = API()
 

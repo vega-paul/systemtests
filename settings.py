@@ -2,13 +2,13 @@ import os
 import shutil
 import socket
 
-from vegaapiclient.generated.vega import (
-    governance as gov,
-    vega as vega_pb2,
-    markets_pb2 as markets,
+from vega import (
+    governance_pb2 as gov,
+    vega_pb2,
+    markets_pb2,
 )
-import vegaapiclient.generated.vega.events.v1 as events
-import vegaapiclient.generated.vega.oracles.v1 as oracles
+from vega.events.v1 import events_pb2
+from vega.oracles.v1 import spec_pb2
 import multiprocessing
 import pathlib
 import logging
@@ -372,79 +372,79 @@ tradeTypeDict = {
 
 tradingModeDict = {
     "Unspecified": {
-        "Val": markets.Market.TradingMode.TRADING_MODE_UNSPECIFIED,
-        "Name": markets.Market.TradingMode.Name(
-            markets.Market.TradingMode.TRADING_MODE_UNSPECIFIED
+        "Val": markets_pb2.Market.TradingMode.TRADING_MODE_UNSPECIFIED,
+        "Name": markets_pb2.Market.TradingMode.Name(
+            markets_pb2.Market.TradingMode.TRADING_MODE_UNSPECIFIED
         ),
     },
     "Continuous": {
-        "Val": markets.Market.TradingMode.TRADING_MODE_CONTINUOUS,
-        "Name": markets.Market.TradingMode.Name(
-            markets.Market.TradingMode.TRADING_MODE_CONTINUOUS
+        "Val": markets_pb2.Market.TradingMode.TRADING_MODE_CONTINUOUS,
+        "Name": markets_pb2.Market.TradingMode.Name(
+            markets_pb2.Market.TradingMode.TRADING_MODE_CONTINUOUS
         ),
     },
     "BatchAuction": {
-        "Val": markets.Market.TradingMode.TRADING_MODE_BATCH_AUCTION,
-        "Name": markets.Market.TradingMode.Name(
-            markets.Market.TradingMode.TRADING_MODE_BATCH_AUCTION
+        "Val": markets_pb2.Market.TradingMode.TRADING_MODE_BATCH_AUCTION,
+        "Name": markets_pb2.Market.TradingMode.Name(
+            markets_pb2.Market.TradingMode.TRADING_MODE_BATCH_AUCTION
         ),
     },
     "OpenAuction": {
-        "Val": markets.Market.TradingMode.TRADING_MODE_OPENING_AUCTION,
-        "Name": markets.Market.TradingMode.Name(
-            markets.Market.TradingMode.TRADING_MODE_OPENING_AUCTION
+        "Val": markets_pb2.Market.TradingMode.TRADING_MODE_OPENING_AUCTION,
+        "Name": markets_pb2.Market.TradingMode.Name(
+            markets_pb2.Market.TradingMode.TRADING_MODE_OPENING_AUCTION
         ),
     },
     "MonitorAuction": {
-        "Val": markets.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION,
-        "Name": markets.Market.TradingMode.Name(
-            markets.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION
+        "Val": markets_pb2.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION,
+        "Name": markets_pb2.Market.TradingMode.Name(
+            markets_pb2.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION
         ),
     },
 }
 
 marketStateDict = {
     "Unspecified": {
-        "Val": markets.Market.State.STATE_UNSPECIFIED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_UNSPECIFIED),
+        "Val": markets_pb2.Market.State.STATE_UNSPECIFIED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_UNSPECIFIED),
     },
     "Proposed": {
-        "Val": markets.Market.State.STATE_PROPOSED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_PROPOSED),
+        "Val": markets_pb2.Market.State.STATE_PROPOSED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_PROPOSED),
     },
     "Rejected": {
-        "Val": markets.Market.State.STATE_REJECTED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_REJECTED),
+        "Val": markets_pb2.Market.State.STATE_REJECTED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_REJECTED),
     },
     "Pending": {
-        "Val": markets.Market.State.STATE_PENDING,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_PENDING),
+        "Val": markets_pb2.Market.State.STATE_PENDING,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_PENDING),
     },
     "Cancelled": {
-        "Val": markets.Market.State.STATE_CANCELLED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_CANCELLED),
+        "Val": markets_pb2.Market.State.STATE_CANCELLED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_CANCELLED),
     },
     "Active": {
-        "Val": markets.Market.State.STATE_ACTIVE,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_ACTIVE),
+        "Val": markets_pb2.Market.State.STATE_ACTIVE,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_ACTIVE),
     },
     "Suspended": {
-        "Val": markets.Market.State.STATE_SUSPENDED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_SUSPENDED),
+        "Val": markets_pb2.Market.State.STATE_SUSPENDED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_SUSPENDED),
     },
     "Closed": {
-        "Val": markets.Market.State.STATE_CLOSED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_CLOSED),
+        "Val": markets_pb2.Market.State.STATE_CLOSED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_CLOSED),
     },
     "Terminated": {
-        "Val": markets.Market.State.STATE_TRADING_TERMINATED,
-        "Name": markets.Market.State.Name(
-            markets.Market.State.STATE_TRADING_TERMINATED
+        "Val": markets_pb2.Market.State.STATE_TRADING_TERMINATED,
+        "Name": markets_pb2.Market.State.Name(
+            markets_pb2.Market.State.STATE_TRADING_TERMINATED
         ),
     },
     "Settled": {
-        "Val": markets.Market.State.STATE_SETTLED,
-        "Name": markets.Market.State.Name(markets.Market.State.STATE_SETTLED),
+        "Val": markets_pb2.Market.State.STATE_SETTLED,
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_SETTLED),
     },
 }
 
@@ -778,170 +778,170 @@ proposalErrDict = {
 
 busEventTypeDict = {
     "Unspecified": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_UNSPECIFIED
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_UNSPECIFIED
         ),
     },
     "All": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_ALL,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_ALL),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ALL,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ALL),
     },
     "Auction": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_AUCTION,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_AUCTION),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_AUCTION,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_AUCTION),
     },
     "Account": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_ACCOUNT),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ACCOUNT),
     },
     "MarketCreated": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_MARKET_CREATED
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_MARKET_CREATED
         ),
     },
     "MarketUpdated": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_MARKET_UPDATED,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_MARKET_UPDATED
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_UPDATED,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_MARKET_UPDATED
         ),
     },
     "MarketData": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_MARKET_DATA
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_MARKET_DATA
         ),
     },
     "MarginLevs": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_MARGIN_LEVELS
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_MARGIN_LEVELS
         ),
     },
     "PositionRes": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_POSITION_RESOLUTION
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_POSITION_RESOLUTION
         ),
     },
     "PositionSettle": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_SETTLE_POSITION
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_SETTLE_POSITION
         ),
     },
     "Proposal": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_PROPOSAL),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_PROPOSAL),
     },
     "Vote": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_VOTE,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VOTE),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VOTE,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VOTE),
     },
     "ValidatorScore": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_VALIDATOR_SCORE,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VALIDATOR_SCORE),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VALIDATOR_SCORE,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VALIDATOR_SCORE),
     },
     "ValidatorRanking": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_VALIDATOR_RANKING,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VALIDATOR_RANKING),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VALIDATOR_RANKING,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VALIDATOR_RANKING),
     },
     "ValidatorUpdate": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_VALIDATOR_UPDATE,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VALIDATOR_UPDATE),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_VALIDATOR_UPDATE,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_VALIDATOR_UPDATE),
     },
     "TxErrEvent": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_TX_ERROR),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TX_ERROR),
     },
     "Distressed": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_SETTLE_DISTRESSED
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_SETTLE_DISTRESSED
         ),
     },
     "Trade": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRADE,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_TRADE),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRADE,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRADE),
     },
     "Transfer": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_TRANSFER
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_TRANSFER
         ),
     },
     "Txfer": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_TRANSFER_RESPONSES
         ),
     },
     "Order": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_ORDER,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_ORDER),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORDER,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORDER),
     },
     "LiqProvision": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
         ),
     },
     "RiskFactor": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_RISK_FACTOR
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_RISK_FACTOR
         ),
     },
     "Deposit": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_DEPOSIT),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_DEPOSIT),
     },
     "Withdrawal": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_WITHDRAWAL
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_WITHDRAWAL
         ),
     },
     "NetworkParam": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_NETWORK_PARAMETER
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_NETWORK_PARAMETER
         ),
     },
     "EpochUpdate": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_EPOCH_UPDATE,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_EPOCH_UPDATE
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_EPOCH_UPDATE,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_EPOCH_UPDATE
         ),
     },
     "Staking": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_STAKE_LINKING,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_STAKE_LINKING
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_STAKE_LINKING,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_STAKE_LINKING
         ),
     },
     "Delegation": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_DELEGATION_BALANCE,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_DELEGATION_BALANCE
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_DELEGATION_BALANCE,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_DELEGATION_BALANCE
         ),
     },
     "KeyRotation": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_KEY_ROTATION,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_KEY_ROTATION
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_KEY_ROTATION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_KEY_ROTATION
         ),
     },
     "Rewards": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
-        "Name": events.events.BusEventType.Name(
-            events.events.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT
         ),
     },
     "ERC20SignerEvent": {
-        "Val": events.events.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
-        "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT),
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT),
     }
 }
 
@@ -992,104 +992,104 @@ liqProvisionDict = {
 
 oraclePropKeyType = {
     "Unspecified": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_UNSPECIFIED,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_UNSPECIFIED
+        "Val": spec_pb2.PropertyKey.Type.TYPE_UNSPECIFIED,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_UNSPECIFIED
         ),
     },
     "Empty": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_EMPTY,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_EMPTY
+        "Val": spec_pb2.PropertyKey.Type.TYPE_EMPTY,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_EMPTY
         ),
     },
     "Integer": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_INTEGER,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_INTEGER
+        "Val": spec_pb2.PropertyKey.Type.TYPE_INTEGER,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_INTEGER
         ),
     },
     "String": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_STRING,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_STRING
+        "Val": spec_pb2.PropertyKey.Type.TYPE_STRING,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_STRING
         ),
     },
     "Boolean": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_BOOLEAN,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_BOOLEAN
+        "Val": spec_pb2.PropertyKey.Type.TYPE_BOOLEAN,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_BOOLEAN
         ),
     },
     "Decimal": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_DECIMAL,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_DECIMAL
+        "Val": spec_pb2.PropertyKey.Type.TYPE_DECIMAL,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_DECIMAL
         ),
     },
     "Timestamp": {
-        "Val": oracles.spec.PropertyKey.Type.TYPE_TIMESTAMP,
-        "Name": oracles.spec.PropertyKey.Type.Name(
-            oracles.spec.PropertyKey.Type.TYPE_TIMESTAMP
+        "Val": spec_pb2.PropertyKey.Type.TYPE_TIMESTAMP,
+        "Name": spec_pb2.PropertyKey.Type.Name(
+            spec_pb2.PropertyKey.Type.TYPE_TIMESTAMP
         ),
     },
 }
 oracleCondOper = {
     "Unspecified": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_UNSPECIFIED,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_UNSPECIFIED
+        "Val": spec_pb2.Condition.Operator.OPERATOR_UNSPECIFIED,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_UNSPECIFIED
         ),
     },
     "Equals": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_EQUALS,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_EQUALS
+        "Val": spec_pb2.Condition.Operator.OPERATOR_EQUALS,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_EQUALS
         ),
     },
     "GtThan": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN
+        "Val": spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN
         ),
     },
     "GtThanEqual": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL
+        "Val": spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL
         ),
     },
     "LessThan": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_LESS_THAN,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_LESS_THAN
+        "Val": spec_pb2.Condition.Operator.OPERATOR_LESS_THAN,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_LESS_THAN
         ),
     },
     "LessThanEqual": {
-        "Val": oracles.spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL,
-        "Name": oracles.spec.Condition.Operator.Name(
-            oracles.spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL
+        "Val": spec_pb2.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL,
+        "Name": spec_pb2.Condition.Operator.Name(
+            spec_pb2.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL
         ),
     },
 }
 
 oracleSpecStatus = {
     "Unspecified": {
-        "Val": oracles.spec.OracleSpec.Status.STATUS_UNSPECIFIED,
-        "Name": oracles.spec.OracleSpec.Status.Name(
-            oracles.spec.OracleSpec.Status.STATUS_UNSPECIFIED
+        "Val": spec_pb2.OracleSpec.Status.STATUS_UNSPECIFIED,
+        "Name": spec_pb2.OracleSpec.Status.Name(
+            spec_pb2.OracleSpec.Status.STATUS_UNSPECIFIED
         ),
     },
     "Active": {
-        "Val": oracles.spec.OracleSpec.Status.STATUS_ACTIVE,
-        "Name": oracles.spec.OracleSpec.Status.Name(
-            oracles.spec.OracleSpec.Status.STATUS_ACTIVE
+        "Val": spec_pb2.OracleSpec.Status.STATUS_ACTIVE,
+        "Name": spec_pb2.OracleSpec.Status.Name(
+            spec_pb2.OracleSpec.Status.STATUS_ACTIVE
         ),
     },
     "Deactivated": {
-        "Val": oracles.spec.OracleSpec.Status.STATUS_DEACTIVATED,
-        "Name": oracles.spec.OracleSpec.Status.Name(
-            oracles.spec.OracleSpec.Status.STATUS_DEACTIVATED
+        "Val": spec_pb2.OracleSpec.Status.STATUS_DEACTIVATED,
+        "Name": spec_pb2.OracleSpec.Status.Name(
+            spec_pb2.OracleSpec.Status.STATUS_DEACTIVATED
         ),
     },
 }
