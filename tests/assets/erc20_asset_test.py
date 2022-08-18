@@ -336,6 +336,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
         signatures=response_erc20_vega.signatures)
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.erc20
 def test_modify_erc20_asset(context, proposer, traders):
