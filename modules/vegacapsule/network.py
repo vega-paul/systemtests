@@ -881,8 +881,8 @@ class ERC20Bridge:
 
     def set_asset_limits(self,
                          asset_source,
-                         lifetime_limit,
                          withdraw_threshold,
+                         lifetime_limit,
                          signature_bundle,
                          nonce,
                          ):
