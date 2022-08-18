@@ -39,10 +39,6 @@ def with_new_node():
     """
     Add and then remove a new node for the duration of the dependent test
     """
-
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
     new_node = Network.add_node(start_node=False)
     logging.info(f"new node {new_node.get_name()} initialised, but not started")
     yield new_node
@@ -182,3 +178,40 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     for current, next in zip(snapshot_data, snapshot_data[1:]):
         diff = current["height"] - next["height"]
         assert abs(diff) == expected_snapshot_interval, f"height between snapshots not as expected {current} {next}"
+
+
+
+@pytest.mark.full
+@pytest.mark.snapshot
+def test_snapshot_rejected_market(context, with_new_node, proposer, liq_prov):
+    """
+    Market is proposed, voting hasn't closed, market has no votes, not restored (0073-LIMN-010, 0073-LIMN-012)
+    """
+
+    # Create a market proposal which is rejected due to no votes
+    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=25)
+    market.propose(proposer, state="Open")
+    governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)
+
+    # wait enough blocks to be sure a new snapshot has been taken (twice the snapshot interval to be double sure)
+    snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+    utils.pause_for_n_blocks(int(snapshot_interval) * 2)
+
+    # spin up a new node
+    new_node = with_new_node
+
+    # switch on statesync in Tendermint config
+    trust_height, trust_hash = tendermint.trusted_block_hash()
+    config = new_node.read_tm_config()
+    config["statesync"]["enable"] = "true"
+    config["statesync"]["trust_height"] = trust_height
+    config["statesync"]["trust_hash"] = trust_hash
+    new_node.write_tm_config(config)
+
+    logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
+
+    # start the node and wait until its ready
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start()
+    new_node.wait_until_ready()
+    logging.info("starting a new node from snapshot successful!")
