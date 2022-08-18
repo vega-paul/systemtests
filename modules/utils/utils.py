@@ -36,6 +36,41 @@ def propstate(in_state):
         return proposalStateDict[in_state].get("Name")
 
 
+def wait_for_epoch(target_epoch, max_wait=30):
+    epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+    epoch_expiry = (
+            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    )  # billionths of a second
+
+    cur_epoch = int(epoch_data.epoch.seq)
+    no_epochs = target_epoch - cur_epoch
+    now = time.time()
+    wait_time = max(epoch_expiry, now) + max_wait
+
+
+    logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
+    logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
+
+    while time.time() <= wait_time:
+        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        new_epoch = int(epoch_data.epoch.seq)
+        if new_epoch == target_epoch:
+            logging.info(f"Reached target epoch {target_epoch}")
+            break
+        elif new_epoch != cur_epoch:
+            cur_epoch = new_epoch
+            # Reset wait time, we're at least making progress.
+            wait_time = max(epoch_expiry, now) + max_wait
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+        time.sleep(0.2)
+
+    new_epoch = int(epoch_data.epoch.seq)
+    assert (
+            new_epoch == target_epoch
+    ), f"Did not reach epoch {target_epoch}."
+
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
     epoch_expiry = (
@@ -598,7 +633,7 @@ def scan_events(
                             if len(search_list) > 0:
                                 if all(
                                         [
-                                            search_string in row
+                                            str(search_string) in row
                                             for search_string in search_list
                                         ]
                                 ):
