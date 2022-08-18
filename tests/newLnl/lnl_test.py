@@ -538,7 +538,7 @@ def test_treasury_account_balances_restored_after_network_restart(context):
 def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     """
     Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
-    An ERC20 asset loaded from checkpoint can be used to propose new markets (0073-LIMN-024)
+    An ERC20 asset loaded from checkpoint can be used in a market loaded from a checkpoint (0073-LIMN-024)
     An ERC20 asset loaded from checkpoint can be updated (0073-LIMN-025)
     An ERC20 asset loaded from checkpoint can be used in newly proposed markets (0073-LIMN-026)
     Can deposit and withdraw funds to/from ERC20 asset loaded from checkpoint (0073-LIMN-027)
@@ -612,7 +612,7 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
         erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
 
 
-# pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
+pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
 def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     """Checks erc20 assets are stored in checkpoints"""
     erc20_asset = governMod.ERC20Asset(context,

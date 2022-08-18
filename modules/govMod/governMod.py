@@ -827,7 +827,8 @@ class BaseAsset(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                description="Update asset"
+                title=f"Update asset: {self.vega_asset_id}",
+                description="Update asset",
             )
         )
         # Subclasses will define either the builtin asset fields, or the erc20 asset fields.
