@@ -25,13 +25,13 @@ def add_aprec(asset, amount):
 @pytest.fixture(scope='module', autouse=True)
 def rewards_asset_setup(context):
     #USDT -> AssetID in this test
-    astsMod.create_asset(context=context, asset_name="AssetID", create_new=True)
+    astsMod.create_asset(context=context, create_new=True)
 
 
     # Create the Market
     governMod.market(context=context)
     networkMod.stakeholders(context, force_new=True,
-                           stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')), asset_to_deposit="AssetId")
+                           stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
 
     # Deposit tokens for the traders to be used for the rewards transfers
     deposit_asset_id_tokens = 1000
@@ -268,24 +268,26 @@ def test_distribute_market_proposer_rewards_one_market(context):
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
     # Set epoch length to a higher number
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="60s")
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
 
     # Create the Market
-    ordersMod.reset_market(context=context, market=context["MarketID"])
+    # ordersMod.reset_market(context=context, market=context["MarketID"])
+    governMod.market(context=context, create_new=True)
 
     # Identify the accounts for the from and to accounts
-    transfer_to_account = context["AssetID"]
     reward_account_type = "Reward_MarketProposer"
+    transfer_to_vega_account = context["trader"][0][0]
+    transfer_to_account = context["AssetID"]
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=10000)
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=123)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
                                asset_id=context["AssetID"], account_type=reward_account_type,
                                transfer_amount=transfer_amount)
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=20000)
+    # transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=4567)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
-                               asset_id=vega_asset_id, account_type=reward_account_type,
+                               asset_id=vega_asset_id, account_type="Reward_MarketProposer",
                                transfer_amount=transfer_amount)
 
     order_profile_dict = [
@@ -299,18 +301,18 @@ def test_distribute_market_proposer_rewards_one_market(context):
     # Identify the accounts for the from and to accounts
     transfer_to_account = context["AssetID"]
 
-    # All set - perform the transfer one for each type of reward account
-    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_TakerFees",
-                      transfer_amount1=1000, transfer_amount2=1000, recurring=False)
-
-    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MakerFees",
-                      transfer_amount1=1000, transfer_amount2=1000, recurring=False)
-
-    initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_LPFees",
-                      transfer_amount1=1000, transfer_amount2=1000, recurring=False)
+    # # All set - perform the transfer one for each type of reward account
+    # initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_TakerFees",
+    #                   transfer_amount1=1000, transfer_amount2=1000, recurring=False)
+    #
+    # initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MakerFees",
+    #                   transfer_amount1=1000, transfer_amount2=1000, recurring=False)
+    #
+    # initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_LPFees",
+    #                   transfer_amount1=1000, transfer_amount2=1000, recurring=False)
 
     initiate_transfer(context=context, transfer_to_account=transfer_to_account, account_type="Reward_MarketProposer",
-                      transfer_amount1=1000, transfer_amount2=1000, recurring=False)
+                      transfer_amount1=999, transfer_amount2=888, recurring=False)
 
     # Ensure there is NO rewards payout
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
@@ -336,15 +338,15 @@ def test_distribute_market_proposer_rewards_one_market(context):
     # Second epoch end
     utils.pause_until_new_epoch()
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=10000)
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=777)
     transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
                                asset_id=context["AssetID"], account_type=reward_account_type,
                                transfer_amount=transfer_amount)
 
-    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=20000)
-    transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
-                               asset_id=vega_asset_id, account_type=reward_account_type,
-                               transfer_amount=transfer_amount)
+    # transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=20000)
+    # transfer_to_reward_account(context=context, market_id=context["MarketID"], transfer_to_account=transfer_to_account,
+    #                            asset_id=vega_asset_id, account_type=reward_account_type,
+    #                            transfer_amount=transfer_amount)
 
     # Ensure there are rewards payout
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
