@@ -18,13 +18,10 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 0047-DSRF-011 - overlap with DSRC-004
 0047-DSRF-012 - covered in  DSRC-009
 0047-DSRF-013 - covered in 0045-DSRC-001
-0047-DSRF-014 - covered in 0045-DSRC-005
 0047-DSRF-015 - covered in 0045-DSRC-001
 0047-DSRF-016 - covered in 0045-DSRC-005
-0047-DSRF-017 - covered in 0045-DSRC-001
 0047-DSRF-018 - covered in 0045-DSRC-005
 0047-DSRF-019 - covered in 0045-DSRC-001
-0047-DSRF-020 - covered in 0045-DSRC-005
 0047-DSRF-021 - covered in 0045-DSRC-001
 0047-DSRF-022 - covered in 0045-DSRC-005
 """

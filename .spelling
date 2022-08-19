@@ -1,3 +1,5 @@
+api
+datanode
 devops-infra
 github
 GitHub
@@ -48,4 +50,5 @@ teardown
 HyperV
 Docker
 dockerized
+v2
 vegaprotocol

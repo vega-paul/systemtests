@@ -559,6 +559,9 @@ GatewayEnabled = true
   Level = "Info"
   Port = 30{{.NodeNumber}}7
   CoreNodeGRPCPort = 30{{.NodeNumber}}2
+  WebUIEnabled = true
+  WebUIPort = 30{{.NodeNumber}}6
+  Reflection = true
 
 [Pprof]
   Level = "Info"

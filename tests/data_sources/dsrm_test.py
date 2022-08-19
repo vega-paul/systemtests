@@ -184,7 +184,7 @@ def test_oracle_from_settled_market(context,
     # propose, terminate and settle first market
     _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
     _market.propose(proposer, state="Enacted")
-
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
     oracle1.send_message({oracle1.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
@@ -208,14 +208,13 @@ def test_oracle_from_settled_market(context,
     # propose second market
     _market = governMod.Market(context, proposer=proposer2, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle2)
     _market.propose(proposer2, state="Enacted")
-    wait_for_market_state(_market.id, expected_state="STATE_PENDING")
-
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # attempt to terminate second market with the first oracle
     oracle1.send_message({oracle1.termination_key_name: "True"})
 
     time.sleep(10)  # Wait 10 seconds to check second market was unaffected
-    assert get_market(_market.id)["state"] == "STATE_PENDING"
+    assert get_market(_market.id)["state"] == "STATE_ACTIVE"
 
     oracle2.send_message({oracle2.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
@@ -266,7 +265,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
-
+    ordersMod.reset_market(context, _market1.id, keep_orders=True)
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"

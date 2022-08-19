@@ -19,6 +19,7 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
 from timeit import default_timer as get_time
 from modules.assetsMod import astsMod
+from modules.acctsMod.accountsMod import list_accounts
 from modules.govMod.governMod import token_threshold
 from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
@@ -185,9 +186,11 @@ def submit_vega_withdraw_asset(context,
         now = time.time()
         while time.time() <= now + 20:
             try:
-                req = api.trd.WithdrawalsRequest(party_id=pubkey)
-                resp = api.grpc_stub_trd_data.Withdrawals(req)
-                wth_id = resp.withdrawals[0].id
+                req = api.trd_v2.ListWithdrawalsRequest(party_id=pubkey)
+                resp = api.grpc_stub_trd_data_v2.ListWithdrawals(req)
+                if len(resp.withdrawals.edges) == 0:
+                    continue
+                wth_id = resp.withdrawals.edges[0].node.id
             except grpc.RpcError:
                 continue
             else:
@@ -208,14 +211,14 @@ def get_withdrawal_vega_approval(withdrawal_id):
     response_erc20_vega = None
     assert len(withdrawal_id) > 0, f"withdrawal ID empty!"
     logging.info(f"Submitting core request to withdraw tokens using id {withdrawal_id}")
-    request = api.trd.ERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
+    request = api.trd_v2.GetERC20WithdrawalApprovalRequest(withdrawal_id=withdrawal_id)
     logging.info(f"Waiting for core response to withdraw tokens using id {withdrawal_id}")
     c = 0
     begin_time = time.time()
     erc20_signature_length = get_erc20_signature_length()
     while True:
         try:
-            response_erc20_vega = api.grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+            response_erc20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
             if 2 <= len(
                     response_erc20_vega.signatures) < erc20_signature_length:  # some nice interval comparison to loop if partial signatures returned
                 continue
@@ -483,10 +486,10 @@ def get_eth_accounts():
 
 
 def GetNetworkParams():
-    req = api.trd.NetworkParametersRequest()
-    resp = api.grpc_stub_trd_data.NetworkParameters(req)
-    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    return jsons
+    req = api.trd_v2.ListNetworkParametersRequest()
+    resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
+    parameters = [MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges]
+    return {"networkParameters": parameters}
 
 
 def get_network_limits():
@@ -543,13 +546,11 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     if epoch_seq is not None:
         epoch_seq = str(epoch_seq)
     try:
-        pagination = api.trd.Pagination(limit=0)
         if party is not None or epoch_seq is not None or node_id is not None:
-            request = api.trd.DelegationsRequest(party=party, epoch_seq=epoch_seq, node_id=node_id,
-                                                 pagination=pagination)
+            request = api.trd_v2.ListDelegationsRequest(party_id=party, epoch_id=epoch_seq, node_id=node_id)
         else:
-            request = api.trd.DelegationsRequest(pagination=pagination)
-        response = api.grpc_stub_trd_data.Delegations(request)
+            request = api.trd_v2.ListDelegationsRequest()
+        response = api.grpc_stub_trd_data_v2.ListDelegations(request)
     except grpc.RpcError as e:
         if e.code() == api.grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -558,17 +559,18 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     except Exception as e:
         raise e
     assert response is not None
-    delegations = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return delegations
+
+    delegations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges]
+    return {"delegations": delegations}
 
 
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:
-            request = api.trd.PartyStakeRequest(party=partyId)
+            request = api.trd_v2.GetStakeRequest(party_id=partyId)
         else:
-            request = api.trd.PartyStakeRequest()
-        response = api.grpc_stub_trd_data.PartyStake(request)
+            request = api.trd_v2.GetStakeRequest()
+        response = api.grpc_stub_trd_data_v2.GetStake(request)
     except grpc.RpcError as e:
         if e.code() == api.grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -577,14 +579,16 @@ def get_parties_stake(partyId=None):
     except Exception as e:
         raise e
     assert response is not None
-    parties_stake = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return parties_stake
+
+    linkings = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.stake_linkings.edges]
+    return {"currentStakeAvailable": response.current_stake_available,
+            "stakeLinkings": linkings}
 
 
 def get_api_parties():
     try:
-        request = api.trd.PartiesRequest()
-        response = api.grpc_stub_trd_data.Parties(request)
+        request = api.trd_v2.ListPartiesRequest()
+        response = api.grpc_stub_trd_data_v2.ListParties(request)
     except grpc.RpcError as e:
         if e.code() == api.grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -593,33 +597,19 @@ def get_api_parties():
     except Exception as e:
         raise e
     assert response is not None
-    parties = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return parties
+    parties = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.party.edges]
+    return {"parties": parties}
 
 
 def get_parties_stake_linkings(partyId=None):
-    try:
-        if partyId is not None:
-            request = api.trd.PartyStakeRequest(party=partyId)
-        else:
-            request = api.trd.PartyStakeRequest()
-        response = api.grpc_stub_trd_data.PartyStake(request)
-    except grpc.RpcError as e:
-        if e.code() == api.grpc.StatusCode.INTERNAL:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        raise e
-    assert response is not None
-    return json.loads(MessageToJson(response, including_default_value_fields=True))
+    return get_parties_stake(partyId)
 
 
 def get_api_rewards(partyId=None):
     asset_id = return_VEGA_asset_id()
     try:
-        request = api.trd.GetRewardsRequest(party_id=partyId, asset_id=asset_id)
-        response = api.grpc_stub_trd_data.GetRewards(request)
+        request = api.trd_v2.ListRewardsRequest(party_id=partyId, asset_id=asset_id)
+        response = api.grpc_stub_trd_data_v2.ListRewards(request)
     except grpc.RpcError as e:
         if e.code() == api.grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -628,35 +618,31 @@ def get_api_rewards(partyId=None):
     except Exception as e:
         raise e
     assert response is not None
-    return json.loads(MessageToJson(response, including_default_value_fields=True))
+    rewards = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rewards.edges]
+    return {"rewards": rewards}
 
 
 def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
     """Returns reward account balance for specified asset.
     If asset not specified, returns the balance for ERC20 Vega governance asset"""
     now = time.time()
-    bal = 0
     while time.time() <= now + 10:
-        asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
-        asset_pool_resp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(asset_pool_req)
-        if len(asset_pool_resp.accounts) == 0:
-            return 0
         if asset is None:
             # Assume caller wants the Vega reward pool if unspecified
             asset = return_VEGA_asset_details()[1]
-        accounts = [account for account in asset_pool_resp.accounts if account.asset == asset]
+        accounts = list_accounts(asset_id=asset, account_type="Reward")
         assert len(accounts) == 1
         reward_balance = accounts[0].balance
-        bal = reward_balance
-        if expected_value is None or expected_value == int(bal):
-            return int(bal)
+        if expected_value is None or expected_value == int(reward_balance):
+            return int(reward_balance)
         else:
             time.sleep(0.2)
             continue
-    raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {bal}")
+    raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}")
 
 
 def wait_for_asset_reward_account(asset) -> int:
+    # todo: move this to api v2 after rebase
     now = time.time()
     while time.time() <= now + 10:
         asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
@@ -682,7 +668,7 @@ def get_node_details(node=None):
     response = None
     while now + 10 > time.time():
         try:
-            response = api.grpc_stub_trd_data.GetNodes(Empty())
+            response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
@@ -694,18 +680,17 @@ def get_node_details(node=None):
             break
     assert response is not None
 
-    if node is not None:
-        node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
-        node_details = next(item for item in node_dict_list if item["id"] == node)
-    else:
-        node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
+    nodes = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.nodes.edges]
 
-    return node_details
+    if node is not None:
+        return next(item for item in nodes if item["id"] == node)
+    else:
+        return nodes
 
 
 def get_delegation_details(party=None):
     try:
-        response = api.grpc_stub_trd_data.Delegations(Empty())
+        response = api.grpc_stub_trd_data_v2.ListDelegations(Empty())
     except grpc.RpcError as e:
         if e.code() == api.grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -714,17 +699,17 @@ def get_delegation_details(party=None):
     except Exception as e:
         raise e
     assert response is not None
-    delegation_details = json.loads(MessageToJson(response, including_default_value_fields=True))['delegations']
+    delegations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges]
     if party:
-        dele = [d for d in delegation_details if d["party"] == party]
+        dele = [d for d in delegations if d["party"] == party]
     else:
-        dele = delegation_details
+        dele = delegations
     return dele
 
 
 def getEpochData(id=0, return_json=False):
-    req = api.trd.GetEpochRequest(id=id)
-    response = api.grpc_stub_trd_data.GetEpoch(req)
+    req = api.trd_v2.GetEpochRequest(id=id)
+    response = api.grpc_stub_trd_data_v2.GetEpoch(req)
     if return_json:
         if response:
             response = json.loads(
@@ -739,9 +724,9 @@ def get_api_epoch_data(id=0):
     that all new tests should use so that we have a standard that all API helper functions returns dictionaries.
     We should slowly migrate all code using the old function away to use this function.
     """
-    req = api.trd.GetEpochRequest(id=id)
-    response = api.grpc_stub_trd_data.GetEpoch(req)
-    return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
+    req = api.trd_v2.GetEpochRequest(id=id)
+    response = api.grpc_stub_trd_data_v2.GetEpoch(req)
+    return MessageToDict(response.epoch, including_default_value_fields=True)
 
 
 def get_api_voting_power(tm_pub_key=None, expected_value=None):
@@ -774,14 +759,10 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
 def get_rewards(party, asset=None):
     try:
         logging.debug(f"API request GetRewardDetails {party}")
-        if not asset:
-            reward_req = api.trd.GetRewardsRequest(party_id=party)
-        else:
-            reward_req = api.trd.GetRewardsRequest(
-                party_id=party,
-                asset_id=asset
-            )
-        response = api.grpc_stub_trd_data.GetRewards(reward_req)
+        request = api.trd_v2.ListRewardsRequest(party_id=party)
+        if asset:
+            request.asset_id = asset
+        response = api.grpc_stub_trd_data_v2.ListRewards(request)
     except grpc.RpcError as rpc_error:
         if rpc_error.code() == api.grpc.StatusCode.UNKNOWN:
             logging.info(rpc_error.args[0].details)
@@ -789,24 +770,24 @@ def get_rewards(party, asset=None):
         else:
             logging.info(f"grpc error reading GetRewardDetails {party}. Error {rpc_error}")
             sys.exit(1)
-    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
-    return rd
+    rewards = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rewards.edges]
+    return rewards
 
 
 def get_vega_time():
-    return float(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+    return float(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
 
 
 def get_api_key_rotations_for_node(node_id=None):
     now = time.time()
     while time.time() <= now + 10:
-        request = api.trd.GetKeyRotationsByNodeRequest(node_id=node_id)
-        response = api.grpc_stub_trd_data.GetKeyRotationsByNode(request)
+        request = api.trd_v2.ListKeyRotationsRequest(node_id=node_id)
+        response = api.grpc_stub_trd_data_v2.ListKeyRotations(request)
         if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            return jsons
+            rotations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rotations.edges]
+            if len(rotations) == 0:
+                continue
+            return {"rotations": rotations}
         else:
             time.sleep(0.2)
             continue
@@ -871,8 +852,8 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
     if isinstance(search_pubkey_set, str):
         search_pubkey_set = [search_pubkey_set]
     try:
-        request = api.trd.OracleSpecsRequest()
-        response = api.grpc_stub_trd_data.OracleSpecs(request)
+        request = api.trd_v2.ListOracleSpecsRequest()
+        response = api.grpc_stub_trd_data_v2.ListOracleSpecs(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -881,9 +862,7 @@ def get_oracles_by_pubkey_set(search_pubkey_set):
     except Exception as e:
         raise e
     assert response is not None
-    response_dict = json.loads(MessageToJson(response, including_default_value_fields=True))
-    all_specs = response_dict["oracleSpecs"]
-    assert isinstance(all_specs, list), f"\nAPI response: {response_dict}"
+    all_specs = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.oracle_specs.edges]
     matching_oracles = [spec for spec in all_specs if sorted(spec["pubKeys"]) == sorted(search_pubkey_set)]
     logging.info(f'\nMatching oracles: {matching_oracles}')
     return matching_oracles
@@ -909,14 +888,14 @@ def get_set_asset_limit_bundle(proposal_id):
 def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCEPTED'):
     c = 0
     logging.info(f"Waiting for {staked_tokens} stake linkings confirmation for party {pubkey} at status {status} from_time {from_time}")
-    req = api.trd.PartyStakeRequest(party=pubkey)
+    req = api.trd_v2.GetStakeRequest(party_id=pubkey)
     confirmed_stake = False
     now = time.time()
     while now + 60 > time.time() and not confirmed_stake:
         c += 1
         try:
-            stake_object = api.grpc_stub_trd_data.PartyStake(req)
-            stake_linkings_list = stake_object.stake_linkings
+            response = api.grpc_stub_trd_data_v2.GetStake(req)
+            stake_linkings_list = [edge.node for edge in response.stake_linkings.edges]
             if c % 20 == 0:
                 logging.info(f"Party Stake Linking response...{stake_linkings_list}")
         except grpc.RpcError:
@@ -948,14 +927,14 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCE
 def confirm_stake_available(pubkey, exp_bal):
     c = 0
     logging.info(f"Waiting for currentStakeAvailable {exp_bal} stake linkings confirmation for party {pubkey}")
-    req = api.trd.PartyStakeRequest(party=pubkey)
+    req = api.trd_v2.GetStakeRequest(party_id=pubkey)
     confirmed_stake = False
     now = time.time()
     while now + 60 > time.time() and not confirmed_stake:
         c += 1
         try:
-            stake_object = api.grpc_stub_trd_data.PartyStake(req)
-            stake_current_stake_available = stake_object.current_stake_available
+            response = api.grpc_stub_trd_data_v2.GetStake(req)
+            stake_current_stake_available = response.current_stake_available
             if c % 4 == 0:
                 logging.info(
                     f"Party Stake Linking stake_current_stake_available response...{stake_current_stake_available}")
@@ -965,7 +944,7 @@ def confirm_stake_available(pubkey, exp_bal):
             logging.info(f"PartyStake error {err}")
         else:
             if int(stake_current_stake_available) == int(exp_bal):
-                logging.info(f"{stake_object}")
+                logging.info(f"{response}")
                 confirmed_stake = True
         time.sleep(0.5)
     if not confirmed_stake:
@@ -1604,7 +1583,7 @@ def top_up_stakeholders_if_needed(
 
 def undelegate_all_existing_parties(context, node_id=None):
     nodes = get_node_details()
-    epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
+    epoch = api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq
     for node_idx, node in enumerate(nodes):
         if node_id is not None:
             if node['id'] != node_id:
@@ -1625,7 +1604,7 @@ def undelegate_all_existing_parties(context, node_id=None):
 
     # check if successful
     utils.pause_until_new_epoch()
-    epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
+    epoch = api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq
     logging.info(f"Confirming no delegations for node {node['id']} epoch {epoch}")
     now = time.time()
     while now + 20 > time.time():
