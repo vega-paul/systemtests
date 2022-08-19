@@ -78,7 +78,7 @@ def wait_for_epoch(target_epoch, max_wait=30):
     ), f"Did not reach epoch {target_epoch}."
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
-    epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+    epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
     epoch_expiry = (
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
@@ -92,7 +92,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
     while time.time() <= wait_time:
-        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
         if new_epoch == target_epoch:
@@ -380,12 +380,12 @@ def return_pool(workers=None):
 def AddSubVegaTime(secs):
     if secs > 0:
         return (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(secs) * 1000000000
         )
     elif secs < 0:
         newTime = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 - abs(int(secs)) * 1000000000
         )
         # print(newTime)

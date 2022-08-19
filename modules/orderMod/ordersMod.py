@@ -54,7 +54,7 @@ def limit_order_submit(context,
     if expireInSecs:
         if isinstance(expireInSecs, int):
             expiresAt = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
         else:
@@ -246,7 +246,7 @@ def pegged_order_submit(
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
-                    int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
@@ -336,7 +336,7 @@ def Exception_Pegged_Order_Submit(
     if expireInSecs:
         if isinstance(expireInSecs, int):
             submission.expires_at = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
             # 120000000000
@@ -430,7 +430,7 @@ def cancel_all_market_orders(context, market, side=None):
 
     now = time.time()
 
-    orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+    orders = marketsTrading.GetOrdersByMarket(marketId=market)
     if len(orders) == 0:
         logging.info(f"No orders found for market")
         return
@@ -511,7 +511,7 @@ def Limit_Order_Submit_Exception(
 ):
     if expireInSecs:
         expires_at = str(
-            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -583,7 +583,7 @@ def amend_order(
 ):
     if expireInSecs:
         expires_at = str(
-            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -1197,8 +1197,8 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     jsons = {}
     while now + timeout > time.time():
         try:
-            request = api.trd.OrderByIDRequest(order_id=orderId)
-            response = api.grpc_stub_trd_data.OrderByID(request)
+            request = api.trd_v2.GetOrderRequest(order_id=orderId)
+            response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             time.sleep(0.2)
@@ -1211,8 +1211,8 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
     now = time.time()
     while now + 10 > time.time():
         try:
-            request = api.trd.OrderByIDRequest(order_id=orderId, version=ver)
-            response = api.grpc_stub_trd_data.OrderByID(request)
+            request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
+            response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             logging.info(e)
@@ -1228,24 +1228,30 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
 
 
 def Get_Order_ByRef(ref_id, timeout=10):
-    jsons = {}
+    order = {}
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            request = api.trd.OrderByReferenceRequest(reference=str(ref_id))
-            response = api.grpc_stub_trd_data.OrderByReference(request)
-            jsons = to_json(response)
+            request = api.trd_v2.ListOrdersRequest(reference=str(ref_id))
+            response = api.grpc_stub_trd_data_v2.ListOrders(request)
+            if len(response.orders.edges) == 0:
+                continue
+            # Note: there is nothing stopping multiple orders having the same reference; how
+            #       do we know we've got the one we want?
+            order = to_json(response.orders.edges[0].node)
         except grpc.RpcError as e:
             time.sleep(0.2)
         else:
             break
-    assert jsons, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
-    return jsons["order"]
+    assert order, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
+    return order
 
 
 def OrderVersions_ById(orderId):
-    request = api.trd.OrderVersionsByIDRequest(order_id=str(orderId))
-    return to_json(order_version_by_id(request))
+    request = api.trd_v2.ListOrderVersionsRequest(order_id=str(orderId))
+    response = api.grpc_stub_trd_data_v2.ListOrderVersions(request)
+    orders = [to_json(edge.node) for edge in response.orders.edges]
+    return {"orders": orders}
 
 
 def OrderHasAllFields(order):
@@ -1279,11 +1285,6 @@ def OrderListHasAllFields(order):
     assert "type" in order, "No Type in Order"
     assert "version" in order, "No Version in Order"
     assert "updatedAt" in order, "No UpdatedAt in Order"
-
-
-def _GetOrdsByParty(context, party_id):
-    request = api.trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
-    return to_json(orders_by_party(api.grpc_stub_trd_data, request))
 
 
 def VegaOrder(
@@ -1321,12 +1322,12 @@ def VegaOrder(
 
 
 def EstimateOrderFees(order):
-    request = api.trd.EstimateFeeRequest(order=order)
+    request = api.trd_v2.EstimateFeeRequest(order=order)
     return to_json(estimate_fee(request))
 
 
 def EstimateOrderMargins(order):
-    request = api.trd.EstimateMarginRequest(order=order)
+    request = api.trd_v2.EstimateMarginRequest(order=order)
     return to_json(estimate_margin(request))
 
 
@@ -1537,16 +1538,13 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
                     ), response
 
 
-def order_version_by_id(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.OrderVersionsByID(req))
-
 
 def estimate_fee(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateFee(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data_v2.EstimateFee(req))
 
 
 def estimate_margin(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateMargin(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data_v2.EstimateMargin(req))
 
 
 def order_by_id(grpc_stub, req):
@@ -1632,19 +1630,19 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
-    pagination = api.trd.Pagination(limit=0)
-    request = api.trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
+    request = api.trd_v2.ListOrdersRequest(party_id=pubkey)
     now = time.time()
     while time.time() <= now + wait:
         try:
-            response = api.grpc_stub_trd_data.OrdersByParty(request)
+            response = api.grpc_stub_trd_data_v2.ListOrders(request)
         except grpc.RpcError:
             logging.debug(f"OrdersByPartyRequest response not ready yet {pubkey}")
             continue
         else:
             if expected:
-                if not response.orders: continue
-            return to_json(response)
+                if not response.orders.edges: continue
+            orders = [to_json(edge.node) for edge in response.orders.edges]
+            return {"orders": orders}
     if expected:
         raise AssertionError(
             f"Timeout reached when expecting to receive order response content"
@@ -1711,7 +1709,7 @@ def reset_market(context,
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
-            if len(marketsTrading.GetOrdersByMarket(marketId=market)['orders']) > 0:
+            if len(marketsTrading.GetOrdersByMarket(marketId=market)) > 0:
                 logging.info("Reset - Cancelling 'traders' orders....")
                 cancel_traders_orders(context, traders)
         logging.info("Reset - Resubmitting liquidity....")
@@ -1815,7 +1813,7 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
 
     while time.time() <= start + timeout:
-        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)
         if len(orders) == 0:
             logging.info(f"No orders found for market {market}")
             continue
@@ -1831,7 +1829,7 @@ def WaitForOrdersCount(market, count, timeout=10):
     start = time.time()
 
     while time.time() <= start + timeout:
-        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)
         if len(orders) != count:
             logging.info(f"No valid orders count found for market {market}...")
             continue

@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -11,7 +11,7 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
-from data_node.api.v1 import trading_data_pb2 as trd
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.apiMod.apiMod import API
 
 api = API()
@@ -35,24 +35,15 @@ def test_NoMarginAcctsIfNoOrders(context):
     have Margin accounts if no orders.
     """
     for pubKey in context["pubkeys"]:
-        request = trd.PartyAccountsRequest(party_id=pubKey)
-        response = api.grpc_stub_trd_data.PartyAccounts(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            i = 0
-            for i in range(0, len(jsons["accounts"])):
-                print(jsons["accounts"])
-                assert jsons["accounts"][i]["owner"] == pubKey
-                assert "asset" in jsons["accounts"][i]
-                assert "type" in jsons["accounts"][i]
-                assert (
-                        jsons["accounts"][i]["type"]
-                        != conftest.accTypeDict.get("Margin")["Name"]
-                ), "There should be no Margin account if no orders placed"
-        else:
-            assert False
+        accounts = accountsMod.list_accounts(party_id=pubKey)
+        assert len(accounts) > 0
+
+        for account in accounts:
+            account = MessageToDict(account, including_default_value_fields=True)
+            assert account["owner"] == pubKey
+            assert "asset" in account
+            assert "type" in account
+            assert (account["type"] != conftest.accTypeDict.get("Margin")["Name"]), "There should be no Margin account if no orders placed"
 
 
 def test_MarginLevels(context):
@@ -61,13 +52,13 @@ def test_MarginLevels(context):
     newly created accounts if no orders.
     """
     for pubKey in context["pubkeys"]:
-        request = trd.MarginLevelsRequest(party_id=pubKey)
-        response = api.grpc_stub_trd_data.MarginLevels(request)
+        request = trd_v2.ListMarginLevelsRequest(party_id=pubKey)
+        response = api.grpc_stub_trd_data_v2.ListMarginLevels(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-            assert jsons["marginLevels"] == []
+            assert jsons["marginLevels"]["edges"] == []
         else:
             assert False
 
