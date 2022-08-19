@@ -15,9 +15,6 @@ from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
 from modules.apiMod.apiMod import API
-from data_node.api.v1 import trading_data_pb2 as trd
-from vega.api.v1 import core_pb2 as trd
-from vega.commands.v1 import commands_pb2 as cmd
 
 api = API()
 
@@ -1944,58 +1941,6 @@ context
         expireInSecs=120,
     )
 
-
-
-def test_AmendPriceTaintedKey(
-context
-):
-    """
-    After submitting an order,
-    the trader's public key is tainted.
-    Trader attempts to amend the order
-    and fails.
-    """
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    wcli.login(traders[0], good_pass)
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
-        market=context["MarketID"],
-        size=21,
-        price=22,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-        market=context["MarketID"],
-        trader=context["traders"][0],
-        size=21,
-        price=22,
-        status="Active",
-        ordRef=ord_ref_1,
-        tforce="GTC",
-        ordtype="Limit",
-    )
-    assert isinstance(ord_id, str)
-    wcli.taintkey(context["pubkeys"]["traders"][0], good_pass)
-    request = trd.PrepareAmendOrderRequest(
-        amendment=cmd.OrderAmendment(
-            market_id=context["MarketID"],
-            order_id=ord_id,
-        )
-    )
-    request.amendment.price.value = 15
-    response = api.grpc_stub_trd_data.PrepareAmendOrder(request)
-    r = wcli.signtx(
-        base64.b64encode(response.blob).decode("ascii"),
-        context["pubkeys"]["traders"][0],
-    )
-    assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted","details":null}'
-    # response = ordersMod.Get_Order_ById(ord_id)
-    # print(response)
-
-
-
 def test_AmendGTCMarginCheckFail(
 context
 ):
@@ -3617,13 +3562,13 @@ def test_CheckAmendsUpdatedAt(context):
     Checks that all of the amended trades have
     field updatedAt value set.
     """
-    jsons = marketsTrading.GetOrdersByMarket(context["MarketID"])
-    if not jsons["orders"]:
+    orders = marketsTrading.GetOrdersByMarket(context["MarketID"])
+    if not orders:
         assert False, "No orders for market: {}".format(context["MarketID"])
-    for i in range(0, len(jsons["orders"])):
-        if jsons["orders"][i]["version"] != "1":
-            assert jsons["orders"][i]["updatedAt"] != "", (
-                "updatedAt not set for order: %s" % jsons["orders"][i]["id"]
+    for order in orders:
+        if order["version"] != "1":
+            assert order["updatedAt"] != "", (
+                "updatedAt not set for order: %s" % order["id"]
             )
 
 

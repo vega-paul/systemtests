@@ -22,7 +22,7 @@ def test_network_endoflifedate_networkparam(context):
     reset_validator_epoch_length = False
 
     # Get the current epoch when starting the test
-    epoch_at_test_start = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    epoch_at_test_start = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
     utils.pause_until_new_epoch()
 
     # Get the Network Params, check and update them as appropriate
@@ -50,7 +50,7 @@ def test_network_endoflifedate_networkparam(context):
     # And assert that the networkMod has moved forward
     if network_endoflife_date == networkEndOfLifeDate_in_genesis:
         utils.pause_until_new_epoch()
-        curr_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        curr_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
         assert curr_epoch > epoch_at_test_start, "Network not moving forward due to networkEndOfLifeDate in the past"
         logging.info(
             f"Network moving forward even if param networkEndOfLifeDate is set in the past !!!")
@@ -80,13 +80,13 @@ def test_network_endoflifedate_networkparam(context):
 
     # Now that we are past the time set for the param
     # Get the current epoch to check later
-    epoch_at_test_start = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    epoch_at_test_start = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
 
     # Wait for one epoch to ensure the networkMod is moving forward
     utils.pause_until_new_epoch()
 
     # Now get the current epoch and check if it has moved forward
-    curr_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    curr_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
     assert curr_epoch > epoch_at_test_start, f"Network not moving forward after networkEndOfLifeDate param change to {future_date_time} "
     logging.info(
         f"Network moved from epoch {epoch_at_test_start} to epoch {curr_epoch} when networkEndOfLifeDate set to {future_date_time}")
@@ -107,13 +107,13 @@ def test_network_endoflifedate_networkparam(context):
 
     # Wait for one epoch to pass and then get the epoch number
     utils.pause_until_new_epoch()
-    epoch_at_test_start = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    epoch_at_test_start = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
 
     # Wait for another epoch to ensure the networkMod is moving forward
     utils.pause_until_new_epoch()
 
     # Now get the current epoch and check if it has moved forward
-    curr_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    curr_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
     assert curr_epoch > epoch_at_test_start, f"Network not moving forward after networkEndOfLifeDate param has been set to never"
     logging.info(
         f"Network moved from epoch {epoch_at_test_start} to epoch {curr_epoch} when networkEndOfLifeDate set to never")

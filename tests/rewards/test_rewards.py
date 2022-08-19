@@ -12,14 +12,19 @@ from modules.networkMod import networkMod
 from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
-from data_node.api.v1 import trading_data_pb2 as trd
 from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToDict
 from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
+from vegaapiclient.generated.data_node.api.v2 import trading_data_pb2\
+    as trd_v2
 from modules.vegacapsule.network import Network
 from modules.vegacapsule import vega_commands, network
+from modules.acctsMod.accountsMod import list_accounts
+from modules.apiMod.apiMod import API
 
+
+api = API()
 
 @pytest.fixture(autouse=True, scope='module')
 def validator_rewards_setup(context):
@@ -131,8 +136,7 @@ def test_epoch_main_loop(context):
 
     no_of_epochs = 3
 
-    reward_balance = int(
-        api.grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
+    reward_balance = int(list_accounts(account_type="Reward")[0].balance)
 
     logging.info(f"TEST START Reward Pool {reward_balance}")
 
@@ -144,15 +148,14 @@ def test_epoch_main_loop(context):
             # Select a random stakeholder and perform delegation to node
             stake_holder = random.choice(stake_holders)
             user_delegated_tokens = networkMod.erc20_token_formatter(fixed=delegated_tokens)
-            cur_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+            cur_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
             logging.debug(f"{stake_holder} Delegating in epoch {cur_epoch}")
             # submit delegation for party
             submit_delegation(context, user_delegated_tokens, n_id, stake_holder)
 
         # Pause until next epoch to ensure the delegations are successfully processed
         utils.pause_until_new_epoch()
-        reward_balance = int(
-            api.grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
+        reward_balance = int(list_accounts(account_type="Reward")[0].balance)
         assert reward_balance > 0, f"Reward Balance is zero - unable to generate more reward payments"
 
         logging.info(f"NEW EPOCH START Reward Pool {reward_balance}")
@@ -173,7 +176,7 @@ def test_epoch_main_loop(context):
             stakedByDelegates[n_id] = int(n["stakedByDelegates"])
             totalStake += int(n["stakedTotal"])
         logging.debug("Obtained all delegation data from nodes")
-        cur_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        cur_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
         logging.debug(f"Delegation on node - cur_epoch now {cur_epoch}")
 
         if stakedTotal == {}:
@@ -241,17 +244,16 @@ def test_epoch_main_loop(context):
             logging.info(f'Sum of all Node stakedByDelegates is zero {party_per}')
             continue
 
-        prev_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        prev_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
 
-        reward_balance = int(
-            api.grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
+        reward_balance = int(list_accounts(account_type="Reward")[0].balance)
         # old_rb = reward_balance
         logging.info(f"Reward Pool {reward_balance}")
         payout_reward = Decimal(reward_balance) * payoutFraction
         logging.info(f"Reward Pool Payout Fraction {payout_reward}")
 
         utils.pause_until_new_epoch()
-        cur_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        cur_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
         logging.info(f"Calculating rewards - cur_epoch now {cur_epoch}")
 
         # new epoch but calc rewards for previous
@@ -266,9 +268,8 @@ def test_epoch_main_loop(context):
             while waiting_for_epoch:
                 try:
                     logging.debug(f"API request GetRewardDetails {party}")
-                    reward_req = trd.GetRewardsRequest(
-                        party_id=party)
-                    response = api.grpc_stub_trd_data.GetRewards(reward_req)
+                    reward_req = trd_v2.ListRewardsRequest(party_id=party)
+                    response = api.grpc_stub_trd_data_v2.ListRewards(reward_req)
                 except grpc.RpcError as rpc_error:
                     if rpc_error.code() == grpc.StatusCode.UNKNOWN:
                         logging.info(rpc_error.args[0].details)
@@ -277,7 +278,7 @@ def test_epoch_main_loop(context):
                     else:
                         logging.info(f"grpc error reading GetRewardDetails {reward_req}")
                         return False
-                rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
+                rd = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rewards.edges]
 
                 logging.debug(f"Processing GetRewardDetailsResponse to find {node_epoch}")
                 found_epoch_object = False
@@ -1003,8 +1004,7 @@ def test_no_cap_delegation_amount(context,
     staked_total_node1 = before_stakedByDelegates
     delegated_tokens_large = 1000000
     user_delegated_tokens = token.erc20_token_formatter(fixed=delegated_tokens_large)
-    cur_epoch = int(api.grpc_stub_trd_data.GetEpoch(Empty
-                                                  ()).epoch.seq)
+    cur_epoch = int(api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
     logging.info(f"{stake_holders[0]} Delegating {user_delegated_tokens} tokens in epoch {cur_epoch}")
     # submit delegation for party
     submit_delegation(context, user_delegated_tokens, n_id, stake_holders[0])
@@ -1101,8 +1101,8 @@ def get_reward_amount_party_epoch(epoch, party):
             while waiting_for_epoch:
                 try:
                     logging.debug(f"API request GetRewardDetails {party}")
-                    reward_req = trd.GetRewardsRequest(party_id=party)
-                    response = api.grpc_stub_trd_data.GetRewards(reward_req)
+                    reward_req = trd_v2.ListRewardsRequest(party_id=party)
+                    response = api.grpc_stub_trd_data_v2.ListRewards(reward_req)
                 except grpc.RpcError as rpc_error:
                     if rpc_error.code() == grpc.StatusCode.UNKNOWN:
                         logging.info(rpc_error.args[0].details)
@@ -1111,8 +1111,7 @@ def get_reward_amount_party_epoch(epoch, party):
                     else:
                         logging.info(f"grpc error reading GetRewardDetails {reward_req}")
                         return False
-                rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
-
+                rd = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rewards.edges]
                 logging.debug(f"Processing GetRewardDetailsResponse to find {epoch}")
                 found_epoch_object = False
                 for core_reward_details in rd:

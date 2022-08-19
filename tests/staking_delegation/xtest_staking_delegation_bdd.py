@@ -816,17 +816,14 @@ async def test_validator_self_delegates(context,
 @then("validator observes reward paid into their Vega general account")
 def test_validator_reward_balance(grpc_stub_trd_data, context):
     pk = context["val_pubkey"]
-    request = trd.PartyAccountsRequest(party_id=pk)
-    response = api.grpc_stub_trd_data.PartyAccounts(request)
+    request = trd_v2.ListAccountsRequest(party_id=pk)
+    response = api.grpc_stub_trd_data_v2.ListAccounts(request)
     reward = 0
     if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        i = 0
-        for i in range(0, len(jsons["accounts"])):
-            if "type" in jsons["accounts"][i]:
-                if jsons["accounts"][i]["type"] == "GENERAL" and (
-                        jsons["accounts"][i]["asset"] is not None
-                ):
+        accounts = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.accounts.edges]
+        for account in accounts:
+            if "type" in account:
+                if account["type"] == "GENERAL" and (account["asset"] is not None):
                     reward = 0
 
     context["reward_balance"] = reward
@@ -878,13 +875,13 @@ async def test_validator_withdraws(context,
 
     logging.info("Found withdrawal event %s" % Evts)
 
-    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
+    request = trd_v2.GetERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
     logging.info("ERC20WithdrawalApprovalRequest %s" % request)
 
     c = 0
     while True:
         try:
-            response_ERC20_vega = api.grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+            response_ERC20_vega = api.grpc_stub_trd_data_v2.GetERC20WithdrawalApproval(request)
             break
         except Exception as err:
             logging.info("Error retrieving response from grpc %s" % err)

@@ -10,7 +10,7 @@ from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from modules.govMod import governMod
 from settings import *
-from data_node.api.v1 import trading_data_pb2 as trd
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.utils import utils
 from decorators import *
 from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state
@@ -77,12 +77,13 @@ def test_list_open_proposals(context):
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.payoutDelay', valChange='0s')
     proposal.propose(proposer, state='Open')
-    req = trd.GetProposalsRequest()
-    req.select_in_state = 2
+    req = trd_v2.ListGovernanceDataRequest()
+    req.proposal_state = 2
     governMod.wait_for_proposal_state(prop_id=proposal.id)
-    resp = api.grpc_stub_trd_data.GetProposals(req)
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
     assert proposal.id in proposals
+
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -98,8 +99,8 @@ def test_list_voted_proposals(context):
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.minimumValidatorStake', valChange='0')
     proposal.propose(proposer, state='Enacted')
-    req = trd.GetProposalsByPartyRequest(party_id=context['pubkeys'][proposer])
-    resp = api.grpc_stub_trd_data.GetProposalsByParty(req)
+    req = trd_v2.ListGovernanceDataRequest(proposer_party_id=context['pubkeys'][proposer])
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     proposals = MessageToJson(resp, including_default_value_fields=True)
     assert proposal.id in proposals
 
@@ -296,9 +297,8 @@ def test_get_all_proposals(context):
     Returns all of the Proposals on the Network.
     """
     gpe = Empty()
-    resp = api.grpc_stub_trd_data.GetProposals(gpe)
-    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    assert len(jsons["data"]) > 0
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(gpe)
+    assert len(resp.connection.edges) > 0
 
 
 @pytest.mark.full

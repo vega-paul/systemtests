@@ -1,12 +1,15 @@
 import pytest
 from tests import conftest
-from data_node.api.v1 import trading as trd
 from settings import BASE_URL
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
 import random
 
+from data_node.api.v2 import trading_data_pb2 as trd_v2
+from modules.apiMod.apiMod import API
+
+api = API()
 _executor = ThreadPoolExecutor(200)
 
 traders = [
@@ -38,18 +41,18 @@ def event_loop():
 
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=120)
+    pprop_sub_req = trd_v2.ObserveGovernanceRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=120)
 
 
 def proposal_votes_sub(pId, grpc_stub_trd_data):
-    votes_sub_req = trd.ObserveProposalVotesRequest(proposalID=pId)
-    return api.grpc_stub_trd_data.ObserveProposalVotes(votes_sub_req, timeout=20)
+    votes_sub_req = trd_v2.ObserveVotesRequest(proposalID=pId)
+    return api.grpc_stub_trd_data_v2.ObserveVotes(votes_sub_req, timeout=20)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
+    votes_sub_req = trd_v2.ObservePartyVotesRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_vt.ObserveVotes(votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -464,7 +467,7 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
 @pytest.mark.stag
 def test_PeggedSubmit(grpc_stub_trd_data, limit_order_submit, pegged_order_submit):
     # try:
-    #     response = api.grpc_stub_trd_data.Markets(Empty())
+    #     response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     # except grpc.RpcError as e:
     #     if e.code() == grpc.StatusCode.INTERNAL:
     #         exceptionHandler.get_status_metadata(e)

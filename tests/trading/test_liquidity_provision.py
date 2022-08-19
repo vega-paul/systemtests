@@ -154,7 +154,7 @@ def test_RepriceLPOrders(
     assert len(orders) == 0
 
     # Retrieve and check that NO Bond account exists for the party
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond",
                                                      asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 0, f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
@@ -185,7 +185,7 @@ def test_RepriceLPOrders(
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond",
                                                    asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 1, f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"

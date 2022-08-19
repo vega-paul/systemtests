@@ -21,7 +21,9 @@ from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest
 from settings import *
-from data_node.api.v1 import trading_data_pb2 as trd
+from modules import exceptionHandler
+import vegaapiclient.generated.vega.events.v1 as events
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.utils import utils
 import random
 
@@ -695,28 +697,6 @@ def test_TradeGTC_ToFOK(
     #                 markPrice=100,
     #                 openInterest=162)
 
-
-# def test_TradesByParty(grpc_stub_trd_data):
-#     """
-#     Check trades from the parties that traded in previous
-#     tests.
-#     """
-#     request = trd.TradesByPartyRequest(
-#         party_id=context["pubkeys"][traders[0]])
-#     response = api.grpc_stub_trd_data.TradesByParty(request)
-#     tt_1_jsons = json.loads(MessageToJson(response,
-#                                           including_default_value_fields=True))
-#     request = trd.TradesByPartyRequest(
-#         party_id=context["pubkeys"][traders[1]])
-#     response = api.grpc_stub_trd_data.TradesByParty(request)
-#     tt_2_jsons = json.loads(MessageToJson(response,
-#                                           including_default_value_fields=True))
-#     assert (len(tt_1_jsons['trades']) == len(tt_2_jsons['trades']))
-
-
-
-
-
 def test_CloseOutTraderBuyOrders(
         context
 ):
@@ -943,10 +923,10 @@ def test_TradesByMarket(context):
     """
     Check trades for the market.
     """
-    request = trd.TradesByMarketRequest(market_id=context["MarketID"])
-    response = api.grpc_stub_trd_data.TradesByMarket(request)
+    request = trd_v2.ListTradesRequest(market_id=context["MarketID"])
+    response = api.grpc_stub_trd_data_v2.ListTrades(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert len(jsons["trades"]) > 0
+    assert len(jsons["trades"]["edges"]) > 0
 
 
 def test_FillGTT_ToIOC(

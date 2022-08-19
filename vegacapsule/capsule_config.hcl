@@ -551,6 +551,9 @@ GatewayEnabled = true
   Level = "Info"
   Port = 30{{.NodeNumber}}7
   CoreNodeGRPCPort = 30{{.NodeNumber}}2
+  WebUIEnabled = true
+  WebUIPort = 30{{.NodeNumber}}6
+  Reflection = true
 
 [Pprof]
   Level = "Info"
@@ -571,7 +574,7 @@ GatewayEnabled = true
   Level = "Info"
   Timeout = "5s"
   Port = 21{{.NodeNumber}}2
-  Enabled = false
+  Enabled = true
 [Broker]
   Level = "Info"
   UseEventFile = false

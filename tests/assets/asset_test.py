@@ -36,7 +36,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
         context=context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=200
     )
     # Retrieve party accounts to asset one general account for the party for the asset has been created
-    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="General", asset=context["AssetID"])[
         "accounts"]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
 
@@ -55,7 +55,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
             assert False, f"General acc bal: {accbal}, Exp: {expbal}"
 
     # Once again retrieve party accounts to asset one general account for the party for the asset has been created
-    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_GENERAL", asset=context["AssetID"])[
+    trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="General", asset=context["AssetID"])[
         "accounts"]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
 
