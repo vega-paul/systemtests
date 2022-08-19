@@ -574,7 +574,7 @@ GatewayEnabled = true
   Level = "Info"
   Timeout = "5s"
   Port = 21{{.NodeNumber}}2
-  Enabled = true
+  Enabled = false
 [Broker]
   Level = "Info"
   UseEventFile = false

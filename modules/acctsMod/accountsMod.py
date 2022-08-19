@@ -224,7 +224,7 @@ def CheckMarketAcctBal(marketId, acctype, asset, balance):
         if len(accounts) == 1:
             if accounts[0].balance == str(balance):
                 return
-        time.sleep(1)
+        time.sleep(0.2)
 
     assert checked, "{} account bal not: {} for market: {}".format(
         acctype, balance, marketId
