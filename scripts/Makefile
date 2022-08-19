@@ -496,13 +496,13 @@ run-tests: vegacapsule-check
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			pytest -v \
+			bash -c "pytest -v \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				${TEST_EXTRA_PYTEST_ARGS} \
-				-k "${TEST_FUNCTION}" \
-				-m "${TEST_MARK}" \
-				${TEST_DIRECTORY}
+				-k \"${TEST_FUNCTION}\" \
+				-m \"${TEST_MARK}\" \
+				${TEST_DIRECTORY}"
 	@echo "See the detailed results in: ${SYSTEM_TEST_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
