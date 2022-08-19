@@ -65,9 +65,9 @@ def test_settlement_update_when_trading_already_terminated(context,
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 70, id="0047-DSRF-014-Equal", marks=pytest.mark.skip("This is not deterministic because of blocktime")),
-    pytest.param("LessThan", -100, id="0047-DSRF-016-LessThan", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter")),
-    pytest.param("LessThanEqual", -100, id="0047-DSRF-018-LessThanEqual", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter"))
+    pytest.param("Equals", 70, id="DSRF-014-Equal", marks=pytest.mark.skip("This is not deterministic because of blocktime")),
+    pytest.param("LessThan", -100, id="DSRF-016-LessThan", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter")),
+    pytest.param("LessThanEqual", -100, id="DSRF-018-LessThanEqual", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter"))
 ])
 def test_internal_oracle_filters(context,
                                  market,
