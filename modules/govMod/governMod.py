@@ -1414,43 +1414,12 @@ def UpdateNetworkParam_Chain_Submission(
         raise e
 
 
-def Exception_Vote_Proposal(context, errMsg, trader, propID, voteYN):
-    # voteVal = None
-    if voteYN.lower() == "y":
-        voteVal = proposalVoteDict.get("Yes")["Val"]
-    elif voteYN.lower() == "n":
-        voteVal = proposalVoteDict.get("No")["Val"]
-    else:
-        voteVal = proposalVoteDict.get("Unspecified")["Val"]
-    request = api.trd.PrepareVoteRequest(
-        vote=gov.Vote(
-            value=voteVal,
-            party_id=context["pubkeys"][trader],
-            proposal_id=propID,
-        )
-    )
-    try:
-        with pytest.raises(ValueError) as e_info:
-            try:
-                api.grpc_stub_trd.PrepareVote(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
-    except Failed as exc:
-        pass
-
-
 def CheckVoteForProposalId(context, trader, propId, vote):
-    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
+    req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propId)
     now = time.time()
     voteCheck = False
     while now + 10 > time.time():
-        resp = api.grpc_stub_trd_data.GetProposalByID(req)
+        resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
         vl = jsons["data"][vote]
         if vl:
@@ -1468,11 +1437,11 @@ def CheckVoteForProposalId(context, trader, propId, vote):
 
 
 def GetVoteCountForProposalId(context, propId, vote, partyId=None):
-    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
+    req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propId)
     now = time.time()
     voteCount = 0
     while now + 10 > time.time():
-        resp = api.grpc_stub_trd_data.GetProposalByID(req)
+        resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
         vl = jsons["data"][vote]
         if vl:
@@ -1492,8 +1461,8 @@ def GetVoteCountForProposalId(context, propId, vote, partyId=None):
 
 
 def GetVoteCountForParty(propId, party, vote):
-    req = api.trd.GetProposalByIDRequest(proposal_id=propId)
-    resp = api.grpc_stub_trd_data.GetProposalByID(req)
+    req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propId)
+    resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     # logging.info("json is: ", jsons)
     voteCount = 0
@@ -1544,9 +1513,9 @@ def GetBusErrStream(estream=None):
 
 
 def GetProposalByRef(context, ref=None, state=None, partyId=None):
-    req = api.trd.GetProposalByReferenceRequest(reference=ref)
+    req = api.trd_v2.GetGovernanceDataRequest(reference=ref)
     try:
-        resp = api.grpc_stub_trd_data.GetProposalByReference(req)
+        resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
         jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     except grpc.RpcError as e:
         logging.info(str(e))
@@ -1575,8 +1544,8 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
     while time.time() - start <= max_wait:
         try:
             if propId:
-                req = api.trd.GetProposalByIDRequest(proposal_id=propId)
-                resp = api.grpc_stub_trd_data.GetProposalByID(req)
+                req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propId)
+                resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
@@ -1589,8 +1558,8 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                 logging.info(f"Matched proposal with required state at {state}")
                 return True
             else:
-                req = api.trd.GetProposalByReferenceRequest(reference=ref)
-                resp = api.grpc_stub_trd_data.GetProposalByReference(req)
+                req = api.trd_v2.GetGovernanceDataRequest(reference=ref)
+                resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True)
                 )
@@ -1707,11 +1676,11 @@ def check_network_limits(key, val, wait=0):
 def NoProposalByRef(ref):
     logging.info("Checking no proposal created for ref %s" % ref)
     time.sleep(4)
-    req = api.trd.GetProposalByReferenceRequest(reference=ref)
+    req = api.trd_v2.GetGovernanceDataRequest(reference=ref)
     try:
         with pytest.raises(ValueError) as e_info:
             try:
-                api.grpc_stub_trd_data.GetProposalByReference(req)
+                api.grpc_stub_trd_data_v2.GetGovernanceData(req)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     exceptionHandler.get_status_metadata(e)
@@ -1906,11 +1875,11 @@ def NewFreeFormProposal_Chain_Submission(
 
 
 def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
-    req = api.trd.GetProposalByIDRequest(proposal_id=propID)
+    req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propID)
     now = time.time()
     while time.time() <= now + (extra_wait + 10):
         try:
-            resp = api.grpc_stub_trd_data.GetProposalByID(req)
+            resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
             jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
             if expect_err is None:
                 return jsons
@@ -2017,8 +1986,8 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
 
 def get_proposals():
     try:
-        request = api.trd.GetProposalsRequest()
-        response = api.grpc_stub_trd_data.GetProposals(request)
+        request = api.trd_v2.ListGovernanceDataRequest()
+        response = api.grpc_stub_trd_data_v2.ListGovernanceData(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -2027,7 +1996,8 @@ def get_proposals():
     except Exception as e:
         raise e
     assert response is not None
-    return json.loads(MessageToJson(response, including_default_value_fields=True))
+    data = [MessageToDict(edge.node) for edge in response.connection.edges]
+    return {"data": data}
 
 
 def market(context,

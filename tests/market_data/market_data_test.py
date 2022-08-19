@@ -255,8 +255,7 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
 
     # 0021-MDAT-011 - Dynamic orders should be ignored when calculating the static values
     # Get the newly created market orders - the test requires to have no orders on the order book
-    current_market_orders = marketsTrading.GetOrdersByMarket(market_id)
-    current_market_orders_list = current_market_orders.get('orders')
+    current_market_orders_list = marketsTrading.GetOrdersByMarket(market_id)
 
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(market_id)

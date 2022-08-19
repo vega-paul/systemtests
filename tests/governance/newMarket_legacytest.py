@@ -19,6 +19,7 @@ from modules import *
 from tests import conftest
 from settings import *
 from modules import exceptionHandler
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 
@@ -775,10 +776,10 @@ def test_GetAllProposals(context):
     Returns all of the Proposals on the Network.
     """
     gpe = Empty()
-    resp = api.grpc_stub_trd_data.GetProposals(gpe)
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(gpe)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     print(jsons["data"])
-    assert len(jsons["data"]) > 0
+    assert len(jsons["connection"]["edges"]) > 0
 
 
 #
@@ -799,12 +800,12 @@ def test_GetAllOfTheProposals(context, param_req):
     """
     Checks all of the available Proposal states on the Network.
     """
-    req = trd.GetProposalsRequest()
-    req.select_in_state.value = param_req
-    resp = api.grpc_stub_trd_data.GetProposals(req)
+    req = trd_v2.ListGovernanceDataRequest()
+    req.proposal_state = param_req
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     # print(jsons)
-    assert len(jsons["data"]) > 4
+    assert len(jsons["connection"]["edges"]) > 4
 
 
 #
@@ -825,43 +826,46 @@ def test_GetNewMarketProposals(context, param_req):
     """
     Gets all of the NewMarketProposals.
     """
-    req = trd.GetNewMarketProposalsRequest()
-    req.select_in_state.value = param_req
-    resp = api.grpc_stub_trd_data.GetNewMarketProposals(req)
+    req = trd_v2.ListGovernanceDataRequest()
+    req.type = trd_v2._LISTGOVERNANCEDATAREQUEST_TYPE.TYPE_NEW_MARKET
+    req.proposal_state = param_req
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     print(param_req)
-    assert len(jsons["data"]) > 4
+    assert len(jsons["connection"]["edges"]) > 4
 
 
 def test_GetProposalsByParty(context):
     """
     Gets all of the Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
-    resp = api.grpc_stub_trd_data.GetProposalsByParty(req)
+    req = trd_v2.ListGovernanceDataRequest()
+    req.proposer_party_id = context["walletsPubKeys"][context["valid_proposer"][0]]
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    assert len(jsons["data"]) > 0
+    assert len(jsons["connection"]["edges"]) > 0
 
 
 def test_GetOpenProposalsByParty(context):
     """
     Gets all of the Open Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
-    req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
-    resp = api.grpc_stub_trd_data.GetProposalsByParty(req)
+    req = trd_v2.ListGovernanceDataRequest()
+    req.proposer_party_id = context["walletsPubKeys"][context["valid_proposer"][0]]
+    req.proposal_state = conftest.proposalStateDict.get("Open")["Val"]
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    assert len(jsons["data"]) > 0
+    assert len(jsons["connection"]["edges"]) > 0
 
 
 def test_GetVotesByParty(context):
     """
     Gets all of the Votes for the specific party.
     """
-    req = trd.GetVotesByPartyRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
-    resp = api.grpc_stub_trd_data.GetVotesByParty(req)
+    req = trd_v2.ListVotesRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
+    resp = api.grpc_stub_trd_data_v2.ListVotes(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    assert len(jsons["votes"]) > 0
+    assert len(jsons["votes"]["edges"]) > 0
 
 
 def test_NewMarketCustomTickSizeOrder(
@@ -1214,12 +1218,12 @@ def test_NoReferenceProvided(context):
     Proposal is in Open state.
     """
     global liqProvDict
-    req = trd.GetProposalsByPartyRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
-    req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
-    resp = api.grpc_stub_trd_data.GetProposalsByParty(req)
+    req = trd_v2.ListGovernanceDataRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
+    req.proposal_state = conftest.proposalStateDict.get("Open")["Val"]
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     # print(jsons)
-    befCnt = len(jsons["data"])
+    befCnt = len(jsons["connection"]["edges"])
     governMod.NewMarket_Proposal_Chain_Submission(context,
                                                   trader=context["valid_proposer"][0],
                                                   ref=None,
@@ -1245,11 +1249,11 @@ def test_NoReferenceProvided(context):
                                                   lp_buys=liqProvDict.get("bshape"),
                                                   )
     time.sleep(3)
-    req = trd.GetProposalsByPartyRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
-    req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
-    resp = api.grpc_stub_trd_data.GetProposalsByParty(req)
+    req = trd_v2.ListGovernanceDataRequest(party_id=context["walletsPubKeys"][context["valid_proposer"][0]])
+    req.proposal_state = conftest.proposalStateDict.get("Open")["Val"]
+    resp = api.grpc_stub_trd_data_v2.ListGovernanceData(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    assert int(befCnt) + 1 == len(jsons["data"])
+    assert int(befCnt) + 1 == len(jsons["connection"]["edges"])
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2548")
@@ -1660,10 +1664,10 @@ def test_VoteInvalidProposalID(
             is True
     )
     time.sleep(2)
-    req = trd.GetProposalByIDRequest(proposal_id=invPropId)
+    req = trd_v2.GetGovernanceDataRequest(proposal_id=invPropId)
     with pytest.raises(ValueError) as e_info:
         try:
-            api.grpc_stub_trd_data.GetProposalByID(req)
+            api.grpc_stub_trd_data_v2.GetGovernanceData(req)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)

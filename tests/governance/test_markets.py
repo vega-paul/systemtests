@@ -259,10 +259,10 @@ def test_user_offsets_precision(context):
     ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
     tr1 = context['market_traders'][0]
     md = marketsTrading.get_market_data(marketId=market.id)
-    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)['liquidityProvisions']
+    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)['liquidityProvisions']['edges']
     # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['shape'][0][2]))
-    assert lp_orders[0]['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['bshape'][0][2]))
+    assert lp_orders[0]['node']['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['shape'][0][2]))
+    assert lp_orders[0]['node']['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['bshape'][0][2]))
 
 
 @pytest.fixture
