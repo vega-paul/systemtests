@@ -2,7 +2,7 @@ import json
 import time
 
 import pytest
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -112,7 +112,7 @@ def test_BulkCancelActivePeggedForTrader(
     )
     assert margin_balance_after_orders > pre_margin_balance, f"Margin balance validation failed"
     # Retrieve and check that only one margin account per party / per asset / per market is created
-    trader_margin_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="ACCOUNT_TYPE_MARGIN",
+    trader_margin_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="Margin",
                                                           asset=context["AssetID"])["accounts"]
     assert len(
         trader_margin_accounts) == 1, f"Expected 1 account for party, received {len(trader_margin_accounts)} accounts"
@@ -1202,34 +1202,26 @@ def test_CheckPositionsAccountsForCancelledOrders(context):
     """
     Checks that the positions and
     """
-    request = api.trd.PositionsByPartyRequest(party_id=context["pubkeys"][traders[5]])
-    response = api.grpc_stub_trd_data.PositionsByParty(request)
+    request = api.trd_v2.ListPositionsRequest(party_id=context["pubkeys"][traders[5]])
+    response = api.grpc_stub_trd_data_v2.ListPositionsRequest(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    assert len(jsons["positions"]["edges"]) > 0
+    position = jsons["positions"]["edges"][0]["node"]
     # print(jsons)
-    assert abs(int(jsons["positions"][0]["openVolume"])) == 0
-    assert abs(int(jsons["positions"][0]["unrealisedPnl"])) == 0
-    assert abs(int(jsons["positions"][0]["realisedPnl"])) == 0
-    assert int(jsons["positions"][0]["averageEntryPrice"]) == 0
-    request = api.trd.PartyAccountsRequest(party_id=context["pubkeys"][traders[5]])
-    response = api.grpc_stub_trd_data.PartyAccounts(request)
-    if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        i = 0
-        # print(jsons['accounts'])
-        for i in range(0, len(jsons["accounts"])):
-            if "type" in jsons["accounts"][i]:
-                if jsons["accounts"][i]["type"] == "GENERAL" and (
-                        jsons["accounts"][i]["asset"] == context["AssetID"]
-                ):
-                    assert tradersBTCBal[traders[5]] == int(
-                        jsons["accounts"][i]["balance"]
-                    )
-                elif jsons["accounts"][i]["type"] == "MARGIN":
-                    assert 0 == int(
-                        jsons["accounts"][i]["balance"]
-                    ), "Margin not set to 0"
-    else:
-        assert False
+    assert abs(int(position["openVolume"])) == 0
+    assert abs(int(position["unrealisedPnl"])) == 0
+    assert abs(int(position["realisedPnl"])) == 0
+    assert int(position["averageEntryPrice"]) == 0
+    accounts = accountsMod.list_accounts(party_id=context["pubkeys"][traders[5]])
+    accounts = [MessageToDict(a, including_default_value_fields=True) for a in accounts]
+    assert len(accounts) > 0
+
+    for account in accounts:
+        if "type" in account:
+            if account["type"] == "GENERAL" and (account["asset"] == context["AssetID"]):
+                assert tradersBTCBal[traders[5]] == int(account["balance"])
+            elif account["type"] == "MARGIN":
+                assert 0 == int(account["balance"]), "Margin not set to 0"
 
 
 @pytest.mark.skip(reason="allow bvt to run")

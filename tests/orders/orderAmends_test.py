@@ -15,9 +15,6 @@ from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
 from modules.apiMod.apiMod import API
-from data_node.api.v1 import trading_data_pb2 as trd
-from vega.api.v1 import core_pb2 as trd
-from vega.commands.v1 import commands_pb2 as cmd
 
 api = API()
 
@@ -1945,7 +1942,6 @@ context
     )
 
 
-
 def test_AmendPriceTaintedKey(
 context
 ):
@@ -1993,7 +1989,6 @@ context
     assert r.text == '{"error":"public key is tainted","details":null}'
     # response = ordersMod.Get_Order_ById(ord_id)
     # print(response)
-
 
 
 def test_AmendGTCMarginCheckFail(
@@ -3617,13 +3612,13 @@ def test_CheckAmendsUpdatedAt(context):
     Checks that all of the amended trades have
     field updatedAt value set.
     """
-    jsons = marketsTrading.GetOrdersByMarket(context["MarketID"])
-    if not jsons["orders"]:
+    orders = marketsTrading.GetOrdersByMarket(context["MarketID"])
+    if not orders:
         assert False, "No orders for market: {}".format(context["MarketID"])
-    for i in range(0, len(jsons["orders"])):
-        if jsons["orders"][i]["version"] != "1":
-            assert jsons["orders"][i]["updatedAt"] != "", (
-                "updatedAt not set for order: %s" % jsons["orders"][i]["id"]
+    for order in orders:
+        if order["version"] != "1":
+            assert order["updatedAt"] != "", (
+                "updatedAt not set for order: %s" % order["id"]
             )
 
 

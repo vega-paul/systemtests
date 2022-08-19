@@ -353,7 +353,7 @@ def test_gtc_limit_order_partial_fill(
                                         ordtype="Limit"
                                         )
     # Get the Order details
-    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
+    order_details = marketsTrading.order_by_id(ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
     assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=150))
@@ -414,7 +414,7 @@ def test_gtt_limit_order_partial_fill(
                                         ordtype="Limit"
                                         )
     # Get the Order details
-    order_details = marketsTrading.orderByMarketAndID(market_Id=context["MarketID"], ord_Id=id)
+    order_details = marketsTrading.order_by_id(ord_Id=id)
     logging.info(f"Order Details {order_details}")
     # Assert Order details
     assert int(order_details["order"]["size"]) == int(marketsTrading.apply_position_precision(market=context["MarketID"], size=350))

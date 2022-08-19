@@ -208,7 +208,6 @@ def test_oracle_from_settled_market(context,
     # propose second market
     _market = governMod.Market(context, proposer=proposer2, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle2)
     _market.propose(proposer2, state="Enacted")
-    wait_for_market_state(_market.id, expected_state="STATE_PENDING")
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # attempt to terminate second market with the first oracle

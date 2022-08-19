@@ -39,33 +39,23 @@ def faucet_mint(key: str, asset: str, amount: str):
 
 
 def GetDepositsForParty(context, partyId=None):
-    request = api.trd.DepositsRequest(
-        party_id=context["pubkeys"][partyId]
-    )
-    response = api.grpc_stub_trd_data.Deposits(request)
+    request = api.trd_v2.ListDepositsRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListDeposits(request)
     if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        return jsons
+        deposits = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.deposits.edges]
+        return {"deposits": deposits}
     else:
         assert False, "Unable to submit Deposits request for the party"
 
 
 def GetWithdrawalsForParty(context, partyId=None):
-    request = api.trd.WithdrawalsRequest(
-        party_id=context["pubkeys"][partyId]
-    )
-    response = api.grpc_stub_trd_data.Withdrawals(request)
+    request = api.trd_v2.ListWithdrawalsRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListWithdrawals(request)
     if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        # print(jsons)
-        return jsons
+        withdrawals = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.withdrawals.edges]
+        return {"withdrawals": withdrawals}
     else:
-        assert False, "Unable to submit Withdrawals request for the party"
-
+        assert False, "Unable to submit Deposits request for the party"
 
 def deposit_asset(context=None,
                   t_dict=None,
@@ -227,66 +217,45 @@ def ExceptionWithdrawAsset(
     except KeyError:
         return resp
 
+def list_assets():
+    request = api.trd_v2.ListAssetsRequest()
+    response = api.grpc_stub_trd_data_v2.ListAssets(request)
+    if response:
+        assets = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.assets.edges]
+        return assets
+    else:
+        assert False, "Unable to list assets"
 
 def GetRandomBuiltInAssetId():
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    i = 0
-    while i <= 10:
-        ri = random.randint(0, len(jsons.get("assets")) - 1)
-        if "assets" in jsons:
-            if "builtinAsset" in jsons["assets"][ri]["details"]:
-                return jsons["assets"][ri]["id"]
-        else:
-            assert False, "Unable to get list of Vega Assets"
-        i += 1
-    return None
+    assets = list_assets()
+    builtin_assets = [a for a in assets if "builtinAsset" in a["details"]]
+    if len(builtin_assets) == 0:
+        return None
+    return random.choice(builtin_assets)["id"]
 
 
-def GetRandomERC20AssetId(g):
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    erc20Assets = [
-        x for x in jsons.get("assets") if "erc20" in x["details"]
-    ]
-    assert len(erc20Assets) > 0, "No ERC20 assets"
-    ri = random.randint(0, len(erc20Assets) - 1)
-    return erc20Assets[ri]["id"]
+def GetRandomERC20AssetId():
+    assets = list_assets()
+    erc20_assets = [a for a in assets if "erc20" in a["details"]]
+    if len(erc20_assets) == 0:
+        return None
+    return random.choice(erc20_assets)["id"]
 
 
 def GetERC20AssetId(symbol=None):
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    erc20Asset = [
-        x
-        for x in jsons.get("assets")
-        # if "erc20" in x["details"] and x["symbol"] == symbol
-        if x["details"]["symbol"] == symbol
-           and "erc20" in x.get("details", {})
-    ]
-    assert len(erc20Asset) > 0, f"No ERC20 asset with symbol: {symbol}"
-    return erc20Asset[0]["id"]
+    assets = list_assets()
+    our_assets = [a for a in assets if "erc20" in a["details"] and a["details"]["symbol"] == symbol]
+    assert len(our_assets) > 0, f"No ERC20 asset with symbol: {symbol}"
+    return our_assets[0]["id"]
 
 
 def get_asset_by_id(asset):
     now = time.time()
-    request = api.trd.AssetByIDRequest(id=asset)
+    request = api.trd_v2.GetAssetRequest(asset_id=asset)
     while time.time() <= now + 20:
         try:
-            response = api.grpc_stub_trd_data.AssetByID(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            return jsons['asset']
+            response = api.grpc_stub_trd_data_v2.GetAsset(request)
+            return MessageToDict(response.asset, including_default_value_fields=True)
         except grpc.RpcError:
             logging.debug(f"AssetByID response not ready yet {asset}")
             continue
@@ -304,7 +273,7 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
     if override_asset_precision is None:
         asset_full = get_asset_by_id(asset=asset)
         assert asset_full is not None, f"could not find asset {asset} to be able to scale decimal places"
-        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+        asset_precision = int(asset_full['details']['decimals'])
     else:
         asset_precision = override_asset_precision
     precision_amount = amount * Decimal(10) ** Decimal(asset_precision)
@@ -313,12 +282,7 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
 
 
 def get_api_assets():
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    return jsons
+    return {"assets": list_assets()}
 
 
 def create_asset(context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
