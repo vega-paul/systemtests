@@ -29,7 +29,7 @@ def rewards_asset_setup(context):
 
 
     # Create the Market
-    governMod.market(context=context)
+    governMod.market(context=context, create_new=True)
     networkMod.stakeholders(context, force_new=True,
                            stakeholder_type=('trader', 2, governMod.token_threshold(type='NetworkParam')))
 
@@ -181,8 +181,6 @@ def test_distribute_market_proposer_rewards_no_eligibility(context, traders):
     utils.pause_until_new_epoch()
     now = int(networkMod.get_api_epoch_data()["seq"])
 
-    # Create the Market
-    ordersMod.reset_market(context=context, market=context["MarketID"])
     # Identify the accounts for the from and to accounts
     transfer_to_account = context["AssetID"]
     reward_account_type = "Reward_MarketProposer"
@@ -281,12 +279,6 @@ def test_distribute_market_proposer_rewards_one_market(context):
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
 
-    # The above will create some trades , get the list of trades for the market and extract the fees elements
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
-    test_trade = next((t for t in market_trades), None)
-    logging.info(f"List of Trades for Market is {market_trades}")
-    logging.info(f"Test trade is {test_trade}")
-
     # Ensure there is NO rewards payout
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                      amount="0", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
@@ -297,9 +289,9 @@ def test_distribute_market_proposer_rewards_one_market(context):
     utils.wait_for_epoch(target_epoch=now + 1)
 
     order_profile_dict = [
-        {"market": context["MarketID"], 'size': 2, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
+        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
          'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
+        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
          'tforce': 'GTC'},
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -484,12 +476,6 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
 
-    # The above will create some trades , get the list of trades for the market and extract the fees elements
-    market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
-    test_trade = next((t for t in market_trades), None)
-    logging.info(f"List of Trades for Market is {market_trades}")
-    logging.info(f"Test trade is {test_trade}")
-
     # Ensure there is NO rewards payout
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                      amount="0", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
@@ -500,9 +486,9 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
     utils.wait_for_epoch(target_epoch=now + 1)
 
     order_profile_dict = [
-        {"market": context["MarketID"], 'size': 2, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
+        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
          'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
+        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
          'tforce': 'GTC'},
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -515,7 +501,7 @@ def test_distribute_market_proposer_rewards_missed_opportunity(context):
     # Second epoch end
     utils.wait_for_epoch(target_epoch=now + 2)
 
-    # Ensure there are rewards payout
+    # Ensure there are NO rewards payout
     check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                      amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                      market_id=context["MarketID"], asset_id=context["AssetID"], expected_events=0)
@@ -598,8 +584,6 @@ def test_distribute_fees_rewards_demo(context):
     # The above will create some trades , get the list of trades for the market and extract the fees elements
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID"])
     test_trade = next((t for t in market_trades), None)
-    logging.info(f"List of Trades for Market is {market_trades}")
-    logging.info(f"Test trade is {test_trade}")
 
     # Make a Transfer
     # Create the Transfer
