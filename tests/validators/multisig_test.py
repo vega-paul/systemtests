@@ -166,11 +166,9 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         logging.info(f"checking {validator['id']}for zero multisig score {validator['rewardScore']}")
         assert validator["rewardScore"]["multisigScore"] == "0", f"multisig score for {validator['id']} {validator['rewardScore']['multisigScore']}, expected 0"
 
-    logging.info(f"seq {epoch_data['seq']}")
-    bundle_seq = str(int(epoch_data['seq'])-1)
-    logging.info(f"seq {bundle_seq}")
-    # all existing tendermint validators will be able to remove the demoted node so check the data-node has
-    # signatures for them all
+
+
+    # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
     to_remove = Network.get_node(node_to_demote['pubKey'])
     for node_details in tm_nodes:
 
@@ -178,11 +176,14 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         submitter = Network.get_node(node_details['pubKey'])
         eth_address = submitter.get_ethereum_address()
 
+        networkMod.issues_signatures_submission(context, node_to_demote['id'], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", eth_address, new_node['pubKey'])
+
         # ask the data-node for the sig bundle
         resp = networkMod.get_erc20_multisig_signer_removed_bundles(node_to_demote['id'], eth_address, demoted_epoch_seq)
         logging.info(f"resp: {resp}")
         edges = resp['bundles']['edges']
         assert len(edges) == 1
+        logging.info(f"edges {edges}")
         
 
         # use the signatures to remove from the bundle
@@ -192,16 +193,21 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         
     # all the signature bundles have the same nonce so once one has removed it we cannot test the others work
     remove_with_datanode_bundle(to_remove, submitter, signatures, nonce)
-
+    
 
     # the promoted node will be able to add themselves onto the contract so we check can get that bundle from the data-node
+    # issue command to get signatures
+    submitter = new_node["network_node"].get_ethereum_address()
+    networkMod.issues_signatures_submission(context, new_node['id'], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", submitter, new_node['pubKey'])
+
     resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], demoted_epoch_seq)
     edges = resp['bundles']['edges']
     assert len(edges) == 1
+    logging.info(f"edged {edges}")
 
     # submit the bundle to the contract
     bundle = edges[0]['node']
-    add_with_datanode_bundle(new_node["network_node"], bundle['signatures'], bundle['nonce'])
+    add_with_datanode_bundle(new_node["network_node"], new_node["network_node"], bundle['signatures'], bundle['nonce'])
 
 
 
@@ -211,7 +217,6 @@ def remove_with_datanode_bundle(to_remove, to_submit, signatures, nonce):
     automatically from the data-node
     """
     logging.info(f"removing node {to_remove.get_name()} from the multisig contract with {to_submit.get_name()}")
-    logging.info(f"")
     submitter = to_submit.get_ethereum_address()
     priv_key = to_submit.get_ethereum_private_key()
     signer_to_remove = to_remove.get_ethereum_address()
@@ -223,16 +228,18 @@ def remove_with_datanode_bundle(to_remove, to_submit, signatures, nonce):
     logging.info(f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
 
 
-def add_with_datanode_bundle(to_add, signatures, nonce):
+def add_with_datanode_bundle(to_add, to_submit, signatures, nonce):
     """
     Talks to the multisig control contract to add `to_add` using the signatures and nonce provided
     automatically from the data-node
     """
 
-    logging.info(f"adding node {to_add.get_name()} to multisig contract")
-    submitter = to_add.get_ethereum_address()
-    priv_key = to_add.get_ethereum_private_key()
+    logging.info(f"adding node {to_add.get_name()} to the multisig contract with {to_submit.get_name()}")
+    submitter = to_submit.get_ethereum_address()
+    priv_key = to_submit.get_ethereum_private_key()
     signer_to_add = to_add.get_ethereum_address()
+    logging.info(f"submitter {submitter} signer_to_add {signer_to_add}")
+    logging.info(f"nonce {nonce} signatures {signatures}")
 
     contract = network.MultiSigControlContract(priv_key, submitter)
     contract.add_signer(signer_to_add, nonce, signatures)

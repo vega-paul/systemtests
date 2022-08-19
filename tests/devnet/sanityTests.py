@@ -1,6 +1,6 @@
 import pytest
 from tests import conftest
-from vegaapiclient.generated.data_node.api.v1 import trading as trd
+from data_node.api.v1 import trading as trd
 from settings import BASE_URL
 from concurrent.futures import ThreadPoolExecutor
 import asyncio

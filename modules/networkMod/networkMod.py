@@ -26,8 +26,11 @@ from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
 from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
     NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
-from vegaapiclient.generated.vega import events
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+
+from vega.events.v1 import events_pb2
+from vega.commands.v1 import commands_pb2 as cmd
+from vega.commands.v1 import validator_commands_pb2 as validator_cmd
+
 
 api = API()
 
@@ -915,7 +918,7 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, status='STATUS_ACCE
         else:
             logging.info(f"Party Stake Linking response...{stake_linkings_list}")
             for sl in stake_linkings_list:
-                sl_status = events.v1.events._STAKELINKING_STATUS.values_by_number[sl.status].name
+                sl_status = events_pb2._STAKELINKING_STATUS.values_by_number[sl.status].name
                 sl_amount = int(sl.amount)
                 if sl_status != status:
                     continue
@@ -1853,3 +1856,33 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
         f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s"
     )
     return hash
+
+
+
+def issues_signatures_submission(context,
+                                 node_id,
+                                 kind,
+                                 ethereum_address,
+                                 node_wallet_pk):
+
+    ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
+    submission = validator_cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
+    req = {
+        'issueSignatures': MessageToDict(submission, including_default_value_fields=True)
+    }
+    logging.info("IssueSignatures %s" % req)
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    logging.info("Wallet signing %s" % resp)
+    logging.info("IssueSignatures transaction signed" % req)
+
+    # check for tx_error
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    except TypeError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        logging.info(f"Post TX found tx_error---->{txerr_event}")
+    return resp
