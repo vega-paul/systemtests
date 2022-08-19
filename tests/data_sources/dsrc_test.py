@@ -534,7 +534,7 @@ def test_oracles_available_through_api(context,
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
-
+    ordersMod.reset_market(context, _market1.id)
     termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
