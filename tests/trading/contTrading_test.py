@@ -22,7 +22,7 @@ from modules import *
 from tests import conftest
 from settings import *
 from modules import exceptionHandler
-import vegaapiclient.generated.vega.events.v1 as events
+import vega.events.v1 as events
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.utils import utils
 import random

@@ -16,8 +16,7 @@ from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
 from modules.assetsMod import astsMod
 from modules.bankingMod import bankingMod
-from vegaapiclient.generated.data_node.api.v2 import trading_data_pb2\
-    as trd_v2
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.vegacapsule.network import Network
 from modules.vegacapsule import vega_commands, network
 from modules.acctsMod.accountsMod import list_accounts
