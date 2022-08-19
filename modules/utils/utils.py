@@ -52,9 +52,15 @@ def wait_for_epoch(target_epoch, max_wait=30):
     logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
 
     while time.time() <= wait_time:
+
         epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
+
+        if target_epoch < new_epoch:
+            logging.info(f"Reached target epoch {target_epoch} already some time ago - debugging ?")
+            break
+
         if new_epoch == target_epoch:
             logging.info(f"Reached target epoch {target_epoch}")
             break

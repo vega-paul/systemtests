@@ -246,15 +246,6 @@ def test_distribute_market_proposer_rewards_one_market(context):
     """
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
 
-    # Deposit tokens for the traders to be used for the rewards transfers
-    deposit_asset_id_tokens = 5000
-
-    token = network.Token()
-
-    network.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], networkMod.get_eth_accounts()[8],
-                                         deposit_asset_id_tokens,
-                                         True, True)
-
     # Create the Market
     ordersMod.reset_market(context=context, market=context["MarketID"])
 
@@ -1079,7 +1070,7 @@ def transfer_to_reward_account(context=None, market_id=None, transfer_to_account
     if recurring is False:
         transfers.transfer_oneoff()
         # If one off transfer to reward accounts , they will NOT have the market ID
-        check_account_balance_from_events(event_type="Account", market_id=None,
+        check_account_balance_from_events(event_type="Account", market_id=market_id,
                                           account_type=account_type, balance=str(transfer_amount),
                                           asset_id=asset_id)
     else:
