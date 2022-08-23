@@ -4,6 +4,7 @@ import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
+import threading
 from google.protobuf.empty_pb2 import Empty
 
 import settings
@@ -968,6 +969,16 @@ def announce_node_to_pending(network_node, pubkey, index):
     networkMod.get_node_details(node=node_id)
     return node_id
 
+
+def announce_nodes_to_pending(node_list: list):
+    threads = []
+    for new_node in node_list:
+        thread = threading.Thread(target=announce_node_to_pending, args=(new_node["network_node"], new_node["pubKey"], new_node["index"]))
+        threads.append(thread)
+        thread.start()
+
+    for t in threads:
+        t.join()
 
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
     profile_dict = profile_dict * duplicate
