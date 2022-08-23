@@ -21,7 +21,7 @@ from modules.lnlMod import lnlMod
 from settings import *
 from web3 import Web3, exceptions
 from timeit import default_timer as get_time
-
+from modules.govMod import governMod
 api = API()
 
 
@@ -1578,3 +1578,58 @@ class MultiSigControlContract:
         assert logs_args.nonce == int(nonce)
         logging.info(f"{nonce} burned on multisig contract receipt {receipt}")
         return receipt, txn_hash
+
+
+class Singleton(type):
+    _instances = {}
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super(Singleton, cls).__call__(*args, **kwargs)
+        return cls._instances[cls]
+
+class NodeDropper:
+    __metaclass__ = Singleton
+
+    def __init__(self, context):
+        self._context = context
+        self.dropped_nodes = []
+        self.default_node_count = 5
+        self.node_count = self.default_node_count
+
+    def drop_node(self):
+        self.node_count = self.node_count - 1
+        governMod.param_change(context=self._context, keyChange="network.validators.tendermint.number", valChange=self.node_count)
+
+
+        node_detail = networkMod.get_node_details()[-1]
+        dropped_node = Network.get_node(node_detail['pubKey'])
+
+        n_staked_total = int(node_detail["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+            networkMod.self_undelegate(self._context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.remove_self_stake(self._context, node_detail)
+
+        utils.wait_for_node_removal(node_detail['id'])
+
+        self.dropped_nodes.append((dropped_node, node_detail['pubKey']))
+
+        networkMod.remove_node_from_multisig_contract(dropped_node)
+
+
+        return dropped_node, node_detail['pubKey']
+
+    def restore_all_nodes(self):
+        for dropped_node in self.dropped_nodes:
+
+            # restore network to how it was by adding it to the contract again
+            networkMod.add_node_to_multisig_contract(dropped_node[0])
+
+            node_details = networkMod.get_node_details()
+            network_node_details = Network.list_nodes("validator")
+            if dropped_node[1] not in [x.get('pubKey') for x in node_details]:
+                utils.announce_node_to_pending(dropped_node[0], dropped_node[1], dropped_node[0].get_index())
+
+                context = get_context()
+                # delegate again so we've back to before
+                networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node[1]), 2)

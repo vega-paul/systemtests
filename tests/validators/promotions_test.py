@@ -341,3 +341,38 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
         networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake))
 
     return from_epoch
+
+@pytest.mark.validators
+@pytest.mark.validators_empty_spots
+@pytest.mark.network_infra
+def test_two_empty_spots_only_one_available_replace(context, require_five_nodes, new_node_generator, with_dropped_nodes):
+    """
+        0069-VCBS-043
+        1. Set up a network with 7 slots for Tendermint validators and 5 actual Tendermint validators.
+        2. Self-delegate to all of them.
+        3. Announce 2 new nodes but self-delegate only to one of them.
+        4. Verify that, after 1000 blocks and on the following epoch, only the validator to which we self-delegated
+           got promoted, and we now have 4 Tendermint validators and 1 pending validator.
+    """
+    key_change_tendermint_number = "network.validators.tendermint.number"
+
+    #add two extra nodes on top of the default 5 nodes
+    node_generator = new_node_generator
+    new_node1 = node_generator()
+    new_node2 = node_generator()
+
+    # delegate to all the nodes to get it to 7
+    networkMod.all_nodes_self_delegate(context, tokens=10)
+
+    governMod.param_change(context=context, keyChange=key_change_tendermint_number, valChange=7)
+
+    # announce the nodes to get to 7 nodes
+    utils.announce_nodes_to_pending([new_node1, new_node2])
+
+    #self-delegate to only one of the nodes
+    networkMod.self_delegate(context, new_node1["index"], 10, already_scaled=False)
+
+    utils.pause_until_new_epoch(no_epochs=1)
+
+    #assert that only one node was promoted to tendermint and the other one is still pending
+    utils.wait_for_node_types(6, 0, 1)
