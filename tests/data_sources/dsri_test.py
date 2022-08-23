@@ -143,7 +143,7 @@ def test_update_term_future_trigger(context,
     Change a cash settled futures market so the trading terminated trigger source becomes a time
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
     time being in the future. The market state changes to trading terminated at the time of the trigger.
-    0048-COSMICELEVATOR-006
+    0048-DSRI-010
     Also covers
     0016-PFUT-004 - Either data source can be changed via governance
     """
@@ -173,22 +173,22 @@ def test_update_term_future_trigger(context,
     marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
 
 
+@pytest.mark.last
 @pytest.mark.full
-@pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084")
 @pytest.mark.oracles
-def test_update_term_past_trigger(context,
+def test_update_termination_trigger_to_a_timestamp_in_the_past(context,
                                   dsri_proposer,
                                   liq_prov,
                                   dsri_traders):
     """
-    Change a cash settled futures market so the trading terminated trigger source becomes a time triggered blank
-    Value data source (or one with any value, to be discarded) with the trigger time being in the past.
-    The market state changes to trading terminated immediately.
-    0048-COSMICELEVATOR-007
+    Change a cash settled futures market so the trading terminated trigger source becomes a Vega time changed value
+    data source with a greater than or greater than or equal filter against a time in the past. The market state changes
+    to trading terminated immediately
+    0048-DSRI-012
     """
 
     proposer = dsri_proposer
-    # create internal oracle with timestamp for termination far in the future
+    # create internal oracle with vega timestamp for termination in the future
     trading_stamp = str(int(time.time()) + 500)
     oracle = governMod.OracleInternal(context=context,
                                       public_key=proposer,
@@ -199,13 +199,10 @@ def test_update_term_past_trigger(context,
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
 
-    # Take market into continuous trading so that we can open a position for two traders.
+    # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
-    market_props1 = get_market(_market.id)
-    logging.info(f"\nmarket properties BEFORE UPDATE: {market_props1}")
-
-    # update market termination trigger to a future time
+    # update market termination trigger to a past time
     updated_trading_stamp = str(int(time.time()) - 10)
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
                                      oracle_termination_value=updated_trading_stamp,
