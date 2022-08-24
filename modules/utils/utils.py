@@ -6,7 +6,7 @@ import uuid
 from logging.handlers import QueueHandler, QueueListener
 import threading
 from google.protobuf.empty_pb2 import Empty
-
+import threading
 import settings
 from decorators import timefunc
 from modules.apiMod.apiMod import API
@@ -213,7 +213,7 @@ def logger_init(context):
     return logging_queue
 
 
-def wrapped_worker_method(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
+def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
                           wrap_exception=False):
     try:
         worker_init_lock.acquire()
@@ -368,7 +368,7 @@ def return_pool(workers=None):
     logging.info(f"Returning a pool - number of workers {workers}")
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
-    multiprocessing.pool.worker = wrapped_worker_method
+    multiprocessing.pool.worker = wrapped_worker
     pool = context.Pool(
         workers, worker_init, [logging_queue, get_context()]
     )
@@ -419,6 +419,7 @@ def scan_events(
         epoch_seq=None,
         rows_reqd=None,
         version=None,
+        tx_hash=None
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -438,7 +439,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} nodeID {node_id} epoch {epoch_seq} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
+            f"{event_type} scan - timeout is {int(tmout - time.time())}s - filters=nodeID {node_id} epoch={epoch_seq} marketId={marketId} trader={trader} pubkey={pubkey} ref={ref} prop={prop} state={state} tx_hash={tx_hash} OnlyFirstOrder={OnlyFirstOrder} version={version} search_list={search_list} rows_reqd={rows_reqd}"
         )
         if type(event_type) is str:
             try:
@@ -446,13 +447,13 @@ def scan_events(
                 logfile = open(logfilepath, "r")
             except FileNotFoundError:
                 logging.info(
-                    f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
+                    f"{event_type} scan - didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
                 )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
                 logfile = open(logfilepath, "r")
             rows_collected = 0
-            while time.time() <= tmout:
+            while time.time() < tmout:
                 logfile.seek(0)
                 for row in logfile:
                     if not is_json(row):
@@ -494,7 +495,7 @@ def scan_events(
                             # proposals with known ID, ref and known State reqd - single record event
                             if row_check(row, state) and row_check(row, ref):
                                 add_row = True
-                                lets_return = True
+                                # lets_return = True
 
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
@@ -670,12 +671,16 @@ def scan_events(
                                         add_row = True
                                 else:
                                     add_row = True
+                        if event_type == "BUS_EVENT_TYPE_DELEGATION_BALANCE":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
                         if rows_reqd is not None and rows_collected == rows_reqd:
                             logging.info(
-                                f"Reached maximum required event rows {rows_reqd}"
+                                f"{event_type} scan - reached maximum required event rows {rows_reqd}"
                             )
                             lets_return = True
                         if lets_return:
@@ -686,12 +691,10 @@ def scan_events(
 
             elapsed_scan = time.time() - start_scan
             logging.info(
-                f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs"
+                f"{event_type} scan - completed - found {len(events_selected)} event(s) in {elapsed_scan}secs"
             )
-            logging.debug("Events collected %s" % [event for event in events_selected])
+            logging.debug("{event_type} scan - events collected %s" % [event for event in events_selected])
 
-    if len(events_selected) == 0:
-        logging.info(f"No event data found for event type")
     stream = events_selected
     return stream
 
@@ -879,7 +882,7 @@ def pm_market_profile():
 
 
 def find_tx_error_event_by_hash(txHash, timeout=10):
-    logging.info("TX Error check")
+    logging.info("Running TX Error check")
     ebus_evnts = scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
         search_list=[txHash],
@@ -1004,4 +1007,10 @@ def kwarg_map(f, *arg):
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     return f(args, **kwargs)
 
+class ThreadWithResult(threading.Thread):
+    def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
+        self.result = None
 
+        def function():
+            self.result = target(*args, **kwargs)
+        super().__init__(group=group, target=function, name=name, daemon=daemon)

@@ -195,10 +195,14 @@ def with_delegation_restore(context):
     Start a test with all node with 0 delegations, and afterwards restore the delegations to the
     default amount
     """
-    networkMod.all_nodes_undelegate()
+    # refresh the delegations
     networkMod.undelegate_all_existing_parties(context)
-    yield
     networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    yield
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context)
 
 

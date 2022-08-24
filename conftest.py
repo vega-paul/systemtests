@@ -85,7 +85,7 @@ def start_scanners():
                                            stderr=subprocess.STDOUT,
                                            shell=False,
                                            cwd=working_dir.as_posix(),
-                                           env=dict(os.environ, PYTHONPATH=pythonpath),
+                                           env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath)
                                            )
                           for s in scanners_list]
     pids = [popen.pid for popen in event_scanner_list]

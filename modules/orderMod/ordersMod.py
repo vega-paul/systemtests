@@ -81,7 +81,6 @@ def limit_order_submit(context,
     }
     logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response}")
     if "txHash" not in wallet_response:
         assert not confirm_order, f"Unexpected error for order: {wallet_response}"
         return wallet_response
@@ -170,7 +169,6 @@ def market_order_submit(context,
     }
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response}")
     if "txHash" not in wallet_response:
         return wallet_response
 
@@ -348,7 +346,6 @@ def Exception_Pegged_Order_Submit(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted Pegged Order {req} response {wallet_response}")
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
 
 
@@ -533,7 +530,6 @@ def Limit_Order_Submit_Exception(
     }
 
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted exception order with ref: {ord_ref} {req} {err}")
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg} "
 
 
@@ -556,7 +552,6 @@ def Market_Order_Submit_Exception(
         )
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted order with ref: {ord_ref} {req} {err}")
     assert "txHash" in err, f"Order submission error {err}"
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
@@ -619,7 +614,6 @@ def amend_order(
     }
 
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response} for ref {req}")
     if not "txHash" in wallet_response:
         logging.info(f"Error amending order: {wallet_response}")
 
@@ -731,7 +725,6 @@ def Exception_Amend_Order(
     req = {"orderAmendment": MessageToDict(amend, including_default_value_fields=True)}
     logging.info(f"Order Amendment req is {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Wallet resp for order amendment is {wallet_response}")
     assert errMsg in wallet_response, f"Expected exception does not match actual {wallet_response}"
 
 
@@ -1385,9 +1378,6 @@ def LiqProvisionSubmission(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(
-        f"Submitted LiqProvisionSubmission with ref: {ref} {req} {wallet_response}"
-    )
     if "txHash" not in wallet_response:
         return wallet_response
 
@@ -1402,9 +1392,6 @@ def LiqProvisionCancellation(context, trader, marketId=None):
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(
-        f"Submitted LiqProvisionCancellation with ref: {req} {wallet_response}"
-    )
     assert "txHash" in wallet_response
     return wallet_response
 
@@ -1431,7 +1418,6 @@ def LiqProvisionAmendment(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted LiqProvisionAmendment with ref: {req} {wallet_response}")
     # assert "txHash" in wallet_response
     return wallet_response
 

@@ -35,8 +35,7 @@ def marketId(context):
 @pytest.fixture()
 def tr(context):
     trs = marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='traders')
-    if context['cancel_traders'] is None:
-        context['cancel_traders'] = []
+    context.setdefault('cancel_traders', [])
     context['cancel_traders'].extend(trs)  # This makes sure we cancel these traders' orders between tests.
     return trs
 

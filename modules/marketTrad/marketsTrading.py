@@ -584,15 +584,20 @@ def AssertPositions(
     return None
 
 
-def get_market(marketId=None):
+def get_market(marketId=None, wait=10):
     # request = trd.MarketByIDRequest(market_id=marketId)
     # response = api.grpc_stub_trd_data.MarketByID(request)
     request = trd_v2.GetMarketRequest(market_id=marketId)
-    response = api.grpc_stub_trd_data_v2.GetMarket(request)
-    try:
-        return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
-    except KeyError:
-        return None
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = api.grpc_stub_trd_data_v2.GetMarket(request)
+        except grpc.RpcError as e:
+            time.sleep(0.2)
+        else:
+            return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+            break
+    raise AssertionError(f"Failed to retrieve markets using GetMarket")
 
 
 def list_markets():
@@ -954,7 +959,7 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
             )
             if jsons["liquidityProvisions"]:
                 if expected_count:
-                    total_lps = len(jsons["liquidityProvisions"]['edges'])
+                    total_lps = len(jsons["liquidityProvisions"]['edges'][0]['node'])
                     if total_lps == expected_count:
                         return jsons
                     else:
@@ -1496,15 +1501,15 @@ def FindTradeInEventBus(
 def GetLPResponseData(lp):
     assert len(lp["liquidityProvisions"]) > 0, "No Liquidity Provision returned by API"
     sellordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"][0]["sells"]]
+        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["sells"]]
     ]
     buyordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"][0]["buys"]]
+        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["buys"]]
     ]
     return {
         "sells": sellordIds,
         "buys": buyordIds,
-        "status": lp["liquidityProvisions"][0]["status"],
+        "status": lp["liquidityProvisions"]['edges'][0]['node']["status"],
     }
 
 

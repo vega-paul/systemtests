@@ -195,7 +195,6 @@ class Transfers:
                                                                                                      req)
         else:
             wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
-        logging.info(f"Wallet Response is {wallet_response}")
         return wallet_response
 
     def submit_transfer_cancel(self, transfer_req):
@@ -205,7 +204,6 @@ class Transfers:
         logging.info(f"Wallet Transfer Req is {req}")
         logging.info(f"Transfer From Trader is {self.transfer_from_account}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
-        logging.info(f"Wallet Response is {wallet_response}")
         return wallet_response
 
 

@@ -484,8 +484,6 @@ class Token:
                     tokens,
                     to_eth_account,
                     main_eth_account):
-        logging.info("Issuing %s tokens to eth_account %s", tokens, to_eth_account)
-
         try:
             txn_hash = self.instance.functions.issue(
                 to_eth_account, tokens).transact({'from': main_eth_account})
@@ -507,8 +505,8 @@ class Token:
                 pass
             time.sleep(0.2)
         assert txn_receipt is not None
-        assert txn_receipt.status == 1
-        logging.info(f"Contract receipt received")
+        assert txn_receipt.status == 1, f"Receipt status is unsuccessful"
+        logging.info(f"Issued {tokens} tokens to eth_account {to_eth_account}")
         return txn_receipt
 
     def process_approval_receipt(self, receipt):
@@ -516,7 +514,7 @@ class Token:
         c = 0
         logs = None
         log_dict = {}
-        while c < 10 and logs is None:
+        while c < 25 and logs is None:
             logs = self.instance.events.Approval().processReceipt(receipt)
             logs_args = logs[0].get("args")
             log_dict = dict(logs_args)
@@ -555,32 +553,36 @@ class Token:
 
     def approve_transaction(self,
                             contract_address,
-                            new_balance,
-                            target_account,
+                            tokens_to_approve,
+                            ethereum_wallet,
                             signer_key=None,
                             timeout=10):
-        logging.info(
-            f"Contract function to approve moving {new_balance} tokens to bridge {self.address} from eth_account {target_account}")
+        """
+        With erc20 token, it's very rare that you as the user iniate moving funds.
+        it's usually another contract which is gonna transfer funds from your wallet to somewhere else.
+        So we tell the contract of the erc20 token (e.g: DAI) that contract at address 0x....
+        is allowed to transfer tokens from your eth wallet for a given amount.
+        """
         txn_hash = None
         try:
             if signer_key is not None:  # Ganache, or hosted key case.
-                txn = self.instance.functions.approve(contract_address, new_balance).buildTransaction(
-                    {'from': target_account,
-                     'nonce': w3.eth.get_transaction_count(target_account),
+                txn = self.instance.functions.approve(contract_address, tokens_to_approve).buildTransaction(
+                    {'from': ethereum_wallet,
+                     'nonce': w3.eth.get_transaction_count(ethereum_wallet),
                      'gas': 75000,  # Apparently a reasonable upper limit for this transaction
                      })
                 signed_txn = w3.eth.account.signTransaction(txn, signer_key)
                 txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
             else:
-                txn_hash = self.instance.functions.approve(contract_address, new_balance).transact(
-                    {'from': target_account})
+                txn_hash = self.instance.functions.approve(contract_address, tokens_to_approve).transact(
+                    {'from': ethereum_wallet})
         except exceptions.SolidityError as exc:
             raise Exception(
-                f"SolidityError / failed to approve {new_balance} contract {contract_address} using {target_account} {exc}"
+                f"SolidityError / failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {exc}"
             ) from exc
         except Exception as error:
             raise Exception(
-                f"failed to approve {new_balance} contract {contract_address} using {target_account} {error}"
+                f"failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {error}"
             ) from error
 
         approve_receipt = None
@@ -595,15 +597,15 @@ class Token:
                 logging.info(f"w3.eth.getTransactionReceipt {txn_hash.hex()} produces SolidityError {error}")
                 pass
             except Exception as err:
-                logging.info(f"w3.eth.getTransactionReceipt {txn_hash.hex()} produces error {err}")
+                logging.info(f"w3.eth.getTransactionReceipt wia{txn_hash.hex()} produces error {err}")
                 pass
             time.sleep(0.2)
         assert approve_receipt is not None, f"No contract receipt found for txn_hash {txn_hash.hex()}"
-        logging.info(f"Contract receipt received")
-
+        assert approve_receipt.status == 1
+        logging.info(f"Contract receipt generated with completed status")
+        logging.info(f"Ethereum address {ethereum_wallet} approves transfer of {tokens_to_approve} tokens")
         event = self.process_approval_receipt(approve_receipt)
-        assert event["value"] == new_balance
-
+        assert event["value"] == tokens_to_approve
         return approve_receipt
 
 
@@ -677,7 +679,6 @@ class StakingBridge:
                 pass
             time.sleep(0.2)
         assert stake_receipt_status == 1, f"remove_stake failed!"
-        logging.info(f"Contract receipt received")
         return stake_receipt, txn_hash
 
     def stakeAssetToStakingBridge(self,
@@ -695,9 +696,6 @@ class StakingBridge:
           }
 
         """
-
-        logging.info(
-            f"Contract function to stake {staking_amt} via vega wallet {wallet_public_key} to the staking bridge")
         txn_hash = None
         c = 0
         while True:
@@ -735,8 +733,8 @@ class StakingBridge:
                 pass
             logging.debug(stake_receipt)
             time.sleep(0.2)
-        assert stake_receipt is not None
-        logging.info(f"Contract receipt received")
+        assert stake_receipt.status == 1, f"get receipt for trx failed"
+        logging.info(f"Staked {staking_amt} tokens via vega wallet {wallet_public_key} to the staking bridge from eth_account {target_account}")
         return stake_receipt
 
     def transferStake(self,

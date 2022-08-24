@@ -97,9 +97,9 @@ def deposit_internal_asset(context,
             now = time.time()
             if trader_id is None:
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
-            while accBal != expected_final_bal and now + 40 > time.time():
+            while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
-            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected {expected_final_bal}"
+            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected scaled amount is {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -183,7 +183,6 @@ def WithdrawAsset(
         )
     }
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{resp}")
 
     if invalidWithdraw:
         return
@@ -288,9 +287,9 @@ def get_api_assets():
 def create_asset(context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
 ):
     create_new = create_new and not USE_CACHE
-    logging.info(f"Create asset - {asset_name} force create {create_new}")
+    logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
-        logging.info("Create asset - checking for stakeholders")
+        logging.info("Create [Asset] - checking for stakeholders")
         stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
@@ -307,7 +306,7 @@ def create_asset(context, state="Enacted", asset_name="AssetID", create_new=Fals
         )
         proposer = stakeholders[0][0]
         if not asset_name in context:
-            logging.info("Create asset - in progress")
+            logging.info("Create [Asset] - in progress")
             asset = governMod.Asset(context, **kwargs)
             asset.propose(proposer, state=state)
             try:
@@ -318,15 +317,15 @@ def create_asset(context, state="Enacted", asset_name="AssetID", create_new=Fals
         found_asset = context[asset_name]
 
     else:
-        logging.info(f"Create asset - found {context[asset_name]} skip create")
+        logging.info(f"Create [Asset] - found {context[asset_name]} skip create")
         found_asset = context[asset_name]
-    logging.info(f"Create asset - complete {found_asset}")
+    logging.info(f"Create [Asset] - complete {found_asset}")
     return found_asset
 
 
 def deposit_assets(context, partys, asset="AssetID"):
     if not asset in context:
-        logging.info(f"Deposit asset - not found in context so creating {asset} asset")
+        logging.info(f"Deposit [Asset] - not found in context so creating {asset} asset")
         create_asset(context, asset_name=asset)
     bals = accountsMod.get_balances([party[0] for party in partys], asset=context[asset])
     reqd_partys = []
@@ -335,11 +334,11 @@ def deposit_assets(context, partys, asset="AssetID"):
         if bals[idx] < scale_to_asset_decimal_places(asset=context[asset], amount=p[1]):
             reqd_partys.append(p)
         else:
-            logging.info(f"Deposit asset - deposit rejected - {p[0]} already has adequate balance")
+            logging.info(f"Deposit [Asset] - deposit rejected - {p[0]} already has adequate balance")
     if len(reqd_partys) > 0:
         pool_instance = utils.return_pool(workers=len(reqd_partys))
         logging.info(
-            f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
+            f"Deposit [Asset] - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
         deposit_worker_tasks = pool_instance.starmap(deposit_asset,
                                                      [(context, None, tuple[0],
                                                        context["pubkeys"][tuple[0]],
@@ -348,7 +347,7 @@ def deposit_assets(context, partys, asset="AssetID"):
                                                       tuple in reqd_partys])
         pool_instance.close()
         pool_instance.join()
-    logging.info(f"Deposit asset - {asset} complete {len(reqd_partys)} traders processed")
+    logging.info(f"Deposit [Asset] - {asset} complete {len(reqd_partys)} traders processed")
     return deposit_worker_tasks
 
 def deposit_assets_by_profile(deposit_profile_dict):

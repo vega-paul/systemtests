@@ -374,8 +374,8 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context,
     # update oracle with wrong pubkey
     oracle.public_key = context['pubkeys'][traders[1]]
     # try to terminate market and catch the error from wallet
-    with pytest.raises(KeyError, match=r".*pubKey*"):
-        oracle.send_message({oracle.termination_key_name: "True"})
+    oracle_response = oracle.send_message({oracle.termination_key_name: "True"})
+    assert '{"error":"wallet does not exist"}' in oracle_response
     # make sure market is still active
     wait_for_market_state(_market.id, 'STATE_ACTIVE')
 
