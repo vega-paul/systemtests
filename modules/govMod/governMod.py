@@ -491,6 +491,7 @@ class UpdateMarket(Proposal):
                  oracle_termination_key_name=None,
                  oracle_termination_condition=None,
                  oracle_termination_value=None,
+                 oracle_termination_key_type=None,
                  product="Future",
                  ins_quote="USD",
                  time_window=0,
@@ -554,32 +555,15 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-
-        oracle_updated = False
-        curr_oracle_settlement_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'key']['name']
-        curr_oracle_settlement_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['operator']
-        curr_oracle_settlement_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['value']
-        curr_oracle_termination_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['key']['name']
-        curr_oracle_termination_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['operator']
-        curr_oracle_termination_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['value']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice']
+        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
+        curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
+        curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_settlement_value = settlement_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_name = termination_spec['filters'][0]['key']['name']
+        curr_oracle_termination_condition = termination_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_termination_value = termination_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_type = termination_spec['filters'][0]['key']['type']
 
         market_precision = int(curr_market_details['decimalPlaces'])
 
@@ -611,6 +595,10 @@ class UpdateMarket(Proposal):
 
         else:
             self.oracle_termination_key_name = curr_oracle_termination_key_name
+        if oracle_termination_key_type is not None:
+            self.oracle_termination_key_type = oracle_termination_key_type
+        else:
+            self.oracle_termination_key_type = curr_oracle_termination_key_type
 
         if oracle_termination_value is not None:
             self.oracle_termination_value = oracle_termination_value
