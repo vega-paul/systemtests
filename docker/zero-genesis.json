@@ -51,6 +51,7 @@
       "reward.staking.delegation.payoutFraction": ".1",
       "reward.staking.delegation.optimalStakeMultiplier": "3.0",
       "reward.asset": "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b",
+      "rewards.marketCreationQuantumMultiple": "1000000",
       "validators.delegation.minAmount": "1000000000000000000",
       "validators.vote.required": "0.67",
       "validators.epoch.length": "5s",

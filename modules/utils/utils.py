@@ -4,6 +4,7 @@ import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
+import threading
 from google.protobuf.empty_pb2 import Empty
 
 import settings
@@ -35,6 +36,47 @@ def propstate(in_state):
     else:
         return proposalStateDict[in_state].get("Name")
 
+
+def wait_for_epoch(target_epoch, max_wait=30):
+    epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+    epoch_expiry = (
+            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    )  # billionths of a second
+
+    cur_epoch = int(epoch_data.epoch.seq)
+    no_epochs = target_epoch - cur_epoch
+    now = time.time()
+    wait_time = max(epoch_expiry, now) + max_wait
+
+
+    logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
+    logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
+
+    while time.time() <= wait_time:
+
+        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        new_epoch = int(epoch_data.epoch.seq)
+
+        if target_epoch < new_epoch:
+            logging.info(f"Reached target epoch {target_epoch} already some time ago - debugging ?")
+            break
+
+        if new_epoch == target_epoch:
+            logging.info(f"Reached target epoch {target_epoch}")
+            break
+        elif new_epoch != cur_epoch:
+            cur_epoch = new_epoch
+            # Reset wait time, we're at least making progress.
+            wait_time = max(epoch_expiry, now) + max_wait
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+        time.sleep(0.2)
+
+    new_epoch = int(epoch_data.epoch.seq)
+    assert (
+            new_epoch == target_epoch
+    ), f"Did not reach epoch {target_epoch}."
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
@@ -598,7 +640,7 @@ def scan_events(
                             if len(search_list) > 0:
                                 if all(
                                         [
-                                            search_string in row
+                                            str(search_string) in row
                                             for search_string in search_list
                                         ]
                                 ):
@@ -927,6 +969,16 @@ def announce_node_to_pending(network_node, pubkey, index):
     networkMod.get_node_details(node=node_id)
     return node_id
 
+
+def announce_nodes_to_pending(node_list: list):
+    threads = []
+    for new_node in node_list:
+        thread = threading.Thread(target=announce_node_to_pending, args=(new_node["network_node"], new_node["pubKey"], new_node["index"]))
+        threads.append(thread)
+        thread.start()
+
+    for t in threads:
+        t.join()
 
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
     profile_dict = profile_dict * duplicate

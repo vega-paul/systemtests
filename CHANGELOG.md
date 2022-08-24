@@ -122,4 +122,6 @@
 - [1033](https://github.com/vegaprotocol/system-tests/pull/1033) - fix: fixed failing tests on full run due to network order type
 - [1057](https://github.com/vegaprotocol/system-tests/pull/1057) - add tests to complete `0028-GOVE-governance.md`
 - [1052](https://github.com/vegaprotocol/system-tests/pull/1052) - fix: add test for `0055-TREA-010`
+- [1061](https://github.com/vegaprotocol/system-tests/pull/1061) - fix: adding test for `0056-REWA-040`
+- [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
 

@@ -6,7 +6,7 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
-from modules.vegacapsule.network import Network
+from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
 
@@ -293,6 +293,18 @@ def with_dropped_node(context, require_five_nodes):
     # delegate again so we've back to before
     networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node_pk), 2)
 
+@pytest.fixture
+def with_dropped_nodes(context, require_five_nodes):
+    """
+    Returns a node dropper that can be used to drop as many nodes as needed
+    """
+
+    node_dropper = NodeDropper(context=context)
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+
+    yield node_dropper
+
+    node_dropper.restore_all_nodes()
 
 @pytest.fixture
 def new_node_generator():
@@ -349,7 +361,8 @@ def new_node_generator():
             networkMod.self_undelegate(context, node["index"], n_staked_total, already_scaled=True)
 
     for node in new_nodes:
-        if node_details is None:
+        node_detail = node["details"]
+        if node_detail is None:
             continue
         utils.wait_for_node_removal(node_detail["id"])
 

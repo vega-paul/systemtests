@@ -11,23 +11,22 @@ import grpc
 import toml
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+from vega.api.v1 import core_pb2_grpc as trading_grpc
 from web3 import exceptions
+
 import conftest
 import modules.vegacapsule.commands as vegacapsule
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import API
 from modules.genMod.genesis import Genesis
+from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
-from vega.api.v1 import core_pb2_grpc as trading_grpc
-from modules.apiMod.apiMod import API
-from modules.lnlMod import lnlMod
 from settings import *
 
 api = API()
-
 
 
 class Network:
@@ -56,7 +55,7 @@ class Network:
         Return a list of Nodes in the networkMod with the given Mode
         """
         assert mode in {"full", "validator", None}, f"cannot list nodes of unknown mode: {mode}"
-        return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+        return [Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
 
     @staticmethod
     def add_node(mode=None, start_node=True, from_snapshot=False):
@@ -93,14 +92,12 @@ class Network:
 
         return new_node
 
-
     @staticmethod
     def remove_node(node):
         """
         Remove the given node from the networkMod
         """
         vegacapsule.remove_validator(node.get_name())
-
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -160,7 +157,6 @@ class Network:
         else:
             vegacapsule.start_network()
 
-
         if check_ready:
             conftest.restart_scanners()
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
@@ -173,15 +169,13 @@ class Network:
         Waits for the vega networkMod to be ready to interact with.
         """
         if network_nodes is None:
-            network_nodes = Network.list_nodes() # check them all
-
+            network_nodes = Network.list_nodes()  # check them all
 
         def _network_up():
             for node in network_nodes:
                 if not Network.node_up(node):
                     return False
             return True
-
 
         start = time.time()
         # First wait for all nodes in the network to be live
@@ -283,7 +277,8 @@ class Network:
             clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, private_key, clef_address,
+                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, private_key,
+                clef_address,
                 node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
@@ -293,7 +288,7 @@ class Network:
     @staticmethod
     def current_network_genesis_as_json():
         """Returns the default genesis file used by vegacapsule as json."""
-        current_network_genesis_path= pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
+        current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
         return Genesis(genesis_path=current_network_genesis_path).genesis
 
 
@@ -302,7 +297,8 @@ class Node:
     A node in the networkMod, it will consist of a vega-tendermint pair if mode==validator
     or a vega-tendermint-datanode triple if mode==full
     """
-    def  __init__(self, payload):
+
+    def __init__(self, payload):
         self._payload = payload
         self._conn = None
 
@@ -396,13 +392,11 @@ class Node:
     def get_mode(self):
         return self._payload["Mode"]
 
-
     def start(self):
         """
         Start the node
         """
         vegacapsule.start_node(self.get_name())
-
 
     def stop(self):
         """
@@ -411,14 +405,12 @@ class Node:
         vegacapsule.stop_node(self.get_name())
         self._conn = None
 
-
     def statistics(self, as_json=False):
         stub = self.core_connection()
         response = stub.Statistics(Empty()).statistics
         if as_json:
             response = json.loads(MessageToJson(response))
         return response
-
 
     def wait_until_ready(self):
         """
@@ -666,7 +658,8 @@ class StakingBridge:
         Instantiates an instance of the staking bridge contract
         """
         super().__init__()
-        instance, address = networkMod.web3_instance(networkMod.get_ethereum_addresses('staking_bridge'), 'Vega_Staking_Bridge_ABI')
+        instance, address = networkMod.web3_instance(networkMod.get_ethereum_addresses('staking_bridge'),
+                                                     'Vega_Staking_Bridge_ABI')
         self.instance = instance
         self.address = address
 
@@ -967,7 +960,6 @@ class ERC20Bridge:
         assert receipt_status == 1, f"Failed to get a successful receipt status for removing asset from bridge"
         return receipt, txn_hash
 
-
     def set_global_resume(self):
         logging.info(f"Attempting to exec global resume on erc20 Bridge...")
         nonce = networkMod.make_nonce()
@@ -1144,12 +1136,12 @@ class ERC20Bridge:
 
         # sign/confirm withdraw submission
         wth_id = networkMod.submit_vega_withdraw_asset(context,
-                                            trader,
-                                            erc20_asset_id,
-                                            amount,
-                                            trader_eth,
-                                            already_scaled=already_scaled,
-                                            expected_status=expected_status)
+                                                       trader,
+                                                       erc20_asset_id,
+                                                       amount,
+                                                       trader_eth,
+                                                       already_scaled=already_scaled,
+                                                       expected_status=expected_status)
 
         if expected_status == 'STATUS_REJECTED' and expected_status in wth_id:
             return expected_status
@@ -1167,7 +1159,8 @@ class ERC20Bridge:
         )
 
         scaled_withdrawal_amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
-        assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General", erc20_asset_id)
+        assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General",
+                                                   erc20_asset_id)
         return withdrawal_logs
 
     def erc20_withdrawal_workflow(self,
@@ -1465,7 +1458,8 @@ class MultiSigControlContract:
         Instantiates an instance of the multisig control contract with the details of the
         of an ethereum account that will be the submitter for add/remove signer calls
         """
-        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'), 'MultisigControl_ABI')
+        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'),
+                                               'MultisigControl_ABI')
         self._multisig = instance
 
         self._priv_key = eth_private_key
@@ -1609,3 +1603,59 @@ class MultiSigControlContract:
         assert logs_args.nonce == int(nonce)
         logging.info(f"{nonce} burned on multisig contract receipt {receipt}")
         return receipt, txn_hash
+
+
+class Singleton(type):
+    _instances = {}
+
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super(Singleton, cls).__call__(*args, **kwargs)
+        return cls._instances[cls]
+
+
+class NodeDropper:
+    __metaclass__ = Singleton
+
+    def __init__(self, context):
+        self._context = context
+        self.dropped_nodes = []
+        self.default_node_count = 5
+        self.node_count = self.default_node_count
+
+    def drop_node(self):
+        self.node_count = self.node_count - 1
+        governMod.param_change(context=self._context, keyChange="network.validators.tendermint.number",
+                               valChange=self.node_count)
+
+        node_detail = networkMod.get_node_details()[-1]
+        dropped_node = Network.get_node(node_detail['pubKey'])
+
+        n_staked_total = int(node_detail["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+            networkMod.self_undelegate(self._context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.remove_self_stake(self._context, node_detail)
+
+        utils.wait_for_node_removal(node_detail['id'])
+
+        self.dropped_nodes.append((dropped_node, node_detail['pubKey']))
+
+        networkMod.remove_node_from_multisig_contract(dropped_node)
+
+        return dropped_node, node_detail['pubKey']
+
+    def restore_all_nodes(self):
+        for dropped_node in self.dropped_nodes:
+
+            # restore network to how it was by adding it to the contract again
+            networkMod.add_node_to_multisig_contract(dropped_node[0])
+
+            node_details = networkMod.get_node_details()
+            network_node_details = Network.list_nodes("validator")
+            if dropped_node[1] not in [x.get('pubKey') for x in node_details]:
+                utils.announce_node_to_pending(dropped_node[0], dropped_node[1], dropped_node[0].get_index())
+
+                context = get_context()
+                # delegate again so we've back to before
+                networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node[1]), 2)
