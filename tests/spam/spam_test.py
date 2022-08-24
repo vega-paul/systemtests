@@ -37,7 +37,7 @@ def delegator_less_than_spam():
 @timefunc
 def delegator_more_than_spam():
     logging.info("%s %s setup-start %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-    more_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.delegation.min.tokens']) + 1
+    more_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.delegation.min.tokens']) * 5
     stakeholder_type = ("delegator_more_than_spam", 1, more_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     settings.context['delegator_more_than_spam'] = responses[0]
@@ -106,8 +106,7 @@ def setup_spam_proposer():
     networkMod.stakeholders(settings.context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')),
                            deposit=True)
 
-    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
-        governMod.param_change(settings.context, 'validators.epoch.length', '5s')
+    utils.reset_epoch(settings.context, epoch_len='5s' )
     if not governMod.CheckNetworkParam('spam.protection.proposal.min.tokens', settings.context[network_params]['spam.protection.proposal.min.tokens']):
         governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens', settings.context[network_params]['spam.protection.proposal.min.tokens'])
     if not governMod.CheckNetworkParam('spam.protection.voting.min.tokens', settings.context[network_params]['spam.protection.voting.min.tokens']):
@@ -131,6 +130,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     node_details = networkMod.get_node_details()
     delegator = settings.context['delegator_more_than_spam'][0]
+    tokens_to_delegate = settings.context[network_params]['spam.protection.delegation.min.tokens']
     ruser, node_wallet_pk = networkMod.wallet_return_token(1)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     token = network.Token()
@@ -143,9 +143,9 @@ def test_reject_max_delegation(delegator_more_than_spam):
         new_epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Current EPOCH for delegation is {new_epoch}")
         assert new_epoch == start_epoch, f"Epoch has increased during delegation spam test - aborting"  # we must be in same epoch
-        logging.info(f"PRE Spam trx #{t}")
         response = networkMod.Delegate_Submission(settings.context, node_id,
-                                                   delegator, settings.context[network_params]['spam.protection.delegation.min.tokens'])
+                                                   delegator, tokens_to_delegate,
+                                                  confirm_delegation=False)
         assert 'txHash' in response
 
     utils.wait_next_block()
@@ -378,10 +378,10 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     utils.pause_until_new_epoch()
 
     logging.info(f"Submitting multiple proposals in epoch...")
-    market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":None},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":None}]
+    market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":False, 'ref':'1_not_spam'},
+                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":False, 'ref':'2_not_spam'},
+                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":'Spam', 'ref':'3_spam'},
+                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":'Spam', 'ref':'4_spam'}]
     pool_response =utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
     assert len(pool_response) == 4, f"Not all proposal responses where returned {pool_response}"
     assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 2, f"we didnt see 2 transactions captured by spam"
