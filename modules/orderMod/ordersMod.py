@@ -1218,9 +1218,7 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
         return None
 
 
-
-
-def Get_Order_ByRef(ref_id, timeout=10):
+def Get_Order_ByRef(ref_id, timeout=15):
     order = {}
     now = time.time()
     while time.time() <= now + timeout:
