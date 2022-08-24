@@ -678,6 +678,35 @@ def scan_events(
                                         add_row = True
                                 else:
                                     add_row = True
+
+                        if event_type == "BUS_EVENT_TYPE_ORACLE_DATA":
+                            if row_check(row, pubkey):
+                                if len(search_list) > 0:
+                                    if not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
+                        if event_type == "BUS_EVENT_TYPE_ORACLE_SPEC":
+                            if row_check(row, pubkey):
+                                if len(search_list) > 0:
+                                    if not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
                         if event_type == "BUS_EVENT_TYPE_DELEGATION_BALANCE":
                             if row_check(row, tx_hash):
                                 add_row = True
