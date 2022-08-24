@@ -55,40 +55,17 @@ class Network:
         return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
 
     @staticmethod
-    def add_node(mode=None, start_node=True, from_snapshot=False):
+    def add_node(mode=None):
         """
         Add a node to the networkMod of the given Mode
         """
         if mode is None:
             mode = "validator"
-
         assert mode in {"full", "validator"}, f"cannot add a node of unknown mode: {mode}"
 
-        if not from_snapshot:
-            return Node(vegacapsule.add_validator(mode, start_node=start_node))
-
-        # add it stopped so we can set the configs to state sync
+        # add it stopped so the caller can decide what to do about snapshots
         new_node = Node(vegacapsule.add_validator(mode, start_node=False))
-
-        trust_height, trust_hash = tendermint.trusted_block_hash()
-        config = new_node.read_tm_config()
-        config["statesync"]["enable"] = "true"
-        config["statesync"]["trust_height"] = trust_height
-        config["statesync"]["trust_hash"] = trust_hash
-
-        new_node.write_tm_config(config)
-        logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
-
-        if start_node:
-            new_node.start()
-
-            # turn snapshots off again so that if the node is bounced again we don't
-            # state-sync in again when that might not have been the intention
-            config["statesync"]["enable"] = "false"
-            new_node.write_tm_config(config)
-
         return new_node
-
 
     @staticmethod
     def remove_node(node):
@@ -151,7 +128,7 @@ class Network:
             for node in network_nodes:
                 node.start()
         else:
-            vegacapsule.start_network()
+            Network.start_network()
 
 
         if check_ready:
@@ -159,6 +136,22 @@ class Network:
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
 
         return lnlMod.convert_to_json(checkpoint_file)
+
+    @staticmethod
+    def start_network():
+
+        for n in Network.list_nodes():
+            # ensure all snapshot options are off, we can't statesync in if the network is starting up
+            tm_config = n.read_tm_config()
+            vega_config = n.read_vega_config()
+
+            tm_config["statesync"]["enable"] = "false"
+            vega_config["Snapshot"]["StartHeight"] = 0
+
+            n.write_tm_config(tm_config)
+            n.write_vega_config(vega_config)
+
+        vegacapsule.start_network()
 
     @staticmethod
     def wait_for_network_ready(timeout=60, network_nodes=None):
@@ -334,10 +327,31 @@ class Node:
         return self._payload["Mode"]
 
 
-    def start(self):
+    def start(self, snapshot=None):
         """
         Start the node
         """
+        assert snapshot in { None, "local","statesync" }, f"unsupport snapshot start type {snapshot}"
+
+        tm_config = self.read_tm_config()
+        vega_config = self.read_vega_config()
+        if snapshot == "statesync":
+            trust_height, trust_hash = tendermint.trusted_block_hash()
+            
+            tm_config["statesync"]["enable"] = "true"
+            tm_config["statesync"]["trust_height"] = trust_height
+            tm_config["statesync"]["trust_hash"] = trust_hash
+
+        if snapshot == "local":
+            vega_config["Snapshot"]["StartHeight"] = -1
+
+        if snapshot is None:
+            # switch off all snapshot options
+            tm_config["statesync"]["enable"] = "false"
+            vega_config["Snapshot"]["StartHeight"] = 0
+
+        self.write_tm_config(tm_config)
+        self.write_vega_config(vega_config)
         vegacapsule.start_node(self.get_name())
 
 

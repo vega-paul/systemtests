@@ -317,8 +317,28 @@ def new_node_generator():
 
     new_nodes = []
     def _add_new_node():
-        new_node = Network.add_node(start_node=True, from_snapshot=False)
-        logging.info(f"new node {new_node.get_name()} started from snapshot")
+        new_node = Network.add_node()
+        logging.info(f"new node {new_node.get_name()} added but not starts")
+
+
+        # we need to remove the RPC address of any nodes we've already added as there is no guarentee
+        # that they have state-synced in yet
+        config = new_node.read_tm_config()
+        rpc_servers = config["statesync"]["rpc_servers"].split(",")
+        rpc_ports = [p.split(":")[-1] for p in rpc_servers]
+
+        for n in new_nodes:
+            rpc_port = n["network_node"].read_tm_config()["rpc"]["laddr"].split(":")[-1]
+            if rpc_port in rpc_ports:
+                logging.info(f"removing node with rpc port {rpc_port} from state-sync rpc_servers")
+                rpc_servers.pop(rpc_ports.index(rpc_port))
+
+        # now we have the filtered rpc_servers we can write to the config file and start the node
+        config["statesync"]["rpc_servers"] = ",".join(rpc_servers)
+        new_node.write_tm_config(config)
+
+
+        new_node.start(snapshot="statesync")
 
         validator_index = new_node.get_index() - 1 
         ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
@@ -335,10 +355,12 @@ def new_node_generator():
 
     yield _add_new_node
 
-    # stop the nodes and remove them from the multisig contract if there were on it
+    # remove the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
-        node["network_node"].stop()
         networkMod.remove_node_from_multisig_contract(node["network_node"])
+        
+        node["network_node"].stop()
+        Network.remove_node(node['network_node'])
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
@@ -355,10 +377,17 @@ def new_node_generator():
         if node_details is None:
             continue
 
-        n_staked_total = int(node_details["stakedTotal"])
+        n_staked_total = int(node_details["stakedByOperator"])
         if n_staked_total > 0:
             logging.info(f"undelegating stake from {node['network_node'].get_name()}")
-            networkMod.self_undelegate(context, node["index"], n_staked_total, already_scaled=True)
+
+            # we can't use `self_undelegate()` because in the case where the node we are removing has
+            # already been inactive for a while, the moment we undelegate it will get removed completely.
+            # this can result in the post-undelegate checks in `self_undelegate()` failing because when it
+            # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
+            # to check it
+            ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
+            networkMod.undelegate_Submission(context, node_details['id'], ruser, str(n_staked_total))
 
     for node in new_nodes:
         node_detail = node["details"]
@@ -366,5 +395,3 @@ def new_node_generator():
             continue
         utils.wait_for_node_removal(node_detail["id"])
 
-    for node in new_nodes:
-        Network.remove_node(node['network_node'])
