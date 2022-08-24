@@ -8,7 +8,6 @@ import sys
 import time
 from decimal import Decimal
 from types import SimpleNamespace
-
 import grpc
 import pytest
 from _pytest.outcomes import Failed
@@ -102,12 +101,15 @@ class Proposal:
         self.proposer = None
         self.event = None
         self.rejection_reason = None
+        self.declined_reason = None
         self.enactTimeOffset = None
         self.closeTimeOffset = None
         self.tx_error = None
         self._submission = None
         self.voter_responses = None
         self.vote_wallet_exception = None
+        self.event_wait_time = None
+        self.exception = None
 
     @property
     def submission(self):
@@ -121,98 +123,103 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
-                vote_exception_expected=None):
+                vote_wallet_exception=None, vote_exception_expected=None):
         if vote_exception_expected is None:
             vote_exception_expected = {}
+        if vote_wallet_exception is None:
+            vote_wallet_exception = {}
         assert self.submission is not None
         reqd_state = state
-        if vote_exception_expected is None: vote_exception_expected = {}
-        initial_state = utils.proposalStateDict['Open'].get("Name") if reqd_state != 'Rejected' else \
+        self.reqd_event_state = utils.proposalStateDict['Open'].get("Name") if reqd_state != 'Rejected' else \
             utils.proposalStateDict[reqd_state].get("Name")
         self.ref = utils.stringRand(10) if ref is None else ref
         self.proposer = proposer
         self.submission.reference = self.ref
         logging.info(
-            f"{type(self).__name__} proposal PENDING ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
+            f"[{type(self).__name__.upper().upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
         self.save_param_change()
 
         # Set the expected closure times etc as late before the proposal as possible.
-        vote_closure_time = time.time() + self.closeTimeOffset
-        enactment_time = time.time() + self.enactTimeOffset
         self.apply_proposal_offsets()
+
         self.submit_proposal()
+        vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
+        enactment_time = self.proposal_submit_time + self.enactTimeOffset
+
         self.check_wallet_exception(wallet_exception_expected)
         if self.wallet_exception is not None: return self.wallet_exception
 
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
-        first_proposal_event = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                                 search_list=[],
-                                                 ref=self.ref,
-                                                 state=initial_state)
+        self.event_wait_time = vote_closure_time
+        self.check_event_exception(proposal_exception_expected, event_type='Proposal')
 
-        self.check_event_exception(first_proposal_event, proposal_exception_expected,
-                                   event_type='Proposal')
+        # we found event for required ref and state
 
-        if len(first_proposal_event) > 0:
-            self.event = json.loads(first_proposal_event[0])
-            self.first_state = self.event['proposal'].get('state')
-            self.id = self.event['proposal']['id']
-            logging.info(f"{type(self).__name__} proposal event FOUND {initial_state} {self.id}")
+        self.first_state = self.event['proposal'].get('state')
+        self.id = self.event['proposal']['id']
+        logging.info(f"[{type(self).__name__}.upper()] proposal event at {self.reqd_event_state} {self.id}")
 
-            # if we require a rejected market then return with id and reason
-            if self.first_state == 'STATE_REJECTED':
-                self.rejection_reason = self.event['proposal']['reason']
-                self.error_details = self.event['proposal']['errorDetails']
-                self.success = True if self.first_state == utils.propstate(reqd_state) else False
-                return
-            if self.first_state == 'STATE_DECLINED':
-                self.success = True if self.first_state == utils.propstate(reqd_state) else False
-                return
-            if reqd_state == 'Open' and self.first_state == 'STATE_OPEN':
-                logging.info(
-                    f"{type(self).__name__} proposal event FOUND at required state {initial_state} {self.id}")
+        # if we require a rejected market then return with id and reason
+        if self.first_state == 'STATE_REJECTED':
+            self.rejection_reason = self.event['proposal']['reason']
+            self.error_details = self.event['proposal']['errorDetails']
+            self.success = True if self.first_state == utils.propstate(reqd_state) else False
+        if self.first_state == 'STATE_DECLINED':
+            self.success = True if self.first_state == utils.propstate(reqd_state) else False
+        if reqd_state == 'Open' and self.first_state == 'STATE_OPEN':
+            self.success = True
+        if self.success:
+            logging.info(
+                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")
+            return
+
+        if self.tx_error: return  # if tx_error occurs then we must return here
+        if no_vote: return
+        if state in ['Enacted', 'Passed', "Declined"]:
+            # move reqd_event_state to end state
+            self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
+            logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
+            if voter_profile is None: voter_profile = [proposer]
+            self.vote(voter_profile, vote_profile, vote_closure_time, confirm_vote,
+                      vote_exception_expected, vote_wallet_exception)
+
+            # even if vote tx failed at wallet then we need to get the final proposal event for required state
+
+            time_to_arrive_on_data_node = 10
+            self.event_wait_time = enactment_time + time_to_arrive_on_data_node
+            self.check_event_exception(proposal_exception_expected, event_type='Proposal')
+            if self.state == self.reqd_event_state:
                 self.success = True
-                return
-
-            if self.tx_error: return  # if tx_error occurs then we must return here
-            if no_vote: return
-            if reqd_state in ['Enacted', 'Passed', "Declined"]:
-                if voter_profile is None: voter_profile = [proposer]
-                self.vote(voter_profile, vote_profile, vote_closure_time, confirm_vote,
-                          vote_exception_expected)
-
-                # even if vote tx failed at wallet then we need to get the final proposal event for required state
-                reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
-                time_to_arrive_on_data_node = 10
-                post_vote_events = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                                     ref=self.ref,
-                                                     tmout=enactment_time + time_to_arrive_on_data_node,
-                                                     state=reqd_event_state,
-                                                     prop=self.id,
-                                                     rows_reqd=1)  # refresh proposal.event
-                self.check_event_exception(post_vote_events, proposal_exception_expected, event_type='Proposal')
-                if self.tx_error is not None: return
-                self.event = json.loads(post_vote_events[0])
-                if self.state == reqd_event_state:
-                    self.success = True
-                    self.enacted = True if self.state == 'STATE_ENACTED' else False
-                else:
-                    logging.info(
-                        f"Proposal end state {self.state} is not the required state {reqd_event_state}- proposal failure")
-                return
+                self.enacted = True if self.state == 'STATE_ENACTED' else False
             else:
-                logging.info(f"Unknown required proposal state supplied {reqd_state}")
+                logging.info(
+                    f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
+            return
+        else:
+            raise AssertionError(f"Unknown required proposal state supplied {state}")
 
     def vote(self, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False,
-             vote_exception_expected=None):
+             vote_exception_expected=None, vote_wallet_exception=None):
         """
-        vote_exception_expected
+        vote_wallet_exception
         True - we expect a vote exception to occur from the core/wallet so return it to caller
         False - default - we do not expect a vote exception so raise error
+
+        vote_exception_expected
+        True - we expect a TX Error to occur so return to caller
+        False - default - no TX Error expected  - raise error
         """
+
+        if vote_wallet_exception is None:
+            vote_wallet_exception = {}
+        if vote_wallet_exception is bool:
+            vote_wallet_exception = {'0': vote_wallet_exception}  # default
+        if type(vote_wallet_exception) is not dict:
+            raise AssertionError(f'vote_wallet_exception must be supplied as dict')
+
         if vote_exception_expected is None:
             vote_exception_expected = {}
         if vote_exception_expected is bool:
@@ -239,6 +246,7 @@ class Proposal:
 
             voter = voter_profile[idx]
             pubkey = self.context['pubkeys'][voter]
+            self.log_balance(voter)
 
             submission = cmd.VoteSubmission(value=vote_num, proposal_id=self.id)
             req = {
@@ -251,11 +259,10 @@ class Proposal:
             logging.info(f"Submitted vote {vote} pubkey {pubkey} prop {self.id} voter {voter} {self.wallet_response}")
 
             # check if test supplied specific vote index expected failure condition - process it
-            if str(idx) in vote_exception_expected:
-                exception_expected = vote_exception_expected[str(idx)]
-            else:
-                exception_expected = False  # if no vote exception matrix supplied then expect no exceptions
-            self.check_wallet_exception(exception_expected, caller='Vote')
+
+            wallet_exception = True if str(idx) in vote_wallet_exception else False
+            # if no vote exception matrix supplied then expect no exceptions
+            self.check_wallet_exception(wallet_exception, caller='Vote')
             if self.wallet_exception is not None: return
             if not confirm_vote: continue
             vote_search1 = [v['Name'] for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
@@ -267,14 +274,11 @@ class Proposal:
                 tmout = time.time() + allow_time_for_block_to_return
             else:
                 tmout = vote_closure_time + allow_time_for_block_to_return
-
-            vote_event = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
-                                           search_list=['and', vote_search1, vote_search2],
-                                           tmout=tmout,
-                                           prop=self.id,
-                                           rows_reqd=1)
-            self.check_event_exception(vote_event, vote_exception_expected, event_type='Vote')
-            if self.tx_error is not None: return
+            self.event_wait_time = tmout
+            event_exception = True if str(idx) in vote_exception_expected else False
+            self.check_event_exception(event_exception, event_type='Vote')
+            if self.tx_error is not None:
+                return
             logging.info(
                 f"Found VOTE event from voter {voter} proposal {self.id} containing [{vote_search1},{vote_search2}]")
 
@@ -283,19 +287,23 @@ class Proposal:
             'proposalSubmission': MessageToDict(self.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
-        logging.info(
-            f"***{type(self).__name__.upper()}*** proposal submission SENT ref={self.ref} "
-            f"proposer={self.proposer} wallet response={wallet_response} request={req}")
+        self.proposal_submit_time = time.time()
         self.wallet_response = wallet_response
 
-    def log_balance(self, proposer):
+    def log_balance(self, submitter_id):
         threshold = token_threshold(type(self).__name__)
         staking_bridge = network.StakingBridge()
-        proposer_pubkey = self.context['pubkeys'][proposer]
-        proposer_eth_address = \
-            [combo[proposer_pubkey] for combo in self.context['pubkey:eth_address'] if proposer_pubkey in combo][0]
-        tokens_staked = staking_bridge.stakingBridgeBalance(proposer_eth_address, proposer_pubkey)
-        logging.info(f"Proposer has {tokens_staked} tokens staked for proposal ref {self.ref} threshold is {threshold}")
+        pubkey = self.context['pubkeys'][submitter_id]
+        try:
+            eth_address = \
+                [combo[pubkey] for combo in self.context['pubkey:eth_address'] if pubkey in combo][0]
+        except IndexError:
+            logging.info(f"Submitter {submitter_id} has no ethereum address")
+            return
+        else:
+            tokens_staked = staking_bridge.stakingBridgeBalance(eth_address, pubkey)
+            logging.info(
+                f"Submitter {submitter_id} has {tokens_staked} tokens staked for proposal ref {self.ref} threshold is {threshold}")
 
     def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
@@ -329,6 +337,7 @@ class Proposal:
         False - we do not expect a core error and should fail if we detect one
         None - return core error if found and return gracefully
         """
+        logging.info("Running wallet hash check")
         if 'txHash' not in self.wallet_response:
             logging.info(
                 f"Wallet/core response does not contain a tx_hash wallet response={self.wallet_response} - this may be ok")
@@ -346,55 +355,89 @@ class Proposal:
                 raise AssertionError(
                     f"Wallet/core response contains a hash {self.wallet_response['txHash']} but we expected an exception")
 
-    def check_event_exception(self, events_found, exception_expected, event_type=None):
+    def check_event_exception(self, exception_expected, event_type=None):
         """
         handle proposal/vote event exceptions / dump events / assert or return
 
         exception_expected
         True - we expect the proposal workflow to fail so dump logs and return tx error to calling test if found (else not found we fail)
         False - we do not expect proposal workflow to fail, dump logs and raise error
-        None - there may be an exception and it should be returned to calling test if found, do not raise error
         """
+        logging.info(
+            f"Running post [{type(self).__name__.upper()}] [{event_type}] event-exception checks (exception expected? {exception_expected})")
         assert event_type in ['Vote', 'Proposal']
-        if len(events_found) == 0:
-            logging.info(f"Event missing - dumping all events found for ref {self.ref} and checking for failures")
-            all_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                           search_list=[],
-                                           ref=self.ref)
-            [logging.info(f"Event Found--->{e}") for e in all_events]
+        self.exception = False
 
-            # check for tx errors using last wallet hash
-            txerr_event = utils.find_tx_error_event_by_hash(self.wallet_response['txHash'])
-            logging.info(f"tx_error--->{txerr_event}")
-            if len(txerr_event) > 0:  # we dont always get a tx_error event so allow for this case
-                self.tx_error = txerr_event
+        event_thread = utils.ThreadWithResult(target=utils.scan_events,
+                                              kwargs={'evts': busEventTypeDict.get(event_type)["Name"],
+                                                      'ref': self.ref,
+                                                      'state': self.reqd_event_state,
+                                                      'prop': self.id,
+                                                      'tmout': self.event_wait_time,
+                                                      'rows_reqd': 1})
+        event_thread.start()
+        if 'txHash' in self.wallet_response:
+            tx_thread = utils.ThreadWithResult(target=utils.find_tx_error_event_by_hash, kwargs={'txHash':
+                                                                                                     self.wallet_response[
+                                                                                                         'txHash'],
+                                                                                                 'timeout': 5})
+            tx_thread.start()
+            tx_thread.join()
+        event_thread.join()
+
+        if 'txHash' in self.wallet_response:
+            if 'txHash' in tx_thread.result:  # we dont always get a tx_error event so allow for this case
+                self.tx_error = tx_thread.result
+                logging.info(f"self.tx_error={self.tx_error}")
                 self.tx_error_msg = json.loads(self.tx_error)['txErrEvent']['errMsg']
-            else:
-                self.tx_error = "No events and no tx_error event found- possible spam pre block detected"
-            for event in all_events:
-                found_event = json.loads(event)
-                state = found_event['proposal']['state']
-                if state == 'STATE_REJECTED':
-                    self.rejection_reason = found_event['proposal']['reason']
-                    self.error_details = found_event['proposal']['errorDetails']
-                elif state == 'STATE_DECLINED':
-                    self.error_details = found_event['proposal']['errorDetails']
-                logging.info(self.tx_error)
+                logging.info(f"Found TX Error {self.tx_error}")
+        else:
+            self.tx_error = None
+
+        # dump events always if no required state event found - this may be useful
+        if len(event_thread.result) == 0:
+            logging.info(
+                f"Event not found - dumping all events/TXError found for ref {self.ref} and hash {self.wallet_response['txHash']})")
+            failure_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
+                                               search_list=[],
+                                               ref=self.ref)
+            logging.info(f"Filtering non-failure events from dump")
+            failure_event = [event for event in failure_events if
+                             ("STATE_DECLINED" in event) or ("STATE_REJECTED" in event)]
+            logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_event}")
+            assert len(
+                failure_event) == 1, f"Filtering failure events expected one event only {self.reqd_event_state}"
+            self.event = json.loads(failure_event[0])
+        else:
+            self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
+            if event_type == 'Proposal':
+                self.state = self.event['proposal']['state']  # store final proposal state from event
+            if event_type == 'Proposal':
+                self.grab_error_event_details(
+                    self.event)  # regardless, grab any rejection/delined details from proposal event
+
+        # if exception did occur and not expected then fail else just return updated object
+        if self.tx_error is not None or len(event_thread.result) == 0:
+            self.exception = True
             if exception_expected is False:
                 raise AssertionError(
-                    f"Exception is not expected but occurred anyway...\n\n{self.rejection_reason} {self.error_details}")
-        else:
-            if event_type == 'Proposal':
-                self.state = json.loads(events_found[0])['proposal']['state']  # store final proposal state from event
-            # events found - did we expect an error?
-            if exception_expected is True:
-                txerr_event = utils.find_tx_error_event_by_hash(self.wallet_response['txHash'])
-                if len(txerr_event) > 0:
-                    logging.info(f"tx_error--->{txerr_event}")  # log tx error anyway
-                    self.tx_error = txerr_event
-                else:
-                    raise AssertionError(
-                        f"Exception not expected and workflow OK but we found a TX_Error event with ref {self.wallet_response['txHash']} - failing workflow")
+                    f"Exception is not expected but occurred anyway...\n\n"
+                    f"rejection_reason={self.rejection_reason} "
+                    f"error_details={self.error_details} "
+                    f"declined_reason={self.declined_reason}")
+            else:
+                logging.info(f"Exception is possibly expected and we found \n\n"
+                             f"rejection_reason={self.rejection_reason} "
+                             f"error_details={self.error_details} "
+                             f"declined_reason={self.declined_reason}")
+
+    def grab_error_event_details(self, event):
+        state = event['proposal']['state']
+        if state == 'STATE_REJECTED':
+            self.rejection_reason = event['proposal']['reason']
+            self.error_details = event['proposal']['errorDetails']
+        elif state == 'STATE_DECLINED':
+            self.declined_reason = event['proposal']['reason']
 
 
 def just_submit_vote(context, id, voter, vote_yn):
@@ -411,7 +454,7 @@ class NetworkParam(Proposal):
 
     _needs_validation_timestamp = False
 
-    def __init__(self, context, closeTimeOffset=10, enactTimeOffset=12, keyChange=None,
+    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=13, keyChange=None,
                  valChange=None):
         super().__init__()
         self.context = context
@@ -455,7 +498,7 @@ class UpdateMarket(Proposal):
                  triggering_ratio=0,
                  auction_extension=0,
                  ins_code="CRYPTO:VEGA CORE SYS TEST",
-                 closeTimeOffset=10, enactTimeOffset=12, valTimeOffset=0):
+                 closeTimeOffset=12, enactTimeOffset=13, valTimeOffset=0):
         super().__init__()
         self.marketId = marketId
 
@@ -645,7 +688,7 @@ class Market(Proposal):
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
-                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
+                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=12, enactTimeOffset=13,
                  time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
         super().__init__()
         self.liqProv = liqProv
@@ -741,7 +784,7 @@ class Market(Proposal):
 
 
 class BaseAsset(Proposal):
-    def __init__(self, context, closeTimeOffSec=10, enactTimeOffSec=12, validTimeOffSec=9, name='test_asset',
+    def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11, name='test_asset',
                  sym='TAS', ref=None, decimals=18, maxDeposit=100000000, quantum=1):
         super().__init__()
         self.context = context
@@ -1118,7 +1161,7 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, voter, req)
         pubkey = context['pubkeys'][voter]
-        logging.info(f"Submitted vote {vote} pubkey {pubkey} prop {propID} voter {voter} {wallet_response}")
+        logging.info(f"Submitted vote {vote} pubkey {pubkey} prop {propID} voter {voter}")
         if not 'txHash' in wallet_response:
             return wallet_response
         if not confirm_vote: continue
@@ -1145,8 +1188,8 @@ def UpdateNetworkParam(
         context,
         proposer,
         voter,
-        closeTimeOffset=10,
-        enactTimeOffset=12,
+        closeTimeOffset=12,
+        enactTimeOffset=13,
         valTimeOffset=0,
         voteVal="Y",
         state="Enacted",
@@ -1295,10 +1338,10 @@ class Oracle:
         req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
         logging.info("Sending oracle data message %s" % message)
         resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
-        logging.info(f"Submission response: {resp}")
         return resp
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None, source=OracleSource.ORACLE_SOURCE_JSON):
+    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None,
+                              source=OracleSource.ORACLE_SOURCE_JSON):
         if not already_scaled:
             if precision is None:
                 precision = self.market_precision
@@ -1495,7 +1538,6 @@ def UpdateNetworkParam_Chain_Submission(
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
         err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"proposalSubmission signed and submitted {err}")
         if "txHash" not in err:
             return False
         else:
@@ -1722,7 +1764,6 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"New asset proposal {ref} submitted {req} with {err}")
     if "txHash" not in err:
         return False
     else:
@@ -1955,7 +1996,6 @@ def NewFreeFormProposal_Chain_Submission(
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
         err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"proposalSubmission signed and submitted {err}")
         if "txHash" not in err:
             return err
         else:
@@ -2106,13 +2146,13 @@ def market(context,
            continuous=True,
            reset=False,
            price_monitoring_triggers: dict | list = None,
-           proposal_exception_expected=False):
+           proposal_exception_expected=None):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
-    logging.info(f"Create market - {marketKey} - force new {create_new}")
+    logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
     if not marketKey in context or create_new:
         if not asset_to_use in context:
-            logging.info(f"Create market - No existing asset {asset_to_use}")
+            logging.info(f"Create [Market] - No existing asset {asset_to_use}")
             astsMod.create_asset(context, asset_name=asset_to_use)
             # create proposer with threshold tokens (and reuse proposer for voting if necessary)
         stakeholder_type = ("valid_proposer", 2, int(token_threshold(type='Market')))
@@ -2125,7 +2165,7 @@ def market(context,
         else:
             price_mon_triggers = {"horizon": None, "probability": None, "auctionExtension": None}
             sgm = 1.5
-        logging.info(f"Create market - {marketKey} - in progress")
+        logging.info(f"Create [Market] - {marketKey} - in progress")
         _market = Market(context,
                          proposer=proposer,
                          assetId=context[asset_to_use],
@@ -2135,23 +2175,23 @@ def market(context,
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
         if continuous:
-            logging.info(f"Create market - {marketKey} - resetting market")
+            logging.info(f"Create [Market] - {marketKey} - resetting market")
             if 'traders' not in context:
                 context['traders'] = []
             ordersMod.reset_market(context, market=context[marketKey])
     else:
-        logging.info(f"Create market - {marketKey} - found existing")
+        logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
         state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-            logging.info(f"Create market - {marketKey} - resetting order book and price data")
+            logging.info(f"Create [Market] - {marketKey} - resetting order book and price data")
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         md = marketsTrading.get_market_data(marketId=context[marketKey])
         current_state = md['marketTradingMode']
         logging.info(md)
         if current_state != state_reqd and not reset:
             logging.info(
-                f"Requested market {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
+                f"Requested [Market] {marketKey} not in expected state: {state_reqd}. Found: {current_state}. Resetting.")
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
         marketsTrading.market_check(found_market, reqd_state=state_reqd)
     return context[marketKey]

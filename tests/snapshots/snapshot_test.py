@@ -39,7 +39,7 @@ def with_new_node():
     """
     Add and then remove a new node for the duration of the dependent test
     """
-    new_node = Network.add_node(start_node=False)
+    new_node = Network.add_node()
     logging.info(f"new node {new_node.get_name()} initialised, but not started")
     yield new_node
     Network.remove_node(new_node)

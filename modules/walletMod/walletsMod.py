@@ -232,8 +232,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
     try:
         req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
-        logging.info(f"Pubkey not setup for trader '{trader}'")
-    logging.info(f"Signing transaction for trader {trader} pubkey {req['pubKey']}")
+        logging.error(f"Pubkey not setup for trader '{trader}'")
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
@@ -247,7 +246,9 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         stats = get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         r = wallet.signtx_v2(req, context["pubkeys"][trader])
-
+        logging.info(f"TRX request {r.request.body}")
+        logging.info(f"TRX submitted status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}")
+        logging.info(f"TRX response {r.text}")
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")
             return r.text # typically the test will assert response
@@ -273,7 +274,7 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
     try:
         req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
-        logging.info("Pubkey not setup for trader %s" % trader)
+        logging.error("Pubkey not setup for trader %s" % trader)
 
     # Generate a new pubkey for the trader
     new_pubkey = GenNewWalletKey(context, trader)
@@ -287,7 +288,7 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
     wallet = WalletClient(BASE_URL["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
-        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        logging.error("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
         return r.text
     else:
         stats = networkMod.get_api_statistics()
@@ -307,9 +308,8 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
     try:
         req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
-        logging.info("Pubkey not setup for trader %s" % trader)
+        logging.error("Pubkey not setup for trader %s" % trader)
 
-    logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
@@ -320,7 +320,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
 
     r = wallet.login(trader, passw)
     if r.status_code != 200:
-        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        logging.error("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
         return r.text
     else:
         stats = networkMod.get_api_statistics()

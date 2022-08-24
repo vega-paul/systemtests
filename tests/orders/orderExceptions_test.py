@@ -153,17 +153,19 @@ def test_SubmitInvalidMarketIdOrder(
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
 
+    marketsTrading.get_market(context["MarketID"])
     mId = utils.stringRand(15)
     assert '{"errors":{"order_submission.market_id":["should be a valid vega ID"]}}' in ordersMod.limit_order_submit(context,
                                             market=mId,
-                                            size=5000,
-                                            price=70,
+                                            size=500000000,
+                                            price=7000000,
                                             side="Sell",
                                             trader=context["traders"][0],
                                             tforce="GTT",
                                             expireInSecs=60,
                                             confirm_order=False,
-                                            confirm_status=False)
+                                            confirm_status=False,
+                                            already_scaled=True)
     assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 

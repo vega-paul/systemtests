@@ -1203,12 +1203,12 @@ def fund_global_reward_account(context, token_amount=None):
     i = 0
     while i < 20:
         balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
-        if balance >= transfer_amount:
+        if balance >= wanted_amount:
             break
         time.sleep(0.2)
         i += 1
     assert abs(
-        balance - transfer_amount) < 5, f"Balance mismatch in transfer to account - expected {transfer_amount} found {balance}"
+        balance - wanted_amount) < 5, f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}"
 
 
 def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None, epoch_seq=None,

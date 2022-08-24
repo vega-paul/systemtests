@@ -199,7 +199,7 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
                                                 enactTimeOffset=100, description="Desc")
 
     logging.info(f"Response from proposal submission with Enacted Time is {resp}")
-    assert '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not a valid value"]}}' in resp
+    assert '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not supported"]}}' in resp
 
 
 def check_proposal_details(context, data=None, ref=None, state=None, partyId=None):

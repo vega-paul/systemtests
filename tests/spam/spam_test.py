@@ -174,13 +174,12 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
     ruser, node_wallet_pk = networkMod.wallet_return_token(1)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     delegate_resp = networkMod.Delegate_Submission(
-        settings.context,
-        node_id,
-        delegator_less_than_one_token[0],
-        str(tokens_staked),
-        wallet_err='party has insufficient tokens to submit delegation request in this epoch'
+        context=settings.context,
+        node_id=node_id,
+        trader=delegator_less_than_one_token[0],
+        amount=str(tokens_staked),
+        wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}'
     )
-    assert delegate_resp == '{"error":"party has insufficient tokens to submit delegation request in this epoch"}'
 
 
 @pytest.mark.spam
@@ -193,7 +192,7 @@ def test_spam_proposal_under_min_votes(proposer_less_than_spam):
     low_stakeholder = settings.context['proposer_less_than_spam'][0]
     _asset = governMod.Asset(settings.context)
     _asset.propose(proposer=low_stakeholder, wallet_exception_expected=True)
-    assert _asset.wallet_exception == '{"error":"party has insufficient tokens to submit proposal request in this epoch"}'
+    assert _asset.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
 
 @pytest.mark.full
@@ -222,7 +221,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     party_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
     logging.info(f"balance of party is {party_bal}")
     _asset.propose(proposer=proposer_less_than_spam, state='Open', wallet_exception_expected=True)  # expected to fail spam
-    assert _asset.wallet_exception == '{"error":"party has insufficient tokens to submit proposal request in this epoch"}'
+    assert _asset.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
     # adjust spam proposal and voting params to allow next proposal through spam in next epoch
 
@@ -237,7 +236,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     # proposer should be able to pass spam check and propose to Declined state in this epoch as
     # min token (proposal and voting)  was reduced previous epoch
     _asset = governMod.Asset(settings.context)
-    _asset.propose(proposer=proposer_less_than_spam, state='Rejected')
+    _asset.propose(proposer=proposer_less_than_spam, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in _asset.rejection_reason
     utils.reset_epoch(settings.context, settings.context[network_params]['validators.epoch.length'])
     governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
@@ -289,8 +288,8 @@ def test_spam_inadequate_vote_tokens(voter_less_than_spam):
     _asset.propose(proposer=proposer, no_vote=True)
     assert _asset.id is not None and _asset.event is not None
     _asset.vote(voter_profile=[voter], vote_profile=['Y'], confirm_vote=False,
-                                vote_exception_expected={'0':True})
-    assert _asset.vote_wallet_exception == '{"error":"party has insufficient tokens to submit votes in this epoch"}'
+                                vote_wallet_exception={'0':True})
+    assert _asset.vote_wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
 
 
 @pytest.mark.spam
@@ -364,11 +363,11 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     It is possible for spam transactions to fill a block (0062-SPAM-010)
     """
 
-    # 6 proposals from same party (concurrently)
-    # three will be blocked and three accepted
+    # 4 proposals from same party (concurrently)
+    # 2 will be blocked and 2 accepted
     # so party is blocked for 4 epochs
 
-    utils.reset_epoch(settings.context, '30s')
+    utils.reset_epoch(settings.context, '45s')
 
     proposer = settings.context['valid_np_proposer'][0]
     party = settings.context['valid_np_proposer'][1]
@@ -385,7 +384,7 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
                       {"proposer": proposer, "state":"Open", "proposal_exception_expected":None}]
     pool_response =utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
     assert len(pool_response) == 4, f"Not all proposal responses where returned {pool_response}"
-    assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 2, f"we didnt see 1 transactions captured by spam"
+    assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 2, f"we didnt see 2 transactions captured by spam"
 
     utils.pause_until_new_epoch()
 
