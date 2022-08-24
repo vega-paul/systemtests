@@ -210,9 +210,9 @@ def test_update_oracle_type_from_boolean_termination_to_vega_timestamp(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # update market to internal oracle with a vega time termination trigger
-    termination_past_timestamp = str(int(time.time()) + time_delta)
+    termination_timestamp = str(int(time.time()) + time_delta)
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
-                                     oracle_termination_value=termination_past_timestamp,
+                                     oracle_termination_value=termination_timestamp,
                                      oracle_termination_key_type='Timestamp',
                                      oracle_termination_condition='GtThan',
                                      oracle_termination_key_name='vegaprotocol.builtin.timestamp')
