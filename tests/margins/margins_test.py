@@ -1458,3 +1458,6 @@ def test_margins_recalculated_if_risk_factors_updated(context, market, traders, 
 
     logging.info(f"Updated balance for {updated_margin_account_trader1=}")
     logging.info(f"Updated balance for {updated_margin_account_trader2=}")
+
+    assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {_tr[0]}'
+    assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {_tr[1]}'
