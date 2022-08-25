@@ -42,7 +42,7 @@ def wait_for_epoch(target_epoch, max_wait=30):
     epoch_expiry = (
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
-
+    target_epoch = int(target_epoch)
     cur_epoch = int(epoch_data.epoch.seq)
     no_epochs = target_epoch - cur_epoch
     now = time.time()

@@ -449,7 +449,7 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
 @pytest.mark.network_infra_smoke
 def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_instance):
     """
-    Takes two traders with stake delegated to nodes. Stops the networkMod for a checkpoint. Adds stake to one trader and
+    Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
     removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
     (0073-LIMN-additional-tests)
     """

@@ -85,6 +85,7 @@ class Proposal:
     _needs_validation_timestamp = True
 
     def __init__(self):
+        self.spam_expected = False
         self.keyChange = None
         self.context = None
         self.reset_param = True
@@ -155,7 +156,8 @@ class Proposal:
 
         self.event_wait_time = vote_closure_time
         self.check_event_exception(proposal_exception_expected, event_type='Proposal')
-
+        # if spam is expected then no need to run 2nd state workflow
+        if self.spam_expected: return
         # we found event for required ref and state
 
         self.first_state = self.event['proposal'].get('state')
@@ -389,25 +391,26 @@ class Proposal:
             if 'txHash' in tx_thread.result:  # we dont always get a tx_error event so allow for this case
                 self.tx_error = tx_thread.result
                 logging.info(f"self.tx_error={self.tx_error}")
-                self.tx_error_msg = json.loads(self.tx_error)['txErrEvent']['errMsg']
-                logging.info(f"Found TX Error {self.tx_error}")
         else:
             self.tx_error = None
 
         # dump events always if no required state event found - this may be useful
+        # there may be no events due to spam protection - we need to handle that also
         if len(event_thread.result) == 0:
-            logging.info(
-                f"Event not found - dumping all events/TXError found for ref {self.ref} and hash {self.wallet_response['txHash']})")
-            failure_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                               search_list=[],
-                                               ref=self.ref)
-            logging.info(f"Filtering non-failure events from dump")
-            failure_event = [event for event in failure_events if
-                             ("STATE_DECLINED" in event) or ("STATE_REJECTED" in event)]
-            logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_event}")
-            assert len(
-                failure_event) == 1, f"Filtering failure events expected one event only {self.reqd_event_state}"
-            self.event = json.loads(failure_event[0])
+            if not self.spam_expected:
+                logging.info(
+                    f"Event not found - dumping all events/TXError found for ref {self.ref} and hash {self.wallet_response['txHash']})")
+                evt_type = busEventTypeDict.get(event_type)["Name"]
+                failure_events = utils.scan_events(evt_type,
+                                                   search_list=[],
+                                                   ref=self.ref)
+                logging.info(f"Filtering non-failure events from dump")
+                failure_event = [event for event in failure_events if
+                                 ("STATE_DECLINED" in event) or ("STATE_REJECTED" in event)]
+                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_event}")
+                assert len(
+                    failure_event) == 1, f"Filtering failure events {evt_type} expected one event only {self.reqd_event_state} for ref {self.ref}"
+                self.event = json.loads(failure_event[0])
         else:
             self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
             if event_type == 'Proposal':
@@ -416,8 +419,16 @@ class Proposal:
                 self.grab_error_event_details(
                     self.event)  # regardless, grab any rejection/delined details from proposal event
 
+        if exception_expected == 'Spam':
+            if len(event_thread.result) > 0:
+                raise AssertionError(f"Spam check failed - an event was found {self.event}")
+            logging.info('Spam protection expected and handled - returning back to test!')
+            return
+
         # if exception did occur and not expected then fail else just return updated object
         if self.tx_error is not None or len(event_thread.result) == 0:
+            if self.spam_expected:
+                logging.info('Spam protection expected and handled - returning back to test')
             self.exception = True
             if exception_expected is False:
                 raise AssertionError(
@@ -2110,6 +2121,7 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
 
 def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
     _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
+    _market.spam_expected = kwargs.get('proposal_exception_expected', False) == 'Spam'
     _market.propose(proposer=proposer, state=state, ref=ref, **kwargs)
     response = {"id": _market.id,
                 "event": _market.event,

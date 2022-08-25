@@ -1619,7 +1619,7 @@ def undelegate_all_existing_parties(context, node_id=None):
                 continue
         delegator_delegations = node['delegations']
         logging.info(f"Attempting to undelegate delegator stake from node {node['id']} epoch {epoch}")
-        logging.info(f"Loading all found delegator pubkeys on node {node_id} into context...")
+
 
 
         if len(delegator_delegations) > 0:
@@ -1690,8 +1690,7 @@ def Delegate_Submission(context,
                         amount,
                         wallet_err=None,
                         tx_err=None,
-                        ):
-    utils.pause_until_new_epoch(no_epochs=6)
+                        confirm_delegation=True):
     submission = cmd.DelegateSubmission(node_id=node_id, amount=str(int(amount)))
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
@@ -1708,6 +1707,7 @@ def Delegate_Submission(context,
 
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
 
+    if not confirm_delegation: return resp
     # check for tx_error
     txerr_event = None
     try:
@@ -1720,19 +1720,26 @@ def Delegate_Submission(context,
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
         if len(txerr_event) > 0:
             logging.info(f"Post TX found tx_error---->{txerr_event}")
-    if (not wallet_err or tx_err):
+        else:
+            delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+            assert len(delegation_event) > 0, f"Unable to confirm delegation trx {txHash}"
+            epoch_seq = json.loads(delegation_event[0])['delegationBalance']['epochSeq']
+            expected_new_delegation = pre_delegation + int(amount)
+            wait_for_delegation(context, node_id, pubkey, str(expected_new_delegation), epoch_seq)
+
+    if not(wallet_err or tx_err):
         assert "txHash" in resp, f"Got error delegating submission. Wallet resp: {resp}, TXERROR: {txerr_event}"
     elif wallet_err:
         assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
-    else:
+    elif tx_err:
         assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
 
-
-    delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
-    assert len(delegation_event) > 0, f"Unable to confirm delegation trx {txHash}"
-    epoch_seq = json.loads(delegation_event[0])['delegationBalance']['epochSeq']
-    expected_new_delegation = pre_delegation + int(amount)
-    wait_for_delegation(context, node_id, pubkey, str(expected_new_delegation), epoch_seq)
+    if 'txHash' in resp:
+        delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+        assert len(delegation_event) > 0, f"Unable to confirm delegation trx {txHash}"
+        epoch_seq = json.loads(delegation_event[0])['delegationBalance']['epochSeq']
+        expected_new_delegation = pre_delegation + int(amount)
+        wait_for_delegation(context, node_id, pubkey, str(expected_new_delegation), epoch_seq)
     return resp
 
 
@@ -1746,7 +1753,7 @@ def wait_for_delegation(context,
     now = time.time()
     if type(amount) == bytes:
         amount = amount.decode("utf-8")
-    logging.info("Waiting for delegation to appear on datanode...")
+    logging.info("Waiting for delegation trx to appear on datanode...")
     while not found and time.time() <= now + timeout:
         deles = get_api_delegations(pubkey, node_id=node_id, epoch_seq=epoch_seq)[
             "delegations"]
