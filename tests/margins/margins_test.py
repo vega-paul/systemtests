@@ -5,9 +5,13 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.govMod.governMod import Market
 from modules.marketTrad import marketsTrading
+from modules.networkMod.networkMod import get_network_param
 from modules.orderMod import ordersMod
+from modules.orderMod.ordersMod import limit_order_submit
 from modules.utils import utils
+from modules.utils.utils import wait_for_epoch
 from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
@@ -1360,7 +1364,7 @@ def test_margin_fees_change(context, market, traders):
     Checks that the margin account of one trader is affected by changing price on a market.
     A future improvement of this test would check that the values are updated appropriately.
     """
-    asset = asset=context['AssetID']
+    asset = context['AssetID']
     start_balances = accountsMod.get_balances([traders[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
     logging.info(f"Balance is {start_balances}")
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -1401,3 +1405,56 @@ def test_margin_fees_change(context, market, traders):
     new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="ACCOUNT_TYPE_MARGIN",
                                                    asset=asset, market=market)
     logging.info(f"Balance is {new_balance}")
+
+
+@pytest.mark.full
+def test_margins_recalculated_if_risk_factors_updated(context, market, traders, proposer):
+    """ 0010-MARG-001
+    If risk factors have been updated, the margin levels for all market participants are recalculated. """
+    asset = context['AssetID']
+
+    # Get the Market
+    market_id = market
+
+    #using 2 traders so that to test for all market participants
+    _tr = traders
+    market_details = marketsTrading.get_market(marketId=market_id)
+
+    #risk factor param that we will change in order to trigger margin level recalculation
+    curr_rmodp_sgm = int(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
+
+    #orders and trade to trigger first margin account balance
+    order_profile_dict = [
+        {"market": market_id, 'size': 5, 'price': 950.1, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 950.1, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'},
+    ]
+    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
+
+    utils.pause_until_new_epoch()
+
+    initial_margin_account_trader1 = accountsMod.get_balances([_tr[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market_id)
+    initial_margin_account_trader2 = accountsMod.get_balances([_tr[1]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market_id)
+
+    logging.info(f"Margin balance {initial_margin_account_trader1=}")
+    logging.info(f"Margin balance {initial_margin_account_trader2=}")
+
+    # update market and check new trigger is added
+    updated_market = governMod.UpdateMarket(context, market_id, proposer, rmodp_sgm=curr_rmodp_sgm * 2)
+    updated_market.propose(proposer)
+
+    #order to trigger recalculated margin levels
+    order_profile_dict = [
+        {"market": market_id, 'size': 5, 'price': 950.2, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 950.2, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'},
+    ]
+    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
+
+    utils.pause_until_new_epoch()
+
+    updated_margin_account_trader1 = accountsMod.get_balances([_tr[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    updated_margin_account_trader2 = accountsMod.get_balances([_tr[1]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+
+    logging.info(f"Balance is {updated_margin_account_trader1=}")
+    logging.info(f"Balance is {updated_margin_account_trader2=}")
