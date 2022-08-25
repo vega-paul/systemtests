@@ -178,7 +178,7 @@ def test_update_term_future_trigger(context,
 @pytest.mark.last
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.parametrize('time_delta', [20
+# @pytest.mark.parametrize('time_delta', [20
     # pytest.param(-10, marks=pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/5972"),
     #              id='trigger in the past'),
     # pytest.param(20, id='trigger in the future')
@@ -187,7 +187,8 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
                                                                       dsri_proposer,
                                                                       liq_prov,
                                                                       dsri_traders,
-                                                                      time_delta):
+                                                                      # time_delta
+                                                                      ):
     """
     0048-DSRI-011
     Change a cash settled futures market so the trading terminated trigger source becomes a Vega time changed value data
@@ -219,7 +220,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # update market to internal oracle with a vega time termination trigger
-    termination_timestamp = str(int(time.time()) + time_delta)
+    termination_timestamp = str(int(time.time()) + 20)
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
                                      oracle_settlement_condition="LessThan",
                                      oracle_settlement_value="100",
