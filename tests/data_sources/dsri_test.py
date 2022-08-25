@@ -177,7 +177,7 @@ def test_update_term_future_trigger(context,
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.paramaterize('time_delta', [
+@pytest.mark.parametrize('time_delta', [
     pytest.param(30, id='future_time'),
     pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
 ])
