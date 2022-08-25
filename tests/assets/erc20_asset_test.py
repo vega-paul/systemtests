@@ -46,8 +46,7 @@ def test_propose_new_erc20_token(context, proposer, traders):
     trader1_pubkey = context["pubkeys"][traders[0]]
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
@@ -78,8 +77,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
@@ -124,8 +122,7 @@ def test_quantum_is_a_required_parameter(context, proposer):
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
@@ -145,8 +142,7 @@ def test_quantum_is_a_required_parameter(context, proposer):
 def deployed_unlisted_asset(context):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
@@ -353,8 +349,7 @@ def test_modify_erc20_asset(context, proposer, traders):
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,

@@ -317,7 +317,7 @@ def create_asset(context, state="Enacted", asset_name="AssetID", create_new=Fals
         proposer = stakeholders[0][0]
         if not asset_name in context:
             logging.info("Create [Asset] - in progress")
-            asset = governMod.Asset(context, **kwargs)
+            asset = governMod.Asset(**kwargs)
             asset.propose(proposer, state=state)
             try:
                 assetId = asset.id

@@ -553,8 +553,7 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
 
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
@@ -615,8 +614,7 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
 @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
 def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     """Checks erc20 assets are stored in checkpoints"""
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold='1000',
@@ -636,8 +634,7 @@ def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
 @pytest.mark.skip(f"Test needs a way to assert panics and clean up afterwards.")
 def test_erc20_asset_genesis_and_checkpoint_limits_different(context, proposer):
     """Checks that if we restart from checkpoint with a genesis specifying different details..."""
-    erc20_asset = governMod.ERC20Asset(context,
-                                       name="Test Asset",
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
                                        sym="TEST",
                                        contract_address=None,
                                        withdraw_threshold='1000',

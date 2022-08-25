@@ -31,7 +31,7 @@ def setup_market_proposals(context):
     0028-GOVE-018
     """
     networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
-    asset = Asset(context, decimals=12)
+    asset = Asset(decimals=12)
     asset.propose(context['valid_proposer'][0][0])
     context["asset_precision_12"] = asset.id
     marketsTrading.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
