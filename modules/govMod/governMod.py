@@ -585,9 +585,7 @@ class UpdateMarket(Proposal):
                     break
 
         if oracle_settlement_value is not None:
-            self.oracle_settlement_value = str(
-                marketsTrading.apply_market_precision(override_market_precision=market_precision,
-                                                      price=oracle_settlement_value))
+            self.oracle_settlement_value = oracle_settlement_value
         else:
             self.oracle_settlement_value = curr_oracle_settlement_value
         if oracle_termination_key_name is not None:
@@ -620,7 +618,10 @@ class UpdateMarket(Proposal):
             self.oracle = OracleInternal(context=context,
                                          public_key=proposer,
                                          termination_condition=self.oracle_termination_condition,
-                                         termination_value=self.oracle_termination_value
+                                         termination_value=self.oracle_termination_value,
+                                         settlement_value=self.oracle_settlement_value,
+                                         settlement_condition=self.oracle_settlement_condition,
+                                         settlement_key_name=self.oracle_settlement_key_name
                                          )
         else:
             self.oracle = Oracle(context, proposer,

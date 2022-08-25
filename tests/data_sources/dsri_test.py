@@ -175,13 +175,17 @@ def test_update_term_future_trigger(context,
     marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
 
 
-@pytest.mark.last
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.paramaterize('time_delta', [
+    pytest.param(30, id='future_time'),
+    pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
+])
 def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
                                                                       dsri_proposer,
                                                                       liq_prov,
-                                                                      dsri_traders):
+                                                                      dsri_traders,
+                                                                      time_delta):
     """
     0048-DSRI-011
     Change a cash settled futures market so the trading terminated trigger source becomes a Vega time changed value data
@@ -213,7 +217,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # update market to internal oracle with a vega time termination trigger
-    termination_timestamp = str(int(time.time()) + 20)
+    termination_timestamp = str(int(time.time()) + time_delta)
     _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
                                      oracle_settlement_condition="LessThan",
                                      oracle_settlement_value="100",
@@ -227,12 +231,12 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
     oracle.send_message({oracle.termination_key_name: "True"})
 
     # wait for the first 10/20 seconds to make sure termination failed
-    # todo: failing behavior. no exception raised because market terminates forcefully with the outdated boolean trigger
-    #  with pytest.raises(AssertionError) as excinfo:
-    #      marketsTrading.wait_for_market_terminated(_market.id)
+    if time_delta > 0:
+        with pytest.raises(AssertionError):
+             marketsTrading.wait_for_market_terminated(_market.id)
 
     # now wait the second 10/20 more seconds for termination by vega time of the market
-    marketsTrading.wait_for_market_terminated(_market.id)
+    marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', timeout=20)
     # now attempt to settle the market with a price matching the first settlement_filter
     oracle.send_message({oracle.settlement_key_name: "121"})
     # wait 10 seconds to be sure
