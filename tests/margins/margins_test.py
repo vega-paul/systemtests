@@ -1436,8 +1436,8 @@ def test_margins_recalculated_if_risk_factors_updated(context, market, traders, 
     initial_margin_account_trader1 = accountsMod.get_balances([_tr[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market_id)
     initial_margin_account_trader2 = accountsMod.get_balances([_tr[1]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market_id)
 
-    logging.info(f"Margin balance {initial_margin_account_trader1=}")
-    logging.info(f"Margin balance {initial_margin_account_trader2=}")
+    logging.info(f"Margin balance for {initial_margin_account_trader1=}")
+    logging.info(f"Margin balance for {initial_margin_account_trader2=}")
 
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, market_id, proposer, rmodp_sgm=curr_rmodp_sgm * 2)
@@ -1456,5 +1456,5 @@ def test_margins_recalculated_if_risk_factors_updated(context, market, traders, 
     updated_margin_account_trader1 = accountsMod.get_balances([_tr[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
     updated_margin_account_trader2 = accountsMod.get_balances([_tr[1]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
 
-    logging.info(f"Balance is {updated_margin_account_trader1=}")
-    logging.info(f"Balance is {updated_margin_account_trader2=}")
+    logging.info(f"Updated balance for {updated_margin_account_trader1=}")
+    logging.info(f"Updated balance for {updated_margin_account_trader2=}")
