@@ -398,7 +398,6 @@ def test_InvalidAuctionDuration(context):
                             closeTimeOffset=20, enactTimeOffset=31536001)
     proposal.propose(proposer, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_ENACT_TIME_TOO_LATE' in proposal.rejection_reason
-    assert 'Proposal - proposal enactment time too late' in proposal.tx_error_msg
 
 
 @pytest.mark.full

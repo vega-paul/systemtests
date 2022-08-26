@@ -1,3 +1,5 @@
+import json
+
 import requests
 import logging
 import settings
@@ -39,3 +41,15 @@ def transaction_in_block(txHash):
     if trx_in_block:
         logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
     return trx_in_block
+
+
+def return_tm_details(txHash):
+    url = settings.BASE_URL["tendermint_node"] + f"/tx?hash=0x{txHash}&prove=true"
+    logging.info(f"Making request to: {url}")
+    tm_trx = requests.get(url).json()
+    logging.info(f"Response: {tm_trx}")
+    try:
+        return tm_trx['result']
+    except KeyError:
+        raise AssertionError(f"Tendermint API {url} does not return result object")
+    

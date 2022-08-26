@@ -137,7 +137,7 @@ class Proposal:
         self.proposer = proposer
         self.submission.reference = self.ref
         logging.info(
-            f"[{type(self).__name__.upper().upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
+            f"[{type(self).__name__.upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
         self.save_param_change()
 
@@ -162,7 +162,7 @@ class Proposal:
 
         self.first_state = self.event['proposal'].get('state')
         self.id = self.event['proposal']['id']
-        logging.info(f"[{type(self).__name__}.upper()] proposal event at {self.reqd_event_state} {self.id}")
+        logging.info(f"[{type(self).__name__.upper()}] proposal event at {self.reqd_event_state} {self.id}")
 
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
@@ -202,7 +202,6 @@ class Proposal:
             return
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
-
     def vote(self, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False,
              vote_exception_expected=None, vote_wallet_exception=None):
         """
@@ -404,13 +403,9 @@ class Proposal:
                 failure_events = utils.scan_events(evt_type,
                                                    search_list=[],
                                                    ref=self.ref)
-                logging.info(f"Filtering non-failure events from dump")
-                failure_event = [event for event in failure_events if
-                                 ("STATE_DECLINED" in event) or ("STATE_REJECTED" in event)]
-                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_event}")
-                assert len(
-                    failure_event) == 1, f"Filtering failure events {evt_type} expected one event only {self.reqd_event_state} for ref {self.ref}"
-                self.event = json.loads(failure_event[0])
+                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_events}")
+                if len(failure_events) > 0:
+                    self.event = [json.loads(event) for event in failure_events]
         else:
             self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
             if event_type == 'Proposal':

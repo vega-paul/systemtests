@@ -1,4 +1,5 @@
 import inspect
+import threading
 import time
 import pytest
 
@@ -6,7 +7,7 @@ import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from settings import *
 import logging
@@ -104,13 +105,17 @@ def delegator_less_than_one_token():
 @timefunc
 def setup_spam_proposer():
     networkMod.stakeholders(settings.context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')),
-                           deposit=True)
+                            deposit=True)
 
-    utils.reset_epoch(settings.context, epoch_len='5s' )
-    if not governMod.CheckNetworkParam('spam.protection.proposal.min.tokens', settings.context[network_params]['spam.protection.proposal.min.tokens']):
-        governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens', settings.context[network_params]['spam.protection.proposal.min.tokens'])
-    if not governMod.CheckNetworkParam('spam.protection.voting.min.tokens', settings.context[network_params]['spam.protection.voting.min.tokens']):
-        governMod.param_change(settings.context, 'spam.protection.voting.min.tokens', settings.context[network_params]['spam.protection.voting.min.tokens'])
+    utils.reset_epoch(settings.context, epoch_len='5s')
+    if not governMod.CheckNetworkParam('spam.protection.proposal.min.tokens',
+                                       settings.context[network_params]['spam.protection.proposal.min.tokens']):
+        governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
+                               settings.context[network_params]['spam.protection.proposal.min.tokens'])
+    if not governMod.CheckNetworkParam('spam.protection.voting.min.tokens',
+                                       settings.context[network_params]['spam.protection.voting.min.tokens']):
+        governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
+                               settings.context[network_params]['spam.protection.voting.min.tokens'])
 
     settings.context['valid_np_proposer'] = settings.context['valid_proposer'][0]
     settings.context = settings.context
@@ -124,40 +129,55 @@ def test_reject_max_delegation(delegator_more_than_spam):
      the value of spam.protection.max.delegation) (0062-SPAM-001)
      Need to ensure than all trx do not go into same block but are
      submitted in same epoch
+
+     We cant guarantee 4 hashes back (via the wallet) from 3+1 trx as sometimes the first 3 make it into the same block.
+    So we should gather all possible hashs for the 4 delegations, if we get 4 then make sure 1 hash is not in a block (via TM API),
+     if we get three then all ok.
     """
 
     # PRE block spam check
-
     node_details = networkMod.get_node_details()
     delegator = settings.context['delegator_more_than_spam'][0]
     tokens_to_delegate = settings.context[network_params]['spam.protection.delegation.min.tokens']
+    max_delegations = int(settings.context[network_params]['spam.protection.max.delegations'])
     ruser, node_wallet_pk = networkMod.wallet_return_token(1)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     token = network.Token()
 
-    utils.reset_epoch(settings.context, epoch_len='30s' )
-    utils.pause_until_new_epoch() # start trx in new epoch
+    utils.reset_epoch(settings.context, epoch_len='30s')
+
+    hashs_collected = []
+
+    threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission, args=(settings.context,
+                                                                                   node_id,
+                                                                                   delegator,
+                                                                                   tokens_to_delegate,
+                                                                                   None,
+                                                                                   None,
+                                                                                   True)) for i in range(3)]
+
+    utils.pause_until_new_epoch()  # start trx in new epoch
     start_epoch = networkMod.getEpochData().epoch.seq
     utils.wait_next_block()
-    for t in range(int(settings.context[network_params]['spam.protection.max.delegations'])):
-        new_epoch = networkMod.getEpochData().epoch.seq
-        logging.info(f"Current EPOCH for delegation is {new_epoch}")
-        assert new_epoch == start_epoch, f"Epoch has increased during delegation spam test - aborting"  # we must be in same epoch
-        response = networkMod.Delegate_Submission(settings.context, node_id,
-                                                   delegator, tokens_to_delegate,
-                                                  confirm_delegation=False)
-        assert 'txHash' in response
 
+    start_threads = [t.start() for t in threads]
+    join_threads = [t.join() for t in threads]
+    result_threads = [t.result for t in threads]
+    utils.wait_next_block(no_of_blocks=1) # need to wait a bit to ensure TM can response ok to hash requests
+    block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
+    logging.info(f"Block data for threads {block_heights}")
+    assert all(x == block_heights[0] for x in
+               block_heights), f"Cannot continue test - 3x delegations were not included in same block {block_heights}"
+
+    # wait for next block but same epoch
     utils.wait_next_block()
-    delegate_resp = networkMod.Delegate_Submission(
-        settings.context,
-        node_id,
-        delegator,
-        settings.context[network_params]['spam.protection.delegation.min.tokens'],
-        wallet_err="party has already proposed the maximum number of delegation requests per epoch",
-    )
-    assert delegate_resp == '{"error":"party has already proposed the maximum number of delegation requests per epoch"}'
-
+    curr_epoch = networkMod.getEpochData().epoch.seq
+    assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
+    response = networkMod.Delegate_Submission(settings.context, node_id,
+                                              delegator, tokens_to_delegate,
+                                              confirm_delegation=False)
+    assert 'txHash' not in response, f'Delegation trx in new block within same epoch has hash - this is unexpected'
+    assert response == '{"error":"party has already proposed the maximum number of delegation requests per epoch"}'
 
 
 @pytest.mark.spam
@@ -170,7 +190,8 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
     node_details = networkMod.get_node_details()
 
     staking_bridge = network.StakingBridge()
-    tokens_staked = staking_bridge.stakingBridgeBalance(delegator_less_than_one_token[2], delegator_less_than_one_token[1])
+    tokens_staked = staking_bridge.stakingBridgeBalance(delegator_less_than_one_token[2],
+                                                        delegator_less_than_one_token[1])
     ruser, node_wallet_pk = networkMod.wallet_return_token(1)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     delegate_resp = networkMod.Delegate_Submission(
@@ -220,16 +241,19 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     pub_wallet = settings.context['proposer_less_than_spam'][1]
     party_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
     logging.info(f"balance of party is {party_bal}")
-    _asset.propose(proposer=proposer_less_than_spam, state='Open', wallet_exception_expected=True)  # expected to fail spam
+    _asset.propose(proposer=proposer_less_than_spam, state='Open',
+                   wallet_exception_expected=True)  # expected to fail spam
     assert _asset.current_proposal.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
     # adjust spam proposal and voting params to allow next proposal through spam in next epoch
 
     proposal = governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
-                                            str(int(settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
+                                      str(int(
+                                          settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
     assert proposal.enacted
     proposal = governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
-                                            str(int(settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
+                                      str(int(
+                                          settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
     assert proposal.enacted
     utils.pause_until_new_epoch()
 
@@ -241,7 +265,8 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     utils.reset_epoch(settings.context, settings.context[network_params]['validators.epoch.length'])
     governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
                            settings.context[network_params]['spam.protection.proposal.min.tokens'])
-    governMod.param_change(settings.context, 'spam.protection.voting.min.tokens', settings.context[network_params]['spam.protection.voting.min.tokens'])
+    governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
+                           settings.context[network_params]['spam.protection.voting.min.tokens'])
 
 
 @pytest.mark.spam
@@ -264,7 +289,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_sp
                      {'state': "Open", 'asset_name': 'spam_asset2', 'create_new': True},
                      {'state': "Open", 'asset_name': 'spam_asset3', 'create_new': True}]
 
-    submit_to_pool =utils.submit_to_pool(settings.context, astsMod.create_asset, proposal_dict)
+    submit_to_pool = utils.submit_to_pool(settings.context, astsMod.create_asset, proposal_dict)
     assert len(submit_to_pool) == 3
 
     utils.wait_next_block()
@@ -317,14 +342,14 @@ def test_spam_voting_exceeds_max_votes(voter_more_than_spam):
     logging.info(f"Submitting {max_votes} votes in epoch {start_epoch} block {start_block}")
 
     governMod.GetProposalByRef(settings.context, ref)
-    vote_profile = [{'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'}]
+    vote_profile = [{'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
+                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
+                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
+                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'}]
 
     utils.wait_next_block(start_block=start_block)
 
-    pool_response =utils.submit_to_pool(settings.context, governMod.just_submit_vote, vote_profile)
+    pool_response = utils.submit_to_pool(settings.context, governMod.just_submit_vote, vote_profile)
 
     # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
     found_failure = False
@@ -378,13 +403,15 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     utils.pause_until_new_epoch()
 
     logging.info(f"Submitting multiple proposals in epoch...")
-    market_profile = [{"proposer": proposer, "state":"Open", "proposal_exception_expected":False, 'ref':'1_not_spam'},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":False, 'ref':'2_not_spam'},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":'Spam', 'ref':'3_spam'},
-                      {"proposer": proposer, "state":"Open", "proposal_exception_expected":'Spam', 'ref':'4_spam'}]
-    pool_response =utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
+    market_profile = [
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": False, 'ref': '1_not_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": False, 'ref': '2_not_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '3_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_spam'}]
+    pool_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile)
     assert len(pool_response) == 4, f"Not all proposal responses where returned {pool_response}"
-    assert len([txt for txt in pool_response if txt.get('tx_error', None) is not None]) == 2, f"we didnt see 2 transactions captured by spam"
+    assert len([txt for txt in pool_response if
+                txt.get('tx_error', None) is not None]) == 2, f"we didnt see 2 transactions captured by spam"
 
     utils.pause_until_new_epoch()
 
@@ -392,8 +419,10 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
     logging.info(f"Checking party {party} party is banned from submitting proposal in the next 4 epochs")
     for epoch_count in range(4):
         logging.info(f"Epoch {epoch_count}...")
-        proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open', wallet_exception_expected=True)
-        assert proposal_response['wallet_exception'] == '{"error":"party is banned from submitting proposal in the current epoch"}',f"Party proposal was excepted by core in this epoch?"
+        proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open',
+                                                          wallet_exception_expected=True)
+        assert proposal_response[
+                   'wallet_exception'] == '{"error":"party is banned from submitting proposal in the current epoch"}', f"Party proposal was excepted by core in this epoch?"
         logging.info(f"Confirmed party {party} party is banned from submitting proposal in the current epoch")
         utils.pause_until_new_epoch()  # end epoch
 
@@ -401,5 +430,7 @@ def test_spam_blocked_for_4_epochs(reset_epoch):
 
     utils.reset_epoch(settings.context, '5s')
 
-    assert proposal_response['wallet_exception'] is None, f"Invalid proposal return for party {party} {proposal_response} - is party still blocked?"
-    assert governMod.GetProposalByID(propID=proposal_response['id'])['data']['proposal']['partyId'] == party, f"Proposal returned does not contain unblocked party {party}"
+    assert proposal_response[
+               'wallet_exception'] is None, f"Invalid proposal return for party {party} {proposal_response} - is party still blocked?"
+    assert governMod.GetProposalByID(propID=proposal_response['id'])['data']['proposal'][
+               'partyId'] == party, f"Proposal returned does not contain unblocked party {party}"

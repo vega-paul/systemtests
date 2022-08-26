@@ -225,7 +225,7 @@ def set_up(request, context):
     # Use the same python binary we're using to run the tests.
     start_scanners()
 
-    # store all network params from genesis which are our network startup values
+    # store all network params from datanode ListNetworkParameters which are our network startup values
     logging.info(f"Storing startup genesis network params")
     context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
     yield

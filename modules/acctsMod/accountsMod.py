@@ -143,6 +143,19 @@ def get_balances(traders,
     return balances
 
 
+def get_cumulative_balance(trader, asset, types=None, markets=None):
+    """Returns the total balance for the trader/asset combo, across the supplied account types and markets, or all
+     account type/markets if not supplied."""
+    logging.info(f"Returning cumulative balance for trader {trader}, asset {asset}, types {types}, markets {markets}")
+    trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader], asset=asset)["accounts"]
+    cumulative_balance = 0
+    for account in trader_accounts:
+        if (types is None or account["type"] in types) and (markets is None or account["market"] in markets):
+            logging.info(f"Collecting account: {account} for cumulative total.")
+            cumulative_balance += int(account["balance"])
+    return cumulative_balance
+
+
 def wait_for_balances_greater(traders,
                               comparison_balances,
                               type="ACCOUNT_TYPE_GENERAL",

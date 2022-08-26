@@ -58,11 +58,8 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
-@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5348")
 def test_accepted_non_enacted_market_restored(context,
-                                              asset,
                                               proposer,
-                                              liq_prov,
                                               trader,
                                               traders,
                                               ):
@@ -71,18 +68,48 @@ def test_accepted_non_enacted_market_restored(context,
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, which will be enacted in 1 year.
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Passed")
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
-    ordersMod.limit_order_submit(context, market=market.id, side="Buy", price="950", trader=trader, tforce="GTC",confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[1], tforce="GTC",
-                                 confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[2], tforce="GTC",
-                                 confirm_datanode=True)
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": trader,
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     market_before = marketsTrading.get_market(marketId=market.id)
-    orders_before = marketsTrading.GetOrdersByMarket(marketId=market.id)
+    assert market_before["state"] == "STATE_PENDING"
     trader_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     assert market_before["state"] == "STATE_PENDING"
     assert market_before["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
@@ -101,6 +128,71 @@ def test_accepted_non_enacted_market_restored(context,
     trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
     assert len(orders_after_checkpoint) == 0
+    # Submit the orders again, check the market is still in pending.
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    assert market_after["state"] == "STATE_PENDING"
+
+
+def test_restored_pending_market_can_leave_pending(context,
+                                                   proposer,
+                                                   trader,
+                                                   traders,
+                                                   ):
+    """
+    A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
+    """
+    # Set market up with 60 second enactment time.
+    now = time.time()  # Record time so we can be sure we restart fast enough
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=60)
+    market.propose(proposer, state="Passed")
+    market_before = marketsTrading.get_market(marketId=market.id)
+    assert market_before["state"] == "STATE_PENDING"
+    # Now restart
+    network.Network.restart_network_from_checkpoint()
+    # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": trader,
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "949",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "951",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    market_before = marketsTrading.get_market(marketId=market.id)
+    assert time.time() < now + 60, "Network didn't restart fast enough to do this test. Will need to allow more time."
+    assert market_before["state"] == "STATE_PENDING"
+    ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active",
+                                          trader=trader)
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE",
+                                         timeout=((now + 60) - time.time()) + 5)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
 
 
 def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoint_accounts):
@@ -125,7 +217,8 @@ def test_proposed_market_no_votes_not_restored(context,
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_balances([proposer])[0]
+    starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
+                                                                                  "ACCOUNT_TYPE_MARGIN"])
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
                                enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
