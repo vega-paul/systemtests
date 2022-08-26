@@ -616,18 +616,50 @@ def test_dsrc_013():
     """
 
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_014():
+@pytest.mark.full
+@pytest.mark.oracles
+def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
     """
-    Future work
+    0045-DSRC-014
+    It's possible to listen to events and see all data that is supplied across all data sources or for any specific source.
+    0045-DSRC-015
+    Data node carries historic data of at least all valid data that was supplied for each data source.
     """
+    proposer = o_proposer
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="price.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
 
+    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_015():
-    """
-    see: https://github.com/vegaprotocol/specs-internal/pull/1081/files for ACs on data retention
-    """
+    oracle.send_message({oracle.settlement_key_name: "11"})
+    oracle.send_message({oracle.settlement_key_name: "100"})
+    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.settlement_key_name: "120"})
+    oracle.send_message({oracle.settlement_key_name: "121"})
+    wait_for_market_settled(_market.id)
+
+    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],)
+    settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"price.BTC.value"'])
+    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"])
+
+    assert len(both_specs) == 4  # (2 activation, 2 deactivation)
+    assert len(settlement_spec_messages) == 2  # settlement spec only
+    assert len(data) == 8  # every message send, filtered out ones included
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')

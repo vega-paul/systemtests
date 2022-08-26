@@ -175,7 +175,7 @@ def test_update_term_future_trigger(context,
     marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
 
 
-@pytest.mark.last
+@pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize('time_delta', [
     pytest.param(30, id='future_time'),
