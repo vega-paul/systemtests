@@ -67,7 +67,7 @@ def test_limits_restrict_by_date_assets(context):
     new_enabled_from = d.strftime('%Y-%m-%dT%H:%M:%SZ')
     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
-    _asset = governMod.Asset(context)
+    _asset = governMod.Asset()
     _asset.propose(proposer)
     assert _asset.state == 'STATE_DECLINED'
 

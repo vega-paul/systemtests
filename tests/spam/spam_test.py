@@ -190,7 +190,7 @@ def test_spam_proposal_under_min_votes(proposer_less_than_spam):
     Making a proposal when having less than 100.000 vega (spam.protection.proposal.min.tokens) (0062-SPAM-003)
     """
     low_stakeholder = settings.context['proposer_less_than_spam'][0]
-    _asset = governMod.Asset(settings.context)
+    _asset = governMod.Asset()
     _asset.propose(proposer=low_stakeholder, wallet_exception_expected=True)
     assert _asset.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
@@ -210,7 +210,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
 
     utils.pause_until_new_epoch()  # epochs now at 20s
 
-    _asset = governMod.Asset(settings.context)
+    _asset = governMod.Asset()
     logging.info(f'Going to submit proposal with {proposer_less_than_spam}')
     nps = networkMod.GetNetworkParams()
     paramVal = [x["value"] for x in nps["networkParameters"] if x["key"] == 'spam.protection.proposal.min.tokens']
@@ -235,7 +235,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
 
     # proposer should be able to pass spam check and propose to Declined state in this epoch as
     # min token (proposal and voting)  was reduced previous epoch
-    _asset = governMod.Asset(settings.context)
+    _asset = governMod.Asset()
     _asset.propose(proposer=proposer_less_than_spam, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in _asset.rejection_reason
     utils.reset_epoch(settings.context, settings.context[network_params]['validators.epoch.length'])
@@ -256,7 +256,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_sp
     utils.reset_epoch(settings.context, '40s')
     utils.pause_until_new_epoch()
     max = networkMod.return_network_param('spam.protection.max.proposals')
-    _asset = governMod.Asset(settings.context)
+    _asset = governMod.Asset()
     start_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Submitting {max} proposals in epoch {start_epoch}")
 
@@ -283,7 +283,7 @@ def test_spam_inadequate_vote_tokens(voter_less_than_spam):
     utils.pause_until_new_epoch()
     proposer = settings.context['valid_np_proposer'][0]
     voter = settings.context['voter_less_than_spam'][0]
-    _asset = governMod.Asset(settings.context)
+    _asset = governMod.Asset()
     utils.pause_until_new_epoch()
     _asset.propose(proposer=proposer, no_vote=True)
     assert _asset.id is not None and _asset.event is not None
@@ -307,7 +307,7 @@ def test_spam_voting_exceeds_max_votes(voter_more_than_spam):
     max_votes = networkMod.return_network_param('spam.protection.max.votes')
     proposer = settings.context['valid_np_proposer'][0]
     voter = proposer
-    _asset = governMod.Asset(settings.context, closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch
+    _asset = governMod.Asset(closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch
     ref = utils.stringRand(10)
     utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
     _asset.propose(proposer=proposer, no_vote=True, state='Open', ref=ref)

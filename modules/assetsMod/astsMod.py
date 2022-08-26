@@ -129,7 +129,7 @@ def deposit_erc20_asset(trader_id=None,
     assert "erc20" in asset["details"], f"This doesn't appear to be an erc20 asset: ID: {asset_id} Asset: {asset}"
     contract_address = asset["details"]["erc20"]["contractAddress"]
     from modules.govMod import governMod
-    asset = governMod.ERC20Asset(get_context(), vega_asset_id=asset_id, contract_address=contract_address)
+    asset = governMod.ERC20Asset(vega_asset_id=asset_id, contract_address=contract_address)
     asset.deposit_asset(pubKey, amount, add_precision=add_precision)
 
 

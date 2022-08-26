@@ -105,7 +105,7 @@ def test_product_invalid_settlement_asset(
     The settlement asset or assets must exist at the time when the product is created (0051-PROD-002)
     """
     proposer = context['valid_proposer_traders'][0]
-    asset = governMod.Asset(context, name="asset_product_declined")
+    asset = governMod.Asset(name="asset_product_declined")
     asset.propose(proposer, state="Declined", no_vote=True)
 
     market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
