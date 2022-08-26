@@ -123,7 +123,7 @@ def test_accepted_non_enacted_market_restored(context,
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
-    orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)['orders']
+    orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)
     trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
     assert len(orders_after_checkpoint) == 0
