@@ -138,7 +138,7 @@ def test_restored_pending_market_can_leave_pending(context,
                                                    traders,
                                                    ):
     """
-    Checks that a restored market in pending state can later become continuous
+    A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
     """
     # Set market up with 60 second enactment time.
     now = time.time()  # Record time so we can be sure we restart fast enough
@@ -216,7 +216,8 @@ def test_proposed_market_no_votes_not_restored(context,
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_balances([proposer])[0]
+    starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
+                                                                                  "ACCOUNT_TYPE_MARGIN"])
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
                                enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
