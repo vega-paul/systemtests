@@ -175,6 +175,44 @@ def test_mixed_oracles(context,
     wait_for_market_settled(_market2.id)
 
 
+@pytest.mark.andfilter
+@pytest.mark.oracles
+def test_filters_AND_aggregation(context,
+                                 dsrf_proposer,
+                                 liq_prov,
+                                 dsrf_traders,
+                                 dsrf_asset):
+    proposer = dsrf_proposer
+    # create external oracle
+    # todo: figure out how to pass filters list to the oracle without converting iterable to a filter object
+    # spec_filters = [("price.BTC.value", "Integer", "GtThan", "100"),
+    #                 ("asset", "String", "Equals", "USD")]
+
+    oracle = governMod.OracleComplex(context=context,
+                                     public_key=proposer,
+                                     termination_key_name="trading.termination",
+                                     termination_value="True",
+                                     )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # terminate market
+    oracle.send_message({oracle.termination_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(_market.id)
+    # try to settle with good value but wrong asset
+    oracle.send_message({oracle.settlement_key_name: "190", "asset": "USDXX"})
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_settled(_market.id)
+    # try to settle with good asset but wrong value
+    oracle.send_message({oracle.settlement_key_name: "90", "asset": "USDXX"})
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_settled(_market.id)
+    # settle with good value and good asset
+    oracle.send_message({oracle.settlement_key_name: "190", "asset": "USD"})
+    marketsTrading.wait_for_market_settled(_market.id)
+
+
 @pytest.mark.skip("COSMIC elevator candidate")
 def test_dsrf_004():
     """"Create a "greater than or equal" filter on the "timestamp" field of the signed message (not on the timestamp

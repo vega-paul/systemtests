@@ -175,11 +175,11 @@ def test_update_term_future_trigger(context,
     marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
 
 
-@pytest.mark.full
+@pytest.mark.last
 @pytest.mark.oracles
 @pytest.mark.parametrize('time_delta', [
     pytest.param(30, id='future_time'),
-    pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
+    # pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
 ])
 def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
                                                                       dsri_proposer,
@@ -187,6 +187,9 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
                                                                       dsri_traders,
                                                                       time_delta):
     """
+    0045-DSRC-008
+    Changes in data source references (e.g. via governance vote) must allow changing between any valid data source
+    definitions, including to a data source of a different type of data source.
     0048-DSRI-011
     Change a cash settled futures market so the trading terminated trigger source becomes a Vega time changed value data
     source with a greater than or greater than or equal filter against a time in the future. The market state changes to

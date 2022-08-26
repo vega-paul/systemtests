@@ -353,68 +353,6 @@ def test_oracle_update(context,
     wait_for_market_settled(_market.id)
 
 
-@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
-def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
-    """
-    DSRC-8 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
-    reacts to the new oracle configuration and disregards the old one
-    """
-    proposer = o_proposer
-    traders = o_traders[:2]
-    randomstring = utils.stringRand(5)
-
-    oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
-                              settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",
-                              settlement_value="0",
-                              termination_key_name="oracle.test.termination" + randomstring,
-                              termination_value="True",
-                              # termination_fltr_key_type="Boolean"
-                              )
-
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    _market.propose(proposer)
-
-    # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
-
-    # open a position on market 1
-    order1 = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=100,
-        side="Buy",
-        trader=traders[0],
-        tforce="GTC",
-    )
-    order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=100,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
-    )
-    WaitOrderFilled(order2ref)
-
-    # update market to use timeout termination trigger oracle
-    delta_seconds = 25
-    timestamp = int(time.time()) + delta_seconds
-    updated_market = UpdateMarket(context,
-                                  _market.id,
-                                  proposer,
-                                  oracle_termination_key_name="vegaprotocol.builtin.timestamp",
-                                  # we need an internal oracle for the timestamp to work
-                                  oracle_termination_value=timestamp,
-                                  oracle_termination_condition="GtThanEqual"
-                                  )
-    updated_market.propose(proposer)
-    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
