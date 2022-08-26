@@ -132,10 +132,10 @@ def test_quantum_is_a_required_parameter(context, proposer):
     # Create the token in ganache
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    erc20_asset.submission.terms.new_asset.changes.quantum = ""
+    erc20_asset.quantum = ""
     erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.rejection_reason
-    assert 'invalid asset, quantum must not be zero' in erc20_asset.error_details
+    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
+    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
 
 @pytest.fixture(scope="function")

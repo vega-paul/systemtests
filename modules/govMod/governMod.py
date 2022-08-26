@@ -1034,7 +1034,7 @@ class BaseAsset:
             ref=self.ref,
             decimals=self.decimals,
             maxDeposit=self.maxDeposit,
-            quantum=1,
+            quantum=self.quantum,
         )
         self.current_proposal.propose(*args, **kwargs)
 
@@ -1293,7 +1293,7 @@ class ERC20Asset(BaseAsset):
             ref=self.ref,
             decimals=self.decimals,
             maxDeposit=self.maxDeposit,
-            quantum=1,
+            quantum=self.quantum,
             withdraw_threshold=self.withdraw_threshold,
             lifetime_limit=self.lifetime_limit,
             contract_address=self.contract_address,
