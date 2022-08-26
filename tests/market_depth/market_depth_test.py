@@ -337,6 +337,17 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
         tforce='GFA',
         expireInSecs=None
     )
+    # place a GTC order which will stay on the order book after auction is finished
+    ord_ref3, ord_id3 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=1,
+        price=1456,
+        side="Sell",
+        trader=traders[1],
+        tforce='GTC',
+        expireInSecs=None
+    )
 
     sdepth = {'price': '140000000', 'numberOfOrders': '1', 'volume': '2000000'}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
@@ -346,13 +357,13 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     buy_gfa_depth = len(depth['buy'])
     sell_gfa_depth = len(depth['sell'])
     assert buy_depth == buy_gfa_depth - 1
-    assert sell_depth == sell_gfa_depth - 1
+    assert sell_depth == sell_gfa_depth - 2
 
     # make sure the orders are cancelled when moving back to regular trading
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
     ordersMod.reset_market(context, market_id, keep_orders=True)
 
-    sdepth = {'price': '95100000', 'numberOfOrders': '1', 'volume': '500000'}
+    sdepth = {'price': '145600000', 'numberOfOrders': '1', 'volume': '100000'}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     ordersMod.find_and_verify_order_event(context,

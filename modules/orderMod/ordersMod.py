@@ -16,8 +16,8 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
-from vegaapiclient.generated.vega import vega_pb2 as vega
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega import vega_pb2 as vega
+from vega.commands.v1 import commands_pb2 as cmd
 from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeDict, statusDict, \
     orderErrorDict
 
@@ -54,7 +54,7 @@ def limit_order_submit(context,
     if expireInSecs:
         if isinstance(expireInSecs, int):
             expiresAt = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
         else:
@@ -81,7 +81,6 @@ def limit_order_submit(context,
     }
     logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response}")
     if "txHash" not in wallet_response:
         assert not confirm_order, f"Unexpected error for order: {wallet_response}"
         return wallet_response
@@ -170,7 +169,6 @@ def market_order_submit(context,
     }
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response}")
     if "txHash" not in wallet_response:
         return wallet_response
 
@@ -246,7 +244,7 @@ def pegged_order_submit(
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
-                    int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
@@ -336,7 +334,7 @@ def Exception_Pegged_Order_Submit(
     if expireInSecs:
         if isinstance(expireInSecs, int):
             submission.expires_at = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )
             # 120000000000
@@ -348,7 +346,6 @@ def Exception_Pegged_Order_Submit(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted Pegged Order {req} response {wallet_response}")
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
 
 
@@ -420,19 +417,29 @@ def wait_for_last_order_in_data_node():
             Get_Order_ByRef(o_ref, timeout=5)
             logging.info(f"Found order ref: {o_ref}")
 
+@timefunc
+def cancel_all_market_orders(context, market, side=None):
+    if side:
+        assert side in ['SIDE_BUY', 'SIDE_SELL']
+        logging.info(f"Cancel all applicable orders for {market=} and {side=}")
+    else:
+        logging.info(f"Cancel all applicable orders for {market=}")
 
-def cancel_all_market_orders(context, market):
     now = time.time()
-    logging.info(f"Cancel all applicable orders for market {market}")
-    orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+
+    orders = marketsTrading.GetOrdersByMarket(marketId=market)
     if len(orders) == 0:
         logging.info(f"No orders found for market")
         return
     logging.info(f"Orders found for market {len(orders)} {orders}")
     for ord in orders:
-        logging.info(f"cancelling {ord['id']} status {ord['status']}")
-        trader = utils.inverse_trader_lookup(context, ord['partyId'])
-        cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
+        if (side is None or ord['side'] == side) and ord['partyId'] != 'network' and ord['type'] != 'TYPE_NETWORK':
+            logging.info(f"cancelling {ord['id']} status {ord['status']}")
+            trader = utils.inverse_trader_lookup(context, ord['partyId'])
+            cancel_order(context, market=ord['marketId'], trader=trader, orderId=ord['id'], confirm_cancel=True)
+        else:
+            logging.info(f"ignoring order with id: {ord['id']}")
+
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
 
@@ -452,6 +459,7 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
             logging.info(f"Order to cancel is not correct status {order_status}")
             return False
         cancellation.order_id = orderId
+
     req = {
         "orderCancellation": MessageToDict(
             cancellation, including_default_value_fields=True
@@ -500,7 +508,7 @@ def Limit_Order_Submit_Exception(
 ):
     if expireInSecs:
         expires_at = str(
-            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -522,7 +530,6 @@ def Limit_Order_Submit_Exception(
     }
 
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted exception order with ref: {ord_ref} {req} {err}")
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg} "
 
 
@@ -545,7 +552,6 @@ def Market_Order_Submit_Exception(
         )
     }
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted order with ref: {ord_ref} {req} {err}")
     assert "txHash" in err, f"Order submission error {err}"
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg}"
 
@@ -572,7 +578,7 @@ def amend_order(
 ):
     if expireInSecs:
         expires_at = str(
-            int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+            int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
@@ -608,7 +614,6 @@ def amend_order(
     }
 
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Order wallet response: {wallet_response} for ref {req}")
     if not "txHash" in wallet_response:
         logging.info(f"Error amending order: {wallet_response}")
 
@@ -677,14 +682,14 @@ def amend_order_request(
     )
 
     if price:
-        amendment.price.value = str(price)
+        amendment.price = str(price)
     if sizeDelta:
         sizeDelta = sizeDelta
         amendment.size_delta = sizeDelta
     if timeInForce:
         amendment.time_in_force = tifDict.get(timeInForce)["Val"]
     if expireInSecs:
-        amendment.expires_at.value = int(expireInSecs)
+        amendment.expires_at = int(expireInSecs)
     if pOff:
         amendment.pegged_offset = str(pOff)
     if pRef:
@@ -720,7 +725,6 @@ def Exception_Amend_Order(
     req = {"orderAmendment": MessageToDict(amend, including_default_value_fields=True)}
     logging.info(f"Order Amendment req is {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Wallet resp for order amendment is {wallet_response}")
     assert errMsg in wallet_response, f"Expected exception does not match actual {wallet_response}"
 
 
@@ -1186,8 +1190,8 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     jsons = {}
     while now + timeout > time.time():
         try:
-            request = api.trd.OrderByIDRequest(order_id=orderId)
-            response = api.grpc_stub_trd_data.OrderByID(request)
+            request = api.trd_v2.GetOrderRequest(order_id=orderId)
+            response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
             time.sleep(0.2)
@@ -1200,10 +1204,11 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
     now = time.time()
     while now + 10 > time.time():
         try:
-            request = api.trd.OrderByIDRequest(order_id=orderId, version=ver)
-            response = api.grpc_stub_trd_data.OrderByID(request)
+            request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
+            response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
+            logging.info(e)
             time.sleep(0.2)
         else:
             return jsons["order"]
@@ -1216,24 +1221,30 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
 
 
 def Get_Order_ByRef(ref_id, timeout=10):
-    jsons = {}
+    order = {}
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            request = api.trd.OrderByReferenceRequest(reference=str(ref_id))
-            response = api.grpc_stub_trd_data.OrderByReference(request)
-            jsons = to_json(response)
+            request = api.trd_v2.ListOrdersRequest(reference=str(ref_id))
+            response = api.grpc_stub_trd_data_v2.ListOrders(request)
+            if len(response.orders.edges) == 0:
+                continue
+            # Note: there is nothing stopping multiple orders having the same reference; how
+            #       do we know we've got the one we want?
+            order = to_json(response.orders.edges[0].node)
         except grpc.RpcError as e:
             time.sleep(0.2)
         else:
             break
-    assert jsons, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
-    return jsons["order"]
+    assert order, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
+    return order
 
 
 def OrderVersions_ById(orderId):
-    request = api.trd.OrderVersionsByIDRequest(order_id=str(orderId))
-    return to_json(order_version_by_id(request))
+    request = api.trd_v2.ListOrderVersionsRequest(order_id=str(orderId))
+    response = api.grpc_stub_trd_data_v2.ListOrderVersions(request)
+    orders = [to_json(edge.node) for edge in response.orders.edges]
+    return {"orders": orders}
 
 
 def OrderHasAllFields(order):
@@ -1267,11 +1278,6 @@ def OrderListHasAllFields(order):
     assert "type" in order, "No Type in Order"
     assert "version" in order, "No Version in Order"
     assert "updatedAt" in order, "No UpdatedAt in Order"
-
-
-def _GetOrdsByParty(context, party_id):
-    request = api.trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
-    return to_json(orders_by_party(api.grpc_stub_trd_data, request))
 
 
 def VegaOrder(
@@ -1309,12 +1315,12 @@ def VegaOrder(
 
 
 def EstimateOrderFees(order):
-    request = api.trd.EstimateFeeRequest(order=order)
+    request = api.trd_v2.EstimateFeeRequest(order=order)
     return to_json(estimate_fee(request))
 
 
 def EstimateOrderMargins(order):
-    request = api.trd.EstimateMarginRequest(order=order)
+    request = api.trd_v2.EstimateMarginRequest(order=order)
     return to_json(estimate_margin(request))
 
 
@@ -1372,9 +1378,6 @@ def LiqProvisionSubmission(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(
-        f"Submitted LiqProvisionSubmission with ref: {ref} {req} {wallet_response}"
-    )
     if "txHash" not in wallet_response:
         return wallet_response
 
@@ -1389,9 +1392,6 @@ def LiqProvisionCancellation(context, trader, marketId=None):
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(
-        f"Submitted LiqProvisionCancellation with ref: {req} {wallet_response}"
-    )
     assert "txHash" in wallet_response
     return wallet_response
 
@@ -1418,7 +1418,6 @@ def LiqProvisionAmendment(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted LiqProvisionAmendment with ref: {req} {wallet_response}")
     # assert "txHash" in wallet_response
     return wallet_response
 
@@ -1525,16 +1524,13 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
                     ), response
 
 
-def order_version_by_id(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.OrderVersionsByID(req))
-
 
 def estimate_fee(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateFee(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data_v2.EstimateFee(req))
 
 
 def estimate_margin(req):
-    return catch_rpc_error(lambda: api.grpc_stub_trd_data.EstimateMargin(req))
+    return catch_rpc_error(lambda: api.grpc_stub_trd_data_v2.EstimateMargin(req))
 
 
 def order_by_id(grpc_stub, req):
@@ -1620,19 +1616,19 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
-    pagination = api.trd.Pagination(limit=0)
-    request = api.trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
+    request = api.trd_v2.ListOrdersRequest(party_id=pubkey)
     now = time.time()
     while time.time() <= now + wait:
         try:
-            response = api.grpc_stub_trd_data.OrdersByParty(request)
+            response = api.grpc_stub_trd_data_v2.ListOrders(request)
         except grpc.RpcError:
             logging.debug(f"OrdersByPartyRequest response not ready yet {pubkey}")
             continue
         else:
             if expected:
-                if not response.orders: continue
-            return to_json(response)
+                if not response.orders.edges: continue
+            orders = [to_json(edge.node) for edge in response.orders.edges]
+            return {"orders": orders}
     if expected:
         raise AssertionError(
             f"Timeout reached when expecting to receive order response content"
@@ -1699,7 +1695,7 @@ def reset_market(context,
 
     if "CONTINUOUS" in state_reqd and "AUCTION" in current_state:
         if not keep_orders:
-            if len(marketsTrading.GetOrdersByMarket(marketId=market)['orders']) > 0:
+            if len(marketsTrading.GetOrdersByMarket(marketId=market)) > 0:
                 logging.info("Reset - Cancelling 'traders' orders....")
                 cancel_traders_orders(context, traders)
         logging.info("Reset - Resubmitting liquidity....")
@@ -1722,7 +1718,7 @@ def reset_market(context,
                          bestAsk=bestAsk,
                          submit_liquidity=submit_liquidity,
                          keep_orders=keep_orders,
-                         recursive=True, # So that we don't potentially enter an infinite loop!
+                         recursive=True,  # So that we don't potentially enter an infinite loop!
                          )
         else:
             logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
@@ -1803,7 +1799,7 @@ def WaitForOrdersAtPrice(market, price, side, timeout=10):
     active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
 
     while time.time() <= start + timeout:
-        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)
         if len(orders) == 0:
             logging.info(f"No orders found for market {market}")
             continue
@@ -1819,7 +1815,7 @@ def WaitForOrdersCount(market, count, timeout=10):
     start = time.time()
 
     while time.time() <= start + timeout:
-        orders = marketsTrading.GetOrdersByMarket(marketId=market)["orders"]
+        orders = marketsTrading.GetOrdersByMarket(marketId=market)
         if len(orders) != count:
             logging.info(f"No valid orders count found for market {market}...")
             continue

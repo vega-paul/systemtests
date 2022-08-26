@@ -54,10 +54,10 @@ def test_delegation_memory_limit(context):
     node_id = node_details['id']
     trader = stake_holders[0]
 
-    start_epoch = api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq
+    start_epoch = api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq
     end_epoch = start_epoch + no_of_epochs
     for submit in range(no_of_epochs):
-        logging.info("Epoch %s" % api.grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        logging.info("Epoch %s" % api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
         for d in range(no_of_delegations):
             resp = networkMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode('utf-8'))
             if "txHash" not in resp:

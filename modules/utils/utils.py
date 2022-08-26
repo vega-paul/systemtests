@@ -4,8 +4,9 @@ import multiprocessing.pool
 import time
 import uuid
 from logging.handlers import QueueHandler, QueueListener
+import threading
 from google.protobuf.empty_pb2 import Empty
-
+import threading
 import settings
 from decorators import timefunc
 from modules.apiMod.apiMod import API
@@ -14,6 +15,7 @@ from settings import *
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from multiprocessing.pool import Pool
+from modules.vegacapsule.vega_commands import announce_node
 
 
 logger = logging.getLogger()
@@ -35,8 +37,49 @@ def propstate(in_state):
         return proposalStateDict[in_state].get("Name")
 
 
-def pause_until_new_epoch(max_wait=30, no_epochs=1):
+def wait_for_epoch(target_epoch, max_wait=30):
     epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+    epoch_expiry = (
+            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    )  # billionths of a second
+    target_epoch = int(target_epoch)
+    cur_epoch = int(epoch_data.epoch.seq)
+    no_epochs = target_epoch - cur_epoch
+    now = time.time()
+    wait_time = max(epoch_expiry, now) + max_wait
+
+
+    logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
+    logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
+
+    while time.time() <= wait_time:
+
+        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        new_epoch = int(epoch_data.epoch.seq)
+
+        if target_epoch < new_epoch:
+            logging.info(f"Reached target epoch {target_epoch} already some time ago - debugging ?")
+            break
+
+        if new_epoch == target_epoch:
+            logging.info(f"Reached target epoch {target_epoch}")
+            break
+        elif new_epoch != cur_epoch:
+            cur_epoch = new_epoch
+            # Reset wait time, we're at least making progress.
+            wait_time = max(epoch_expiry, now) + max_wait
+            logging.info(
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+        time.sleep(0.2)
+
+    new_epoch = int(epoch_data.epoch.seq)
+    assert (
+            new_epoch == target_epoch
+    ), f"Did not reach epoch {target_epoch}."
+
+def pause_until_new_epoch(max_wait=30, no_epochs=1):
+    epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
     epoch_expiry = (
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
@@ -50,7 +93,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
     while time.time() <= wait_time:
-        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
         if new_epoch == target_epoch:
@@ -170,7 +213,7 @@ def logger_init(context):
     return logging_queue
 
 
-def wrapped_worker_method(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
+def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
                           wrap_exception=False):
     try:
         worker_init_lock.acquire()
@@ -325,23 +368,25 @@ def return_pool(workers=None):
     logging.info(f"Returning a pool - number of workers {workers}")
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
-    multiprocessing.pool.worker = wrapped_worker_method
-
+    multiprocessing.pool.worker = wrapped_worker
     pool = context.Pool(
         workers, worker_init, [logging_queue, get_context()]
     )
+    no_of_workers_allocated = pool._processes
+    if no_of_workers_allocated < workers:
+        logging.info(f"Worker pool has less workers {no_of_workers_allocated} than required {workers} - worker concurrency and subsequency results are compromised!")
     return pool
 
 
 def AddSubVegaTime(secs):
     if secs > 0:
         return (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 + int(secs) * 1000000000
         )
     elif secs < 0:
         newTime = (
-                int(api.grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
                 - abs(int(secs)) * 1000000000
         )
         # print(newTime)
@@ -374,6 +419,7 @@ def scan_events(
         epoch_seq=None,
         rows_reqd=None,
         version=None,
+        tx_hash=None
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -393,7 +439,7 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Waiting up to {int(tmout - time.time())} seconds. Event scanning {event_type} nodeID {node_id} epoch {epoch_seq} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder} search_list {search_list}"
+            f"{event_type} scan - timeout is {int(tmout - time.time())}s - filters=nodeID {node_id} epoch={epoch_seq} marketId={marketId} trader={trader} pubkey={pubkey} ref={ref} prop={prop} state={state} tx_hash={tx_hash} OnlyFirstOrder={OnlyFirstOrder} version={version} search_list={search_list} rows_reqd={rows_reqd}"
         )
         if type(event_type) is str:
             try:
@@ -401,13 +447,13 @@ def scan_events(
                 logfile = open(logfilepath, "r")
             except FileNotFoundError:
                 logging.info(
-                    f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
+                    f"{event_type} scan - didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
                 )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
                 logfile = open(logfilepath, "r")
             rows_collected = 0
-            while time.time() <= tmout:
+            while time.time() < tmout:
                 logfile.seek(0)
                 for row in logfile:
                     if not is_json(row):
@@ -449,7 +495,7 @@ def scan_events(
                             # proposals with known ID, ref and known State reqd - single record event
                             if row_check(row, state) and row_check(row, ref):
                                 add_row = True
-                                lets_return = True
+                                # lets_return = True
 
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
@@ -595,7 +641,7 @@ def scan_events(
                             if len(search_list) > 0:
                                 if all(
                                         [
-                                            search_string in row
+                                            str(search_string) in row
                                             for search_string in search_list
                                         ]
                                 ):
@@ -625,12 +671,16 @@ def scan_events(
                                         add_row = True
                                 else:
                                     add_row = True
+                        if event_type == "BUS_EVENT_TYPE_DELEGATION_BALANCE":
+                            if row_check(row, tx_hash):
+                                add_row = True
+                                lets_return = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
                         if rows_reqd is not None and rows_collected == rows_reqd:
                             logging.info(
-                                f"Reached maximum required event rows {rows_reqd}"
+                                f"{event_type} scan - reached maximum required event rows {rows_reqd}"
                             )
                             lets_return = True
                         if lets_return:
@@ -641,12 +691,10 @@ def scan_events(
 
             elapsed_scan = time.time() - start_scan
             logging.info(
-                f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs"
+                f"{event_type} scan - completed - found {len(events_selected)} event(s) in {elapsed_scan}secs"
             )
-            logging.debug("Events collected %s" % [event for event in events_selected])
+            logging.debug("{event_type} scan - events collected %s" % [event for event in events_selected])
 
-    if len(events_selected) == 0:
-        logging.info(f"No event data found for event type")
     stream = events_selected
     return stream
 
@@ -695,6 +743,7 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
         if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
             logging.info("node types as expected")
             return found_tendermint, found_ersatz, found_pending
+        logging.info(f"current node sets (tm, ez, pending) {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}")
         time.sleep(1)
 
     if not do_assert:
@@ -833,7 +882,7 @@ def pm_market_profile():
 
 
 def find_tx_error_event_by_hash(txHash, timeout=10):
-    logging.info("TX Error check")
+    logging.info("Running TX Error check")
     ebus_evnts = scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
         search_list=[txHash],
@@ -892,6 +941,47 @@ def wait_next_block(no_of_blocks=1, start_block=None):
     logging.info(f"Block height now {new_block}")
 
 
+def wait_for_validator_update(node_wallet_pk, from_epoch):
+    """
+    Find any validator updates that happen
+    """
+    logging.info(f"looking for validator update for {node_wallet_pk} in epoch {from_epoch}")
+    update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
+    update_events = [json.loads(e) for e in update_events]
+    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(from_epoch)]
+    assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
+    return evts[-1]
+
+
+def announce_node_to_pending(network_node, pubkey, index):
+    logging.info(f"announcing node with pubkey {pubkey} into the validator set")
+
+    tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
+    networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
+    network_node.wait_until_ready()
+
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
+    announce_node(network_node, from_epoch)
+    validator_update = wait_for_validator_update(pubkey, from_epoch)
+    logging.info(f"found update event: {validator_update}")
+    node_id = validator_update['validatorUpdate']['nodeId']
+
+    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
+        pause_until_new_epoch()
+
+    networkMod.get_node_details(node=node_id)
+    return node_id
+
+
+def announce_nodes_to_pending(node_list: list):
+    threads = []
+    for new_node in node_list:
+        thread = threading.Thread(target=announce_node_to_pending, args=(new_node["network_node"], new_node["pubKey"], new_node["index"]))
+        threads.append(thread)
+        thread.start()
+
+    for t in threads:
+        t.join()
 
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
     profile_dict = profile_dict * duplicate
@@ -916,3 +1006,11 @@ def kwarg_map(f, *arg):
     args, kwargs = arg
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     return f(args, **kwargs)
+
+class ThreadWithResult(threading.Thread):
+    def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
+        self.result = None
+
+        def function():
+            self.result = target(*args, **kwargs)
+        super().__init__(group=group, target=function, name=name, daemon=daemon)

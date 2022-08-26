@@ -15,9 +15,6 @@ from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
 from modules.apiMod.apiMod import API
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.api.v1 import core as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 api = API()
 
@@ -1945,7 +1942,6 @@ context
     )
 
 
-
 def test_AmendPriceTaintedKey(
 context
 ):
@@ -1993,7 +1989,6 @@ context
     assert r.text == '{"error":"public key is tainted","details":null}'
     # response = ordersMod.Get_Order_ById(ord_id)
     # print(response)
-
 
 
 def test_AmendGTCMarginCheckFail(
@@ -2819,12 +2814,20 @@ context
     )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5486")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (10, "Expired", 1049),
+        (40, "Active", 898),
+    ],
+    indirect=True,
+)
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_all_fields_on_pegged_order(context,
                                           traders,
-                                          market):
+                                          market,
+                                          order_param):
     """
     0004-AMND-012
     All amendable fields can be amended in the same amend message
@@ -2840,11 +2843,10 @@ def test_amend_all_fields_on_pegged_order(context,
                                               )
     # Now amend all fields at once.
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1, pegOff=2, pegRef="bestBidPrice",
-                          timeInForce="GTT", expireInSecs="10")
+                          timeInForce="GTT", expireInSecs=order_param[0], status=order_param[1])
     logging.info(f"Found this order at: {ordersMod.Get_Order_ById(orderId=oid_1)}")
     ordersMod.find_and_verify_order_event(context, market=market, trader=traders[0], ordRef=oref_1, size=2, side="Buy",
-                                 status="Cancelled", pegOrdOff=2, pegOrdRef="bestBidPrice", price=1010)
-
+    status=order_param[1], pegOrdOff=2, pegOrdRef="bestBidPrice", price=order_param[2], amendVer=2)
 
 
 @pytest.mark.full
@@ -3610,13 +3612,13 @@ def test_CheckAmendsUpdatedAt(context):
     Checks that all of the amended trades have
     field updatedAt value set.
     """
-    jsons = marketsTrading.GetOrdersByMarket(context["MarketID"])
-    if not jsons["orders"]:
+    orders = marketsTrading.GetOrdersByMarket(context["MarketID"])
+    if not orders:
         assert False, "No orders for market: {}".format(context["MarketID"])
-    for i in range(0, len(jsons["orders"])):
-        if jsons["orders"][i]["version"] != "1":
-            assert jsons["orders"][i]["updatedAt"] != "", (
-                "updatedAt not set for order: %s" % jsons["orders"][i]["id"]
+    for order in orders:
+        if order["version"] != "1":
+            assert order["updatedAt"] != "", (
+                "updatedAt not set for order: %s" % order["id"]
             )
 
 

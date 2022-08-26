@@ -12,6 +12,7 @@ except ModuleNotFoundError:
     sys.path.append(path_to_settings)
     from settings import ROOT_DIR, VEGATOOLS, BASE_URL
 
+
 url = BASE_URL["local_vegatools"]
 
 

@@ -1,11 +1,12 @@
-vega_binary_path       = "./vega"
-prefix                 = "st-local"
-node_dir_prefix        = "node"
-tendermint_node_prefix = "tendermint"
-vega_node_prefix       = "vega"
-data_node_prefix       = "data"
-wallet_prefix          = "wallet"
-faucet_prefix          = "faucet"
+vega_binary_path         = "./vega"
+vega_capsule_binary_path = "./vegacapsule"
+prefix                   = "st-local"
+node_dir_prefix          = "node"
+tendermint_node_prefix   = "tendermint"
+vega_node_prefix         = "vega"
+data_node_prefix         = "data"
+wallet_prefix            = "wallet"
+faucet_prefix            = "faucet"
 
 network "testnet" {
 	ethereum {
@@ -43,7 +44,7 @@ EOT
 
   pre_start {
     docker_service "ganache-1" {
-      image = "vegaprotocol/ganache:v1.2.2"
+      image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
       args = [
         "--blockTime", "1",
@@ -61,7 +62,7 @@ EOT
       auth_soft_fail = true
     }
     docker_service "postgres-1" {
-      image = "timescale/timescaledb:2.6.0-pg14"
+      image = "timescale/timescaledb:2.7.1-pg14"
       cmd = "postgres"
       args = []
       env = {
@@ -332,7 +333,7 @@ EOT
 
 [Snapshot]
     Level = "Debug"
-    KeepRecent = 10000
+    KeepRecent = 10
 
 
 [StateVar]
@@ -344,9 +345,9 @@ EOT
 // ============================
 
 	  tendermint = <<-EOT
-log-level = "info"
+log_level = "info"
 
-proxy-app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
 moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [rpc]
@@ -355,12 +356,12 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr-book-strict = false
-  max-packet-msg-payload-size = 4096
+  addr_book_strict = false
+  max_packet_msg_payload_size = 4096
   pex = false
-  allow-duplicate-ip = true
+  allow_duplicate_ip = true
 
-  persistent-peers = "{{- range $i, $peer := .NodePeers -}}
+  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
@@ -368,15 +369,15 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [mempool]
   size = 10000
-  cache-size = 20000
+  cache_size = 20000
 
 [consensus]
-  skip-timeout-commit = true
+  skip_timeout_commit = true
 
 [statesync]
   enable = false
-  discovery-time = "5s"
-  rpc-servers = "{{- range $i, $peer := .NodePeers -}}
+  discovery_time = "5s"
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7
   {{- end -}}"
@@ -524,7 +525,7 @@ EOT
 
 [Snapshot]
 	Level = "Debug"
-	KeepRecent = 10000
+	KeepRecent = 10
 
 [StateVar]
 	Level = "Debug"
@@ -550,6 +551,9 @@ GatewayEnabled = true
   Level = "Info"
   Port = 30{{.NodeNumber}}7
   CoreNodeGRPCPort = 30{{.NodeNumber}}2
+  WebUIEnabled = true
+  WebUIPort = 30{{.NodeNumber}}6
+  Reflection = true
 
 [Pprof]
   Level = "Info"
@@ -585,9 +589,9 @@ EOT
 // ============================
 
 	  tendermint = <<-EOT
-log-level = "info"
+log_level = "info"
 
-proxy-app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
 moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [rpc]
@@ -596,26 +600,25 @@ moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
 
 [p2p]
   laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
-  addr-book-strict = false
-  max-packet-msg-payload-size = 4096
+  addr_book_strict = false
+  max_packet_msg_payload_size = 4096
   pex = false
-  allow-duplicate-ip = true
-  persistent-peers = "{{- range $i, $peer := .NodePeers -}}
+  allow_duplicate_ip = true
+  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
   {{- end -}}"
-  queue = "simple-priority"
 
 [mempool]
   size = 10000
-  cache-size = 20000
+  cache_size = 20000
 
 [consensus]
-  skip-timeout-commit = false
+  skip_timeout_commit = true
 
 [statesync]
   enable = false
-  rpc-servers = "{{- range $i, $peer := .NodePeers -}}
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
 	  127.0.0.1:266{{$peer.Index}}7
   {{- end -}}"

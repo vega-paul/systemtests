@@ -5,7 +5,6 @@ import pytest
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from tests import conftest
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import binascii
 from modules.walletMod import walletsMod
 from modules.marketTrad import marketsTrading

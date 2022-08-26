@@ -6,12 +6,12 @@ import pytest
 from modules import exceptionHandler
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
 
 import time
 import asyncio
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.assetsMod import astsMod
 from modules.utils import utils
 from modules.marketTrad import marketsTrading
@@ -76,7 +76,7 @@ def test_Markets(context):
     data structure is as expected.
     """
     try:
-        response = api.grpc_stub_trd_data.Markets(Empty())
+        response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -85,88 +85,88 @@ def test_Markets(context):
     except Exception as e:
         raise e
     if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        for i in range(0, len(jsons["markets"])):
-            assert "id" in jsons["markets"][i]
-            assert "tradableInstrument" in jsons["markets"][i]
-            assert "instrument" in jsons["markets"][i]["tradableInstrument"]
-            assert "id" in jsons["markets"][i]["tradableInstrument"]["instrument"]
-            assert "code" in jsons["markets"][i]["tradableInstrument"]["instrument"]
-            assert "name" in jsons["markets"][i]["tradableInstrument"]["instrument"]
+        markets = [MessageToDict(edge.node) for edge in response.markets.edges]
+        for market in markets:
+            assert "id" in market
+            assert "tradableInstrument" in market
+            assert "instrument" in market["tradableInstrument"]
+            assert "id" in market["tradableInstrument"]["instrument"]
+            assert "code" in market["tradableInstrument"]["instrument"]
+            assert "name" in market["tradableInstrument"]["instrument"]
             # assert ('baseName' in
             #        jsons['markets'][i]['tradableInstrument']['instrument'])
             # assert ('quoteName' in
             #         jsons['markets'][i]['tradableInstrument']['instrument'])
-            assert "metadata" in jsons["markets"][i]["tradableInstrument"]["instrument"]
+            assert "metadata" in market["tradableInstrument"]["instrument"]
             # assert (int(jsons['markets'][i]['tradableInstrument']
             #             ['instrument']['initialMarkPrice']) > 0)
-            assert "future" in jsons["markets"][i]["tradableInstrument"]["instrument"]
+            assert "future" in market["tradableInstrument"]["instrument"]
             assert (
                 "maturity"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
+                in market["tradableInstrument"]["instrument"]["future"]
             )
             assert (
                 "settlementAsset"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
+                in market["tradableInstrument"]["instrument"]["future"]
             )
             assert (
                 "oracleSpec"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
+                in market["tradableInstrument"]["instrument"]["future"]
             )
             assert (
                 "id"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpec"
                 ]
             )
             assert (
                 "pubKeys"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpec"
                 ]
             )
             assert (
                 "filters"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpec"
                 ]
             )
             assert (
                 "conditions"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpec"
                 ]["filters"][0]
             )
             assert (
                 "key"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpec"
                 ]["filters"][0]
             )
             assert (
                 "oracleSpecBinding"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
+                in market["tradableInstrument"]["instrument"]["future"]
             )
             assert (
                 "settlementPriceProperty"
-                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpecBinding"
                 ]
             )
-            assert "marginCalculator" in jsons["markets"][i]["tradableInstrument"]
+            assert "marginCalculator" in market["tradableInstrument"]
             assert (
                 "scalingFactors"
-                in jsons["markets"][i]["tradableInstrument"]["marginCalculator"]
+                in market["tradableInstrument"]["marginCalculator"]
             )
             assert (
                 "searchLevel"
-                in jsons["markets"][i]["tradableInstrument"]["marginCalculator"][
+                in market["tradableInstrument"]["marginCalculator"][
                     "scalingFactors"
                 ]
             )
             assert (
                 int(
-                    jsons["markets"][i]["tradableInstrument"]["marginCalculator"][
+                    market["tradableInstrument"]["marginCalculator"][
                         "scalingFactors"
                     ]["initialMargin"]
                 )
@@ -174,31 +174,31 @@ def test_Markets(context):
             )
             assert (
                 int(
-                    jsons["markets"][i]["tradableInstrument"]["marginCalculator"][
+                    market["tradableInstrument"]["marginCalculator"][
                         "scalingFactors"
                     ]["collateralRelease"]
                 )
                 > 0
             )
-            assert "logNormalRiskModel" in jsons["markets"][i]["tradableInstrument"]
+            assert "logNormalRiskModel" in market["tradableInstrument"]
             assert (
                 "riskAversionParameter"
-                in jsons["markets"][i]["tradableInstrument"]["logNormalRiskModel"]
+                in market["tradableInstrument"]["logNormalRiskModel"]
             )
             assert (
-                "tau" in jsons["markets"][i]["tradableInstrument"]["logNormalRiskModel"]
+                "tau" in market["tradableInstrument"]["logNormalRiskModel"]
             )
             assert (
                 "params"
-                in jsons["markets"][i]["tradableInstrument"]["logNormalRiskModel"]
+                in market["tradableInstrument"]["logNormalRiskModel"]
             )
-            assert "decimalPlaces" in jsons["markets"][i]
-            assert "fees" in jsons["markets"][i]
-            assert "factors" in jsons["markets"][i]["fees"]
-            assert "makerFee" in jsons["markets"][i]["fees"]["factors"]
-            assert "infrastructureFee" in jsons["markets"][i]["fees"]["factors"]
-            assert "liquidityFee" in jsons["markets"][i]["fees"]["factors"]
-            assert "tickSize" in jsons["markets"][i]["continuous"]
+            assert "decimalPlaces" in market
+            assert "fees" in market
+            assert "factors" in market["fees"]
+            assert "makerFee" in market["fees"]["factors"]
+            assert "infrastructureFee" in market["fees"]["factors"]
+            assert "liquidityFee" in market["fees"]["factors"]
+            assert "tickSize" in market["continuous"]
 
     else:
         assert False
@@ -209,7 +209,7 @@ def test_MarketsData(context):
     Gets all the markets data and checks that
     data structure is as expected.
     """
-    response = api.grpc_stub_trd_data.MarketsData(Empty())
+    response = api.grpc_stub_trd_data_v2.ListLatestMarketData(Empty())
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons["marketsData"])):
@@ -237,9 +237,9 @@ def test_MarketDataByID(context):
     Gets MarketDataByID and checks
     that all fields are present.
     """
-    marketList = []
+    market_ids = []
     try:
-        response = api.grpc_stub_trd_data.Markets(Empty())
+        response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -248,13 +248,11 @@ def test_MarketDataByID(context):
     except Exception as e:
         raise e
     if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        for i in range(0, len(jsons["markets"])):
-            marketList.append(jsons["markets"][i]["id"])
-    for market in marketList:
-        request = trd.MarketDataByIDRequest(market_id=market)
+        market_ids = [edge.node.id for edge in response.markets.edges]
+    for market in market_ids:
+        request = trd_v2.GetLatestMarketDataRequest(market_id=market)
         try:
-            response = api.grpc_stub_trd_data.MarketDataByID(request)
+            response = api.grpc_stub_trd_data_v2.GetLatestMarketData(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 print("Market: ", market)
@@ -294,105 +292,75 @@ def test_get_markets_by_id(context):
     Details of a market's tradable instrument must be available for each market through the API (0001-MKTF-003)
     Market framework can report position decimal places 0001-MKTF-004
     """
-    marketList = []
-    try:
-        response = api.grpc_stub_trd_data.Markets(Empty())
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        raise e
-    if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        for i in range(0, len(jsons["markets"])):
-            marketList.append(jsons["markets"][i]["id"])
-    found_at_least_one_market = False
-    for market in marketList:
-        request = trd.MarketByIDRequest(market_id=market)
-        try:
-            response = api.grpc_stub_trd_data.MarketByID(request)
-        except grpc.RpcError as grpc_error:
-            if grpc_error.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(grpc_error)
-            else:
-                raise err
-        except Exception as err:
-            raise err
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        found_at_least_one_market = True
-        assert "id" in jsons["market"]
-        assert "tradableInstrument" in jsons["market"]
-        assert "instrument" in jsons["market"]["tradableInstrument"]
-        assert "id" in jsons["market"]["tradableInstrument"]["instrument"]
-        assert "code" in jsons["market"]["tradableInstrument"]["instrument"]
-        assert "metadata" in jsons["market"]["tradableInstrument"]["instrument"]
-        assert "future" in jsons["market"]["tradableInstrument"]["instrument"]
-        assert (
-            "settlementAsset"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-        )
-        assert (
-            "oracleSpecForSettlementPrice"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-        )
-        assert (
-            "oracleSpecForTradingTermination"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-        )
-        assert (
-            "oracleSpecBinding"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-        )
-        assert (
-            "id"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                "oracleSpecForSettlementPrice"
-            ]
-        )
-        assert (
-            "pubKeys"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                "oracleSpecForSettlementPrice"
-            ]
-        )
-        assert (
-            "filters"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                "oracleSpecForSettlementPrice"
-            ]
-        )
-        assert (
-            "conditions"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                "oracleSpecForSettlementPrice"
-            ]["filters"][0]
-        )
-        assert (
-            "key"
-            in jsons["market"]["tradableInstrument"]["instrument"]["future"][
-                "oracleSpecForSettlementPrice"
-            ]["filters"][0]
-        )
-        assert "logNormalRiskModel" in jsons["market"]["tradableInstrument"]
-        assert (
-            "riskAversionParameter"
-            in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-        )
-        assert "tau" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-        assert (
-            "params" in jsons["market"]["tradableInstrument"]["logNormalRiskModel"]
-        )
-        assert "decimalPlaces" in jsons["market"]
-        assert "settlementPriceDecimals" in jsons["market"]["tradableInstrument"]["instrument"]["future"]
-        assert "positionDecimalPlaces" in jsons["market"]
-        logging.info(f"Verified market content {jsons['market']['id']}")
-    if not found_at_least_one_market:
-        raise AssertionError(f"No markets returned for checking")
+    markets = marketsTrading.list_markets()['markets']['edges']
+    for each in markets:
+        market = each['node']
 
+        assert "id" in market
+        assert "tradableInstrument" in market
+        assert "instrument" in market["tradableInstrument"]
+        assert "id" in market["tradableInstrument"]["instrument"]
+        assert "code" in market["tradableInstrument"]["instrument"]
+        assert "metadata" in market["tradableInstrument"]["instrument"]
+        assert "future" in market["tradableInstrument"]["instrument"]
+        assert (
+                "settlementAsset"
+                in market["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+                "oracleSpecForSettlementPrice"
+                in market["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+                "oracleSpecForTradingTermination"
+                in market["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+                "oracleSpecBinding"
+                in market["tradableInstrument"]["instrument"]["future"]
+        )
+        assert (
+                "id"
+                in market["tradableInstrument"]["instrument"]["future"][
+                    "oracleSpecForSettlementPrice"
+                ]
+        )
+        assert (
+                "pubKeys"
+                in market["tradableInstrument"]["instrument"]["future"][
+                    "oracleSpecForSettlementPrice"
+                ]
+        )
+        assert (
+                "filters"
+                in market["tradableInstrument"]["instrument"]["future"][
+                    "oracleSpecForSettlementPrice"
+                ]
+        )
+        assert (
+                "conditions"
+                in market["tradableInstrument"]["instrument"]["future"][
+                    "oracleSpecForSettlementPrice"
+                ]["filters"][0]
+        )
+        assert (
+                "key"
+                in market["tradableInstrument"]["instrument"]["future"][
+                    "oracleSpecForSettlementPrice"
+                ]["filters"][0]
+        )
+        assert "logNormalRiskModel" in market["tradableInstrument"]
+        assert (
+                "riskAversionParameter"
+                in market["tradableInstrument"]["logNormalRiskModel"]
+        )
+        assert "tau" in market["tradableInstrument"]["logNormalRiskModel"]
+        assert (
+                "params" in market["tradableInstrument"]["logNormalRiskModel"]
+        )
+        assert "decimalPlaces" in market
+        assert "settlementPriceDecimals" in market["tradableInstrument"]["instrument"]["future"]
+        assert "positionDecimalPlaces" in market
 
 
 def test_MarketDepthEmpty(
@@ -713,8 +681,8 @@ def test_MarketDataBestBid(context):
             tforce="GTC",
         )
     time.sleep(4)
-    request = trd.MarketDataByIDRequest(market_id=context["MrktID_Enacted"])
-    response = api.grpc_stub_trd_data.MarketDataByID(request)
+    request = trd_v2.GetLatestMarketDataRequest(market_id=context["MrktID_Enacted"])
+    response = api.grpc_stub_trd_data_v2.GetLatestMarketData(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -738,8 +706,8 @@ def test_MarketDataBestAsk(context):
             tforce="GTC",
         )
     time.sleep(4)
-    request = trd.MarketDataByIDRequest(market_id=context["MrktID_Enacted"])
-    response = api.grpc_stub_trd_data.MarketDataByID(request)
+    request = trd_v2.GetLatestMarketDataRequest(market_id=context["MrktID_Enacted"])
+    response = api.grpc_stub_trd_data_v2.GetLatestMarketData(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -827,7 +795,7 @@ def test_GetOrderByMarketAndId(
                                            confirm_order=True,
                                            confirm_status=order_param[5],
                                            )
-    order = marketsTrading.orderByMarketAndID(context["MarketID"], ord_id)
+    order = marketsTrading.order_by_id(ord_id)
     ordersMod.OrderHasAllFields(order)
 
 
@@ -838,15 +806,17 @@ def test_OrdersByMarket(context
     Retrieves all the orders for the Market.
     Checks that all of the order fields are
     present.
+
     """
     logging.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd.OrdersByMarketRequest(market_id=context["MarketID"])
-    response = api.grpc_stub_trd_data.OrdersByMarket(request)
+    request = trd_v2.ListOrdersRequest(market_id=context["MarketID"])
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step2. Go through the list of all orders, check all fields present")
-    assert len(jsons["orders"]) > 0
-    for i in range(0, len(jsons["orders"])):
-        ordersMod.OrderListHasAllFields(jsons["orders"][i])
+    orders = jsons["orders"]['edges']
+    assert len(orders) > 0
+    for order in orders:
+        ordersMod.OrderListHasAllFields(order['node'])
 
 @pytest.mark.full
 @pytest.mark.parametrize(
@@ -880,13 +850,14 @@ def test_OrdersByPartyId(context, order_param):
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.
     ordersMod.Get_Order_ById(orderId=oid)
     # Now retrieve by party.
-    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
-    response = api.grpc_stub_trd_data.OrdersByParty(request)
+    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
-    assert len(jsons["orders"]) > 0
-    for i in range(0, len(jsons["orders"])):
-        ordersMod.OrderListHasAllFields(jsons["orders"][i])
+    orders = jsons["orders"]['edges']
+    assert len(orders) > 0
+    for order in orders:
+        ordersMod.OrderListHasAllFields(order['node'])
 
 
 @pytest.mark.parametrize(
@@ -961,10 +932,11 @@ def test_OrderByReference(
         tforce=order_param[4],
     )
     time.sleep(5)
-    request = trd.OrderByReferenceRequest(reference=str(ord_ref))
-    response = api.grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    ordersMod.OrderHasAllFields(jsons)
+    request = api.trd_v2.ListOrdersRequest(reference=str(ord_ref))
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
+    assert len(response.orders.edges) > 0
+    order = MessageToDict(response.orders.edges[0].node, including_default_value_fields=True)
+    ordersMod.OrderHasAllFields(order)
 
 
 def test_PartyById(context):
@@ -972,19 +944,18 @@ def test_PartyById(context):
     Retrieves parties by PartyID
     """
     for trader in traders:
-        request = trd.PartyByIDRequest(party_id=context["pubkeys"][trader])
-        response = api.grpc_stub_trd_data.PartyByID(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["party"]["id"] == context["pubkeys"][trader]
+        request = trd_v2.GetParty(party_id=context["pubkeys"][trader])
+        response = api.grpc_stub_trd_data_v2.GetParty(request)
+        party = MessageToDict(response.party, including_default_value_fields=True)
+        assert party["id"] == context["pubkeys"][trader]
 
 
 def test_GetAllParties(context):
     """
     Retrieves parties by PartyID
     """
-    response = api.grpc_stub_trd_data.Parties(Empty())
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert len(jsons["parties"]) > 0, "Parties not returned"
-    all_parties = [x["id"] for x in jsons["parties"] if x["id"] != "network"]
-    for party in context["pubkeys"].values():
-        assert party in all_parties
+    response = api.grpc_stub_trd_data_v2.ListParties(Empty())
+    assert response.parties.edges > 0, "Parties not returned"
+    returned_party_ids = [edge.node.id  for edge in response.parties.edges ]
+    for party_id in context["pubkeys"].values():
+        assert party_id in returned_party_ids

@@ -13,8 +13,10 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
+
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
+from settings import VEGA_POOL_ADDR
 
 pytestmark = pytest.mark.network_infra
 
@@ -103,11 +105,13 @@ def test_accepted_non_enacted_market_restored(context,
         },
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
     accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     market_before = marketsTrading.get_market(marketId=market.id)
     assert market_before["state"] == "STATE_PENDING"
     trader_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
-    assert market_before
+    assert market_before["state"] == "STATE_PENDING"
+    assert market_before["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # Now restart the networkMod from checkpoint.
     network.Network.restart_network_from_checkpoint()
@@ -117,6 +121,7 @@ def test_accepted_non_enacted_market_restored(context,
     market_after = marketsTrading.get_market(marketId=market.id)
     assert market_after
     assert market_after["state"] == "STATE_PENDING"
+    assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
     lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
     orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)['orders']
     trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
@@ -329,6 +334,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
                                               marketsTrading.apply_position_precision(market=market, size=1))
     accountsMod.wait_for_balance_not(start_balances[0], traders[0])
     accountsMod.wait_for_balance_not(start_balances[1], traders[1])
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2])
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3])
     new_general_balances = accountsMod.get_balances(traders[:4])
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     network.Network.restart_network_from_checkpoint()
@@ -533,7 +540,7 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
 @pytest.mark.network_infra_smoke
 def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_instance):
     """
-    Takes two traders with stake delegated to nodes. Stops the networkMod for a checkpoint. Adds stake to one trader and
+    Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
     removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
     (0073-LIMN-additional-tests)
     """
@@ -592,3 +599,29 @@ def ensure_available_stake_and_undelegated(context, proposers):
         assert amount > 0, f"Party reports no stake available for delegation."
         amounts.append(amount)
     return amounts
+
+
+@pytest.mark.network_infra
+def test_treasury_account_balances_restored_after_network_restart(context):
+    """
+        0055-TREA-010 - The network treasury account balances are restored after a network restart
+    """
+    new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
+
+    networkMod.wait_for_asset_reward_account(new_asset)
+
+    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    assert initial_rewards_account_balance == 0
+    top_up = 5
+    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
+                                        assetId=new_asset,
+                                        amount=top_up)
+
+    # network restart
+    network.Network.restart_network_from_checkpoint()
+
+    # get account balance after restart
+    after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+
+    # assert that The network treasury account balances are restored after a network restart
+    assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)

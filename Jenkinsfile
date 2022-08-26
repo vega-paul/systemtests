@@ -21,29 +21,17 @@ pipeline {
         timeout(time: 2, unit: 'HOURS')
     }
     parameters {
-        string( name: 'VEGA_CORE_BRANCH', defaultValue: '',
+        string( name: 'VEGA_BRANCH', defaultValue: '',
                 description: '''Git branch, tag or hash of the vegaprotocol/vega repository.
                     e.g. "develop", "v0.44.0 or commit hash. Default empty: use latests published version.''')
-        string( name: 'DATA_NODE_BRANCH', defaultValue: '',
-                description: '''Git branch, tag or hash of the vegaprotocol/data-node repository.
-                    e.g. "develop", "v0.44.0" or commit hash. Default empty: use latests published version.''')
-        string( name: 'VEGAWALLET_BRANCH', defaultValue: '',
-                description: '''Git branch, tag or hash of the vegaprotocol/vegawallet repository.
-                    e.g. "develop", "v0.9.0" or commit hash. Default empty: use latest published version.''')
         string( name: 'VEGACAPSULE_BRANCH', defaultValue: '',
                 description: '''Git branch, tag or hash of the vegaprotocol/vegacapsule repository.
                     e.g. "main", "v0.1.0" or commit hash. Default empty: use the default version.''')
-        string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
-        string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
-        string(name: 'VALIDATOR_NODE_COUNT', defaultValue: '2', description: 'Number of validator nodes when running system-tests')
-        string(name: 'NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
-        string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
-        string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
-        string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: 'smoke', description: 'Run tests only with the following pytest marks')
-        string(name: 'SYSTEM_TESTS_LNL_LOAD_TIMEOUT', defaultValue: '', description: 'Override how long the LNL System tests will wait for the network to load from a checkpoint before failing.')
-        string(name: 'VEGATOOLS', defaultValue: '', description: 'Path to the vegatools binary.')
-        booleanParam(name: 'SYSTEM_TESTS_DEBUG', defaultValue: false, description: 'Enable debug logs for system-tests execution')
+        string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
+        string(name: 'DEVOPSSCRIPTS_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/devopsscripts repository')
+        string(name: 'JENKINS_SHARED_LIB_BRANCH', defaultValue: 'main', description: 'Git branch name of the vegaprotocol/jenkins-shared-library repository')
+
     }
 
     stages {
@@ -147,33 +135,16 @@ pipeline {
 
         stage(' ') {
             parallel {
-                stage('System Tests Network Smoke') {
+                stage('System Tests') {
                     steps {
                         script {
                             systemTestsCapsule systemTests: commitHash,
-                                vegaCore: params.VEGA_CORE_BRANCH,
-                                dataNode: params.DATA_NODE_BRANCH,
-                                vegawallet: params.VEGAWALLET_BRANCH,
+                                vegaVersion: params.VEGA_BRANCH,
                                 vegacapsule: params.VEGACAPSULE_BRANCH,
                                 vegatools: params.VEGATOOLS_BRANCH,
-                                protos: params.PROTOS_BRANCH,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG,
-                                testMark: "network_infra_smoke"
-                        }
-                    }
-                }
-                stage('Capsule System Tests') {
-                    steps {
-                        script {
-                            systemTestsCapsule vegaCore: params.VEGA_CORE_BRANCH,
-                                dataNode: params.DATA_NODE_BRANCH,
-                                systemTests: commitHash,
-                                vegawallet: params.VEGAWALLET_BRANCH,
-                                vegacapsule: params.VEGACAPSULE_BRANCH,
-                                protos: params.PROTOS_BRANCH,
-                                vegatools: params.VEGATOOLS_BRANCH,
-                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
-
+                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
+                                devopsScripts: params.DEVOPSSCRIPTS_BRANCH,
+                                jenkinsSharedLib: params.JENKINS_SHARED_LIB_BRANCH
                         }
                     }
                 }

@@ -4,8 +4,8 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from data_node.api.v2 import trading_data_pb2 as trd_v2
+from vega.commands.v1 import commands_pb2 as cmd
 from modules.apiMod.apiMod import API
 
 api = API()
@@ -83,8 +83,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -124,8 +123,7 @@ class Transfers:
 
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
-            transfer_end_epoch = vega_pb2.Uint64Value(
-                value=transfer_end_epoch)
+            transfer_end_epoch = transfer_end_epoch
 
         if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
             metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
@@ -197,7 +195,6 @@ class Transfers:
                                                                                                      req)
         else:
             wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
-        logging.info(f"Wallet Response is {wallet_response}")
         return wallet_response
 
     def submit_transfer_cancel(self, transfer_req):
@@ -207,28 +204,33 @@ class Transfers:
         logging.info(f"Wallet Transfer Req is {req}")
         logging.info(f"Transfer From Trader is {self.transfer_from_account}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
-        logging.info(f"Wallet Response is {wallet_response}")
         return wallet_response
 
 
 def get_transfer_requests_for_party(party_id=None, is_to=None, is_from=None, expected_no_of_transfers=None,
                                     expected_status=None):
-    jsons = None
+    if is_from and not is_to:
+        direction = trd_v2.TRANSFER_DIRECTION_TRANSFER_FROM
+    elif is_to and not is_from:
+        direction = trd_v2.TRANSFER_DIRECTION_TRANSFER_TO
+    else:
+        assert False, "only support transfers to or from a party"
+
+    transfers = None
     now = time.time()
     while time.time() <= now + 10:
-        request = trd.TransfersRequest(pubkey=party_id, is_from=is_from, is_to=is_to)
-        response = api.grpc_stub_trd_data.Transfers(request)
+        request = trd_v2.ListTransfersRequest(pubkey=party_id, direction=direction)
+        response = api.grpc_stub_trd_data_v2.ListTransfers(request)
         if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            logging.info(f"Transfers response is {jsons}")
-            if expected_no_of_transfers is None and expected_status is None:
-                return jsons
-            elif expected_no_of_transfers is not None and len(jsons["transfers"]) == expected_no_of_transfers:
-                return jsons
-            elif expected_status is not None and len(jsons["transfers"]) > 0 and \
-                    jsons["transfers"][0]["status"] == expected_status:
-                return jsons
+            response = MessageToDict(response, including_default_value_fields=True)
+            transfers = [edge['node'] for edge in response['transfers']['edges']]
+            logging.info(f"Transfers response is {transfers}")
+            if not expected_no_of_transfers and not expected_status:
+                return {"transfers": transfers}
+            elif expected_no_of_transfers and len(transfers) == expected_no_of_transfers:
+                return {"transfers": transfers}
+            elif expected_status and len(transfers) > 0 and \
+                    transfers[0]["status"] == expected_status:
+                return {"transfers": transfers}
         time.sleep(0.2)
-    return jsons
+    return transfers

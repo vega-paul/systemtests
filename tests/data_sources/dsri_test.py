@@ -65,9 +65,9 @@ def test_settlement_update_when_trading_already_terminated(context,
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 70, id="0047-DSRF-014-Equal",marks=pytest.mark.skip("This is not deterministic because of blocktime")),
-    pytest.param("LessThan", -100, id="0047-DSRF-016-LessThan"),
-    pytest.param("LessThanEqual", -100, id="0047-DSRF-018-LessThanEqual")
+    pytest.param("Equals", 70, id="DSRF-014-Equal", marks=pytest.mark.skip("This is not deterministic because of blocktime")),
+    pytest.param("LessThan", -100, id="DSRF-016-LessThan", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084")),
+    pytest.param("LessThanEqual", -100, id="DSRF-018-LessThanEqual", marks=pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084"))
 ])
 def test_internal_oracle_filters(context,
                                  market,
@@ -77,7 +77,6 @@ def test_internal_oracle_filters(context,
     """
     0048-COSMICELEVATOR-005
     When trading termination time is set in the future, market settles automatically at timestamp
-    0047-DSRF-014
     0047-DSRF-020
     0047-DSRF-022
     0016-PFUT-001 - trading is terminated by datetime event
@@ -118,7 +117,7 @@ def test_internal_oracle_filters(context,
         trader=traders[1],
         tforce="GTC"
     )
-    WaitOrderFilled(order2ref)
+    WaitOrderFilled(order2ref, 20)
     # make sure a market with trading intended before a time in the past is never terminated
     if filter_condition in ["LessThan", "LessThanEqual"]:
         try:
@@ -175,6 +174,7 @@ def test_update_term_future_trigger(context,
 
 
 @pytest.mark.full
+@pytest.mark.skip("This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084")
 @pytest.mark.oracles
 def test_update_term_past_trigger(context,
                                   dsri_proposer,
@@ -211,6 +211,5 @@ def test_update_term_past_trigger(context,
                                      oracle_termination_value=updated_trading_stamp,
                                      oracle_termination_condition='GtThanEqual')
     _update.propose(proposer)
-    # no need to wait for termination - should be immediate
-
+    # no need to send message for termination - should be immediate
     marketsTrading.wait_for_market_terminated(_market.id)

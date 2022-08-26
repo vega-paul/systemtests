@@ -13,7 +13,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from settings import *
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from vega.commands.v1 import commands_pb2 as cmd
 
 
 api = apiMod.API()
@@ -39,33 +39,23 @@ def faucet_mint(key: str, asset: str, amount: str):
 
 
 def GetDepositsForParty(context, partyId=None):
-    request = api.trd.DepositsRequest(
-        party_id=context["pubkeys"][partyId]
-    )
-    response = api.grpc_stub_trd_data.Deposits(request)
+    request = api.trd_v2.ListDepositsRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListDeposits(request)
     if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        return jsons
+        deposits = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.deposits.edges]
+        return {"deposits": deposits}
     else:
         assert False, "Unable to submit Deposits request for the party"
 
 
 def GetWithdrawalsForParty(context, partyId=None):
-    request = api.trd.WithdrawalsRequest(
-        party_id=context["pubkeys"][partyId]
-    )
-    response = api.grpc_stub_trd_data.Withdrawals(request)
+    request = api.trd_v2.ListWithdrawalsRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListWithdrawals(request)
     if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        # print(jsons)
-        return jsons
+        withdrawals = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.withdrawals.edges]
+        return {"withdrawals": withdrawals}
     else:
-        assert False, "Unable to submit Withdrawals request for the party"
-
+        assert False, "Unable to submit Deposits request for the party"
 
 def deposit_asset(context=None,
                   t_dict=None,
@@ -107,9 +97,9 @@ def deposit_internal_asset(context,
             now = time.time()
             if trader_id is None:
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
-            while accBal != expected_final_bal and now + 40 > time.time():
+            while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
-            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected {expected_final_bal}"
+            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected scaled amount is {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -193,7 +183,6 @@ def WithdrawAsset(
         )
     }
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(withdraw.amount)} err:{resp}")
 
     if invalidWithdraw:
         return
@@ -227,101 +216,80 @@ def ExceptionWithdrawAsset(
     except KeyError:
         return resp
 
+def list_assets():
+    request = api.trd_v2.ListAssetsRequest()
+    response = api.grpc_stub_trd_data_v2.ListAssets(request)
+    if response:
+        assets = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.assets.edges]
+        return assets
+    else:
+        assert False, "Unable to list assets"
 
 def GetRandomBuiltInAssetId():
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    i = 0
-    while i <= 10:
-        ri = random.randint(0, len(jsons.get("assets")) - 1)
-        if "assets" in jsons:
-            if "builtinAsset" in jsons["assets"][ri]["details"]:
-                return jsons["assets"][ri]["id"]
-        else:
-            assert False, "Unable to get list of Vega Assets"
-        i += 1
-    return None
+    assets = list_assets()
+    builtin_assets = [a for a in assets if "builtinAsset" in a["details"]]
+    if len(builtin_assets) == 0:
+        return None
+    return random.choice(builtin_assets)["id"]
 
 
-def GetRandomERC20AssetId(g):
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    erc20Assets = [
-        x for x in jsons.get("assets") if "erc20" in x["details"]
-    ]
-    assert len(erc20Assets) > 0, "No ERC20 assets"
-    ri = random.randint(0, len(erc20Assets) - 1)
-    return erc20Assets[ri]["id"]
+def GetRandomERC20AssetId():
+    assets = list_assets()
+    erc20_assets = [a for a in assets if "erc20" in a["details"]]
+    if len(erc20_assets) == 0:
+        return None
+    return random.choice(erc20_assets)["id"]
 
 
 def GetERC20AssetId(symbol=None):
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    erc20Asset = [
-        x
-        for x in jsons.get("assets")
-        # if "erc20" in x["details"] and x["symbol"] == symbol
-        if x["details"]["symbol"] == symbol
-           and "erc20" in x.get("details", {})
-    ]
-    assert len(erc20Asset) > 0, f"No ERC20 asset with symbol: {symbol}"
-    return erc20Asset[0]["id"]
+    assets = list_assets()
+    our_assets = [a for a in assets if "erc20" in a["details"] and a["details"]["symbol"] == symbol]
+    assert len(our_assets) > 0, f"No ERC20 asset with symbol: {symbol}"
+    return our_assets[0]["id"]
 
 
 def get_asset_by_id(asset):
     now = time.time()
-    request = api.trd.AssetByIDRequest(id=asset)
+    request = api.trd_v2.GetAssetRequest(asset_id=asset)
     while time.time() <= now + 20:
         try:
-            response = api.grpc_stub_trd_data.AssetByID(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            return jsons['asset']
+            response = api.grpc_stub_trd_data_v2.GetAsset(request)
+            return MessageToDict(response.asset, including_default_value_fields=True)
         except grpc.RpcError:
             logging.debug(f"AssetByID response not ready yet {asset}")
             continue
 
 
 def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precision=None):
-    if amount is None: return
-    amount = Decimal(amount)
+    if amount is None:
+        raise AssertionError(f"Must provide a value for amount, not {amount}")
+    # First convert the amount into a decimal type. (If given float values, *some* convert nicely if you cast them
+    # to string first). Really we want integer or string values to be passed to this function anyway, but we can try
+    # to be as helpful as possible.
+    amount = Decimal(str(amount))
     if asset is None and override_asset_precision is None:
         return amount
     if override_asset_precision is None:
         asset_full = get_asset_by_id(asset=asset)
         assert asset_full is not None, f"could not find asset {asset} to be able to scale decimal places"
-        asset_precision = int(get_asset_by_id(asset=asset)['details']['decimals'])
+        asset_precision = int(asset_full['details']['decimals'])
     else:
         asset_precision = override_asset_precision
-    precision_amount = int(('%.{0}f'.format(asset_precision) % amount).replace('.', ''))
-    return precision_amount
+    precision_amount = amount * Decimal(10) ** Decimal(asset_precision)
+    assert precision_amount == int(precision_amount), f"Should not need to round: {precision_amount}"
+    return int(precision_amount)
 
 
 def get_api_assets():
-    request = api.trd.AssetsRequest()
-    response = api.grpc_stub_trd_data.Assets(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True)
-    )
-    return jsons
+    return {"assets": list_assets()}
 
 
 def create_asset(context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
 ):
     create_new = create_new and not USE_CACHE
-    logging.info(f"Create asset - {asset_name} force create {create_new}")
+    logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
-        logging.info("Create asset - checking for stakeholders")
+        logging.info("Create [Asset] - checking for stakeholders")
         stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
@@ -338,7 +306,7 @@ def create_asset(context, state="Enacted", asset_name="AssetID", create_new=Fals
         )
         proposer = stakeholders[0][0]
         if not asset_name in context:
-            logging.info("Create asset - in progress")
+            logging.info("Create [Asset] - in progress")
             asset = governMod.Asset(context, **kwargs)
             asset.propose(proposer, state=state)
             try:
@@ -349,15 +317,15 @@ def create_asset(context, state="Enacted", asset_name="AssetID", create_new=Fals
         found_asset = context[asset_name]
 
     else:
-        logging.info(f"Create asset - found {context[asset_name]} skip create")
+        logging.info(f"Create [Asset] - found {context[asset_name]} skip create")
         found_asset = context[asset_name]
-    logging.info(f"Create asset - complete {found_asset}")
+    logging.info(f"Create [Asset] - complete {found_asset}")
     return found_asset
 
 
 def deposit_assets(context, partys, asset="AssetID"):
     if not asset in context:
-        logging.info(f"Deposit asset - not found in context so creating {asset} asset")
+        logging.info(f"Deposit [Asset] - not found in context so creating {asset} asset")
         create_asset(context, asset_name=asset)
     bals = accountsMod.get_balances([party[0] for party in partys], asset=context[asset])
     reqd_partys = []
@@ -366,11 +334,11 @@ def deposit_assets(context, partys, asset="AssetID"):
         if bals[idx] < scale_to_asset_decimal_places(asset=context[asset], amount=p[1]):
             reqd_partys.append(p)
         else:
-            logging.info(f"Deposit asset - deposit rejected - {p[0]} already has adequate balance")
+            logging.info(f"Deposit [Asset] - deposit rejected - {p[0]} already has adequate balance")
     if len(reqd_partys) > 0:
         pool_instance = utils.return_pool(workers=len(reqd_partys))
         logging.info(
-            f"Deposit asset - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
+            f"Deposit [Asset] - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
         deposit_worker_tasks = pool_instance.starmap(deposit_asset,
                                                      [(context, None, tuple[0],
                                                        context["pubkeys"][tuple[0]],
@@ -379,7 +347,7 @@ def deposit_assets(context, partys, asset="AssetID"):
                                                       tuple in reqd_partys])
         pool_instance.close()
         pool_instance.join()
-    logging.info(f"Deposit asset - {asset} complete {len(reqd_partys)} traders processed")
+    logging.info(f"Deposit [Asset] - {asset} complete {len(reqd_partys)} traders processed")
     return deposit_worker_tasks
 
 def deposit_assets_by_profile(deposit_profile_dict):
@@ -388,4 +356,3 @@ def deposit_assets_by_profile(deposit_profile_dict):
     """
     for args in deposit_profile_dict:
         deposit_asset(**args)
-

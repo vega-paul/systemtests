@@ -6,7 +6,7 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
-from modules.vegacapsule.network import Network
+from modules.vegacapsule.network import Network, NodeDropper
 from settings import *
 from modules.govMod import governMod
 
@@ -44,7 +44,7 @@ def test_run_setup(request, context):
         utils.reset_epoch(context)
     yield
     session_finish_time = time.time()
-    st_end = f"Teardown Test Levek Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
+    st_end = f"Teardown Test Level Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
     logging.info("*"*len(st_end))
     logging.info(st_end)
     logging.info("*"*len(st_end))
@@ -180,8 +180,8 @@ def proposer(context,
 
 
 @pytest.fixture(scope='module')
-def liq_prov(proposer):
-    return marketsTrading.default_liq_profile()
+def liq_prov(proposer, asset):
+    return marketsTrading.default_liq_profile(assetId=asset)
 
 
 @pytest.fixture(scope='module')
@@ -195,66 +195,16 @@ def with_delegation_restore(context):
     Start a test with all node with 0 delegations, and afterwards restore the delegations to the
     default amount
     """
-    networkMod.all_nodes_undelegate()
+    # refresh the delegations
     networkMod.undelegate_all_existing_parties(context)
-    yield
     networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    yield
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context)
 
-
-
-# TODO move this to a general validator package conftest
-@pytest.fixture
-def with_new_node(context, require_five_nodes):
-    """
-    Add and then remove a new node for the duration of the dependent test
-    """
-
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
-    new_node = Network.add_node(start_node=True, from_snapshot=True)
-    logging.info(f"new node {new_node.get_name()} started from snapshot")
-
-    validator_index = new_node.get_index() - 1 
-    ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
-    context['pubkeys'][ruser] = node_wallet_pk
-
-    yield new_node, node_wallet_pk
-
-    logging.info("removing node")
-    Network.remove_node(new_node)
-
-
-
-@pytest.fixture
-def with_new_node_cleanup(context, with_new_node):
-    """
-    With a new node, clean-up all traces if it may have been added as a tendermint validator during a test
-    """
-    
-
-    new_node, node_wallet_pk = with_new_node
-    validator_index = new_node.get_index() - 1 
-    
-    yield new_node, node_wallet_pk
-
-    # stop the node, then clean up all traces
-    new_node.stop()
-    all_nodes = networkMod.get_node_details()
-    node_detail = next((item for item in all_nodes if item["pubKey"] == node_wallet_pk), None)
-    if node_detail is None:
-        logging.info("node was never added, no further cleanup necessary")
-        return
-
-
-    # undelegate anything delegated
-    n_staked_total = int(node_detail["stakedTotal"])
-    if n_staked_total > 0:
-        logging.info("undelegating before node removal")
-        networkMod.self_undelegate(context, validator_index, n_staked_total, already_scaled=True)
-
-    utils.wait_for_node_removal(node_detail["id"])
 
 
 @pytest.fixture
@@ -302,7 +252,7 @@ def require_five_nodes(context):
         if multisig.is_valid_signer(n.get_ethereum_address()):
             continue
         
-        logging.info(f"node {n.get_name()} left off the mutlisig contract -- try to recover")
+        logging.info(f"node {n.get_name()} left off the multisig contract -- try to recover")
         # the test left an original node off the multisig contract, try to add it back in
         networkMod.add_node_to_multisig_contract(n)
 
@@ -347,6 +297,18 @@ def with_dropped_node(context, require_five_nodes):
     # delegate again so we've back to before
     networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node_pk), 2)
 
+@pytest.fixture
+def with_dropped_nodes(context, require_five_nodes):
+    """
+    Returns a node dropper that can be used to drop as many nodes as needed
+    """
+
+    node_dropper = NodeDropper(context=context)
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+
+    yield node_dropper
+
+    node_dropper.restore_all_nodes()
 
 @pytest.fixture
 def new_node_generator():
@@ -356,10 +318,31 @@ def new_node_generator():
     """
 
     context = settings.context
+
     new_nodes = []
     def _add_new_node():
-        new_node = Network.add_node(start_node=True)
-        logging.info(f"new node {new_node.get_name()} started from snapshot")
+        new_node = Network.add_node()
+        logging.info(f"new node {new_node.get_name()} added but not starts")
+
+
+        # we need to remove the RPC address of any nodes we've already added as there is no guarentee
+        # that they have state-synced in yet
+        config = new_node.read_tm_config()
+        rpc_servers = config["statesync"]["rpc_servers"].split(",")
+        rpc_ports = [p.split(":")[-1] for p in rpc_servers]
+
+        for n in new_nodes:
+            rpc_port = n["network_node"].read_tm_config()["rpc"]["laddr"].split(":")[-1]
+            if rpc_port in rpc_ports:
+                logging.info(f"removing node with rpc port {rpc_port} from state-sync rpc_servers")
+                rpc_servers.pop(rpc_ports.index(rpc_port))
+
+        # now we have the filtered rpc_servers we can write to the config file and start the node
+        config["statesync"]["rpc_servers"] = ",".join(rpc_servers)
+        new_node.write_tm_config(config)
+
+
+        new_node.start(snapshot="statesync")
 
         validator_index = new_node.get_index() - 1 
         ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
@@ -376,15 +359,21 @@ def new_node_generator():
 
     yield _add_new_node
 
+    # remove the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
+        networkMod.remove_node_from_multisig_contract(node["network_node"])
+        
         node["network_node"].stop()
+        Network.remove_node(node['network_node'])
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
         node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
         node["details"] = node_detail
 
-    # shorten the epoch length to speed up cleanup
+    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
+    # original nodes can recover and get promoted again
+    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
     utils.reset_epoch(context, epoch_len="5s")
     for node in new_nodes:
         node_details = node["details"]
@@ -392,17 +381,21 @@ def new_node_generator():
         if node_details is None:
             continue
 
-        n_staked_total = int(node_details["stakedTotal"])
+        n_staked_total = int(node_details["stakedByOperator"])
         if n_staked_total > 0:
             logging.info(f"undelegating stake from {node['network_node'].get_name()}")
-            networkMod.self_undelegate(context, node["index"], n_staked_total, already_scaled=True)
+
+            # we can't use `self_undelegate()` because in the case where the node we are removing has
+            # already been inactive for a while, the moment we undelegate it will get removed completely.
+            # this can result in the post-undelegate checks in `self_undelegate()` failing because when it
+            # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
+            # to check it
+            ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
+            networkMod.undelegate_Submission(context, node_details['id'], ruser, str(n_staked_total))
 
     for node in new_nodes:
-        if node_details is None:
+        node_detail = node["details"]
+        if node_detail is None:
             continue
-
         utils.wait_for_node_removal(node_detail["id"])
-
-    for node in new_nodes:
-        Network.remove_node(node['network_node'])
 

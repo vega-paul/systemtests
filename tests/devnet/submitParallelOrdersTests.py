@@ -2,7 +2,7 @@ import time
 import pytest
 import asyncio
 from tests import conftest
-from vegaapiclient.generated.vega.api.v1 import core as trd
+from vega.api.v1 import core as trd
 from concurrent.futures import ThreadPoolExecutor
 
 MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"
@@ -31,13 +31,13 @@ def pytest_namespace():
 
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=70)
+    pprop_sub_req = trd_v2.ObserveGovernanceRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=70)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
+    votes_sub_req = trd_v2.ObserveVotesRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_v2.ObserveVotes(votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope="module")

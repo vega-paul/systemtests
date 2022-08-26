@@ -194,6 +194,7 @@ def test_mkt_ord_events_precision(context):
 
 @pytest.mark.full
 @pytest.mark.markets
+@pytest.mark.markets_user_precision_prices
 def test_user_precision_prices(context):
     """
     As a user I should see the market data prices using market precision. (0070-MKTD-005)
@@ -228,7 +229,7 @@ def test_user_precision_prices(context):
     assert trade['size'] == str(marketsTrading.apply_position_precision(market=market.id, size=size))
 
     # wait for certianty that market data has been updated before checking all prices/sizes
-    assert marketsTrading.wait_for_market_data_update(market.id, 'markPrice', str(marketsTrading.apply_market_precision(market=market.id, price=price)))
+    marketsTrading.wait_for_market_data_update(market.id, 'markPrice', str(marketsTrading.apply_market_precision(market=market.id, price=price)))
     md = marketsTrading.get_market_data(marketId=market.id)
     assert md['bestBidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=900))
     assert md['bestBidVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
@@ -239,7 +240,7 @@ def test_user_precision_prices(context):
     assert md['bestStaticOfferPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1200))
     assert md['bestStaticOfferVolume'] == str(marketsTrading.apply_position_precision(market=market.id, size=5))
     assert md['midPrice'] and md['staticMidPrice'] == str(marketsTrading.apply_market_precision(market=market.id, price=1050))
-    assert marketsTrading.wait_for_market_data_update(market.id,'openInterest', str(marketsTrading.apply_position_precision(market=market.id, size=15)))
+    marketsTrading.wait_for_market_data_update(market.id,'openInterest', str(marketsTrading.apply_position_precision(market=market.id, size=15)))
     assert md['targetStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 4047.228))
     assert md['suppliedStake'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
     assert md['marketValueProxy'] == str(astsMod.scale_to_asset_decimal_places(asset=context['asset_precision_12'], amount = 3905000))
@@ -258,10 +259,10 @@ def test_user_offsets_precision(context):
     ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])
     tr1 = context['market_traders'][0]
     md = marketsTrading.get_market_data(marketId=market.id)
-    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)['liquidityProvisions']
+    lp_orders = marketsTrading.GetLiqProvOrders(context, partyId=proposer, marketId=market.id)['liquidityProvisions']['edges']
     # assert buy and sell shape offsets using market precision
-    assert lp_orders[0]['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['shape'][0][2]))
-    assert lp_orders[0]['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['bshape'][0][2]))
+    assert lp_orders[0]['node']['sells'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['shape'][0][2]))
+    assert lp_orders[0]['node']['buys'][0]['liquidityOrder']['offset'] == str(marketsTrading.apply_market_precision(market.id, price=market.liqProv['bshape'][0][2]))
 
 
 @pytest.fixture
@@ -274,9 +275,7 @@ def price_bounds_precision_market_and_traders(context):
                     dec=6,
                     pos_dec=6,
                     assetId=context['asset_precision_12'],
-                    horizon=[5],
-                    auctExt=[10],
-                    probability=['0.95'])
+                    price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.95'})
 
     market.propose(proposer)
     ordersMod.reset_market(context, market.id, asset_to_use='asset_precision_12', traders = context['market_traders'])

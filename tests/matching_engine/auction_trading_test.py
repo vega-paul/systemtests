@@ -230,13 +230,10 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
                                            tforce=order_param[0],
                                            expireInSecs=expireInSecs)
 
-    _ipa = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
-                                                      exp_value=str(add_mprec("1000")))
-    _iva = marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
+    marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
+                                                          exp_value=str(add_mprec("1000")))
+    marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
                                                       exp_value=str(add_pprec("1")))
-
-    assert _ipa is True, f"Expected value not found in market data for indicative price"
-    assert _iva is True, f"Expected value not found in market data for indicative volume"
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
@@ -675,7 +672,7 @@ def test_update_cancelled_orders_rejected_auction(
                                                  price=960,
                                                  trader=context["traders"][1],
                                                  tforce='GTT',
-                                                 expireInSecs=1,
+                                                 expireInSecs=-1,
                                                  confirm_status="Rejected")
 
     limit_expired_id = ordersMod.find_and_verify_order_event(context,
@@ -739,7 +736,7 @@ def test_create_new_market_opening_auction(context):
     As a user, I can configure a market through the market configuration to use auction mode
     """
     # Create a standard Market
-    governMod.market(context=context, create_new=True)
+    governMod.market(context=context, create_new=True, continuous=False)
     market_id = context["MarketID"]
     logging.info(f"Market Created is {market_id}")
 
@@ -768,10 +765,13 @@ def test_create_new_market_opening_auction_duration(context):
     proposal_response = governMod.just_propose_market(context, proposer=context["valid_proposer"][0][0],
                                                       state='Passed', enactTimeOffset=auction_call_duration)
 
+    expected_auction_start = proposal_response['event']['proposal']['timestamp']
+    expected_auction_end = proposal_response['event']['proposal']['terms']['enactmentTimestamp']
     # Check if data node has been refreshed and the auction start time has been updated
-    market_data = marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
+
+    marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
                                                              param="auctionStart",
-                                                             exp_value=str(auction_call_duration))
+                                                             exp_value=str(expected_auction_start))
 
     # Now get the updated market data and assert the auction duration
     market_data = marketsTrading.get_market_data(marketId=proposal_response["id"])
@@ -803,7 +803,6 @@ def test_create_new_market_rejected(context):
     governMod.market(context=context,
                      create_new=True,
                      continuous=False,
-                     price_monitoring=False,
                      state="Rejected",
                      proposal_exception_expected=True)
 

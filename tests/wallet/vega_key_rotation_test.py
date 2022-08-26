@@ -1,6 +1,7 @@
 import time
 import pytest
 from modules.apiMod import apiMod
+from modules.networkMod import networkMod
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule import network
 from modules.utils import utils

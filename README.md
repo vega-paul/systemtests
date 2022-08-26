@@ -60,6 +60,40 @@ docker run --rm -ti \
 		-z
 ```
 
+## Running locally with Poetry
+
+[Poetry](https://python-poetry.org/) is a dependency manager and python virtual environment rolled up in to one very easy to use tool; very much like `npm`. It's an alternative to using `requirements.txt` or `pip` and `pyenv`.
+
+To get up and running first make sure poetry is installed:
+
+```sh
+curl -sSL https://raw.githubusercontent.com/python-poetry/poetry/master/get-poetry.py | python3 -
+```
+
+Then install all the dependencies in a 'virtual' python environment:
+```sh
+poetry install
+```
+
+To use that environment you can either prefix all your commands with `poetry run`, or start a shell with
+
+```sh
+poetry shell
+```
+
+Once in your poetry shell, configure the system tests to know about your vegacapsule network via environment variables:
+```
+export USE_VEGACAPSULE=true
+export NETWORK_HOME_PATH=/home/scotty/work/test_workspace/testnet/
+export VEGACAPSULE_BIN=/home/scotty/work/test_workspace/vegacapsule
+```
+
+Then run the tests:
+```
+pytest
+```
+
+If you need to install additional modules, add them with `poetry add`, and commit the resulting changes to `pyproject.toml` and `poetry.lock`
 ## pytest local debugger configuration
 The pytest local debugger configuration should include these environment variables. These are the default values, which can be updated. 
 ```shell
@@ -105,9 +139,6 @@ To start using them, clone the following repositories:
 - vegacapsule
 - system-tests
 - vega
-- data-node
-- vegawallet
-- protos
 - vegatools
 
 Now you have change your directory to the `.../system-tests/scripts`, and you should be able run the following commands:
@@ -160,10 +191,7 @@ workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ```
 
@@ -172,10 +200,7 @@ Repositories to clone:
 - [devops-infra: https://github.com/vegaprotocol/devops-infra/](https://github.com/vegaprotocol/devops-infra/)
 - [vegacapsule: https://github.com/vegaprotocol/vegacapsule/](https://github.com/vegaprotocol/vegacapsule/)
 - [vega: https://github.com/vegaprotocol/vega/](https://github.com/vegaprotocol/vega/)
-- [data-node: https://github.com/vegaprotocol/data-node/](https://github.com/vegaprotocol/data-node/)
 - [system-test: https://github.com/vegaprotocol/system-test/](https://github.com/vegaprotocol/system-test/)
-- [vegawallet: https://github.com/vegaprotocol/vegawallet/](https://github.com/vegaprotocol/vegawallet/)
-- [protos: https://github.com/vegaprotocol/protos/](https://github.com/vegaprotocol/protos/)
 - [vegatools: https://github.com/vegaprotocol/vegatools/](https://github.com/vegaprotocol/vegatools/)
 
 
@@ -215,10 +240,7 @@ workspace/
 ├─ devops-infra/
 ├─ vegacapsule/
 ├─ vega/
-├─ data-node/
 ├─ system-tests/
-├─ vegawallet/
-├─ protos/
 ├─ vegatools/
 ├─ tests/
 	├─ vegacapsule

@@ -154,7 +154,7 @@ def test_RepriceLPOrders(
     assert len(orders) == 0
 
     # Retrieve and check that NO Bond account exists for the party
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond",
                                                      asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 0, f"Expected 0 account for party, received {len(trader_bond_accounts)} accounts"
@@ -185,7 +185,7 @@ def test_RepriceLPOrders(
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
 
     # Retrieve and check that one Bond account is created for the party / asset / market combination
-    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="ACCOUNT_TYPE_BOND",
+    trader_bond_accounts = accountsMod.get_api_accounts(party_id=pub_key, type="Bond",
                                                    asset=context["AssetID"])["accounts"]
     assert len(
         trader_bond_accounts) == 1, f"Expected 1 account for party, received {len(trader_bond_accounts)} accounts"
@@ -331,8 +331,8 @@ def test_TradeLPOrder(
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    assert len(lp.get("liquidityProvisions")[0].get("buys")) == 1
-    assert len(lp.get("liquidityProvisions")[0].get("sells")) == 1
+    assert len(lp.get("liquidityProvisions")['edges'][0]['node'].get("buys")) == 1
+    assert len(lp.get("liquidityProvisions")['edges'][0]['node'].get("sells")) == 1
     lpdict_init = marketsTrading.GetLPResponseData(lp)
 
     assert "" not in lpdict_init.get("sells")
@@ -406,7 +406,8 @@ def test_TradeLPOrder(
 
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market, expected_count=2)
 
-    assert len(lp.get("liquidityProvisions")) == 2
+    assert len(lp.get("liquidityProvisions")['edges'][0]['node']['sells']) + \
+           len(lp.get("liquidityProvisions")['edges'][0]['node']['buys']) == 2
 
     marketsTrading.CheckMarketOrdersCount(market, 10)
 
@@ -498,8 +499,8 @@ def test_TradeLPOrder(
 
     # Fetch liquidity provision orders and test they exist and are active
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
-    assert len(lp.get("liquidityProvisions")[0].get("buys")) == 1
-    assert len(lp.get("liquidityProvisions")[0].get("sells")) == 1
+    assert len(lp.get("liquidityProvisions")['edges'][0]['node'].get("buys")) == 1
+    assert len(lp.get("liquidityProvisions")['edges'][0]['node'].get("sells")) == 1
 
     lpdict = marketsTrading.GetLPResponseData(lp)
 

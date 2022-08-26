@@ -1,19 +1,22 @@
 import json
+import logging
 import math
 import time
 from decimal import Decimal
+from typing import Tuple
 
 import grpc
 import pytest
 import requests
 from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToJson, MessageToDict
 
 from modules import exceptionHandler
+from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
-from vegaapiclient.generated.vega import events
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vega import events
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
 from types import SimpleNamespace
@@ -69,18 +72,18 @@ def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
     return liqProvDict
 
 
-def get_margin_levels(market, pubkey):
-    margin_lev_req = trd.MarginLevelsRequest(
+def get_margin_levels(market, pubkey):  # used in CheckMarginLevels which is obsolete
+    margin_lev_req = trd_v2.ListMarginLevelsRequest(
         market_id=market,
         party_id=pubkey)
-    resp = api.grpc_stub_trd_data.MarginLevels(
+    resp = api.grpc_stub_trd_data_v2.ListMarginLevels(
         margin_lev_req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     return jsons
 
 
-def CheckMarginLevels(market, pubKey, asset, initMargin):
+def CheckMarginLevels(market, pubKey, asset, initMargin):  # not used anywhere
     jsons = get_margin_levels(market, pubKey)
     checked = False
     for i in range(0, len(jsons['marginLevels'])):
@@ -102,11 +105,11 @@ def assert_market_price(marketId, marketData, val, scaled=False):
     ), f"Price mismatch expected {marketData} to be={val} actual={curr_marketData_price}"
 
 
-def WaitMarkPriceUpdate(marketId, markPriceupdt):
+def WaitMarkPriceUpdate(marketId, markPriceupdt):  # used in obsolete tests only
     start = time.time()
     while time.time() - start <= max_wait:
-        request = trd.MarketsDataResponse()
-        response = api.grpc_stub_trd_data.MarketsData(request)
+        request = trd_v2.ListLatestMarketDataResponse()
+        response = api.grpc_stub_trd_data_v2.ListLatestMarketData(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -150,9 +153,9 @@ def CheckTradeByOrderId(
         size=None,
 ):
     logging.info(f"Checking trades by order id: {orderId}")
-    request = trd.TradesByOrderRequest(order_id=orderId)
+    request = trd_v2.ListTradesRequest(order_id=orderId)
     try:
-        response = api.grpc_stub_trd_data.TradesByOrder(request)
+        response = api.grpc_stub_trd_data_v2.ListTrades(request)
         # print(response)
     except grpc.RpcError as e:
         assert False, str(e)
@@ -296,11 +299,11 @@ def CheckFeesForTrade(
     """
     Checks for Fees on the Trade.
     """
-    request = trd.TradesByOrderRequest(order_id=order_id)
+    request = trd_v2.ListTradesRequest(order_id=order_id)
     now = time.time()
     while now + wait > time.time():
         try:
-            response = api.grpc_stub_trd_data.TradesByOrder(request)
+            response = api.grpc_stub_trd_data_v2.ListTrades(request)
             break
         except grpc.RpcError as e:
             assert False, str(e)
@@ -326,9 +329,9 @@ def CheckFeesForTrade(
     return True
 
 
-def AssertLastTrade(context, marketId, price, buyer, seller, size):
-    request = trd.LastTradeRequest(market_id=marketId)
-    response = api.grpc_stub_trd_data.LastTrade(request)
+def AssertLastTrade(context, marketId, price, buyer, seller, size):  # used in obsolete tests only
+    request = trd_v2.GetLastTradeRequest(market_id=marketId)
+    response = api.grpc_stub_trd_data_v2.GetLastTrade(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
     if marketId:
@@ -349,9 +352,9 @@ def AssertLastTrade(context, marketId, price, buyer, seller, size):
         assert jsons["trade"]["size"] == size
 
 
-def CheckTradesForParty(context, partyId, direction, nettradeType):
-    request = trd.TradesByPartyRequest(party_id=context["pubkeys"][partyId])
-    response = api.grpc_stub_trd_data.TradesByParty(request)
+def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in obsolete tests only
+    request = trd_v2.ListTradesRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListTrades(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
     net_ords_cnt = 0
@@ -365,14 +368,14 @@ def CheckTradesForParty(context, partyId, direction, nettradeType):
     return net_ords_cnt
 
 
-def get_positions(party, timeout=10):
-    request = trd.PositionsByPartyRequest(
+def get_positions(party, timeout=10):  # not used anywhere
+    request = trd_v2.ListPositionsRequest(
         party_id=party,
     )
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.PositionsByParty(request)
+            response = api.grpc_stub_trd_data.ListPositions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons:
                 return jsons
@@ -430,24 +433,26 @@ def CheckPositionsForParty(
 
 def GetPartyPosition(context, trader, posFld=None):
     party = context["pubkeys"][trader]
-    request = trd.PositionsByPartyRequest(party_id=party)
-    response = api.grpc_stub_trd_data.PositionsByParty(request)
+    request = trd_v2.ListPositionsRequest(party_id=party)
+    response = api.grpc_stub_trd_data_v2.ListPositions(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    if len(jsons["positions"]) > 0:
+    logging.info(f'GETPARTY\n{jsons}')
+    positions = [edge for edge in jsons["positions"]['edges']]
+    if len(positions) > 0:
         if posFld is not None:
             try:
-                return jsons["positions"][0][posFld]
+                return positions[0]['node'][posFld]
             except KeyError:
                 return 0
-        return jsons["positions"][0]
+        return positions[0]['node']
     else:
         logging.info(f"{party} has no positions")
         return 0
 
 
-def CheckNetworkOrder(context, partyId=None, side=None):
-    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][partyId])
-    response = api.grpc_stub_trd_data.OrdersByParty(request)
+def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
+    request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][partyId])
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     net_ords_cnt = 0
     #  print(jsons)
@@ -467,9 +472,9 @@ def CheckNetworkOrder(context, partyId=None, side=None):
     return net_ords_cnt
 
 
-def GetActiveNetworkOrder():
-    request = trd.OrdersByPartyRequest(party_id="network")
-    response = api.grpc_stub_trd_data.OrdersByParty(request)
+def GetActiveNetworkOrder():  # used in obsolete tests
+    request = trd_v2.ListOrdersRequest(party_id="network")
+    response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
 
     # print(jsons)
@@ -503,18 +508,18 @@ def MarketDepthLoop(jsons, depth, direction):
     return match
 
 
-def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
+def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
     """
     Check marketdepth
     allow for timeout to validate full results
     """
-    request = trd.MarketDepthRequest(
+    request = trd_v2.GetLatestMarketDepthRequest(
         market_id=marketId,
     )
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.MarketDepth(request)
+            response = api.grpc_stub_trd_data_v2.GetLatestMarketDepth(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons:
                 assert jsons["marketId"] == marketId
@@ -540,11 +545,11 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):
 
 
 def get_marketDepth(marketId, timeout=10):
-    request = trd.MarketDepthRequest(market_id=marketId)
+    request = trd_v2.GetLatestMarketDepthRequest(market_id=marketId)
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.MarketDepth(request)
+            response = api.grpc_stub_trd_data_v2.GetLatestMarketDepth(request)
             if response:
                 jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
                 return jsons
@@ -579,22 +584,43 @@ def AssertPositions(
     return None
 
 
-def get_market(marketId=None):
-    request = trd.MarketByIDRequest(market_id=marketId)
-    response = api.grpc_stub_trd_data.MarketByID(request)
+def get_market(marketId=None, wait=10):
+    # request = trd.MarketByIDRequest(market_id=marketId)
+    # response = api.grpc_stub_trd_data.MarketByID(request)
+    request = trd_v2.GetMarketRequest(market_id=marketId)
+    now = time.time()
+    while now + wait > time.time():
+        try:
+            response = api.grpc_stub_trd_data_v2.GetMarket(request)
+        except grpc.RpcError as e:
+            time.sleep(0.2)
+        else:
+            return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+            break
+    raise AssertionError(f"Failed to retrieve markets using GetMarket")
+
+
+def list_markets():
     try:
-        return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
-    except KeyError:
-        return None
+        response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return jsons
 
 
 def get_market_data(marketId=None, marketData=None):
-    request = trd.MarketDataByIDRequest(market_id=marketId)
+    request = trd_v2.GetLatestMarketDataRequest(market_id=marketId)
     response = None
     now = time.time()
     while time.time() <= now + 20:
         try:
-            response = api.grpc_stub_trd_data.MarketDataByID(request)
+            response = api.grpc_stub_trd_data_v2.GetLatestMarketData(request)
         except grpc.RpcError as err:
             logging.info(
                 f"MarketDataByIDRequest response not ready yet {marketId} {err}"
@@ -614,14 +640,13 @@ def get_market_data(marketId=None, marketData=None):
         )["marketData"]
     return marketData
 
-
 def GetOrdersByMarket(marketId):
-    request = trd.OrdersByMarketRequest(market_id=marketId)
+    request = trd_v2.ListOrdersRequest(market_id=marketId)
     response = None
     now = time.time()
     while time.time() <= now + 20:
         try:
-            response = api.grpc_stub_trd_data.OrdersByMarket(request)
+            response = api.grpc_stub_trd_data_v2.ListOrders(request)
         except grpc.RpcError:
             logging.info(f"GetOrdersByMarket response not ready yet {marketId}")
             time.sleep(0.2)
@@ -631,16 +656,41 @@ def GetOrdersByMarket(marketId):
 
     assert (
             response is not None
-    ), f"Unable to retrieve GetOrdersByMarket response for {marketId}"
-    orders = json.loads(MessageToJson(response, including_default_value_fields=True))
-    return orders
+    ), f"Unable to retrieve GetOrdersByMarket response for market {marketId} is: {response}"
+    orders = json.loads(MessageToJson(response, including_default_value_fields=True))['orders']['edges']
+    return [order['node'] for order in orders]
+
+def get_order_by_market_and_state(market_id, state) -> list:
+    """ Filter by market id and state
+        Gets a market id and state as strings and returns a list of filtered orders by state
+        Uses the GetOrdersByMarket as a source for orders
+    """
+    orders = GetOrdersByMarket(market_id)
+
+    filter_by_state = list(state)
+    filtered_orders_list = list(filter(lambda d: d['side'] in filter_by_state, orders))
+    return filtered_orders_list
+
+
+def wait_for_oracle_spec_deactivation(pubkeys, timeout=10):
+    now = time.time()
+
+    while time.time() < now + timeout:
+        oracles = networkMod.get_oracles_by_pubkey_set(pubkeys)
+        if all([oracle['status'] == 'STATUS_DEACTIVATED' for oracle in oracles]):
+
+            logging.info(f'All oracles succesfully deactivated')
+            return
+        else:
+            time.sleep(0.2)
+    raise Exception(f"Oracles not deactivated. Oracle specs:\n{oracles}")
 
 
 def CheckMarketOrdersCount(market, expected_count, timeout=10):
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            market_orders = GetOrdersByMarket(market)["orders"]
+            market_orders = GetOrdersByMarket(market)
             assert len(market_orders) == expected_count
             return
         except AssertionError as e:
@@ -850,34 +900,37 @@ def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict
     stream_data = []
     root_key = 'update' if is_update_stream else 'marketDepth'
     try:
-        for md in md_strm:  # iterate through every message incoming on stream
-            message = json.loads(MessageToJson(md))
-            depth = message[root_key]
-            if message not in stream_data:
-                stream_data.append(message)  # collect unique messages for timeout debugging
-            # scan and compare all key-value pairs for matching data
-            if sdepth and "sell" in depth:
-                for i in range(len(depth["sell"])):
-                    slist.append(market_depth_stream_equals(depth["sell"][i], sdepth))
-            if bdepth and "buy" in depth:
-                for i in range(len(depth["buy"])):
-                    blist.append(market_depth_stream_equals(depth["buy"][i], bdepth))
-            # continue the loop only if a data match hasn't been found
-            if sdepth and not bdepth:
-                if not any(slist):
-                    continue
-                else:
-                    return True
-            elif bdepth and not sdepth:
-                if not any(blist):
-                    continue
-                else:
-                    return True
-            elif sdepth and bdepth:
-                if not (any(slist) and any(blist)):
-                    continue
-                else:
-                    return True
+        for each_m_depth_l in md_strm:
+            each_m_depth_list = json.loads(MessageToJson(each_m_depth_l))
+            for depth in each_m_depth_list[root_key]:
+                if depth not in stream_data:
+                    stream_data.append(depth)  # collect unique messages for timeout debugging
+                # scan and compare all key-value pairs for matching data
+                if sdepth and "sell" in depth:
+                    for i in depth["sell"]:
+                        slist.append(market_depth_stream_equals(i, sdepth))
+                if bdepth and "buy" in depth:
+                    for i in depth["buy"]:
+                        blist.append(market_depth_stream_equals(i, bdepth))
+                # continue the loop only if a data match hasn't been found
+                if sdepth and not bdepth:
+                    if not any(slist):
+                        logging.info(f"Failed finding a match on sell side. Stream data:\n{stream_data}")
+                        continue
+                    else:
+                        return True
+                elif bdepth and not sdepth:
+                    if not any(blist):
+                        logging.info(f"Failed finding a match on buy side. Stream data:\n{stream_data}")
+                        continue
+                    else:
+                        return True
+                elif sdepth and bdepth:
+                    if not (any(slist) and any(blist)):
+                        logging.info(f"Failed finding a match on both sides. Stream data:\n{stream_data}")
+                        continue
+                    else:
+                        return True
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             logging.info(f"Failed finding a match. Here' s the market depth stream data:\n{stream_data}")
@@ -889,10 +942,10 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
     while time.time() - start <= max_wait:
         try:
             if partyId is None:
-                request = trd.LiquidityProvisionsRequest(market=marketId)
+                request = trd_v2.ListLiquidityProvisionsRequest(market_id=marketId)
             elif partyId in context["pubkeys"]:
-                request = trd.LiquidityProvisionsRequest(
-                    market=marketId, party=context["pubkeys"][partyId]
+                request = trd_v2.ListLiquidityProvisionsRequest(
+                    market_id=marketId, party_id=context["pubkeys"][partyId]
                 )
             else:
                 assert False, "party not found in the list"
@@ -900,13 +953,13 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
             print(str(e))
             return str(e)
         try:
-            response = api.grpc_stub_trd_data.LiquidityProvisions(request)
+            response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
             if jsons["liquidityProvisions"]:
-                if expected_count is not False:
-                    total_lps = len(jsons["liquidityProvisions"])
+                if expected_count:
+                    total_lps = len(jsons["liquidityProvisions"]['edges'][0]['node'])
                     if total_lps == expected_count:
                         return jsons
                     else:
@@ -967,7 +1020,7 @@ def GetAccBalListFromEBus(
     accEvtsList = [
         x
         for x in eventsList
-        if x.type == events.events.BusEventType.BUS_EVENT_TYPE_ACCOUNT
+        if x.type == events_pb2.BusEventType.BUS_EVENT_TYPE_ACCOUNT
     ]
     if accEvtsList:
         for i in range(0, len(accEvtsList)):
@@ -1292,11 +1345,11 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
 
 
 def GetTradesForMarket(marketId, wait=5, expected=False):
-    request = trd.TradesByMarketRequest(market_id=marketId)
+    request = trd_v2.ListTradesRequest(market_id=marketId)
     now = time.time()
     while now + wait > time.time():
         try:
-            response = api.grpc_stub_trd_data.TradesByMarket(request)
+            response = api.grpc_stub_trd_data_v2.ListTrades(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         except grpc.RpcError:
             logging.info(
@@ -1307,7 +1360,8 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
         else:
             if expected:
                 if not jsons: continue
-            return jsons["trades"]
+            trades = jsons["trades"]['edges']
+            return [trade['node'] for trade in trades]
     raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
 
 
@@ -1447,15 +1501,15 @@ def FindTradeInEventBus(
 def GetLPResponseData(lp):
     assert len(lp["liquidityProvisions"]) > 0, "No Liquidity Provision returned by API"
     sellordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"][0]["sells"]]
+        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["sells"]]
     ]
     buyordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"][0]["buys"]]
+        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["buys"]]
     ]
     return {
         "sells": sellordIds,
         "buys": buyordIds,
-        "status": lp["liquidityProvisions"][0]["status"],
+        "status": lp["liquidityProvisions"]['edges'][0]['node']["status"],
     }
 
 
@@ -1483,7 +1537,7 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         if market_details["tradingMode"] != reqd_state:
             logging.info(f"Failed to reach state reqd with MarketByID grpc")
             logging.info(f"These orders are still persistent on book")
-            orders = GetOrdersByMarket(marketId)["orders"]
+            orders = GetOrdersByMarket(marketId)
             for o in orders:
                 if o["status"] not in [
                     "STATUS_CANCELLED",
@@ -1503,43 +1557,76 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         logging.info(f"Market {marketId} is {state} took {took}s")
 
 
-def orderByMarketAndID(market_Id, ord_Id, timeout=30):
-    request = trd.OrderByMarketAndIDRequest(market_id=market_Id, order_id=ord_Id)
+def order_by_id(ord_Id, timeout=30):
+    request = trd_v2.GetOrderRequest(order_id=ord_Id)
     response = None
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.OrderByMarketAndID(request)
+            response = api.grpc_stub_trd_data_v2.GetOrder(request)
         except grpc.RpcError:
             logging.info(
-                f"OrderByMarketAndID response not ready yet {market_Id} {ord_Id}"
+                f"OrderByID response not ready yet, order ID: {ord_Id}"
             )
             time.sleep(1)
             continue
         else:
             break
-
     assert (
             response is not None
-    ), f"Unable to retrieve OrderByMarketAndID response for {market_Id} {ord_Id}"
+    ), f"Unable to retrieve OrderByMarketAndID response for order: {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
 
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
 
-    logging.info(market_id)
     market_data = get_market_data(market_id)
-    logging.info(market_data)
-    if market_data[param] == exp_value: return True
+    logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
+
     start = time.time()
-    while time.time() <= start + timeout and {market_data[param]} != exp_value:
+    while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
-        if market_data[param] == exp_value: return True
+        if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-    return False
+
+    assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
+
+
+def get_orders_by_side(order_list, order_side):
+    filter_value_side_list = [order_side]
+    orders_by_side = list(
+        filter(lambda d: d['side'] in filter_value_side_list, order_list))
+    return orders_by_side
+
+def get_orders_by_price(order_list, order_price):
+    filter_value_price_list = [order_price]
+    orders_by_price = list(
+        filter(lambda d: d['price'] in filter_value_price_list, order_list))
+    return orders_by_price
+
+
+def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=None, timeout=10):
+    market_orders = GetOrdersByMarket(market_id)
+    market_orders_by_side = get_orders_by_side(market_orders, order_side)
+    market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
+
+    logging.info(f'Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}')
+    logging.info(f"Market orders count by side and price is currently: {len(market_orders_by_side_and_price)}")
+
+    start = time.time()
+    while time.time() <= start + timeout and len(market_orders_by_side_and_price) != exp_count:
+        time.sleep(0.2)
+        market_orders = GetOrdersByMarket(market_id)
+        market_orders_by_side = get_orders_by_side(market_orders, order_side)
+        market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
+
+        if market_orders_by_side_and_price == exp_count: break
+        logging.info(f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}")
+
+    assert len(market_orders_by_side_and_price) == exp_count, f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
@@ -1572,7 +1659,7 @@ def wait_for_market_settled(market_id):
     wait_for_market_state(market_id, "STATE_SETTLED")
 
 
-def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):
+def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
     now = time.time()
     matched = False
     while time.time() <= now + timeout:
@@ -1585,9 +1672,9 @@ def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):
     return matched
 
 
-def Get_Party_OpenVolume(context, trader):
-    req = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
-    response = api.grpc_stub_trd_data.PositionsByParty(req)
+def Get_Party_OpenVolume(context, trader):  # not used anywhere
+    req = trd_v2.ListPositionsRequest(party_id=context["pubkeys"][trader])
+    response = api.grpc_stub_trd_data_v2.ListPositions(req)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     try:
         vol = jsons["positions"][0].get("openVolume", 0)
@@ -1598,72 +1685,76 @@ def Get_Party_OpenVolume(context, trader):
         return int(vol)
 
 
-def party_proposals_sub(pubKey):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=300)
+def party_proposals_sub(pubKey):  # not used anywhere
+    pprop_sub_req = trd_v2.ObserveGovernanceRequest(party_id=pubKey)
+    return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=300)
 
 
-def mdata_sub(marketId):
-    mdata_sub_req = trd.MarketsDataSubscribeRequest(market_id=marketId)
-    return api.grpc_stub_trd_data.MarketsDataSubscribe(mdata_sub_req, timeout=300)
+def mdata_sub(marketId): # not used anywhere
+    mdata_sub_req = trd_v2.ObserveMarketsDataRequest(market_id=marketId)
+    return api.grpc_stub_trd_data_v2.ObserveMarketsData(mdata_sub_req, timeout=300)
 
 
-def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
-    accounts_sub_req = trd.AccountsSubscribeRequest(
-        market_id=market, party_id=pubKey, asset=asset
+def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):  # not used anywhere
+    accounts_sub_req = trd_v2.ObserveAccountsRequest(
+        market_id=market, party_id=pubKey, asset_id=asset
     )
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req, timeout=20)
+    return api.grpc_stub_trd_data.ObserveAccounts(accounts_sub_req, timeout=20)
 
 
-def marginlevs_sub(market, pubKey):
-    margins_sub_req = trd.MarginLevelsSubscribeRequest(
+def marginlevs_sub(market, pubKey):  # not used anywhere
+    margins_sub_req = trd_v2.ObserveAccountsRequest(
         market_id=market, party_id=pubKey
     )
 
-    return api.grpc_stub_trd_data.MarginLevelsSubscribe(margins_sub_req, timeout=15)
+    return api.grpc_stub_trd_data.ObserveAccounts(margins_sub_req, timeout=15)
 
 
-def acc_sub(market, pubKey, asset, accttype):
-    accounts_sub_req = trd.AccountsSubscribeRequest(
-        market_id=market, party_id=pubKey, asset=asset
+def acc_sub(market, pubKey, asset, accttype):  # not used anywhere
+    accounts_sub_req = trd_v2.ObserveAccountsRequest(
+        market_id=market, party_id=pubKey, asset_id=asset
     )
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req, timeout=40)
+    return api.grpc_stub_trd_data.ObserveAccounts(accounts_sub_req, timeout=40)
 
 
-def trades_subscribe_req(marketId, pubKey):
-    trd_sub_req = trd.TradesSubscribeRequest(market_id=marketId, party_id=pubKey)
-    return api.grpc_stub_trd_data.TradesSubscribe(trd_sub_req, timeout=60)
+def trades_subscribe_req(marketId, pubKey):  # not used anywhere
+    trd_sub_req = trd_v2.ObserveTradesRequest(market_id=marketId, party_id=pubKey)
+    return api.grpc_stub_trd_data.ObserveTrades(trd_sub_req, timeout=60)
 
 
-def party_votes_sub(pubKey):
-    votes_sub_req = trd.ObservePartyVotesRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
+def party_votes_sub(pubKey):  # not used anywhere
+    votes_sub_req = trd_v2.ObserveVotesRequest(party_id=pubKey)
+    return api.grpc_stub_trd_data.ObserveVotes(votes_sub_req, timeout=10)
 
 
-def party_positions_sub(pubKey):
-    ppos_req = trd.PositionsSubscribeRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data.PositionsSubscribe(ppos_req, timeout=20)
+def party_positions_sub(pubKey):  # not used anywhere
+    ppos_req = trd_v2.ObservePositionsRequest(party_id=pubKey)
+    return api.grpc_stub_trd_data.ObservePositions(ppos_req, timeout=20)
 
 
 def mdepth_sub(marketId, timeout=30):
-    mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    return api.grpc_stub_trd_data.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
+    # mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
+    # return api.grpc_stub_trd_data.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
+    mdepth_sub_req = trd_v2.ObserveMarketsDepthRequest(market_ids=[marketId])
+    return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(mdepth_sub_req, timeout=timeout)
 
 
 def mdepth_update_sub(marketId, timeout=30):
-    mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
-    return api.grpc_stub_trd_data.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
+    # mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
+    # return api.grpc_stub_trd_data.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
+    mdepth_upd_req = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[marketId])
+    return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
 
 
-def transfers_subscribe_req():
+def transfers_subscribe_req(): # not used anywhere
     return api.grpc_stub_trd_data.TransferResponsesSubscribe(Empty(), timeout=90)
 
 
 def oracle_spec(id):
-    request = trd.OracleSpecRequest(id)
-    return api.grpc_stub_trd_data.OracleDataBySpec(request)
+    request = trd_v2.GetOracleSpecRequest(oracle_spec_id=id)
+    return api.grpc_stub_trd_data.GetOracleSpec(request)
 
 
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):
@@ -1724,6 +1815,22 @@ def return_price_bounds(marketId):
     maxValidPrice = bounds['maxValidPrice']
     minValidPrice = bounds['minValidPrice']
     return minValidPrice, maxValidPrice
+
+
+def check_price_mon_bounds_state(market_id, has_bounds=False, timeout=5):
+    now = time.time()
+    while now + timeout > time.time():
+        md = get_market_data(market_id)
+        if not has_bounds:
+            if not md["priceMonitoringBounds"]:
+                assert True
+                return
+        elif has_bounds:
+            if md["priceMonitoringBounds"]:
+                assert True
+                return
+        time.sleep(0.2)
+    raise AssertionError(f"Market {market_id} did not reach state 'bounds': {has_bounds}. Market data: {md}")
 
 
 def check_market_response_elements(market_data=None):
@@ -1824,7 +1931,7 @@ class Position:
 
     ### Split the traded volume (signed, -ve is sold volume, +ve is bought) into position volume is closed (reduced absolute size) and opened (increases it)
     ### Note that if both opened and closed volume are non-zero, that means the position switched direction from long to short or vice versa.
-    def calculate_open_closed_volume(self, traded_volume: int) -> (int, int):
+    def calculate_open_closed_volume(self, traded_volume: int) -> Tuple[int, int]:
         if self.open_volume != 0 and ((self.open_volume > 0) != (
                 traded_volume > 0)):  # If sign of open volume and traded volume differ then some volume has been closed
             closed_volume = self.open_volume if abs(traded_volume) > abs(self.open_volume) else -traded_volume
@@ -1968,4 +2075,3 @@ def traders(
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")
     return [trader[0] for trader in build_list]
-

@@ -1,12 +1,15 @@
 import pytest
 from tests import conftest
-from vegaapiclient.generated.data_node.api.v1 import trading as trd
 from settings import BASE_URL
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
 import random
 
+from data_node.api.v2 import trading_data_pb2 as trd_v2
+from modules.apiMod.apiMod import API
+
+api = API()
 _executor = ThreadPoolExecutor(200)
 
 traders = [
@@ -38,18 +41,18 @@ def event_loop():
 
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyProposals(pprop_sub_req, timeout=120)
+    pprop_sub_req = trd_v2.ObserveGovernanceRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=120)
 
 
 def proposal_votes_sub(pId, grpc_stub_trd_data):
-    votes_sub_req = trd.ObserveProposalVotesRequest(proposalID=pId)
-    return api.grpc_stub_trd_data.ObserveProposalVotes(votes_sub_req, timeout=20)
+    votes_sub_req = trd_v2.ObserveVotesRequest(proposalID=pId)
+    return api.grpc_stub_trd_data_v2.ObserveVotes(votes_sub_req, timeout=20)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
-    return api.grpc_stub_trd_data.ObservePartyVotes(votes_sub_req, timeout=10)
+    votes_sub_req = trd_v2.ObservePartyVotesRequest(partyID=pubKey)
+    return api.grpc_stub_trd_data_vt.ObserveVotes(votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -463,38 +466,10 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
 @pytest.mark.skip(reason='sanity')
 @pytest.mark.stag
 def test_PeggedSubmit(grpc_stub_trd_data, limit_order_submit, pegged_order_submit):
-    # try:
-    #     response = api.grpc_stub_trd_data.Markets(Empty())
-    # except grpc.RpcError as e:
-    #     if e.code() == grpc.StatusCode.INTERNAL:
-    #         exceptionHandler.get_status_metadata(e)
-    #     else:
-    #         raise e
-    # except Exception as e:
-    #     raise e
-    # if response:
-    #     jsons = json.loads(
-    #         MessageToJson(response, including_default_value_fields=True))
-    #     print(jsons)
-    # testnet
-    # context["pubkeys"]['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
-    # '71f48f85ad44fa088842565636d35b632dceac85db7c0d0c4f77b761210003ab'
-    # stagnet
-    # 1F0BB6EB5703B099
-    # djordje
-    # d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf
     context["pubkeys"][
         "djordje"
     ] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
     for i in range(25):
-        # ordersMod.pegged_order_submit(context,market='1F0BB6EB5703B099',
-        #                     size=random.randint(100, 300),
-        #                     side='Sell',
-        #                     trader='djordje',
-        #                     tforce='GTC',
-        #                     pegRef='midPrice',
-        #                     pegOffset='1',
-        #                     )
         ordersMod.limit_order_submit(context,
             market="1F0BB6EB5703B099",
             size=random.randint(500, 1050),
@@ -503,137 +478,3 @@ def test_PeggedSubmit(grpc_stub_trd_data, limit_order_submit, pegged_order_submi
             trader="djordje",
             tforce="GFN",
         )
-    # limit_order_submit(market='1F0BB6EB5703B099',
-    #                    size=1150,
-    #                    price=random.randint(4300, 4400),
-    #                    side='Buy',
-    #                    trader='0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9',
-    #                    tforce='GFA')
-
-
-#
-# 
-# async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,
-#                                          NewMarket_Proposal_Chain_Submission,
-#                                          SubmitVoteForProposal,#
-#                                          FindProposalVoteOnStream
-#                                          ):
-#     pass
-#     # OPEN
-#     ref = utils.stringRand(15)
-#     print(ref)
-#
-#     pprops = await asyncio.get_event_loop(). \
-#         run_in_executor(_executor,
-#                         party_proposals_sub,
-#                         context["pubkeys"]['test_trader_1'],
-#                         grpc_stub_trd_data)
-#
-#     new_market_submission(
-#         # errMsg='abc',
-#         trader='test_trader_1',
-#         ref=ref,
-#         tickSize=1,
-#         closeTimeOffSec=500000,
-#         enactTimeOffSec=860000,
-#         validTimeOffSec=1,
-#         ins_code='CRYPTO:GBPUSD/AUG20',
-#         ins_name='Aug 2020 GBP vs USD future',
-#         ins_base='GBP',
-#         ins_quote='USD',
-#         f_maturity='2020-08-30T22:59:59Z',
-#         f_asset='VUSD',
-#         rmod_ravp=0.01,
-#         rmod_tau=0.00011407711613050422,
-#         rmodp_r=0.016,
-#         rmodp_sgm=0.09,
-#         rmodp_mu=0.1,
-#         dec=5
-#     )
-#
-#     prop_id = GetIdAssertProposal(
-#         stream=pprops,
-#         ref=ref,
-#         state='Open',
-#         partyId='test_trader_1')
-#     assert isinstance(prop_id, str)
-#
-#     vstrm = await asyncio.get_event_loop(). \
-#         run_in_executor(_executor,
-#                         proposal_votes_sub,
-#                         prop_id,
-#                         grpc_stub_trd_data)
-#     assert SubmitVoteForProposal(None,
-#                                           trader='test_trader_2',
-#                                           propID=prop_id,
-#                                           voteYN='Y')
-#     assert FindProposalVoteOnStream(vstrm,
-#                                     trader='test_trader_2',
-#                                     propID=prop_id,
-#                                     voteYN='Y')
-#     assert SubmitVoteForProposal(None,
-#                                           trader='test_trader_3',
-#                                           propID=prop_id,
-#                                           voteYN='Y')
-#     assert FindProposalVoteOnStream(vstrm,
-#                                     trader='test_trader_3',
-#                                     propID=prop_id,
-#                                     voteYN='Y')
-#     assert SubmitVoteForProposal(None,
-#                                           trader='test_trader_4',
-#                                           propID=prop_id,
-#                                           voteYN='N')
-#     assert FindProposalVoteOnStream(vstrm,
-#                                     trader='test_trader_4',
-#                                     propID=prop_id,
-#                                     voteYN='N')
-#
-#
-# 
-# async def test_NewAssets(grpc_stub_trd_data,
-#                          NewBuiltInAsset_Proposal_Chain_Submission,
-#                          SubmitVoteForProposal,
-#                          GetIdAssertProposal,
-#                          FindProposalVoteOnStream
-#                          ):
-#     # OPEN
-#     ref = utils.stringRand(15)
-#     print(ref)
-#     pprops = await asyncio.get_event_loop(). \
-#         run_in_executor(_executor,
-#                         party_proposals_sub,
-#                         context["pubkeys"]['test_trader_1'],
-#                         grpc_stub_trd_data)
-#
-#     NewBuiltInAsset_Proposal_Chain_Submission(
-#         trader='test_trader_1',
-#         ref=ref,
-#         closeTimeOffSec=500000,
-#         enactTimeOffSec=860000,
-#         validTimeOffSec=600000,
-#         name='George Token',
-#         sym='GTK',
-#         totalSupply='1000000000',
-#         decimals=5
-#     )
-#
-#     prop_id = GetIdAssertProposal(
-#         stream=pprops,
-#         ref=ref,
-#         state='Open',
-#         partyId='test_trader_1')
-#
-#     vstrm = await asyncio.get_event_loop() \
-#         .run_in_executor(_executor,
-#                          party_votes_sub,
-#                          context["pubkeys"]['test_trader_2'],
-#                          grpc_stub_trd_data)
-#
-#     assert SubmitVoteForProposal(None,
-#                                           trader='test_trader_2',
-#                                           propID=prop_id,
-#                                           voteYN='Y')
-#     assert FindProposalVoteOnStream(vstrm,
-#                                     trader='test_trader_2',
-#                                     propID=prop_id,
-#                                     voteYN='Y')

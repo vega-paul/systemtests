@@ -14,14 +14,14 @@ from modules.acctsMod import accountsMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
-from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
+from vega.api.v1 import core_pb2_grpc as trading_grpc
 import conftest
 from modules.apiMod.apiMod import API
 from modules.lnlMod import lnlMod
 from settings import *
 from web3 import Web3, exceptions
 from timeit import default_timer as get_time
-
+from modules.govMod import governMod
 api = API()
 
 
@@ -55,35 +55,17 @@ class Network:
         return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
 
     @staticmethod
-    def add_node(mode=None, start_node=True, from_snapshot=False):
+    def add_node(mode=None):
         """
         Add a node to the networkMod of the given Mode
         """
         if mode is None:
             mode = "validator"
-
         assert mode in {"full", "validator"}, f"cannot add a node of unknown mode: {mode}"
 
-        if not from_snapshot:
-            return Node(vegacapsule.add_validator(mode, start_node=start_node))
-
-        # add it stopped so we can set the configs to state sync
+        # add it stopped so the caller can decide what to do about snapshots
         new_node = Node(vegacapsule.add_validator(mode, start_node=False))
-
-        trust_height, trust_hash = tendermint.trusted_block_hash()
-        config = new_node.read_tm_config()
-        config["statesync"]["enable"] = "true"
-        config["statesync"]["trust-height"] = trust_height
-        config["statesync"]["trust-hash"] = trust_hash
-
-        new_node.write_tm_config(config)
-        logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
-
-        if start_node:
-            new_node.start()
-
         return new_node
-
 
     @staticmethod
     def remove_node(node):
@@ -146,7 +128,7 @@ class Network:
             for node in network_nodes:
                 node.start()
         else:
-            vegacapsule.start_network()
+            Network.start_network()
 
 
         if check_ready:
@@ -154,6 +136,22 @@ class Network:
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
 
         return lnlMod.convert_to_json(checkpoint_file)
+
+    @staticmethod
+    def start_network():
+
+        for n in Network.list_nodes():
+            # ensure all snapshot options are off, we can't statesync in if the network is starting up
+            tm_config = n.read_tm_config()
+            vega_config = n.read_vega_config()
+
+            tm_config["statesync"]["enable"] = "false"
+            vega_config["Snapshot"]["StartHeight"] = 0
+
+            n.write_tm_config(tm_config)
+            n.write_vega_config(vega_config)
+
+        vegacapsule.start_network()
 
     @staticmethod
     def wait_for_network_ready(timeout=60, network_nodes=None):
@@ -181,6 +179,8 @@ class Network:
 
         now = int(time.time() * 10000000)
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
+        epoch_start = None
+        epoch_expiry = None
         while time.time() <= start + timeout:
             try:
                 timestamps = networkMod.get_api_epoch_data()["timestamps"]
@@ -195,6 +195,7 @@ class Network:
                     logging.info(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
                 else:
                     logging.exception(f"Network not ready due to Data node RPC error.")
+        assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
 
@@ -326,10 +327,31 @@ class Node:
         return self._payload["Mode"]
 
 
-    def start(self):
+    def start(self, snapshot=None):
         """
         Start the node
         """
+        assert snapshot in { None, "local","statesync" }, f"unsupport snapshot start type {snapshot}"
+
+        tm_config = self.read_tm_config()
+        vega_config = self.read_vega_config()
+        if snapshot == "statesync":
+            trust_height, trust_hash = tendermint.trusted_block_hash()
+            
+            tm_config["statesync"]["enable"] = "true"
+            tm_config["statesync"]["trust_height"] = trust_height
+            tm_config["statesync"]["trust_hash"] = trust_hash
+
+        if snapshot == "local":
+            vega_config["Snapshot"]["StartHeight"] = -1
+
+        if snapshot is None:
+            # switch off all snapshot options
+            tm_config["statesync"]["enable"] = "false"
+            vega_config["Snapshot"]["StartHeight"] = 0
+
+        self.write_tm_config(tm_config)
+        self.write_vega_config(vega_config)
         vegacapsule.start_node(self.get_name())
 
 
@@ -364,7 +386,11 @@ class Node:
         while time.time() <= end_time and not replay_finished:
             time.sleep(1)
             stats = self.statistics(as_json=True)
-            block_height = stats['blockHeight']
+            block_height = stats.get('blockHeight')
+            if block_height is None:
+                logging.info("no block height in statistics, node is maybe still starting")
+                continue
+
             logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
             replay_finished = int(block_height) >= int(target_block_height)
 
@@ -458,8 +484,6 @@ class Token:
                     tokens,
                     to_eth_account,
                     main_eth_account):
-        logging.info("Issuing %s tokens to eth_account %s", tokens, to_eth_account)
-
         try:
             txn_hash = self.instance.functions.issue(
                 to_eth_account, tokens).transact({'from': main_eth_account})
@@ -481,8 +505,8 @@ class Token:
                 pass
             time.sleep(0.2)
         assert txn_receipt is not None
-        assert txn_receipt.status == 1
-        logging.info(f"Contract receipt received")
+        assert txn_receipt.status == 1, f"Receipt status is unsuccessful"
+        logging.info(f"Issued {tokens} tokens to eth_account {to_eth_account}")
         return txn_receipt
 
     def process_approval_receipt(self, receipt):
@@ -490,7 +514,7 @@ class Token:
         c = 0
         logs = None
         log_dict = {}
-        while c < 10 and logs is None:
+        while c < 25 and logs is None:
             logs = self.instance.events.Approval().processReceipt(receipt)
             logs_args = logs[0].get("args")
             log_dict = dict(logs_args)
@@ -529,32 +553,36 @@ class Token:
 
     def approve_transaction(self,
                             contract_address,
-                            new_balance,
-                            target_account,
+                            tokens_to_approve,
+                            ethereum_wallet,
                             signer_key=None,
                             timeout=10):
-        logging.info(
-            f"Contract function to approve moving {new_balance} tokens to bridge {self.address} from eth_account {target_account}")
+        """
+        With erc20 token, it's very rare that you as the user iniate moving funds.
+        it's usually another contract which is gonna transfer funds from your wallet to somewhere else.
+        So we tell the contract of the erc20 token (e.g: DAI) that contract at address 0x....
+        is allowed to transfer tokens from your eth wallet for a given amount.
+        """
         txn_hash = None
         try:
             if signer_key is not None:  # Ganache, or hosted key case.
-                txn = self.instance.functions.approve(contract_address, new_balance).buildTransaction(
-                    {'from': target_account,
-                     'nonce': w3.eth.get_transaction_count(target_account),
+                txn = self.instance.functions.approve(contract_address, tokens_to_approve).buildTransaction(
+                    {'from': ethereum_wallet,
+                     'nonce': w3.eth.get_transaction_count(ethereum_wallet),
                      'gas': 75000,  # Apparently a reasonable upper limit for this transaction
                      })
                 signed_txn = w3.eth.account.signTransaction(txn, signer_key)
                 txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
             else:
-                txn_hash = self.instance.functions.approve(contract_address, new_balance).transact(
-                    {'from': target_account})
+                txn_hash = self.instance.functions.approve(contract_address, tokens_to_approve).transact(
+                    {'from': ethereum_wallet})
         except exceptions.SolidityError as exc:
             raise Exception(
-                f"SolidityError / failed to approve {new_balance} contract {contract_address} using {target_account} {exc}"
+                f"SolidityError / failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {exc}"
             ) from exc
         except Exception as error:
             raise Exception(
-                f"failed to approve {new_balance} contract {contract_address} using {target_account} {error}"
+                f"failed to approve {tokens_to_approve} contract {contract_address} using {ethereum_wallet} {error}"
             ) from error
 
         approve_receipt = None
@@ -569,15 +597,15 @@ class Token:
                 logging.info(f"w3.eth.getTransactionReceipt {txn_hash.hex()} produces SolidityError {error}")
                 pass
             except Exception as err:
-                logging.info(f"w3.eth.getTransactionReceipt {txn_hash.hex()} produces error {err}")
+                logging.info(f"w3.eth.getTransactionReceipt wia{txn_hash.hex()} produces error {err}")
                 pass
             time.sleep(0.2)
         assert approve_receipt is not None, f"No contract receipt found for txn_hash {txn_hash.hex()}"
-        logging.info(f"Contract receipt received")
-
+        assert approve_receipt.status == 1
+        logging.info(f"Contract receipt generated with completed status")
+        logging.info(f"Ethereum address {ethereum_wallet} approves transfer of {tokens_to_approve} tokens")
         event = self.process_approval_receipt(approve_receipt)
-        assert event["value"] == new_balance
-
+        assert event["value"] == tokens_to_approve
         return approve_receipt
 
 
@@ -651,7 +679,6 @@ class StakingBridge:
                 pass
             time.sleep(0.2)
         assert stake_receipt_status == 1, f"remove_stake failed!"
-        logging.info(f"Contract receipt received")
         return stake_receipt, txn_hash
 
     def stakeAssetToStakingBridge(self,
@@ -669,9 +696,6 @@ class StakingBridge:
           }
 
         """
-
-        logging.info(
-            f"Contract function to stake {staking_amt} via vega wallet {wallet_public_key} to the staking bridge")
         txn_hash = None
         c = 0
         while True:
@@ -709,8 +733,8 @@ class StakingBridge:
                 pass
             logging.debug(stake_receipt)
             time.sleep(0.2)
-        assert stake_receipt is not None
-        logging.info(f"Contract receipt received")
+        assert stake_receipt.status == 1, f"get receipt for trx failed"
+        logging.info(f"Staked {staking_amt} tokens via vega wallet {wallet_public_key} to the staking bridge from eth_account {target_account}")
         return stake_receipt
 
     def transferStake(self,
@@ -1566,3 +1590,58 @@ class MultiSigControlContract:
         assert logs_args.nonce == int(nonce)
         logging.info(f"{nonce} burned on multisig contract receipt {receipt}")
         return receipt, txn_hash
+
+
+class Singleton(type):
+    _instances = {}
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super(Singleton, cls).__call__(*args, **kwargs)
+        return cls._instances[cls]
+
+class NodeDropper:
+    __metaclass__ = Singleton
+
+    def __init__(self, context):
+        self._context = context
+        self.dropped_nodes = []
+        self.default_node_count = 5
+        self.node_count = self.default_node_count
+
+    def drop_node(self):
+        self.node_count = self.node_count - 1
+        governMod.param_change(context=self._context, keyChange="network.validators.tendermint.number", valChange=self.node_count)
+
+
+        node_detail = networkMod.get_node_details()[-1]
+        dropped_node = Network.get_node(node_detail['pubKey'])
+
+        n_staked_total = int(node_detail["stakedTotal"])
+        if n_staked_total > 0:
+            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
+            networkMod.self_undelegate(self._context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.remove_self_stake(self._context, node_detail)
+
+        utils.wait_for_node_removal(node_detail['id'])
+
+        self.dropped_nodes.append((dropped_node, node_detail['pubKey']))
+
+        networkMod.remove_node_from_multisig_contract(dropped_node)
+
+
+        return dropped_node, node_detail['pubKey']
+
+    def restore_all_nodes(self):
+        for dropped_node in self.dropped_nodes:
+
+            # restore network to how it was by adding it to the contract again
+            networkMod.add_node_to_multisig_contract(dropped_node[0])
+
+            node_details = networkMod.get_node_details()
+            network_node_details = Network.list_nodes("validator")
+            if dropped_node[1] not in [x.get('pubKey') for x in node_details]:
+                utils.announce_node_to_pending(dropped_node[0], dropped_node[1], dropped_node[0].get_index())
+
+                context = get_context()
+                # delegate again so we've back to before
+                networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node[1]), 2)

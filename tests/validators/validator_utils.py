@@ -3,20 +3,8 @@ import time
 from google.protobuf.json_format import MessageToJson
 from modules.networkMod import networkMod
 from modules.utils import utils
-from modules.vegacapsule.vega_commands import announce_node
 from settings import *
 
-
-
-def wait_for_validator_update(node_wallet_pk, expected_events=1):
-    """
-    Find any validator updates that happen
-    """
-    update_events = utils.scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
-    update_events = [json.loads(e) for e in update_events]
-    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk]
-    assert len(evts) == expected_events
-    return evts[-1]
 
 
 def wait_for_signer_event(eth_address, event_type, expected_events=1):
@@ -118,23 +106,3 @@ def log_node_changes(from_epoch):
     logging.info("NodeIDs to enumeration")
     for i, node_id in enumerate(all_nodes_ever):
         logging.info(f"nodeID {node_id} -> {i}")
-
-
-def announce_node_to_pending(network_node, pubkey, index, expected_events=1):
-    logging.info(f"announcing node with pubkey {pubkey} into the validator set")
-
-    tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
-    networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
-    network_node.wait_until_ready()
-
-    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
-    announce_node(network_node, from_epoch)
-    validator_update = wait_for_validator_update(pubkey, expected_events)
-    logging.info(f"found update event: {validator_update}")
-    node_id = validator_update['validatorUpdate']['nodeId']
-
-    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
-        utils.pause_until_new_epoch()
-
-    networkMod.get_node_details(node=node_id)
-    return node_id

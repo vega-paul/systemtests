@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -14,7 +15,6 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 import settings
-
 
 
 @pytest.fixture(scope='module')
@@ -48,8 +48,8 @@ def liq_prov(oracle_asset):
 
 @pytest.fixture(scope='function')
 def o_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
-                             new_trader_set=True)
+    return marketsTrading.traders(context, count=3, deposit=True, trader_type='traders', deposit_amount=2000,
+                                  new_trader_set=True)
 
 
 @pytest.mark.full
@@ -509,19 +509,24 @@ def test_dsrc_11():
  """
 
 
+@pytest.mark.full
+@pytest.mark.oracles
 def test_oracles_available_through_api(context,
                                        o_available_stakeholders,
                                        o_proposer,
                                        liq_prov,
-                                       oracle_asset):
+                                       oracle_asset,
+                                       o_traders):
     """0045-DSRC-012 - Data sources are retrievable via API """
     proposer = o_proposer
+    datasource_trader = o_traders[2]
     randomstring = utils.stringRand(5)
-    proposer_pubkey = context['valid_proposer'][0][1]
+
+    datasource__pubkey = context['pubkeys'][datasource_trader]
     oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
+                              public_key=datasource_trader,
                               settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",  # this will filter any settlement prices under 100
+                              settlement_condition="GtThanEqual",
                               settlement_value="0",
                               termination_key_name="oracle.test.termination" + randomstring,
                               termination_value="True"
@@ -529,8 +534,8 @@ def test_oracles_available_through_api(context,
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
-
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    ordersMod.reset_market(context, _market1.id)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -538,7 +543,8 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
 
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
+
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
@@ -546,17 +552,15 @@ def test_oracles_available_through_api(context,
     oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(proposer_pubkey)
-    assert termination_oracle["status"] == "STATUS_DEACTIVATED"
-    assert settlement_oracle["status"] == "STATUS_DEACTIVATED"
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource__pubkey)
 
 
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
                          [
-                          (1000.45678, 1100.4568000, 5, 4),
-                          (1000.45678, 1100.456800000000, 10, 2),
+                             (1000.45678, 1100.4568000, 5, 4),
+                             (1000.45678, 1100.456800000000, 10, 2),
                          ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
                                     oracle_precision, decimals, trade_price,
@@ -613,8 +617,58 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     oracle.send_settlement_price(settlement_price)
     wait_for_market_settled(_market.id)
     buy_side_final = init_bal_buy + 104  # profit + maker fee
-    sell_side_final = init_bal_sell-astsMod.scale_to_asset_decimal_places(asset=oracle_asset, amount=406)  # loss+taker fee
+    sell_side_final = init_bal_sell - astsMod.scale_to_asset_decimal_places(asset=oracle_asset,
+                                                                            amount=406)  # loss+taker fee
     wait_for_balances_greater(traders, [buy_side_final, sell_side_final], asset=oracle_asset)
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_reject_data_source_without_active_references(context,
+                             o_proposer,
+                             liq_prov,
+                             oracle_asset):
+    """
+    0046-DSRC-002
+    When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
+    market), data source no longer needs to be tracked and can be discarded. Any transactions that would previously have
+    matched and been selected by that data source would be rejected/ignored.
+    0045-DSRC-011
+    Rejection of data sources either before submission/sequencing as transactions or when/if data is filtered/rejected
+    after being sequenced on chain (if this happens - it should be avoided wherever possible to prevent spam attacks and
+    reduce network load) must either result in an event queue message, return an error to the client, or enable the
+    rejection (or not) to be confirmed by querying a core API (e.g. the filter, selector, or type check that failed)
+    0046-DSRM-015
+    Ignore any data source tx that is not explicitly required, so this would include a tx:
+    For a pubkey only used in data sources referenced by markets (or other things) that are no longer being managed by
+    the core (i.e. once a marked is in Closed or Settled or Cancelled state according to the market framework) or before
+    the enactment date of the market proposal
+    """
+    proposer = o_proposer
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="100",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
+    _market.propose(proposer, state="Enacted")
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # terminate and settle market
+    termination_message = {oracle.termination_key_name: "True"}
+    settlement_message = {oracle.settlement_key_name: "130"}
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    oracle.send_message({oracle.settlement_key_name: "130"})
+    wait_for_market_settled(_market.id)
+    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
+    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')
@@ -643,3 +697,5 @@ def test_dsrc_016():
     """
     Future work
     """
+
+
