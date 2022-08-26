@@ -497,6 +497,7 @@ run-tests: vegacapsule-check
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 			bash -c "pytest -v \
+			        -rs \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				${TEST_EXTRA_PYTEST_ARGS} \
