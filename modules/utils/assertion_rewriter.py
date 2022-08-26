@@ -22,8 +22,10 @@ current_dir = pathlib.Path(__file__).resolve().parent
 assert_rewrite_files = get_modules(pathlib.Path(current_dir).parent)
 for module in assert_rewrite_files:
     broken = False
-    if module.name in sys.modules:
+    # Have to import modules.utils package, since that's where this lives. Everything else should not be imported yet.
+    if module.name in sys.modules and module.name != "modules.utils":
         logging.error(f"{module.name} imported before assertion rewriter.")
+        broken = True
     if broken:
         logging.error("Import order disturbed. Must import assertion_rewriter before library modules to get improved error reporting on failures.")
         sys.exit(1)

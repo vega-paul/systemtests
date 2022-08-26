@@ -1,3 +1,9 @@
+import sys
+# Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
+# processes will import this file first, since worker_init lives here.
+if "modules.utils.assertion_rewriter" not in sys.modules:
+    import modules.utils.assertion_rewriter
+
 import json
 import logging.handlers
 import multiprocessing.pool
