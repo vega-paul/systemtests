@@ -1344,7 +1344,7 @@ class OracleComplex:
 
     @property
     def spec_binding(self):
-        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings = mrkt.OracleSpecToFutureBinding()  #todo: figure out what to do about the binding of multiple setlement key name
         bindings.settlement_price_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
