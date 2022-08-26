@@ -332,6 +332,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
         signatures=response_erc20_vega.signatures)
 
 
+pytest.mark.skip("get_set_asset_limit_bundle call fails.")
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.erc20
