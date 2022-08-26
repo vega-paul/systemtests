@@ -192,7 +192,7 @@ def test_spam_proposal_under_min_votes(proposer_less_than_spam):
     low_stakeholder = settings.context['proposer_less_than_spam'][0]
     _asset = governMod.Asset()
     _asset.propose(proposer=low_stakeholder, wallet_exception_expected=True)
-    assert _asset.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    assert _asset.current_proposal.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
 
 @pytest.mark.full
@@ -221,7 +221,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     party_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
     logging.info(f"balance of party is {party_bal}")
     _asset.propose(proposer=proposer_less_than_spam, state='Open', wallet_exception_expected=True)  # expected to fail spam
-    assert _asset.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    assert _asset.current_proposal.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
 
     # adjust spam proposal and voting params to allow next proposal through spam in next epoch
 
@@ -237,7 +237,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     # min token (proposal and voting)  was reduced previous epoch
     _asset = governMod.Asset()
     _asset.propose(proposer=proposer_less_than_spam, state='Rejected', proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in _asset.rejection_reason
+    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in _asset.current_proposal.rejection_reason
     utils.reset_epoch(settings.context, settings.context[network_params]['validators.epoch.length'])
     governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
                            settings.context[network_params]['spam.protection.proposal.min.tokens'])
@@ -269,7 +269,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch(proposer_more_than_sp
 
     utils.wait_next_block()
     _asset.propose(proposer=settings.context['valid_proposer'][0][0], wallet_exception_expected=True)
-    assert _asset.wallet_response == '{"error":"party has already proposed the maximum number of proposal requests per epoch"}'
+    assert _asset.current_proposal.wallet_response == '{"error":"party has already proposed the maximum number of proposal requests per epoch"}'
     utils.pause_until_new_epoch()
     utils.reset_epoch(settings.context, '5s')
 
@@ -286,10 +286,10 @@ def test_spam_inadequate_vote_tokens(voter_less_than_spam):
     _asset = governMod.Asset()
     utils.pause_until_new_epoch()
     _asset.propose(proposer=proposer, no_vote=True)
-    assert _asset.id is not None and _asset.event is not None
-    _asset.vote(voter_profile=[voter], vote_profile=['Y'], confirm_vote=False,
+    assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
+    _asset.current_proposal.vote(voter_profile=[voter], vote_profile=['Y'], confirm_vote=False,
                                 vote_wallet_exception={'0':True})
-    assert _asset.vote_wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
+    assert _asset.current_proposal.vote_wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
 
 
 @pytest.mark.spam
@@ -311,16 +311,16 @@ def test_spam_voting_exceeds_max_votes(voter_more_than_spam):
     ref = utils.stringRand(10)
     utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
     _asset.propose(proposer=proposer, no_vote=True, state='Open', ref=ref)
-    assert _asset.id is not None and _asset.event is not None
+    assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
     start_epoch = networkMod.getEpochData().epoch.seq
     start_block = networkMod.get_api_statistics().statistics.block_height
     logging.info(f"Submitting {max_votes} votes in epoch {start_epoch} block {start_block}")
 
     governMod.GetProposalByRef(settings.context, ref)
-    vote_profile = [{'id':_asset.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.id, 'voter':voter, 'vote_yn':'Yes'},
-                    {'id':_asset.id, 'voter':voter, 'vote_yn':'Yes'}]
+    vote_profile = [{'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
+                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
+                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'},
+                    {'id':_asset.current_proposal.id, 'voter':voter, 'vote_yn':'Yes'}]
 
     utils.wait_next_block(start_block=start_block)
 
@@ -335,7 +335,7 @@ def test_spam_voting_exceeds_max_votes(voter_more_than_spam):
         trx_found = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
                                       search_list=[tx_hash],
                                       tmout=time.time() + 5,
-                                      prop=_asset.id,
+                                      prop=_asset.current_proposal.id,
                                       rows_reqd=1)
         if len(trx_found) == 0:
             if not found_failure:
