@@ -405,7 +405,7 @@ class Proposal:
                 if len(failure_events) > 0:
                     self.event = [json.loads(event) for event in failure_events]
         else:
-            self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
+            self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == 'Proposal':
                 self.state = self.event['proposal']['state']  # store final proposal state from event
             if event_type == 'Proposal':
@@ -1309,47 +1309,33 @@ def CreateOracleSpecForSettPrice(context,
     return orclSpecForSettlementPrice
 
 
-class OracleComplex:
-    def __init__(self,
-                 context,
-                 public_key: str | list,
+class OracleCoinBase(Oracle):
+    """Use for OpenOracle testing"""
+    def __init__(self, context,
+                 public_key,
                  settlement_key_name="price.BTC.value",
-                 settlement_condition="Equals",
-                 settlement_value="100",
+                 settlement_condition="GtThan",
+                 settlement_value="0",
                  termination_key_name="trading.termination",
-                 termination_value="True"
+                 termination_value='True',
+                 and_filter: list = None
                  ):
-        self.context = context
-        self.public_key: list | int = public_key
-        self.settlement_key_name = settlement_key_name
-        self.settlement_condition = settlement_condition
-        self.settlement_value = settlement_value
-        self.termination_key_name = termination_key_name
-        self.termination_value = termination_value
-        self.market_precision = 0
+        super().__init__(context,
+                         public_key,
+                         settlement_key_name,
+                         settlement_condition,
+                         settlement_value,
+                         termination_key_name,
+                         termination_value)
+        self.and_filter: list = and_filter
 
     @property
     def settlement_spec(self):
-        return CreateSettlementSpeCS(self.context,
-                                     self.public_key
-                                     )
+        return create_complex_spec(self.context,
+                                   self.public_key,
+                                   self.and_filter)
 
-    @property
-    def termination_spec(self):
-        return CreateOracleSpecforTradingTerm(self.context,
-                                              self.public_key,
-                                              self.termination_key_name,
-                                              self.termination_value,
-                                              )
-
-    @property
-    def spec_binding(self):
-        bindings = mrkt.OracleSpecToFutureBinding()  #todo: figure out what to do about the binding of multiple setlement key name
-        bindings.settlement_price_property = self.settlement_key_name
-        bindings.trading_termination_property = self.termination_key_name
-        return bindings
-
-    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_JSON):
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
         """
         The default pubkey will be the first one passed into the oracle definition
         Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
@@ -1371,29 +1357,13 @@ class OracleComplex:
         logging.info(f"Submission response: {resp}")
         return resp
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None,
-                              source=OracleSource.ORACLE_SOURCE_JSON):
-        if not already_scaled:
-            if precision is None:
-                precision = self.market_precision
-            scaled_price = marketsTrading.apply_market_precision(override_market_precision=precision, price=price)
-        else:
-            scaled_price = price
-        self.send_message(message={self.settlement_key_name: str(scaled_price)}, pubkey=pubkey, source=source)
 
-
-def CreateSettlementSpeCS(context,
-                          trader,
-                          # settlement_key_name="price.BTC.value",
-                          # settlement_condition="Equals",
-                          # settlement_value="100",
-                          # settlement_fltr_key_type="Integer"
-                          ):
-    # todo: move hardcoding these outside function
-    filter1 = ("price.BTC.value", "Integer", "GtThan", "100")
-    filter2 = ("asset", "String", "Equals", "USD")
+def create_complex_spec(context,
+                        trader,
+                        some_filter
+                        ):
     spec_filters = []
-    for each_filter in [filter1, filter2]:
+    for each_filter in some_filter:
         key_name, key_type, condition, value = each_filter
 
         cond = spec.Condition(value=value,

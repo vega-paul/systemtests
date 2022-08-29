@@ -1,3 +1,4 @@
+import logging
 import time
 import pytest
 
@@ -175,7 +176,8 @@ def test_mixed_oracles(context,
     wait_for_market_settled(_market2.id)
 
 
-@pytest.mark.andfilter
+@pytest.mark.hai
+@pytest.mark.full
 @pytest.mark.oracles
 def test_filters_AND_aggregation(context,
                                  dsrf_proposer,
@@ -184,32 +186,39 @@ def test_filters_AND_aggregation(context,
                                  dsrf_asset):
     proposer = dsrf_proposer
     # create external oracle
-    # todo: figure out how to pass filters list to the oracle without converting iterable to a filter object
-    # spec_filters = [("price.BTC.value", "Integer", "GtThan", "100"),
-    #                 ("asset", "String", "Equals", "USD")]
+    timestamp1 = int(time.time() + 20)
+    sttl_spec_filters = [("price.BTC.value", "Integer", "GtThan", "100"),
+                         ("prices.BTC.timestamp", "Timestamp", "GtThan", str(timestamp1))]
 
-    oracle = governMod.OracleComplex(context=context,
-                                     public_key=proposer,
-                                     termination_key_name="trading.termination",
-                                     termination_value="True",
-                                     )
+    oracle = governMod.OracleCoinBase(context=context,
+                                      public_key=proposer,
+                                      termination_key_name="trading.termination",
+                                      termination_value="True",
+                                      and_filter=sttl_spec_filters
+                                      )
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
+
     # terminate market
     oracle.send_message({oracle.termination_key_name: "True"})
-    marketsTrading.wait_for_market_terminated(_market.id)
-    # try to settle with good value but wrong asset
-    oracle.send_message({oracle.settlement_key_name: "190", "asset": "USDXX"})
+    wait_for_market_terminated(_market.id)
+
+    # send a bad timestamp but a good price so that the market stays active
+    oracle.send_message({oracle.settlement_key_name: "190", "prices.BTC.timestamp": str(timestamp1)})
     with pytest.raises(AssertionError):
         marketsTrading.wait_for_market_settled(_market.id)
-    # try to settle with good asset but wrong value
-    oracle.send_message({oracle.settlement_key_name: "90", "asset": "USDXX"})
+
+    timestamp2 = int(time.time()) + 30
+
+    # send a good timestamp but a bad price so that the market stays active
+    oracle.send_message({oracle.settlement_key_name: "90", "prices.BTC.timestamp": str(timestamp2)})
     with pytest.raises(AssertionError):
         marketsTrading.wait_for_market_settled(_market.id)
-    # settle with good value and good asset
-    oracle.send_message({oracle.settlement_key_name: "190", "asset": "USD"})
+
+    # terminate and settle market by sending a message with a qualifying timestamp and price
+    oracle.send_message({oracle.settlement_key_name: "190", "prices.BTC.timestamp": str(timestamp2)})
     marketsTrading.wait_for_market_settled(_market.id)
 
 

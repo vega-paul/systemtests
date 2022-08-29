@@ -707,7 +707,6 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
     assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
 
 
-@pytest.mark.xfail(reason='upcoming improvement>> https://vegaprotocol.slack.com/archives/CAHA5EX0F/p1661777261758369?thread_ts=1661513522.306559&cid=CAHA5EX0F')
 @pytest.mark.full
 @pytest.mark.oracles
 def test_termination_and_settlement_in_one_message(context,
@@ -733,16 +732,16 @@ def test_termination_and_settlement_in_one_message(context,
     _market.propose(proposer)
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
-
+    # terminate and settle in one message
     oracle.send_message({oracle.termination_key_name: "True",
                           oracle.settlement_key_name: "125"})
     wait_for_market_settled(_market.id)
 
-    # deactivation of oracles needs to be in one message as per AC
+    # make sure both events for spec deactivation are received
     one_deactivation_message = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                search_list=['"status":"STATUS_DEACTIVATED"'],
                                                pubkey=context['pubkeys'][trader])
-    assert len(one_deactivation_message) == 1
+    assert len(one_deactivation_message) == 2
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')
