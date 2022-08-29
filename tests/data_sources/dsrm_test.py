@@ -171,6 +171,9 @@ def test_oracle_from_settled_market(context,
     """
     0046-DSRM-015
     Fail to reuse the oracle from an already settled market to settle another market
+    0016-PFUT-014
+    After settlement data has been recieved and the market has settled, the settlement data source is no longer active
+    (assuming it is not used anywhere else) and data from that source is no longer processed
     """
     proposer = dsrm_proposer
     oracle1 = governMod.Oracle(context=context,
@@ -221,11 +224,13 @@ def test_oracle_from_settled_market(context,
 
     # attempt to settle second market with the first oracle
     oracle1.send_message({oracle1.settlement_key_name: "130"})
-    time.sleep(10)  # Wait 10 seconds to check second market was unaffected
+    # Wait 10 seconds to check second market was unaffected
+    with pytest.raises(AssertionError):
+        wait_for_market_settled(_market.id)
     assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
-    o = oracle2.send_message({oracle2.settlement_key_name: "130"})
-    logging.info(f'\noracle response\n{o}')
+    # settle market with proper oracle
+    oracle2.send_message({oracle2.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
 
 

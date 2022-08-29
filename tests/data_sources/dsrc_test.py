@@ -618,7 +618,7 @@ def test_dsrc_013():
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
+def test_historic_valid_data_is_stored_on_chain(context, o_proposer, o_traders):
     """
     0045-DSRC-014
     It's possible to listen to events and see all data that is supplied across all data sources or for any specific source.
@@ -626,6 +626,8 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
     Data node carries historic data of at least all valid data that was supplied for each data source.
     """
     proposer = o_proposer
+    marketsTrading.traders(context, count=3, deposit=True, trader_type='traders', deposit_amount=2000,
+                           new_trader_set=True)
     # create external oracle
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
@@ -661,6 +663,86 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
     assert len(both_specs) == 4  # (2 activation, 2 deactivation)
     assert len(settlement_spec_messages) == 2  # settlement spec only
     assert len(data) == 8  # every message send, filtered out ones included
+
+
+@pytest.mark.xfail(reason='upcoming improvement')
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracle_spec_unregisters_after_trading_termination(context,
+                                                           o_proposer, o_traders):
+    """
+    0016-PFUT-013
+    After trading termination has been triggered the trading terminated data source is no longer active (assuming it is
+    not used anywhere else) and data from that source is no longer processed
+    """
+    trader = o_traders[-1]
+    proposer = o_proposer
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=trader,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="price.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    termination_registered = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"trading.termination"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert 'STATUS_ACTIVE' in termination_registered[0]
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    oracle.send_message({oracle.settlement_key_name: "125"})
+    wait_for_market_settled(_market.id)
+    # look up the termination message in the stream
+    all_termination_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"trading.termination"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
+
+
+@pytest.mark.xfail(reason='upcoming improvement>> https://vegaprotocol.slack.com/archives/CAHA5EX0F/p1661777261758369?thread_ts=1661513522.306559&cid=CAHA5EX0F')
+@pytest.mark.full
+@pytest.mark.oracles
+def test_termination_and_settlement_in_one_message(context,
+                                                               o_proposer, o_traders):
+    """
+    0016-PFUT-017
+    Where the same oracle definition is used for trading terminated and settlement, and data has been received.
+    Trading is terminated and the market is settled with the same data event (a single message does both). The data
+    source is no longer active (assuming it is not used anywhere else) and data from that source is no longer processed.
+    """
+    trader = o_traders[-2]
+    proposer = o_proposer
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=trader,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="price.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    oracle.send_message({oracle.termination_key_name: "True",
+                          oracle.settlement_key_name: "125"})
+    wait_for_market_settled(_market.id)
+
+    # deactivation of oracles needs to be in one message as per AC
+    one_deactivation_message = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                               search_list=['"status":"STATUS_DEACTIVATED"'],
+                                               pubkey=context['pubkeys'][trader])
+    assert len(one_deactivation_message) == 1
 
 
 @pytest.mark.skip('COSMIC ELEVATOR candidate')

@@ -232,6 +232,7 @@ def test_dsrf_7():
     bus (this may only happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block). """
 
 
+@pytest.mark.skip(reason='AC to be deleted')
 @pytest.mark.eventbus
 def test_each_oracle_emits_its_own_events(context, dsrf_proposer):
     """
