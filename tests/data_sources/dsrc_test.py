@@ -654,8 +654,9 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
 
     both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],)
     settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
-                                                 search_list=['"name":"price.BTC.value"'])
-    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"])
+                                                 search_list=['"name":"price.BTC.value"'],
+                                                 pubkey=context['pubkeys'][proposer])
+    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"], pubkey=context['pubkeys'][proposer])
 
     assert len(both_specs) == 4  # (2 activation, 2 deactivation)
     assert len(settlement_spec_messages) == 2  # settlement spec only
