@@ -1,3 +1,4 @@
+import logging
 import pathlib
 import time
 from web3.exceptions import ContractLogicError
@@ -24,8 +25,21 @@ pytestmark = pytest.mark.network_infra
 
 @pytest.fixture(scope="module", autouse=True)
 def lnl_module_setup(context):
-    # networkMod.all_nodes_self_delegate(context)
-    pass
+    logging.info("Setting bridge limits")
+    bridge = network.ERC20Bridge()
+    token = network.Token()
+
+    lifetime_limit = 1000000
+    scaled_threshold = str(bridge.get_withdraw_threshold(token.address))
+    old_lifetime_limit = str(bridge.get_asset_deposit_lifetime_limit(token.address))
+    scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    receipt, txn_hash = bridge.set_asset_limits(token.address,
+                                                scaled_threshold,
+                                                scaled_lifetime_limit)
+    yield
+    receipt, txn_hash = bridge.set_asset_limits(token.address,
+                                                scaled_threshold,
+                                                old_lifetime_limit)
 
 
 @pytest.mark.network_infra_smoke
@@ -285,14 +299,14 @@ def test_rejected_market_proposal_not_restored(context,
 
 
 @pytest.mark.network_infra_smoke
-def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
+def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders, asset):
     """
     Orders and positions are not maintained across resets, balances are (0073-LIMN-008)
     Party's Margin Account balance is put in to a General Account balance for that asset after a reset
     (0073-LIMN-016)
     """
     # Work out what the beginning balances are
-    start_balances = accountsMod.get_balances(traders[:4])
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
     order_profile_dict = [
         {
             # Trader 1 will have a fully filled order.
@@ -334,15 +348,16 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
     ordersMod.wait_for_order_volume_remaining(orders[1][0],
                                               marketsTrading.apply_position_precision(market=market, size=1))
-    accountsMod.wait_for_balance_not(start_balances[0], traders[0])
-    accountsMod.wait_for_balance_not(start_balances[1], traders[1])
-    accountsMod.wait_for_balance_not(start_balances[2], traders[2])
-    accountsMod.wait_for_balance_not(start_balances[3], traders[3])
-    new_general_balances = accountsMod.get_balances(traders[:4])
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     network.Network.restart_network_from_checkpoint()
+
     expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
-    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
+    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
     market_after = marketsTrading.get_market(marketId=market)
     assert market_after, f"Did not find market {market} after checkpoint restore."
     assert market_after["state"] == "STATE_PENDING"
@@ -350,10 +365,10 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
     order_profile_dict.append({
-        # Order with really low buy price, to remain on the book and keep the market open when the other trades go through.
+        # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
         "market": market,
         "size": 1,
-        "price": 1,
+        "price": 700,
         "side": "Buy",
         "trader": traders[0],
         "tforce": "GTC",
@@ -402,14 +417,14 @@ def test_recurring_rewards_transfer(context):
     # Confirm that transfer is still happening.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
-    # checkpoint. Choose a time point a some epochs in the future, since checkpoint takes time, and data node can be slow
+    # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (restart_epoch - start_epoch) + 4
+    epochs_since_start = (restart_epoch - start_epoch) + 6
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
-                                 wait=40)
+                                 wait=60)
     # Check the state one last time to be really sure.
     bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")
