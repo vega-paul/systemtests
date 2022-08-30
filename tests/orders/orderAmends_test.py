@@ -1986,7 +1986,7 @@ context
         context["pubkeys"]["traders"][0],
     )
     assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted","details":null}'
+    assert r.text == '{"error":"the public key is tainted","details":null}'
     # response = ordersMod.Get_Order_ById(ord_id)
     # print(response)
 

@@ -303,7 +303,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
         expected_bal = transfer_amount
     else:
         transfer_resp = transfers.transfer_oneoff(different_traders=True)
-        assert '{"error":"couldn\'t sign transaction: public key does not exist"}' in transfer_resp, f"Expected error in transfer response but received {transfer_resp}"
+        assert '{"error":"couldn\'t sign transaction: the public key does not exist"}' in transfer_resp, f"Expected error in transfer response but received {transfer_resp}"
         expected_bal = 0
 
     # Check Account Balance of the to account
