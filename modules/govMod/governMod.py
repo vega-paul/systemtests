@@ -1367,7 +1367,7 @@ class OpenOracle:
                  termination_value=None,
                  termination_condition="GtThanEqual",
                  termination_fltr_key_type="Timestamp",
-                 settlement_key_name="price.BTC.value",
+                 settlement_key_name="prices.BTC.value",
                  settlement_condition="GtThanEqual",
                  settlement_value="0",
                  settlement_fltr_key_type="Integer",
