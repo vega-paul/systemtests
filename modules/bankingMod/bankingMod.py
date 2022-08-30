@@ -1,12 +1,14 @@
 import json
 import time
-from google.protobuf.json_format import MessageToJson, MessageToDict
+
+from data_node.api.v2 import trading_data_pb2 as trd_v2
+from google.protobuf.json_format import MessageToDict
+from vega.commands.v1 import commands_pb2 as cmd
+
+from modules.apiMod.apiMod import API
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
-from data_node.api.v2 import trading_data_pb2 as trd_v2
-from vega.commands.v1 import commands_pb2 as cmd
-from modules.apiMod.apiMod import API
 
 api = API()
 
@@ -99,16 +101,22 @@ class Transfers:
             )
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
+        assert "txHash" in resp
+        self.tx_hash = resp["txHash"]
+        search_list = [
+            f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
+            f'"to":"{self.transfer_to_account}',
+            f'"toAccountType":"{self.transfer_to_account_type}',
+            f'"asset":"{self.transfer_asset}',
+            f'"status":"STATUS_PENDING',
+            f'"amount":"{self.transfer_amount}',
+            f'txHash":"{self.tx_hash}',
+        ]
+        if self.transfer_start_epoch:
+            search_list.append('"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}')
         transfer_events = utils.scan_events(busEventTypeDict.get("Transfer")["Name"],
-                                            search_list=[
-                                                f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
-                                                f'"to":"{self.transfer_to_account}',
-                                                f'"toAccountType":{self.transfer_to_account_type}',
-                                                f'"asset":"{self.transfer_asset}'
-                                                f'"status":"STATUS_PENDING',
-                                                f'"amount":"{self.transfer_amount}',
-                                                '"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}',
-                                            ])
+                                            search_list=search_list,
+                                            )
         assert len(transfer_events) == 1
         self.transfer_id = json.loads(transfer_events[0])["transfer"]["id"]
         return resp
@@ -156,16 +164,22 @@ class Transfers:
             )
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
+        assert "txHash" in resp
+        self.tx_hash = resp["txHash"]
+        search_list = [
+            f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
+            f'"to":"{self.transfer_to_account}',
+            f'"toAccountType":"{self.transfer_to_account_type}',
+            f'"asset":"{self.transfer_asset}',
+            f'"status":"STATUS_PENDING',
+            f'"amount":"{self.transfer_amount}',
+            f'txHash":"{self.tx_hash}',
+        ]
+        if self.transfer_start_epoch:
+            search_list.append('"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}')
         transfer_events = utils.scan_events(busEventTypeDict.get("Transfer")["Name"],
-                                            search_list=[
-                                                f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
-                                                f'"to":"{self.transfer_to_account}',
-                                                f'"toAccountType":{self.transfer_to_account_type}',
-                                                f'"asset":"{self.transfer_asset}'
-                                                f'"status":"STATUS_PENDING',
-                                                f'"amount":"{self.transfer_amount}',
-                                                '"recurring":{"startEpoch":"' + f'{self.transfer_start_epoch}',
-                                            ])
+                                            search_list=search_list,
+                                            )
         assert len(transfer_events) == 1
         return resp
 

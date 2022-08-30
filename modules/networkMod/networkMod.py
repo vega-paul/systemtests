@@ -1008,7 +1008,7 @@ def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
             return balance
 
         balance = get_vega_balance()
-        expected_balance = astsMod.scale_to_asset_decimal_places(return_VEGA_asset_details()[1], tokens)
+        expected_balance = astsMod.scale_to_asset_decimal_places(return_VEGA_asset_details()[1], tokens) + balance
         while (time.time() - start < timeout) and balance != expected_balance:
             time.sleep(0.2)
             balance = get_vega_balance()

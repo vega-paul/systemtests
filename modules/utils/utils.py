@@ -615,12 +615,13 @@ def scan_events(
                                 lets_return = True
 
                         if "TRANSFER" in event_type:
-                            if len(search_list) > 0 and not any(
+                            if len(search_list) > 0 and not all(
                                     [
                                         search_string in row
                                         for search_string in search_list
                                     ]
                             ):
+                                # This was not a relevant entry.
                                 continue
                             add_row = True
                             if len(search_list) > 0:
