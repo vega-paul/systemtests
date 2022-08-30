@@ -200,6 +200,7 @@ class Proposal:
             return
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
+
     def vote(self, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False,
              vote_exception_expected=None, vote_wallet_exception=None):
         """
@@ -1309,8 +1310,9 @@ def CreateOracleSpecForSettPrice(context,
     return orclSpecForSettlementPrice
 
 
-class OracleCoinBase(Oracle):
+class OracleComplex(Oracle):
     """Use for OpenOracle testing"""
+
     def __init__(self, context,
                  public_key,
                  settlement_key_name="price.BTC.value",
@@ -1331,9 +1333,9 @@ class OracleCoinBase(Oracle):
 
     @property
     def settlement_spec(self):
-        return create_complex_spec(self.context,
-                                   self.public_key,
-                                   self.and_filter)
+        return create_oracle_spec(self.context,
+                                  self.public_key,
+                                  self.and_filter)
 
     def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
         """
@@ -1358,10 +1360,84 @@ class OracleCoinBase(Oracle):
         return resp
 
 
-def create_complex_spec(context,
-                        trader,
-                        some_filter
-                        ):
+class OpenOracle:
+    def __init__(self, context,
+                 public_key,
+                 termination_key_name="vegaprotocol.builtin.timestamp",
+                 termination_value=None,
+                 termination_condition="GtThanEqual",
+                 termination_fltr_key_type="Timestamp",
+                 settlement_key_name="price.BTC.value",
+                 settlement_condition="GtThanEqual",
+                 settlement_value="0",
+                 settlement_fltr_key_type="Integer",
+                 settlement_filters=None
+                 ):
+        self.context = context
+        self.public_key = public_key
+        self.termination_key_name = termination_key_name
+        self.termination_value = termination_value
+        self.termination_condition = termination_condition
+        self.termination_fltr_key_type = termination_fltr_key_type
+        self.settlement_key_name = settlement_key_name
+        self.settlement_condition = settlement_condition
+        self.settlement_value = settlement_value,
+        self.settlement_fltr_key_type = settlement_fltr_key_type
+        self.settlement_filters = settlement_filters
+
+    @property
+    def settlement_spec(self):
+        if not self.settlement_filters:
+            filters = [(self.settlement_key_name,
+                        self.settlement_fltr_key_type,
+                        self.settlement_condition,
+                        self.settlement_value)]
+        else:
+            filters = self.settlement_filters
+        return create_oracle_spec(self.context,
+                                  self.public_key,
+                                  filters)
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              self.termination_condition,
+                                              self.termination_fltr_key_type
+                                              )
+
+    @property
+    def spec_binding(self):
+        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings.settlement_price_property = self.settlement_key_name
+        bindings.trading_termination_property = self.termination_key_name
+        return bindings
+
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
+        # The default pubkey will be the first one passed into the oracle definition
+        if not pubkey:
+            if isinstance(self.public_key, str):
+                pubkey = self.public_key
+            elif isinstance(self.public_key, list):
+                pubkey = self.public_key[0]
+
+        payload = bytes(json.dumps(message), 'utf-8')
+        msg = orcl.OracleDataSubmission(
+            source=source,
+            payload=payload,
+        )
+        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
+        logging.info("Sending oracle data message: %s" % message)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        return resp
+
+
+def create_oracle_spec(context,
+                       trader,
+                       some_filter
+                       ):
     spec_filters = []
     for each_filter in some_filter:
         key_name, key_type, condition, value = each_filter

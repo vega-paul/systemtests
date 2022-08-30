@@ -618,7 +618,7 @@ def test_dsrc_013():
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_historic_valid_data_is_stored_on_chain(context, o_proposer, o_traders):
+def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014
     It's possible to listen to events and see all data that is supplied across all data sources or for any specific source.
@@ -626,11 +626,11 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer, o_traders):
     Data node carries historic data of at least all valid data that was supplied for each data source.
     """
     proposer = o_proposer
-    marketsTrading.traders(context, count=3, deposit=True, trader_type='traders', deposit_amount=2000,
-                           new_trader_set=True)
+    oracle_signer = marketsTrading.traders(context, count=1, deposit=True, trader_type='traders', deposit_amount=2000,
+                           new_trader_set=True)[0]
     # create external oracle
     oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
+                              public_key=oracle_signer,
                               termination_key_name="trading.termination",  # first filter reacts to a boolean
                               termination_value="True",
                               settlement_key_name="price.BTC.value",
@@ -657,12 +657,12 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer, o_traders):
     both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],)
     settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                  search_list=['"name":"price.BTC.value"'],
-                                                 pubkey=context['pubkeys'][proposer])
-    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"], pubkey=context['pubkeys'][proposer])
+                                                 pubkey=context['pubkeys'][oracle_signer])
+    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"], pubkey=context['pubkeys'][oracle_signer])
 
     assert len(both_specs) == 4  # (2 activation, 2 deactivation)
     assert len(settlement_spec_messages) == 2  # settlement spec only
-    assert len(data) == 8  # every message send, filtered out ones included
+    assert len(data) == 8  # every message sent, filtered out ones included
 
 
 @pytest.mark.xfail(reason='upcoming improvement')

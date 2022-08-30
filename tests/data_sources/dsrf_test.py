@@ -190,12 +190,12 @@ def test_filters_AND_aggregation(context,
     sttl_spec_filters = [("price.BTC.value", "Integer", "GtThan", "100"),
                          ("prices.BTC.timestamp", "Timestamp", "GtThan", str(timestamp1))]
 
-    oracle = governMod.OracleCoinBase(context=context,
-                                      public_key=proposer,
-                                      termination_key_name="trading.termination",
-                                      termination_value="True",
-                                      and_filter=sttl_spec_filters
-                                      )
+    oracle = governMod.OracleComplex(context=context,
+                                     public_key=proposer,
+                                     termination_key_name="trading.termination",
+                                     termination_value="True",
+                                     and_filter=sttl_spec_filters
+                                     )
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
     # Take market into continuous trading
