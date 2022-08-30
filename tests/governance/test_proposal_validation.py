@@ -259,7 +259,7 @@ def test_vote_y_tainted_key(
     proposal.propose(proposer, voter_profile=[trader], vote_profile=['Y'], state='Declined',
                      vote_wallet_exception={'0': True}
                      )
-    assert "couldn\'t sign transaction: public key is tainted" in proposal.vote_wallet_exception
+    assert "couldn\'t sign transaction: the public key is tainted" in proposal.vote_wallet_exception
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
