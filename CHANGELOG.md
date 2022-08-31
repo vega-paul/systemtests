@@ -9,7 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
-- [1104](https://github.com/vegaprotocol/system-tests/pull/1046) - Added missing tests to increase coverage on datasources
+- [1104](https://github.com/vegaprotocol/system-tests/pull/1046) - Added missing tests to increase coverage on oracles
 - [1046](https://github.com/vegaprotocol/system-tests/pull/1046) - Upgraded tests to use datanode v2 api
 - [1012](https://github.com/vegaprotocol/system-tests/pull/1012) - Add test coverage for `0032-PRIM-price_monitoring.md`
 - [1002](https://github.com/vegaprotocol/system-tests/pull/1002) - Add clef support for system tests
