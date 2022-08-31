@@ -33,49 +33,18 @@ def dsri_traders(context):
     return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders')
 
 
-@pytest.mark.skip("Value sources are not implemented yet")
-@pytest.mark.oracles
-def test_settlement_update_when_trading_already_terminated(context,
-                                                           market,
-                                                           dsri_proposer,
-                                                           dsri_traders):
-    """
-    Change a cash settled futures market that is already in Trading Terminated state
-    so that the settlement data source is a Value source. The market settles immediately
-    with the value provided as the settlement data. (DSRI-1)
-    """
-    proposer = dsri_proposer
-    trading_stamp = str(int(time.time()) + 1)
-
-    # create internal oracle with timestamp for termination
-    oracle = governMod.OracleInternal(context=context,
-                                      public_key=proposer,
-                                      termination_condition="GtThan",
-                                      termination_value=trading_stamp,
-                                      settlement_condition='Equals',
-                                      settlement_value='500'
-                                      )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
-    _market.propose(proposer)
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 @pytest.mark.parametrize("filter_condition, time_delta", [
     pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
     pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    pytest.param("Equals", 70, id="DSRF-014-Equal",
-                 marks=pytest.mark.skip("This is not deterministic because of blocktime")),
-    pytest.param("LessThan", -100, id="DSRF-016-LessThan", marks=pytest.mark.skip(
-        "This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084")),
-    pytest.param("LessThanEqual", -100, id="DSRF-018-LessThanEqual", marks=pytest.mark.skip(
-        "This is not actionable anymore for trading termination. Need some other timestamp to filter. https://github.com/vegaprotocol/system-tests/issues/1084"))
-])
+    ])
 def test_internal_oracle_filters(context,
                                  market,
                                  dsri_proposer,
                                  dsri_traders,
-                                 filter_condition, time_delta):
+                                 filter_condition,
+                                 time_delta):
     """
     0048-COSMICELEVATOR-005
     When trading termination time is set in the future, market settles automatically at timestamp

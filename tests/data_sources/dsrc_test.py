@@ -440,13 +440,6 @@ def test_order_of_oracle_message_reception():
  """
 
 
-@pytest.mark.skip("not implemented currently, as per Valentin")
-def test_dsrc_11():
-    """ - candidate for COSMIC ELEVATOR
-    https://vegaprotocol.slack.com/archives/CCBC320RM/p1649154418394719?thread_ts=1649089257.305019&cid=CCBC320RM
- """
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracles_available_through_api(context,
@@ -609,21 +602,22 @@ def test_reject_data_source_without_active_references(context,
     marketsTrading.wait_for_oracle_spec_deactivation(proposer)
 
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_013():
-    """
-    Future work
-    """
-
-
 @pytest.mark.full
 @pytest.mark.oracles
-def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
+def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014
     It's possible to listen to events and see all data that is supplied across all data sources or for any specific source.
     0045-DSRC-015
     Data node carries historic data of at least all valid data that was supplied for each data source.
+    0047-DSRF-007
+    When data is filtered out and no event is emitted this is recorded either in logs or on the event bus (this may only
+    happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block).
+    0047-DSRF-010
+    If two data sources originate from the same data point (transaction, event, etc.) and provider (SignedMessage signer
+    group, internal market/object, etc.) but have different filters or other properties (i.e. they are not exactly the
+    same definition) then any data that is filtered out by both data sources results in a separate log/event for each
+    that references the appropriate source in each case.
     """
     proposer = o_proposer
     oracle_signer = marketsTrading.traders(context, count=1, deposit=True, trader_type='traders', deposit_amount=2000,
@@ -643,17 +637,28 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     oracle.send_message({oracle.termination_key_name: "True"})
-    oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
-    oracle.send_message({oracle.settlement_key_name: "11"})
+    # try duplicating termination and see that it gets rejected
+    resp = oracle.send_message({oracle.termination_key_name: "True"})
+    logging.info(f'RESPONSE TERM\n{resp}')
+    assert '"error":"there are no subscribes to the oracle data"' in resp
+
+    # try settling with the wrong filters and see that it gets rejected
+    resp2 = oracle.send_message({oracle.settlement_key_name: "11"})
+    assert '"error":"there are no subscribes to the oracle data"' in resp2
+
+    # throw in some repetetitive messages to be ignored/rejected
     oracle.send_message({oracle.settlement_key_name: "100"})
     oracle.send_message({oracle.termination_key_name: "True"})
     oracle.send_message({oracle.termination_key_name: "True"})
     oracle.send_message({oracle.settlement_key_name: "120"})
+
+    # settle with a proper value
     oracle.send_message({oracle.settlement_key_name: "121"})
     wait_for_market_settled(_market.id)
 
+    # make sure only valid transactions have appeared in the event bus
     both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],)
     settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                  search_list=['"name":"price.BTC.value"'],
@@ -662,10 +667,9 @@ def test_historic_valid_data_is_stored_on_chain(context, o_proposer):
 
     assert len(both_specs) == 4  # (2 activation, 2 deactivation)
     assert len(settlement_spec_messages) == 2  # settlement spec only
-    assert len(data) == 8  # every message sent, filtered out ones included
+    assert len(data) == 2  # every message sent, except filtered out ones
 
 
-@pytest.mark.xfail(reason='upcoming improvement')
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_spec_unregisters_after_trading_termination(context,
@@ -682,7 +686,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
                               public_key=trader,
                               termination_key_name="trading.termination",  # first filter reacts to a boolean
                               termination_value="True",
-                              settlement_key_name="price.BTC.value",
+                              settlement_key_name="prices.BTC.value",
                               settlement_condition="GtThan",
                               settlement_value="120",
                               )
@@ -698,11 +702,17 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
-    oracle.send_message({oracle.settlement_key_name: "125"})
-    wait_for_market_settled(_market.id)
     # look up the termination message in the stream
     all_termination_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                  search_list=['"name":"trading.termination"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
+
+    oracle.send_message({oracle.settlement_key_name: "125"})
+    wait_for_market_settled(_market.id)
+    # look up the settlement message in the stream
+    all_termination_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"prices.BTC.value"'],
                                                  pubkey=context['pubkeys'][trader])
     assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
 
@@ -742,12 +752,3 @@ def test_termination_and_settlement_in_one_message(context,
                                                search_list=['"status":"STATUS_DEACTIVATED"'],
                                                pubkey=context['pubkeys'][trader])
     assert len(one_deactivation_message) == 2
-
-
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_016():
-    """
-    Future work
-    """
-
-
