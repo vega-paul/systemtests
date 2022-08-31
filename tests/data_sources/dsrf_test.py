@@ -196,6 +196,7 @@ def test_dsrf_7():
 
 
 @pytest.mark.xfail(reason='AC needs to be deleted')
+@pytest.mark.full
 @pytest.mark.eventbus
 def test_each_oracle_emits_its_own_events(context, dsrf_proposer):
     """
