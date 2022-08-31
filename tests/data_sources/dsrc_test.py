@@ -659,7 +659,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     wait_for_market_settled(_market.id)
 
     # make sure only valid transactions have appeared in the event bus
-    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],)
+    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"], pubkey=context['pubkeys'][oracle_signer])
     settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                  search_list=['"name":"price.BTC.value"'],
                                                  pubkey=context['pubkeys'][oracle_signer])
