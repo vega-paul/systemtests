@@ -361,6 +361,7 @@ def new_node_generator():
 
     yield _add_new_node
 
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
     # remove the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
         networkMod.remove_node_from_multisig_contract(node["network_node"])

@@ -1291,6 +1291,9 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
+
+
+
     logging.info(
         f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
@@ -1298,9 +1301,6 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
                      eth_account=node_idx,
                      pub_wallet=node_wallet_pk,
                      already_scaled=already_scaled)
-
-    # check if we need to manually delegate or will core auto-delegate
-
     """
     A party become eligible to participate in auto delegation once they have manually 
     delegated (nominated) over x% of the association. In theory this should be 100% 
@@ -1316,10 +1316,12 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
         [combo[node_wallet_pk] for combo in context['pubkey:eth_address'] if node_wallet_pk in combo][0]
     check_nominated = staking_bridge.stakingBridgeBalance(eth_address, node_wallet_pk)
     pre_delegation = get_current_delegation_total(context, node_id, node_wallet_pk)
-    if int(pre_delegation) == 0:
-        eligibility = 0
-    else:
-        eligibility =  (int(check_nominated) / int(pre_delegation) * 100)
+    pre_nominated = int(check_nominated) - int(scaled_tokens) 
+
+    eligibility = 0
+    if pre_nominated != 0:
+        eligibility =  (int(pre_delegation) / int(pre_nominated) * 100)
+    logging.info(f"amount pre-delegated {pre_delegation}, amount staked {pre_nominated}, eligibility {eligibility}")
     if eligibility < 95:
         delegate_resp = Delegate_Submission(context, node_id, ruser, str(scaled_tokens))
     else:
@@ -1706,8 +1708,9 @@ def Delegate_Submission(context,
     check_bal = staking_bridge.stakingBridgeBalance(eth_address, pubkey)
 
     # get current delegation balance for node
-    pre_delegation = get_current_delegation_total(context, node_id, pubkey)
-    logging.info(f"Pubkey {pubkey} has {check_bal} staked tokens / {pre_delegation} delegated and wants to delegate {amount} tokens to node {node_id}")
+    if confirm_delegation:
+        pre_delegation = get_current_delegation_total(context, node_id, pubkey)
+        logging.info(f"Pubkey {pubkey} has {check_bal} staked tokens / {pre_delegation} delegated and wants to delegate {amount} tokens to node {node_id}")
 
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
 
