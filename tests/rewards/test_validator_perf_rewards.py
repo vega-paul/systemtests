@@ -110,9 +110,9 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
         wait_for_validator_performance_score_update(node=n, expected_value=0.9)
 
 
-@pytest.mark.validator_performance
-@pytest.mark.network_infra
-@pytest.mark.big_network
+# @pytest.mark.validator_performance
+# @pytest.mark.network_infra
+# @pytest.mark.big_network
 def test_validator_performance_score_with_removed_validator(context, require_five_nodes):
     """
     Test to satisfy Acceptance Criteria

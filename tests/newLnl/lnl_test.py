@@ -6,7 +6,7 @@ import pytest
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.bankingMod import bankingMod
+from modules.transferMod import transferMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
@@ -398,7 +398,7 @@ def test_recurring_rewards_transfer(context):
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
-    t = bankingMod.Transfers(
+    t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=vega_asset_id,
         transfer_to_account_type="Reward",
@@ -414,7 +414,7 @@ def test_recurring_rewards_transfer(context):
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
     # Confirm that transfer is still happening.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
@@ -425,7 +425,7 @@ def test_recurring_rewards_transfer(context):
                                  asset=vega_asset_id,
                                  wait=60)
     # Check the state one last time to be really sure.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
