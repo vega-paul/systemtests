@@ -15,7 +15,7 @@ from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
 from modules.assetsMod import astsMod
-from modules.bankingMod import bankingMod
+from modules.transferMod import transferMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.vegacapsule.network import Network
 from modules.vegacapsule import vega_commands, network
@@ -1190,7 +1190,7 @@ def fund_global_reward_account(context, token_amount=None):
 
 
     # All set - perform the transfer
-    transfers = bankingMod.Transfers(context=context,
+    transfers = transferMod.Transfers(
                                      transfer_from_account=transfer_from_account,
                                      transfer_to_account=transfer_to_account,
                                      transfer_asset=vega_asset_id,

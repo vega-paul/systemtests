@@ -630,7 +630,7 @@ def scan_events(
                                 lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
-                            if row_check(row, marketId):
+                            if row_check(row, marketId) and row_check(row, tx_hash):
                                 if len(search_list) > 0:
                                     if all(
                                             [
