@@ -160,7 +160,7 @@ class Proposal:
 
         self.first_state = self.event['proposal'].get('state')
         self.id = self.event['proposal']['id']
-        logging.info(f"[{type(self).__name__.upper()}] proposal event at {self.reqd_event_state} {self.id}")
+        logging.info(f"[{type(self).__name__.upper()}] proposal event ref {self.ref} at {self.reqd_event_state} proposalId {self.id}")
 
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
@@ -173,7 +173,7 @@ class Proposal:
             self.success = True
         if self.success:
             logging.info(
-                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")
+                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")           
             return
 
         if self.tx_error: return  # if tx_error occurs then we must return here
@@ -193,13 +193,13 @@ class Proposal:
             self.check_event_exception(proposal_exception_expected, event_type='Proposal')
             if self.state == self.reqd_event_state:
                 self.success = True
-                self.enacted = True if self.state == 'STATE_ENACTED' else False
+                self.enacted = True if self.state == 'STATE_ENACTED' else False                
             else:
                 logging.info(
                     f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
-            return
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
+
     def vote(self, voter_profile, vote_profile, vote_closure_time=0, confirm_vote=False,
              vote_exception_expected=None, vote_wallet_exception=None):
         """
@@ -747,6 +747,11 @@ class Market(Proposal):
         else:
             self.fut = None
 
+
+    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None):
+        super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected)
+        return self.submit_liquidity_provision
+
     @property
     def generate_submission(self):
         return cmd.ProposalSubmission(
@@ -764,13 +769,6 @@ class Market(Proposal):
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
                     ),
-                    liquidity_commitment=gov.NewMarketCommitment(
-                        commitment_amount=str(self.cmt_amnt),
-                        fee=self.lpfee,
-                        sells=ordersMod.LiqProOrderShapes(self.lp_sells, prec=self.dec),
-                        buys=ordersMod.LiqProOrderShapes(self.lp_buys, prec=self.dec),
-                        reference=utils.stringRand(10),
-                    ),
                 ),
             ),
             rationale=gov.ProposalRationale(
@@ -779,6 +777,18 @@ class Market(Proposal):
             )
         )
 
+    @property
+    def submit_liquidity_provision(self):
+        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+        return ordersMod.ProvideLiquidity(context=self.context,
+                                   marketId=self.id,
+                                   trader=self.proposer,
+                                   commitment=str(self.cmt_amnt),
+                                   fee=self.lpfee,
+                                   buyshape=self.lp_buys,
+                                   sellshape=self.lp_sells,
+                                   ref=utils.stringRand(10),
+                                   already_scaled=True)
 
 class BaseAsset(Proposal):
     def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11,
@@ -838,7 +848,7 @@ class BaseAsset(Proposal):
                 sub.terms.new_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
         sub.reference = self.ref
         return sub
-
+ 
 
 class BuiltinAsset(BaseAsset):
     """
@@ -935,7 +945,7 @@ class ERC20Asset(BaseAsset):
 
         # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
         # TODO: When fixed, revert to single API call. Will clean up test code.
-        # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+       # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
         assets = astsMod.get_api_assets()["assets"]
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
             status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
@@ -2027,7 +2037,7 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
                 "rejection_reason": _market.rejection_reason,
                 "tx_error": _market.tx_error,
                 "voter_responses": _market.voter_responses,
-                "vote_wallet_exception": _market.vote_wallet_exception}
+                "vote_wallet_exception": _market.vote_wallet_exception}                    
     return response
 
 
@@ -2080,7 +2090,7 @@ def market(context,
                          assetId=context[asset_to_use],
                          rmodp_sgm=sgm,
                          price_mon_triggers=price_mon_triggers)
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)        
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
         if continuous:
