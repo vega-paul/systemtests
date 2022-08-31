@@ -176,52 +176,6 @@ def test_mixed_oracles(context,
     wait_for_market_settled(_market2.id)
 
 
-@pytest.mark.hai
-@pytest.mark.full
-@pytest.mark.oracles
-def test_filters_AND_aggregation(context,
-                                 dsrf_proposer,
-                                 liq_prov,
-                                 dsrf_traders,
-                                 dsrf_asset):
-    proposer = dsrf_proposer
-    # create external oracle
-    timestamp1 = int(time.time() + 20)
-    sttl_spec_filters = [("price.BTC.value", "Integer", "GtThan", "100"),
-                         ("prices.BTC.timestamp", "Timestamp", "GtThan", str(timestamp1))]
-
-    oracle = governMod.OracleComplex(context=context,
-                                     public_key=proposer,
-                                     termination_key_name="trading.termination",
-                                     termination_value="True",
-                                     and_filter=sttl_spec_filters
-                                     )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
-    _market.propose(proposer)
-    # Take market into continuous trading
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
-
-    # terminate market
-    oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id)
-
-    # send a bad timestamp but a good price so that the market stays active
-    oracle.send_message({oracle.settlement_key_name: "190", "prices.BTC.timestamp": str(timestamp1)})
-    with pytest.raises(AssertionError):
-        marketsTrading.wait_for_market_settled(_market.id)
-
-    timestamp2 = int(time.time()) + 30
-
-    # send a good timestamp but a bad price so that the market stays active
-    oracle.send_message({oracle.settlement_key_name: "90", "prices.BTC.timestamp": str(timestamp2)})
-    with pytest.raises(AssertionError):
-        marketsTrading.wait_for_market_settled(_market.id)
-
-    # terminate and settle market by sending a message with a qualifying timestamp and price
-    oracle.send_message({oracle.settlement_key_name: "190", "prices.BTC.timestamp": str(timestamp2)})
-    marketsTrading.wait_for_market_settled(_market.id)
-
-
 @pytest.mark.skip("COSMIC elevator candidate")
 def test_dsrf_004():
     """"Create a "greater than or equal" filter on the "timestamp" field of the signed message (not on the timestamp
@@ -241,7 +195,7 @@ def test_dsrf_7():
     bus (this may only happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block). """
 
 
-@pytest.mark.skip(reason='AC to be deleted')
+@pytest.mark.xfail(reason='AC needs to be deleted')
 @pytest.mark.eventbus
 def test_each_oracle_emits_its_own_events(context, dsrf_proposer):
     """

@@ -437,7 +437,12 @@ def test_coinbase_oracle(context,
                         liq_prov,
                         dsrm_asset):
     """
-    0046-DSRM-
+    0047-DSRF-003
+    Create a filter with multiple "AND" conditions and ensure that data is only passed through if all conditions are met
+    0046-DSRM-012
+    0046-DSRM-007
+    0046-DSRM-017
+    0047-DSRF-0041
     """
     proposer = dsrm_proposer
 

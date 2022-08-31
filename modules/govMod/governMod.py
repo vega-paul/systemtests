@@ -1310,68 +1310,18 @@ def CreateOracleSpecForSettPrice(context,
     return orclSpecForSettlementPrice
 
 
-class OracleComplex(Oracle):
-    """Use for OpenOracle testing"""
-
-    def __init__(self, context,
-                 public_key,
-                 settlement_key_name="price.BTC.value",
-                 settlement_condition="GtThan",
-                 settlement_value="0",
-                 termination_key_name="trading.termination",
-                 termination_value='True',
-                 and_filter: list = None
-                 ):
-        super().__init__(context,
-                         public_key,
-                         settlement_key_name,
-                         settlement_condition,
-                         settlement_value,
-                         termination_key_name,
-                         termination_value)
-        self.and_filter: list = and_filter
-
-    @property
-    def settlement_spec(self):
-        return create_oracle_spec(self.context,
-                                  self.public_key,
-                                  self.and_filter)
-
-    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
-        """
-        The default pubkey will be the first one passed into the oracle definition
-        Source is parametrized, to allow for different oracle sources in the future (open oracle, coinbase, etc)
-        """
-        if not pubkey:
-            if isinstance(self.public_key, str):
-                pubkey = self.public_key
-            elif isinstance(self.public_key, list):
-                pubkey = self.public_key[0]
-
-        payload = bytes(json.dumps(message), 'utf-8')
-        msg = orcl.OracleDataSubmission(
-            source=source,
-            payload=payload,
-        )
-        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
-        logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
-        logging.info(f"Submission response: {resp}")
-        return resp
-
-
 class OpenOracle:
     def __init__(self, context,
-                 public_key,
-                 termination_key_name="vegaprotocol.builtin.timestamp",
-                 termination_value=None,
-                 termination_condition="GtThanEqual",
-                 termination_fltr_key_type="Timestamp",
-                 settlement_key_name="prices.BTC.value",
-                 settlement_condition="GtThanEqual",
-                 settlement_value="0",
-                 settlement_fltr_key_type="Integer",
-                 settlement_filters=None
+                 public_key: str | list,
+                 termination_key_name: str = "vegaprotocol.builtin.timestamp",
+                 termination_value: str = None,
+                 termination_condition: str = "GtThanEqual",
+                 termination_fltr_key_type: str = "Timestamp",
+                 settlement_key_name: str = "prices.BTC.value",
+                 settlement_condition: str = "GtThanEqual",
+                 settlement_value: str = "0",
+                 settlement_fltr_key_type: str = "Integer",
+                 settlement_filters: list = None
                  ):
         self.context = context
         self.public_key = public_key
@@ -1387,6 +1337,7 @@ class OpenOracle:
 
     @property
     def settlement_spec(self):
+        """Use the default values or a subset if multiple filters are not passed in"""
         if not self.settlement_filters:
             filters = [(self.settlement_key_name,
                         self.settlement_fltr_key_type,
@@ -1394,9 +1345,9 @@ class OpenOracle:
                         self.settlement_value)]
         else:
             filters = self.settlement_filters
-        return create_oracle_spec(self.context,
-                                  self.public_key,
-                                  filters)
+        return create_settlement_oracle_spec(self.context,
+                                             self.public_key,
+                                             filters)
 
     @property
     def termination_spec(self):
@@ -1434,10 +1385,10 @@ class OpenOracle:
         return resp
 
 
-def create_oracle_spec(context,
-                       trader,
-                       some_filter
-                       ):
+def create_settlement_oracle_spec(context,
+                                  trader,
+                                  some_filter
+                                  ):
     spec_filters = []
     for each_filter in some_filter:
         key_name, key_type, condition, value = each_filter
