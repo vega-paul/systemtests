@@ -338,7 +338,7 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
 
         # now delegate what was staked earlier
         ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
-        networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake))
+        networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake), confirm_delegation=False)
 
     return from_epoch
 

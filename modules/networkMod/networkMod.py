@@ -841,13 +841,13 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-
             if len(jsons["bundles"]["edges"]) > 0:
                 return jsons
 
         time.sleep(0.2)
         continue
     raise AssertionError(f"Did not find signer remove bundle for {node_id} for submitter {submitter}")
+
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
     """
@@ -1328,7 +1328,18 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     logging.info(f"Validator id {node_id} self-delegated {scaled_tokens} from vega wallet {node_wallet_pk}")
     now = time.time()
     updated_stakedByOperator = 0
-    while now + 30 > time.time():
+
+    # Delegate_Submission waits until the pending delegation is seen by the data-node but does not wait for the epoch in 
+    # which is is active (the next epoch) a timeout of 30 seconds is fine when the epoch length is small, but in tests 
+    # with epoch lengths bigger than that it won't be long enough because we have to wait at least until the next epoch. 
+    # So we add the epoch length to the timeout time.
+    epoch_data = getEpochData()
+    epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    epoch_length = epoch_expiry - epoch_start
+    timeout = epoch_length + 30
+
+    while now + timeout > time.time():
         updated_stakedByOperator = get_node_details(node=node_id)['stakedByOperator']
         if int(updated_stakedByOperator) == start_stake + int(scaled_tokens):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")

@@ -335,7 +335,9 @@ def new_node_generator():
             rpc_port = n["network_node"].read_tm_config()["rpc"]["laddr"].split(":")[-1]
             if rpc_port in rpc_ports:
                 logging.info(f"removing node with rpc port {rpc_port} from state-sync rpc_servers")
-                rpc_servers.pop(rpc_ports.index(rpc_port))
+                idx = rpc_ports.index(rpc_port)
+                rpc_servers.pop(idx)
+                rpc_ports.pop(idx)
 
         # now we have the filtered rpc_servers we can write to the config file and start the node
         config["statesync"]["rpc_servers"] = ",".join(rpc_servers)
