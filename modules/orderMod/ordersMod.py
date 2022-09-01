@@ -1362,7 +1362,7 @@ def LiqProvisionSubmission(
     fee=None,
     sells=None,
     buys=None,
-    ref=None,
+    ref=None
 ):
     submission = cmd.LiquidityProvisionSubmission(market_id=marketId)
     submission.fee = str(fee)
@@ -1445,6 +1445,19 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
             ordList.append(lpord)
     return ordList
 
+def provide_default_liquidity(context, market, proposer):
+    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    liqProv = marketsTrading.default_liq_profile(assetId)
+    ProvideLiquidity(context,
+                     marketId=market,
+                     trader=proposer,
+                     commitment=liqProv.get("commitment"),
+                     fee=liqProv.get("fee"),
+                     buyshape=liqProv.get("bshape"),
+                     sellshape=liqProv.get("shape"),
+                     ref='default_liqprov',
+                     already_scaled=True)
+
 
 def ProvideLiquidity(
     context,
@@ -1455,12 +1468,16 @@ def ProvideLiquidity(
     buyshape=None,
     sellshape=None,
     ref="",
+    already_scaled=False
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
-    market_details = marketsTrading.get_market(marketId=marketId)
-    asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
+    if not already_scaled:
+        market_details = marketsTrading.get_market(marketId=marketId)
+        asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+        commitment_prec = astsMod.scale_to_asset_decimal_places(asset=asset, amount=commitment)
+    else:
+        commitment_prec = commitment
     return LiqProvisionSubmission(
         context,
         marketId=marketId,

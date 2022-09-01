@@ -361,6 +361,11 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after, f"Did not find market {market} after checkpoint restore."
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    # submit default liqudity and pricing orders to move market to continuous
+    ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
+    ordersMod.reset_market(context, market, submit_liquidity=True)
+
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
     order_profile_dict.append({

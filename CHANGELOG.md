@@ -126,4 +126,5 @@
 - [1077](https://github.com/vegaprotocol/system-tests/pull/1077) - add more tests to complete `0028-GOVE-governance.md` plus improvements
 - [1061](https://github.com/vegaprotocol/system-tests/pull/1061) - fix: adding test for `0056-REWA-040`
 - [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
+- [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 
