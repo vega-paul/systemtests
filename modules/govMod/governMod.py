@@ -405,7 +405,7 @@ class Proposal:
                 if len(failure_events) > 0:
                     self.event = [json.loads(event) for event in failure_events]
         else:
-            self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
+            self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == 'Proposal':
                 self.state = self.event['proposal']['state']  # store final proposal state from event
             if event_type == 'Proposal':
@@ -491,6 +491,7 @@ class UpdateMarket(Proposal):
                  oracle_termination_key_name=None,
                  oracle_termination_condition=None,
                  oracle_termination_value=None,
+                 oracle_termination_key_type=None,
                  product="Future",
                  ins_quote="USD",
                  time_window=0,
@@ -554,32 +555,15 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-
-        oracle_updated = False
-        curr_oracle_settlement_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'key']['name']
-        curr_oracle_settlement_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['operator']
-        curr_oracle_settlement_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['value']
-        curr_oracle_termination_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['key']['name']
-        curr_oracle_termination_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['operator']
-        curr_oracle_termination_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['value']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice']
+        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
+        curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
+        curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_settlement_value = settlement_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_name = termination_spec['filters'][0]['key']['name']
+        curr_oracle_termination_condition = termination_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_termination_value = termination_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_type = termination_spec['filters'][0]['key']['type']
 
         market_precision = int(curr_market_details['decimalPlaces'])
 
@@ -601,9 +585,7 @@ class UpdateMarket(Proposal):
                     break
 
         if oracle_settlement_value is not None:
-            self.oracle_settlement_value = str(
-                marketsTrading.apply_market_precision(override_market_precision=market_precision,
-                                                      price=oracle_settlement_value))
+            self.oracle_settlement_value = oracle_settlement_value
         else:
             self.oracle_settlement_value = curr_oracle_settlement_value
         if oracle_termination_key_name is not None:
@@ -611,6 +593,10 @@ class UpdateMarket(Proposal):
 
         else:
             self.oracle_termination_key_name = curr_oracle_termination_key_name
+        if oracle_termination_key_type is not None:
+            self.oracle_termination_key_type = oracle_termination_key_type
+        else:
+            self.oracle_termination_key_type = curr_oracle_termination_key_type
 
         if oracle_termination_value is not None:
             self.oracle_termination_value = oracle_termination_value
@@ -632,7 +618,10 @@ class UpdateMarket(Proposal):
             self.oracle = OracleInternal(context=context,
                                          public_key=proposer,
                                          termination_condition=self.oracle_termination_condition,
-                                         termination_value=self.oracle_termination_value
+                                         termination_value=self.oracle_termination_value,
+                                         settlement_value=self.oracle_settlement_value,
+                                         settlement_condition=self.oracle_settlement_condition,
+                                         settlement_key_name=self.oracle_settlement_key_name
                                          )
         else:
             self.oracle = Oracle(context, proposer,
@@ -1326,6 +1315,111 @@ def CreateOracleSpecForSettPrice(context,
         pubkeys.append(context["pubkeys"][trader])
     orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
+    )
+    return orclSpecForSettlementPrice
+
+
+class OpenOracle:
+    def __init__(self, context,
+                 public_key: str | list,
+                 termination_key_name: str = "vegaprotocol.builtin.timestamp",
+                 termination_value: str = None,
+                 termination_condition: str = "GtThanEqual",
+                 termination_fltr_key_type: str = "Timestamp",
+                 settlement_key_name: str = "prices.BTC.value",
+                 settlement_condition: str = "GtThanEqual",
+                 settlement_value: str = "0",
+                 settlement_fltr_key_type: str = "Integer",
+                 settlement_filters: list = None
+                 ):
+        self.context = context
+        self.public_key = public_key
+        self.termination_key_name = termination_key_name
+        self.termination_value = termination_value
+        self.termination_condition = termination_condition
+        self.termination_fltr_key_type = termination_fltr_key_type
+        self.settlement_key_name = settlement_key_name
+        self.settlement_condition = settlement_condition
+        self.settlement_value = settlement_value,
+        self.settlement_fltr_key_type = settlement_fltr_key_type
+        self.settlement_filters = settlement_filters
+
+    @property
+    def settlement_spec(self):
+        """Use the default values or a subset if multiple filters are not passed in"""
+        if not self.settlement_filters:
+            filters = [(self.settlement_key_name,
+                        self.settlement_fltr_key_type,
+                        self.settlement_condition,
+                        self.settlement_value)]
+        else:
+            filters = self.settlement_filters
+        return create_settlement_oracle_spec(self.context,
+                                             self.public_key,
+                                             filters)
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              self.termination_condition,
+                                              self.termination_fltr_key_type
+                                              )
+
+    @property
+    def spec_binding(self):
+        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings.settlement_price_property = self.settlement_key_name
+        bindings.trading_termination_property = self.termination_key_name
+        return bindings
+
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
+        # The default pubkey will be the first one passed into the oracle definition
+        if not pubkey:
+            if isinstance(self.public_key, str):
+                pubkey = self.public_key
+            elif isinstance(self.public_key, list):
+                pubkey = self.public_key[0]
+
+        payload = bytes(json.dumps(message), 'utf-8')
+        msg = orcl.OracleDataSubmission(
+            source=source,
+            payload=payload,
+        )
+        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
+        logging.info("Sending oracle data message: %s" % message)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        return resp
+
+
+def create_settlement_oracle_spec(context,
+                                  trader,
+                                  some_filter
+                                  ):
+    spec_filters = []
+    for each_filter in some_filter:
+        key_name, key_type, condition, value = each_filter
+
+        cond = spec.Condition(value=value,
+                              operator=oracleCondOper.get(condition)["Val"])
+        fltr = spec.Filter(
+            key=spec.PropertyKey(),
+            conditions=[cond]
+        )
+        fltr.key.name = key_name
+        fltr.key.type = oraclePropKeyType.get(key_type)["Val"]
+        spec_filters.append(fltr)
+
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
+    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+        pub_keys=pubkeys, filters=spec_filters
     )
     return orclSpecForSettlementPrice
 
