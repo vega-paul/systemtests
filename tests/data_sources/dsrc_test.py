@@ -560,7 +560,7 @@ def test_reject_data_source_without_active_references(context,
                              liq_prov,
                              oracle_asset):
     """
-    0046-DSRC-002
+    0045-DSRC-002
     When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
     market), data source no longer needs to be tracked and can be discarded. Any transactions that would previously have
     matched and been selected by that data source would be rejected/ignored.
