@@ -259,7 +259,7 @@ def test_vote_y_tainted_key(
     proposal.propose(proposer, voter_profile=[trader], vote_profile=['Y'], state='Declined',
                      vote_wallet_exception={'0': True}
                      )
-    assert "couldn\'t sign transaction: public key is tainted" in proposal.vote_wallet_exception
+    assert "couldn\'t sign transaction: the public key is tainted" in proposal.vote_wallet_exception
     wait_for_proposal_state(prop_id=proposal.id, state="STATE_DECLINED")
 
 
@@ -398,7 +398,6 @@ def test_InvalidAuctionDuration(context):
                             closeTimeOffset=20, enactTimeOffset=31536001)
     proposal.propose(proposer, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_ENACT_TIME_TOO_LATE' in proposal.rejection_reason
-    assert 'Proposal - proposal enactment time too late' in proposal.tx_error_msg
 
 
 @pytest.mark.full

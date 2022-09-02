@@ -1,3 +1,4 @@
+import logging
 import pkgutil
 import glob
 import inspect
@@ -105,9 +106,12 @@ def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
     #  owner. That way we don't risk blowing away any other vegatools in use on the machine.
     for p in psutil.process_iter(['name']):
-        if "vegatools" in p.name() and "stream" in p.cmdline():
+        try:
+            if "vegatools" in p.name() and "stream" in p.cmdline():
                 logging.info(f"Killing preexisting vegatools process: {p.cmdline()}")
                 p.kill()
+        except psutil.NoSuchProcess as e:
+            logging.debug(f"Unable to kill vegatools process which is already dead: {p}")
 
 
 def check_scanners_for_errors(popens):
@@ -225,7 +229,7 @@ def set_up(request, context):
     # Use the same python binary we're using to run the tests.
     start_scanners()
 
-    # store all network params from genesis which are our network startup values
+    # store all network params from datanode ListNetworkParameters which are our network startup values
     logging.info(f"Storing startup genesis network params")
     context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
     yield

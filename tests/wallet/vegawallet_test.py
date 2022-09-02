@@ -133,7 +133,8 @@ def test_generate_keys(context):
 
     # List the keys and asset number of keys
     r = wcli.listkeys()
-    assert len(r.json()["keys"]) == 1
+    assert len(r.json()["keys"]) > 0
+    count_of_keys = len(r.json()["keys"])
 
     # Generate new set of keys for the user
     r = wcli.generatekey(passphrase=good_pass, metadata=[])
@@ -143,7 +144,7 @@ def test_generate_keys(context):
 
     # List the keys and asset number of keys
     r = wcli.listkeys()
-    assert len(r.json()["keys"]) == 2
+    assert len(r.json()["keys"]) == count_of_keys + 1
     logging.info(f"Keys retrieved {r.json()}")
 
 
@@ -280,7 +281,7 @@ def test_UpdateMetaNonOwner(context):
     )
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 500
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"the public key does not exist"}'
 
 
 @pytest.mark.smoke
@@ -299,7 +300,7 @@ def test_UpdateMetaInvalidPubKey(context):
     )
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 500
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"the public key does not exist"}'
 
 
 @pytest.mark.smoke
@@ -515,7 +516,7 @@ def test_SignTnxNotLoggedIn(context):
     )
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"the public key does not exist"}'
 
 
 @pytest.mark.smoke
@@ -535,7 +536,7 @@ def test_TaintKey_SignTnx(context):
     )
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"the public key is tainted"}'
 
 
 @pytest.mark.smoke
@@ -560,7 +561,7 @@ def test_MetaUpdtTaintKey_SignTnx(context):
         txn, context["pubkeys"][context["traders"][0]]
     )
     assert r.status_code == 500
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"the public key is tainted"}'
 
 
 @pytest.mark.smoke
@@ -802,4 +803,4 @@ def test_importWalletInValidRecoverPhrase(context):
     r = wcli.importMnemonic(imported_wallet_name, good_pass, recovery_phrase)
     logging.info(f"Wallet import response message is {r.text}")
     assert r.status_code == 400
-    assert r.text == '{"errors":{"*":["recovery phrase is not valid"]}}'
+    assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'

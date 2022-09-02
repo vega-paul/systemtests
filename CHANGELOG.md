@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1104](https://github.com/vegaprotocol/system-tests/pull/1104) - Additional oracle tests
 - [1046](https://github.com/vegaprotocol/system-tests/pull/1046) - Upgraded tests to use datanode v2 api
 - [1012](https://github.com/vegaprotocol/system-tests/pull/1012) - Add test coverage for `0032-PRIM-price_monitoring.md`
 - [1002](https://github.com/vegaprotocol/system-tests/pull/1002) - Add clef support for system tests
@@ -126,4 +127,5 @@
 - [1061](https://github.com/vegaprotocol/system-tests/pull/1061) - fix: adding test for `0056-REWA-040`
 - [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
 - [1111](https://github.com/vegaprotocol/system-tests/pull/1111) - fix: adding test for `0010-MARG-001`
+- [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 

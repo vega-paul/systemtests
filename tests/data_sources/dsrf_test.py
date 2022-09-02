@@ -1,3 +1,4 @@
+import logging
 import time
 import pytest
 
@@ -8,6 +9,7 @@ from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_f
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
+
 """
 0047-DSRF-001 - overlap with DSRC-001, DSRI-001
 0047-DSRF-003 - AND clause should work without nested filters
@@ -60,7 +62,8 @@ def liq_prov(dsrf_asset):
 
 @pytest.fixture(scope='function')
 def dsrf_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000, new_trader_set=True)
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
+                                  new_trader_set=True)
 
 
 @pytest.mark.full
@@ -171,31 +174,3 @@ def test_mixed_oracles(context,
     oracle1.send_message({oracle1.settlement_key_name: "130"})
     wait_for_market_settled(_market1.id)
     wait_for_market_settled(_market2.id)
-
-
-@pytest.mark.skip("COSMIC elevator candidate")
-def test_dsrf_004():
-    """"Create a "greater than or equal" filter on the "timestamp" field of the signed message (not on the timestamp
-    when oracle transaction is submitted) (e.g. greater than or equal "2022-04-01" and on "equal" filter on the "asset"
-    field (e.g. equals ETH) of the signed message from Coinbase oracle. Ensure these are applied correctly"""
-
-
-
-def test_dsrf_0041():
-    """"Nested filters are not currently supported
-
-Make COSMIC if we confirm we will not have nested filtering (or indeed its 100% required for this test)"""
-
-
-@pytest.mark.skip("Changes by core on OT expected")
-def test_dsrf_7():
-    """DSRF-7 - When data is filtered out and no event is emitted this is recorded either in logs or on the event
-    bus (this may only happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block). """
-
-
-@pytest.mark.skip("Changes by core on OT expected")
-def test_dsrf10():
-    """DSRF-10 - If two data sources originate from the same data point (transaction, event, etc.) and provider
-    (SignedMessage signer group, internal market/object, etc.) but have different filters or other properties (i.e.
-    they are not exactly the same definition) then any data that is filtered out by both data sources results in a
-    separate log/event for each that references the appropriate source in each case. """

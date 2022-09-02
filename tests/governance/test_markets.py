@@ -40,19 +40,6 @@ def setup_market_proposals(context):
     return
 
 
-@pytest.mark.full
-@pytest.mark.markets
-def test_missing_commitment(context):
-    """
-    New market proposals must contain a Liquidity Commitment
-    """
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer=proposer)
-    market.submission.terms.new_market.liquidity_commitment.commitment_amount = '0'
-    market.propose(proposer, wallet_exception_expected=True)
-    assert market.wallet_response == '{"errors":{"proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]}}'
-
-
 @pytest.mark.markets
 @pytest.mark.full
 def test_NoInstrumentName(
@@ -109,17 +96,15 @@ def test_product_invalid_settlement_asset(
     asset.propose(proposer, state="Declined", no_vote=True)
 
     market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
-    market.propose(proposer, state="Declined", proposal_exception_expected=True)
-    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_ASSET", f"Expected proposal invalid asset id exception but received {market.rejection_reason}"
-    assert market.tx_error_msg == f"Proposal - assets is not enabled {asset.id}", f"Expected error message does not match error message retrieved {market.tx_error_msg}"
-
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'assets is not enabled' in market.error_details
+    assert 'Proposal - assets is not enabled' in market.tx_error
     # Set the asset id to some invalid value and use that asset as the settlement asset
     asset_id = INVALID_TEST_ASSET_ID
     market = Market(context, proposer=proposer, assetId=asset_id, product="Future")
-    market.propose(proposer, state="Declined", proposal_exception_expected=True)
-    assert market.rejection_reason == "PROPOSAL_ERROR_INVALID_ASSET", f"Expected proposal invalid asset id exception but received {market.rejection_reason}"
-    assert market.tx_error_msg == f"Proposal - asset does not exist", f"Expected error message does not match error message retrieved {market.tx_error_msg}"
-
+    market.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'asset does not exist' in market.error_details
+    assert 'Proposal - asset does not exist' in market.tx_error
 
 @pytest.mark.full
 @pytest.mark.markets

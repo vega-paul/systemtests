@@ -74,6 +74,10 @@ EOT
         value = 5232
         to = 5432
       }
+      resources {
+        cpu = 1000
+        memory = 2048
+      }
       auth_soft_fail = true
     }
   }

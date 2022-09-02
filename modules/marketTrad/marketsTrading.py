@@ -2067,10 +2067,10 @@ def traders(
     users_to_top_up = context[trader_type][:count]
     build_list = [(u, deposit_amount) for u in users_to_top_up]
     if deposit and asset_to_deposit:
-        logging.info(
-            f"Trader processing - will deposit {deposit_amount} to asset {asset_to_deposit} for {users_to_top_up}"
-        )
         astsMod.deposit_assets(context, build_list, asset=asset_to_deposit)
+        logging.info(
+            f"Trader processing - deposited {deposit_amount} to asset {context[asset_to_deposit]} for {users_to_top_up}"
+        )
     else:
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")

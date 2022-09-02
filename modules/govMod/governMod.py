@@ -135,7 +135,7 @@ class Proposal:
         self.proposer = proposer
         self.submission.reference = self.ref
         logging.info(
-            f"[{type(self).__name__.upper().upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
+            f"[{type(self).__name__.upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
         self.log_balance(proposer)
         self.save_param_change()
 
@@ -160,7 +160,7 @@ class Proposal:
 
         self.first_state = self.event['proposal'].get('state')
         self.id = self.event['proposal']['id']
-        logging.info(f"[{type(self).__name__}.upper()] proposal event at {self.reqd_event_state} {self.id}")
+        logging.info(f"[{type(self).__name__.upper()}] proposal event ref {self.ref} at {self.reqd_event_state} proposalId {self.id}")
 
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
@@ -173,7 +173,7 @@ class Proposal:
             self.success = True
         if self.success:
             logging.info(
-                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")
+                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")           
             return
 
         if self.tx_error: return  # if tx_error occurs then we must return here
@@ -193,11 +193,10 @@ class Proposal:
             self.check_event_exception(proposal_exception_expected, event_type='Proposal')
             if self.state == self.reqd_event_state:
                 self.success = True
-                self.enacted = True if self.state == 'STATE_ENACTED' else False
+                self.enacted = True if self.state == 'STATE_ENACTED' else False                
             else:
                 logging.info(
                     f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
-            return
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
 
@@ -402,15 +401,11 @@ class Proposal:
                 failure_events = utils.scan_events(evt_type,
                                                    search_list=[],
                                                    ref=self.ref)
-                logging.info(f"Filtering non-failure events from dump")
-                failure_event = [event for event in failure_events if
-                                 ("STATE_DECLINED" in event) or ("STATE_REJECTED" in event)]
-                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_event}")
-                assert len(
-                    failure_event) == 1, f"Filtering failure events {evt_type} expected one event only {self.reqd_event_state} for ref {self.ref}"
-                self.event = json.loads(failure_event[0])
+                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_events}")
+                if len(failure_events) > 0:
+                    self.event = [json.loads(event) for event in failure_events]
         else:
-            self.event = json.loads(event_thread.result[0]) # found proposal event at reqd state
+            self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == 'Proposal':
                 self.state = self.event['proposal']['state']  # store final proposal state from event
             if event_type == 'Proposal':
@@ -496,6 +491,7 @@ class UpdateMarket(Proposal):
                  oracle_termination_key_name=None,
                  oracle_termination_condition=None,
                  oracle_termination_value=None,
+                 oracle_termination_key_type=None,
                  product="Future",
                  ins_quote="USD",
                  time_window=0,
@@ -559,32 +555,15 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-
-        oracle_updated = False
-        curr_oracle_settlement_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'key']['name']
-        curr_oracle_settlement_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['operator']
-        curr_oracle_settlement_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice'][
-                'filters'][0][
-                'conditions'][0]['value']
-        curr_oracle_termination_key_name = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['key']['name']
-        curr_oracle_termination_condition = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['operator']
-        curr_oracle_termination_value = \
-            curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination'][
-                'filters'][
-                0]['conditions'][0]['value']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice']
+        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
+        curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
+        curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_settlement_value = settlement_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_name = termination_spec['filters'][0]['key']['name']
+        curr_oracle_termination_condition = termination_spec['filters'][0]['conditions'][0]['operator']
+        curr_oracle_termination_value = termination_spec['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_type = termination_spec['filters'][0]['key']['type']
 
         market_precision = int(curr_market_details['decimalPlaces'])
 
@@ -606,9 +585,7 @@ class UpdateMarket(Proposal):
                     break
 
         if oracle_settlement_value is not None:
-            self.oracle_settlement_value = str(
-                marketsTrading.apply_market_precision(override_market_precision=market_precision,
-                                                      price=oracle_settlement_value))
+            self.oracle_settlement_value = oracle_settlement_value
         else:
             self.oracle_settlement_value = curr_oracle_settlement_value
         if oracle_termination_key_name is not None:
@@ -616,6 +593,10 @@ class UpdateMarket(Proposal):
 
         else:
             self.oracle_termination_key_name = curr_oracle_termination_key_name
+        if oracle_termination_key_type is not None:
+            self.oracle_termination_key_type = oracle_termination_key_type
+        else:
+            self.oracle_termination_key_type = curr_oracle_termination_key_type
 
         if oracle_termination_value is not None:
             self.oracle_termination_value = oracle_termination_value
@@ -637,7 +618,10 @@ class UpdateMarket(Proposal):
             self.oracle = OracleInternal(context=context,
                                          public_key=proposer,
                                          termination_condition=self.oracle_termination_condition,
-                                         termination_value=self.oracle_termination_value
+                                         termination_value=self.oracle_termination_value,
+                                         settlement_value=self.oracle_settlement_value,
+                                         settlement_condition=self.oracle_settlement_condition,
+                                         settlement_key_name=self.oracle_settlement_key_name
                                          )
         else:
             self.oracle = Oracle(context, proposer,
@@ -752,6 +736,11 @@ class Market(Proposal):
         else:
             self.fut = None
 
+
+    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None):
+        super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected)
+        return self.submit_liquidity_provision
+
     @property
     def generate_submission(self):
         return cmd.ProposalSubmission(
@@ -769,13 +758,6 @@ class Market(Proposal):
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
                     ),
-                    liquidity_commitment=gov.NewMarketCommitment(
-                        commitment_amount=str(self.cmt_amnt),
-                        fee=self.lpfee,
-                        sells=ordersMod.LiqProOrderShapes(self.lp_sells, prec=self.dec),
-                        buys=ordersMod.LiqProOrderShapes(self.lp_buys, prec=self.dec),
-                        reference=utils.stringRand(10),
-                    ),
                 ),
             ),
             rationale=gov.ProposalRationale(
@@ -784,6 +766,18 @@ class Market(Proposal):
             )
         )
 
+    @property
+    def submit_liquidity_provision(self):
+        logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+        return ordersMod.ProvideLiquidity(context=self.context,
+                                   marketId=self.id,
+                                   trader=self.proposer,
+                                   commitment=str(self.cmt_amnt),
+                                   fee=self.lpfee,
+                                   buyshape=self.lp_buys,
+                                   sellshape=self.lp_sells,
+                                   ref=utils.stringRand(10),
+                                   already_scaled=True)
 
 class BaseAsset(Proposal):
     def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11,
@@ -843,7 +837,7 @@ class BaseAsset(Proposal):
                 sub.terms.new_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
         sub.reference = self.ref
         return sub
-
+ 
 
 class BuiltinAsset(BaseAsset):
     """
@@ -940,7 +934,7 @@ class ERC20Asset(BaseAsset):
 
         # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
         # TODO: When fixed, revert to single API call. Will clean up test code.
-        # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+       # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
         assets = astsMod.get_api_assets()["assets"]
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
             status = [a for a in assets if a["id"] == self.vega_asset_id][0]["status"]
@@ -1321,6 +1315,111 @@ def CreateOracleSpecForSettPrice(context,
         pubkeys.append(context["pubkeys"][trader])
     orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
+    )
+    return orclSpecForSettlementPrice
+
+
+class OpenOracle:
+    def __init__(self, context,
+                 public_key: str | list,
+                 termination_key_name: str = "vegaprotocol.builtin.timestamp",
+                 termination_value: str = None,
+                 termination_condition: str = "GtThanEqual",
+                 termination_fltr_key_type: str = "Timestamp",
+                 settlement_key_name: str = "prices.BTC.value",
+                 settlement_condition: str = "GtThanEqual",
+                 settlement_value: str = "0",
+                 settlement_fltr_key_type: str = "Integer",
+                 settlement_filters: list = None
+                 ):
+        self.context = context
+        self.public_key = public_key
+        self.termination_key_name = termination_key_name
+        self.termination_value = termination_value
+        self.termination_condition = termination_condition
+        self.termination_fltr_key_type = termination_fltr_key_type
+        self.settlement_key_name = settlement_key_name
+        self.settlement_condition = settlement_condition
+        self.settlement_value = settlement_value,
+        self.settlement_fltr_key_type = settlement_fltr_key_type
+        self.settlement_filters = settlement_filters
+
+    @property
+    def settlement_spec(self):
+        """Use the default values or a subset if multiple filters are not passed in"""
+        if not self.settlement_filters:
+            filters = [(self.settlement_key_name,
+                        self.settlement_fltr_key_type,
+                        self.settlement_condition,
+                        self.settlement_value)]
+        else:
+            filters = self.settlement_filters
+        return create_settlement_oracle_spec(self.context,
+                                             self.public_key,
+                                             filters)
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              self.termination_condition,
+                                              self.termination_fltr_key_type
+                                              )
+
+    @property
+    def spec_binding(self):
+        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings.settlement_price_property = self.settlement_key_name
+        bindings.trading_termination_property = self.termination_key_name
+        return bindings
+
+    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
+        # The default pubkey will be the first one passed into the oracle definition
+        if not pubkey:
+            if isinstance(self.public_key, str):
+                pubkey = self.public_key
+            elif isinstance(self.public_key, list):
+                pubkey = self.public_key[0]
+
+        payload = bytes(json.dumps(message), 'utf-8')
+        msg = orcl.OracleDataSubmission(
+            source=source,
+            payload=payload,
+        )
+        req = {'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)}
+        logging.info("Sending oracle data message: %s" % message)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        return resp
+
+
+def create_settlement_oracle_spec(context,
+                                  trader,
+                                  some_filter
+                                  ):
+    spec_filters = []
+    for each_filter in some_filter:
+        key_name, key_type, condition, value = each_filter
+
+        cond = spec.Condition(value=value,
+                              operator=oracleCondOper.get(condition)["Val"])
+        fltr = spec.Filter(
+            key=spec.PropertyKey(),
+            conditions=[cond]
+        )
+        fltr.key.name = key_name
+        fltr.key.type = oraclePropKeyType.get(key_type)["Val"]
+        spec_filters.append(fltr)
+
+    pubkeys = []
+    if isinstance(trader, list):
+        for each in trader:
+            pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
+    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+        pub_keys=pubkeys, filters=spec_filters
     )
     return orclSpecForSettlementPrice
 
@@ -2032,7 +2131,7 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
                 "rejection_reason": _market.rejection_reason,
                 "tx_error": _market.tx_error,
                 "voter_responses": _market.voter_responses,
-                "vote_wallet_exception": _market.vote_wallet_exception}
+                "vote_wallet_exception": _market.vote_wallet_exception}                    
     return response
 
 
@@ -2085,7 +2184,7 @@ def market(context,
                          assetId=context[asset_to_use],
                          rmodp_sgm=sgm,
                          price_mon_triggers=price_mon_triggers)
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
+        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)        
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
         if continuous:

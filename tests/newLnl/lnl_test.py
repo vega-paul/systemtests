@@ -1,3 +1,4 @@
+import logging
 import pathlib
 import time
 
@@ -5,7 +6,7 @@ import pytest
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.bankingMod import bankingMod
+from modules.transferMod import transferMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
@@ -23,8 +24,21 @@ pytestmark = pytest.mark.network_infra
 
 @pytest.fixture(scope="module", autouse=True)
 def lnl_module_setup(context):
-    # networkMod.all_nodes_self_delegate(context)
-    pass
+    logging.info("Setting bridge limits")
+    bridge = network.ERC20Bridge()
+    token = network.Token()
+
+    lifetime_limit = 1000000
+    scaled_threshold = str(bridge.get_withdraw_threshold(token.address))
+    old_lifetime_limit = str(bridge.get_asset_deposit_lifetime_limit(token.address))
+    scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    receipt, txn_hash = bridge.set_asset_limits(token.address,
+                                                scaled_threshold,
+                                                scaled_lifetime_limit)
+    yield
+    receipt, txn_hash = bridge.set_asset_limits(token.address,
+                                                scaled_threshold,
+                                                old_lifetime_limit)
 
 
 @pytest.mark.network_infra_smoke
@@ -57,11 +71,8 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
-@pytest.mark.skip("Currently failing due to https://github.com/vegaprotocol/vega/issues/5348")
 def test_accepted_non_enacted_market_restored(context,
-                                              asset,
                                               proposer,
-                                              liq_prov,
                                               trader,
                                               traders,
                                               ):
@@ -70,18 +81,48 @@ def test_accepted_non_enacted_market_restored(context,
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, which will be enacted in 1 year.
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Passed")
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
-    ordersMod.limit_order_submit(context, market=market.id, side="Buy", price="950", trader=trader, tforce="GTC",confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[1], tforce="GTC",
-                                 confirm_datanode=True)
-    ordersMod.limit_order_submit(context, market=market.id, side="Sell", price="950", trader=traders[2], tforce="GTC",
-                                 confirm_datanode=True)
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": trader,
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     market_before = marketsTrading.get_market(marketId=market.id)
-    orders_before = marketsTrading.GetOrdersByMarket(marketId=market.id)
+    assert market_before["state"] == "STATE_PENDING"
     trader_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     assert market_before["state"] == "STATE_PENDING"
     assert market_before["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
@@ -100,6 +141,71 @@ def test_accepted_non_enacted_market_restored(context,
     trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
     assert len(orders_after_checkpoint) == 0
+    # Submit the orders again, check the market is still in pending.
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    assert market_after["state"] == "STATE_PENDING"
+
+
+def test_restored_pending_market_can_leave_pending(context,
+                                                   proposer,
+                                                   trader,
+                                                   traders,
+                                                   ):
+    """
+    A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
+    """
+    # Set market up with 60 second enactment time.
+    now = time.time()  # Record time so we can be sure we restart fast enough
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=60)
+    market.propose(proposer, state="Passed")
+    market_before = marketsTrading.get_market(marketId=market.id)
+    assert market_before["state"] == "STATE_PENDING"
+    # Now restart
+    network.Network.restart_network_from_checkpoint()
+    # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": trader,
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "949",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "951",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    market_before = marketsTrading.get_market(marketId=market.id)
+    assert time.time() < now + 60, "Network didn't restart fast enough to do this test. Will need to allow more time."
+    assert market_before["state"] == "STATE_PENDING"
+    ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active",
+                                          trader=trader)
+    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE",
+                                         timeout=((now + 60) - time.time()) + 5)
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
 
 
 def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoint_accounts):
@@ -124,7 +230,8 @@ def test_proposed_market_no_votes_not_restored(context,
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_balances([proposer])[0]
+    starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
+                                                                                  "ACCOUNT_TYPE_MARGIN"])
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
                                enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
@@ -191,14 +298,14 @@ def test_rejected_market_proposal_not_restored(context,
 
 
 @pytest.mark.network_infra_smoke
-def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders):
+def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders, asset):
     """
     Orders and positions are not maintained across resets, balances are (0073-LIMN-008)
     Party's Margin Account balance is put in to a General Account balance for that asset after a reset
     (0073-LIMN-016)
     """
     # Work out what the beginning balances are
-    start_balances = accountsMod.get_balances(traders[:4])
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
     order_profile_dict = [
         {
             # Trader 1 will have a fully filled order.
@@ -240,26 +347,32 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
     ordersMod.wait_for_order_volume_remaining(orders[1][0],
                                               marketsTrading.apply_position_precision(market=market, size=1))
-    accountsMod.wait_for_balance_not(start_balances[0], traders[0])
-    accountsMod.wait_for_balance_not(start_balances[1], traders[1])
-    accountsMod.wait_for_balance_not(start_balances[2], traders[2])
-    accountsMod.wait_for_balance_not(start_balances[3], traders[3])
-    new_general_balances = accountsMod.get_balances(traders[:4])
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     network.Network.restart_network_from_checkpoint()
+
     expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
-    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10)
+    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
     market_after = marketsTrading.get_market(marketId=market)
     assert market_after, f"Did not find market {market} after checkpoint restore."
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    # submit default liqudity and pricing orders to move market to continuous
+    ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
+    ordersMod.reset_market(context, market, submit_liquidity=True)
+
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
     order_profile_dict.append({
-        # Order with really low buy price, to remain on the book and keep the market open when the other trades go through.
+        # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
         "market": market,
         "size": 1,
-        "price": 1,
+        "price": 700,
         "side": "Buy",
         "trader": traders[0],
         "tforce": "GTC",
@@ -290,7 +403,7 @@ def test_recurring_rewards_transfer(context):
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
-    t = bankingMod.Transfers(
+    t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=vega_asset_id,
         transfer_to_account_type="Reward",
@@ -306,18 +419,18 @@ def test_recurring_rewards_transfer(context):
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
     # Confirm that transfer is still happening.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
-    # checkpoint. Choose a time point a some epochs in the future, since checkpoint takes time, and data node can be slow
+    # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (restart_epoch - start_epoch) + 4
+    epochs_since_start = (restart_epoch - start_epoch) + 6
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
-                                 wait=40)
+                                 wait=60)
     # Check the state one last time to be really sure.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)

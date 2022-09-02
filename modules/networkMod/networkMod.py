@@ -841,13 +841,13 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-
             if len(jsons["bundles"]["edges"]) > 0:
                 return jsons
 
         time.sleep(0.2)
         continue
     raise AssertionError(f"Did not find signer remove bundle for {node_id} for submitter {submitter}")
+
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
     """
@@ -1008,7 +1008,7 @@ def deposit_vega_in_pubkey(pubkey, tokens=100, wait_for_balance=False):
             return balance
 
         balance = get_vega_balance()
-        expected_balance = astsMod.scale_to_asset_decimal_places(return_VEGA_asset_details()[1], tokens)
+        expected_balance = astsMod.scale_to_asset_decimal_places(return_VEGA_asset_details()[1], tokens) + balance
         while (time.time() - start < timeout) and balance != expected_balance:
             time.sleep(0.2)
             balance = get_vega_balance()
@@ -1291,6 +1291,9 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
+
+
+
     logging.info(
         f"Running staking/self-delegations for {node_id} ({scaled_tokens} VEGA token), start stake {start_stake}")
     set_stake_holder(context,
@@ -1298,9 +1301,6 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
                      eth_account=node_idx,
                      pub_wallet=node_wallet_pk,
                      already_scaled=already_scaled)
-
-    # check if we need to manually delegate or will core auto-delegate
-
     """
     A party become eligible to participate in auto delegation once they have manually 
     delegated (nominated) over x% of the association. In theory this should be 100% 
@@ -1316,10 +1316,12 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
         [combo[node_wallet_pk] for combo in context['pubkey:eth_address'] if node_wallet_pk in combo][0]
     check_nominated = staking_bridge.stakingBridgeBalance(eth_address, node_wallet_pk)
     pre_delegation = get_current_delegation_total(context, node_id, node_wallet_pk)
-    if int(pre_delegation) == 0:
-        eligibility = 0
-    else:
-        eligibility =  (int(check_nominated) / int(pre_delegation) * 100)
+    pre_nominated = int(check_nominated) - int(scaled_tokens) 
+
+    eligibility = 0
+    if pre_nominated != 0:
+        eligibility =  (int(pre_delegation) / int(pre_nominated) * 100)
+    logging.info(f"amount pre-delegated {pre_delegation}, amount staked {pre_nominated}, eligibility {eligibility}")
     if eligibility < 95:
         delegate_resp = Delegate_Submission(context, node_id, ruser, str(scaled_tokens))
     else:
@@ -1328,7 +1330,18 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     logging.info(f"Validator id {node_id} self-delegated {scaled_tokens} from vega wallet {node_wallet_pk}")
     now = time.time()
     updated_stakedByOperator = 0
-    while now + 30 > time.time():
+
+    # Delegate_Submission waits until the pending delegation is seen by the data-node but does not wait for the epoch in 
+    # which is is active (the next epoch) a timeout of 30 seconds is fine when the epoch length is small, but in tests 
+    # with epoch lengths bigger than that it won't be long enough because we have to wait at least until the next epoch. 
+    # So we add the epoch length to the timeout time.
+    epoch_data = getEpochData()
+    epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    epoch_length = epoch_expiry - epoch_start
+    timeout = epoch_length + 30
+
+    while now + timeout > time.time():
         updated_stakedByOperator = get_node_details(node=node_id)['stakedByOperator']
         if int(updated_stakedByOperator) == start_stake + int(scaled_tokens):
             logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(scaled_tokens)}")
@@ -1695,8 +1708,9 @@ def Delegate_Submission(context,
     check_bal = staking_bridge.stakingBridgeBalance(eth_address, pubkey)
 
     # get current delegation balance for node
-    pre_delegation = get_current_delegation_total(context, node_id, pubkey)
-    logging.info(f"Pubkey {pubkey} has {check_bal} staked tokens / {pre_delegation} delegated and wants to delegate {amount} tokens to node {node_id}")
+    if confirm_delegation:
+        pre_delegation = get_current_delegation_total(context, node_id, pubkey)
+        logging.info(f"Pubkey {pubkey} has {check_bal} staked tokens / {pre_delegation} delegated and wants to delegate {amount} tokens to node {node_id}")
 
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
 
