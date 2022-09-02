@@ -1414,6 +1414,7 @@ def test_margins_recalculated_if_risk_factors_updated(context):
     asset = context['AssetID']
 
     # Get the Market
+    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     proposer = context['valid_proposer_traders'][0]
     market = Market(context, proposer)
     market.propose(proposer)
@@ -1425,13 +1426,15 @@ def test_margins_recalculated_if_risk_factors_updated(context):
     #risk factor param that we will change in order to trigger margin level recalculation
     curr_rmodp_sgm = int(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
 
-    tr1 = context['valid_proposer_traders'][0]
-    tr2 = context['valid_proposer_traders'][1]
+    traders = marketsTrading.traders(context, 20)
+
+    tr1 = traders[0]
+    tr2 = traders[1]
 
     #orders and trade to trigger first margin account balance
     order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 950.1, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 950.1, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
     ]
     orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
@@ -1441,28 +1444,28 @@ def test_margins_recalculated_if_risk_factors_updated(context):
     initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
     initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
 
-    logging.info(f"Margin balance for {initial_margin_account_trader1=}")
-    logging.info(f"Margin balance for {initial_margin_account_trader2=}")
+    logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
+    logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
 
     # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, market.id, proposer, rmodp_sgm=curr_rmodp_sgm * 2)
+    updated_market = governMod.UpdateMarket(context, market.id, proposer, rmodp_sgm=1, rmod_tau=0.1, rmodp_r=0, rmod_ravp=0.001)
     updated_market.propose(proposer)
 
     #order to trigger recalculated margin levels
     order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 950.2, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 950.2, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
     ]
     orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
 
     utils.pause_until_new_epoch()
 
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
+    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
 
-    logging.info(f"Updated balance for {updated_margin_account_trader1=}")
-    logging.info(f"Updated balance for {updated_margin_account_trader2=}")
+    logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
+    logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")
 
     assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {tr1}'
     assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
