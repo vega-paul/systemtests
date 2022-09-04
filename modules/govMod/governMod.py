@@ -143,12 +143,12 @@ class Proposal:
         self.apply_proposal_offsets()
 
         self.submit_proposal()
-        vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
-        enactment_time = self.proposal_submit_time + self.enactTimeOffset
 
         self.check_wallet_exception(wallet_exception_expected)
         if self.wallet_exception is not None: return self.wallet_exception
 
+        enactment_time = self.proposal_submit_time + self.enactTimeOffset
+        vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
 
@@ -173,7 +173,7 @@ class Proposal:
             self.success = True
         if self.success:
             logging.info(
-                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")           
+                f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")
             return
 
         if self.tx_error: return  # if tx_error occurs then we must return here
@@ -193,7 +193,7 @@ class Proposal:
             self.check_event_exception(proposal_exception_expected, event_type='Proposal')
             if self.state == self.reqd_event_state:
                 self.success = True
-                self.enacted = True if self.state == 'STATE_ENACTED' else False                
+                self.enacted = True if self.state == 'STATE_ENACTED' else False
             else:
                 logging.info(
                     f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
@@ -322,8 +322,14 @@ class Proposal:
 
     def apply_proposal_offsets(self):
         timegm = calendar.timegm(time.gmtime())
+        if type(self).__name__ == 'FreeFormProposal':
+            if self.enactTimeOffset is not None: # supports negative tests
+                self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
+            else:
+                self.enactTimeOffset = self.closeTimeOffset # supports datanode scan timeout
+        else:
+            self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
         self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
-        self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
         if hasattr(self, 'valTimeOffset'):
             self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
 
@@ -668,6 +674,37 @@ class UpdateMarket(Proposal):
             )
         )
 
+class FreeFormProposal(Proposal):
+    """
+    Class  defintion for free form proposals
+    Enactment offset invalid but provided for datanode search time window
+    """
+    def __init__(self, context, proposer, voter, ref=None, closeTimeOffset=10, enactTimeOffset=None, description=None):
+        super().__init__()
+        self.context = context
+        self.proposer = proposer
+        ref = utils.stringRand(15) if ref is None else ref
+        self.ref = ref
+        self.closeTimeOffset = closeTimeOffset
+        self.enactTimeOffset = enactTimeOffset
+        self.description = description
+
+    @property
+    def generate_submission(self):
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                new_freeform=gov.NewFreeform(),
+            ),
+            rationale=gov.ProposalRationale(
+                title=f"Freeform Proposal",
+                description=self.description,
+            )
+        )
+
+        if self.ref:
+            submission.reference = self.ref
+        return submission
+
 
 class Market(Proposal):
 
@@ -837,7 +874,7 @@ class BaseAsset(Proposal):
                 sub.terms.new_asset.changes.erc20.withdraw_threshold = str(self.withdraw_threshold)
         sub.reference = self.ref
         return sub
- 
+
 
 class BuiltinAsset(BaseAsset):
     """
@@ -1886,144 +1923,6 @@ def Vote_Registered_Proposal(context, vstrm, trader, propID, voteYN):
                     return True
     return False
 
-
-def NewFreeFormProposal(
-        context,
-        proposer,
-        voter,
-        closeTimeOffset=6,
-        enactTimeOffset=None,
-        voteVal="Y",
-        state="Enacted",
-        description=None,
-):
-    party = context["pubkeys"][proposer]
-
-    prop_retry = 0
-    prop_id = None
-    while prop_retry <= max_prop_retry:
-
-        prop_retry += 1
-
-        now = time.time()
-        vote_closure_time = now + closeTimeOffset
-        if enactTimeOffset:
-            enactment_time = now + enactTimeOffset
-        else:
-            enactment_time = now
-        ref = utils.stringRand(15)
-
-        logging.info(
-            f"PROPOSING NEW FREEFORM GOVERNANCE Proposal Party {party} {ref} at state {utils.propstate(state)} - retry {prop_retry}")
-
-        submission_success = NewFreeFormProposal_Chain_Submission(
-            context=context,
-            trader=proposer,
-            ref=ref,
-            closeTimeOffSec=closeTimeOffset,
-            enactTimeOffSec=enactTimeOffset,
-            description=description,
-        )
-        if submission_success == True:
-            logging.info(f"Proposal submission status is {submission_success}")
-        else:
-            return submission_success
-
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                 search_list=[],
-                                 tmout=vote_closure_time,
-                                 ref=ref,
-                                 state='STATE_OPEN')
-
-        if len(ebus) == 0:
-            continue
-        else:
-            prop_id = json.loads(ebus[0])['proposal'].get('id')
-            logging.info(f"Proposal Id = {prop_id}")
-
-        if prop_id is None:
-            return None
-
-        if state == "Rejected" or state == "Open" or voter is None:
-            return prop_id
-
-        logging.info(f"time left to find vote {vote_closure_time - time.time()}")
-        found_vote = SubmitVoteForProposal(
-            context,
-            voter_profile=voter,
-            propID=prop_id,
-            vote_profile=voteVal,
-            vote_closure_time=int(vote_closure_time)
-        )
-
-        if found_vote:
-            # wait extended as delay between passed and enacted
-            ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                     search_list=[],
-                                     tmout=enactment_time + 10,
-                                     ref=ref,
-                                     state=utils.proposalStateDict[state].get("Name"))
-            if len(ebus) == 0:
-                continue
-            else:
-                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-            prop_id = json.loads(ebus[0])['proposal'].get('id')
-            logging.info("Found {} Asset: {}".format(state, prop_id))
-            return prop_id
-    assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
-
-
-def NewFreeFormProposal_Chain_Submission(
-        context, trader, ref, closeTimeOffSec, enactTimeOffSec, description
-):
-    if enactTimeOffSec == None:
-        submission = cmd.ProposalSubmission(
-            terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                new_freeform=gov.NewFreeform(),
-            ),
-            rationale=gov.ProposalRationale(
-                title=f"Freeform Proposal",
-                description=description,
-            )
-        )
-    else:
-        submission = cmd.ProposalSubmission(
-            terms=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                enactment_timestamp=calendar.timegm(time.gmtime())
-                                    + enactTimeOffSec,
-                new_freeform=gov.NewFreeform(),
-            ),
-            rationale=gov.ProposalRationale(
-                title="Freeform Proposal",
-                description=description,
-            )
-        )
-
-    if ref:
-        submission.reference = ref
-    try:
-        req = {
-            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
-        }
-        err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        if "txHash" not in err:
-            return err
-        else:
-            return True
-    except grpc.RpcError as e:
-        if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-        ):
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        return str(e)
-
-
 def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
     req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propID)
     now = time.time()
@@ -2131,7 +2030,7 @@ def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, 
                 "rejection_reason": _market.rejection_reason,
                 "tx_error": _market.tx_error,
                 "voter_responses": _market.voter_responses,
-                "vote_wallet_exception": _market.vote_wallet_exception}                    
+                "vote_wallet_exception": _market.vote_wallet_exception}
     return response
 
 
@@ -2184,7 +2083,7 @@ def market(context,
                          assetId=context[asset_to_use],
                          rmodp_sgm=sgm,
                          price_mon_triggers=price_mon_triggers)
-        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)        
+        _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id
         if continuous:
