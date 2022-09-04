@@ -36,9 +36,6 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def auction_trading_setup(context):
-    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
-    if min_auction_duration != "2s":
-        governMod.param_change(context, "market.auction.minimumDuration", "2s")
     marketsTrading.traders(context, count=2, deposit=True)
     governMod.market(context)
     settings.context = context
