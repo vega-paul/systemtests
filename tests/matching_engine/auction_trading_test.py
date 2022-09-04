@@ -811,9 +811,6 @@ def test_create_new_market_rejected(context):
     assert 'PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL' in _market.rejection_reason
     assert 'proposal opening auction duration is too short' in _market.tx_error
 
-    # Reset the network param to its original value
-    if reset_network_param:
-        governMod.param_change(context, "market.auction.minimumDuration", min_auction_duration)
 
 
 def check_auction_events_for_opening_auction(context):
