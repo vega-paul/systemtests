@@ -34,22 +34,26 @@ def test_FOK_status(context, filled, resulting_status):
     FOK	No	Stopped
     FOK	Yes	Filled
     """
-    order_profile_dict = []
     tif = 'FOK'
     market_id = context['order_status_market']
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
-    passive_row = {"market": market_id, 'size': 1, 'price': 970, 'side': 'Sell', 'trader': tr1, 'tforce': tif}
-    order_profile_dict.append(passive_row)
 
     if filled:
-        order_profile_dict = [
-            {"market": market_id, 'size': 1, 'price': 960, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-            {"market": market_id, 'size': 1, 'price': 960, 'side': 'Sell', 'trader': tr2, 'tforce': tif}]
+        ordersMod.limit_order_submit(context,
+                                     market=market_id,
+                                     size=1,
+                                     price=960,
+                                     side="Buy",
+                                     trader=tr1,
+                                     tforce="GTC",
+                                     confirm_status=True
+                                     )
 
+    order_profile_dict = [{"market": market_id, 'size': 1, 'price': 960, 'side': 'Sell', 'trader': tr2, 'tforce': tif}]
     results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ref, id = results[0]
-    ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
+    ordersMod.wait_for_order_status(ref, resulting_status)
 
 
 @pytest.mark.parametrize('filled, resulting_status, system', [
