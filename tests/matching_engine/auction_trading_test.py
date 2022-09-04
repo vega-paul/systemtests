@@ -36,6 +36,11 @@ def marketId(context):
 
 @pytest.fixture(autouse=True, scope='module')
 def auction_trading_setup(context):
+    min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
+    if min_auction_duration != "2s":
+        reset_network_param = True
+        governMod.param_change(context, "market.auction.minimumDuration", "2s")
+
     marketsTrading.traders(context, count=2, deposit=True)
     governMod.market(context)
     settings.context = context
@@ -796,17 +801,15 @@ def test_create_new_market_rejected(context):
         reset_network_param = True
         governMod.param_change(context, "market.auction.minimumDuration", "30s")
 
+    proposer = context['valid_proposer'][0][0]
     # Create a new market which is rejected as the min auction duration is greater than the auction duration
-    governMod.market(context=context,
-                     create_new=True,
-                     continuous=False,
-                     state="Rejected",
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer, state="Rejected",
                      proposal_exception_expected=True)
 
     # Retrieve the new market proposal and assert that the proposal is Rejected and the rejection reason
-    market_proposal = governMod.GetProposalByID(propID=context["MarketID"])
-    assert market_proposal["data"]["proposal"]["state"] == "STATE_REJECTED"
-    assert market_proposal["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL"
+    assert 'PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL' in _market.rejection_reason
+    assert 'proposal opening auction duration is too short' in _market.tx_error
 
     # Reset the network param to its original value
     if reset_network_param:
