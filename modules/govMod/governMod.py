@@ -739,7 +739,9 @@ class Market(Proposal):
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None):
         super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected)
-        return self.submit_liquidity_provision
+        if self.reqd_event_state not in ['STATE_DECLINED', 'STATE_REJECTED']:
+            # only submit liquidity if required state is not a rejection or decline
+            self.submit_liquidity_provision()
 
     @property
     def generate_submission(self):
