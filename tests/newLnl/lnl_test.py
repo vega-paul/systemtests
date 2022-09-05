@@ -33,13 +33,23 @@ def lnl_module_setup(context):
     scaled_threshold = str(bridge.get_withdraw_threshold(token.address))
     old_lifetime_limit = str(bridge.get_asset_deposit_lifetime_limit(token.address))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
+                                                                  scaled_threshold,
+                                                                  scaled_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                scaled_lifetime_limit)
+                                                scaled_lifetime_limit,
+                                                bundle,
+                                                nonce)
     yield
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
+                                                                  scaled_threshold,
+                                                                  old_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                old_lifetime_limit)
+                                                old_lifetime_limit,
+                                                bundle,
+                                                nonce)
 
 
 @pytest.mark.network_infra_smoke
@@ -648,7 +658,6 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 
-pytest.mark.skip("get_set_asset_limit_bundle call fails.")
 def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     """
     Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)

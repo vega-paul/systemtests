@@ -961,8 +961,6 @@ class BaseAssetUpdateProposal(BaseAssetProposal):
                                     + self.enactTimeOffset,
                 update_asset=gov.UpdateAsset(
                     changes=assets.AssetDetailsUpdate(
-                        name=self.name,
-                        symbol=self.sym,
                         quantum=str(self.quantum),
                     ),
                     asset_id=self.vega_asset_id,
@@ -1242,7 +1240,7 @@ class ERC20Asset(BaseAsset):
         num_nodes = len(networkMod.get_node_details())
         expected_sig_length = 130 * num_nodes + 2
         while time.time() <= now + timeout:
-            result = sig_call(self.id)
+            result = sig_call(self.current_proposal.id)
             assert "signatures" in result
             sigs_returned = (len(result['signatures']) - 2) / 130
             assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
