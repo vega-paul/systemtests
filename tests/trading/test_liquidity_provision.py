@@ -36,7 +36,7 @@ def test_NewLargeShapesProportions(
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
-    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
+    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-003)
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -137,7 +137,7 @@ def test_RepriceLPOrders(
 ):
     """
     Liquidity orders are repriced when reference price changes.
-    All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
+    All orders created by an LP commitment must be pegged orders (0038-OLIQ-004)
     A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-017)
     Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
     """
@@ -294,7 +294,7 @@ def test_TradeLPOrder(
 ):
     """
     LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
-    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
+    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-005)
     """
 
     market = context["MarketID"]
@@ -590,7 +590,7 @@ def test_CeaseLPBellowTargetStake(
     """
     Party tries to stops providing LP, but the request is Rejected as it is below the target stake threshold.
     If amending a commitment size would reduce the market's supplied liquidity below the target stake,
-    the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
+    the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-006)
     """
     # Setup trader
     market = context["MarketID"]

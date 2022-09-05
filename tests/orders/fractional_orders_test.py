@@ -1,7 +1,6 @@
 """
 0003-MTMK-0013 - Covered in 0016-PFUT-006
 0029-FEES-013 - Covered in 0029-FEES-001
-0038-OLIQ-006 - Covered in feature tests
 """
 import logging
 import pytest
