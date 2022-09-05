@@ -16,7 +16,7 @@ def add_mprec(amount, market=None, ovr=None):
 def setup(context):
     marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='order_status_traders')
     marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
-                      trader_type='order_status_traders_low')
+                           trader_type='order_status_traders_low')
     governMod.market(context, create_new=True, prefix='order_status_market', reset=True)
     marketsTrading.context = context
 
@@ -84,22 +84,23 @@ def test_IOC_status(context, filled, resulting_status, system):
         if not system:
             # nothing to match at price so STOPPED
             ref, id = ordersMod.limit_order_submit(context,
-                                                       market=market_id,
-                                                       price=950,
-                                                       side="Buy",
-                                                       trader=tr1,
-                                                       tforce="GTC",
-                                                       confirm_order=True
-                                                       )
+                                                   market=market_id,
+                                                   price=950,
+                                                   side="Buy",
+                                                   trader=tr1,
+                                                   tforce="GTC",
+                                                   confirm_order=True
+                                                   )
 
             ord_ref, ioc_id = ordersMod.limit_order_submit(context,
-                                                               market=market_id,
-                                                               price=960,
-                                                               side="Sell",
-                                                               trader=tr2,
-                                                               tforce="IOC",
-                                                               confirm_status="Stopped"
-                                                               )
+                                                           market=market_id,
+                                                           price=960,
+                                                           side="Sell",
+                                                           trader=tr2,
+                                                           tforce="IOC",
+                                                           confirm_status="Stopped",
+                                                           ord_ref=ref + 'IOC_no_matching_price'
+                                                           )
         else:
             # IOC trader has low balance so immediately STOPPED
             ref, id = ordersMod.limit_order_submit(context,
@@ -142,7 +143,7 @@ def test_IOC_status(context, filled, resulting_status, system):
         ref, id = ordersMod.limit_order_submit(context,
                                                market=market_id,
                                                price=999,
-                                               side="Sell",
+                                               side="Buy",
                                                size=3,
                                                trader=tr2,
                                                tforce='GTC',
@@ -152,7 +153,7 @@ def test_IOC_status(context, filled, resulting_status, system):
         ord_ref, ord_id = ordersMod.market_order_submit(context,
                                                         market=market_id,
                                                         size=3,
-                                                        side="Buy",
+                                                        side="Sell",
                                                         trader=tr1,
                                                         tforce="IOC")
     ordersMod.CheckOrderStatus(order_ref=ord_ref, status=resulting_status)
@@ -194,8 +195,10 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
 
     if 'ACTIVE' in resulting_status:
         if filled == 'Partial':
-            order_profile_dict.append({"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
-            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif})
+            order_profile_dict.append(
+                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+            order_profile_dict.append(
+                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif})
         else:
             order_profile_dict.append(
                 {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
@@ -203,12 +206,18 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
         ref, id = results[0]
     if 'REJECTED' in resulting_status:
         if filled == 'Partial':
-            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif, 'ord_ref':'stopped_partial_not_filled_sell'})
-            order_profile_dict.append({"market": market_id, 'size': 10, 'price': 998, 'side': 'Buy', 'trader': tr2_low, 'tforce': tif, 'ord_ref':'stopped_partial_not_filled_buy'})
+            order_profile_dict.append(
+                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif,
+                 'ord_ref': 'stopped_partial_not_filled_sell'})
+            order_profile_dict.append(
+                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Buy', 'trader': tr2_low, 'tforce': tif,
+                 'ord_ref': 'stopped_partial_not_filled_buy'})
             results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
             ref, id = results[1]
         else:
-            order_profile_dict.append({"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr2_low, 'tforce': tif, 'ord_ref':'stopped_not_filled_sell'})
+            order_profile_dict.append(
+                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr2_low, 'tforce': tif,
+                 'ord_ref': 'stopped_not_filled_sell'})
             results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
             ref, id = results[0]
     if 'CANCELLED' in resulting_status:
@@ -220,11 +229,11 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
             ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
     if 'FILLED' in resulting_status:
         order_profile_dict.append(
-            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr3, 'tforce': tif, 'ord_ref': 'sell_filled'})
+            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr3, 'tforce': tif,
+             'ord_ref': 'sell_filled'})
         order_profile_dict.append(
-            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif, 'ord_ref': 'buy_filled'})
+            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif,
+             'ord_ref': 'buy_filled'})
         results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
         ref, id = results[1]
     ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
-
-
