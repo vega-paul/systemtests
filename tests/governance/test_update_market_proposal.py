@@ -136,7 +136,6 @@ def test_upd_mkt_risk_models(context):
 
 @pytest.mark.full
 @pytest.mark.updatemarket
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/6056')
 def test_upd_mkt_oracle(context):
     """
     Verify that an enacted market change proposal that changes trading terminated oracle
@@ -188,7 +187,9 @@ def test_upd_mkt_oracle(context):
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(context, market.id, proposer,
                                   oracle_settlement_condition="Equals",
-                                  oracle_settlement_value='1',
+                                  oracle_settlement_value=str(marketsTrading.apply_market_precision(
+                                      override_market_precision=market.dec,
+                                      price=settlement_price)),
                                   # We should pay attention to all settlement values from this oracle which equal 1
                                   oracle_termination_value='True')
     updated_market.propose(proposer)
