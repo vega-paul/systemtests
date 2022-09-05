@@ -195,8 +195,8 @@ def test_fee_collection(context,
 
     liq_fees_payout_event = utils.scan_events(busEventTypeDict.get("Txfer")["Name"],
                                         search_list=[
-                                            f'"from":"{from_account}"',
-                                            f'"to":"{to_account}"',
+                                            f'"fromAccount":"{from_account}"',
+                                            f'"toAccount":"{to_account}"',
                                             f'"amount":"{liq_fees}',
                                             f'"reference":"TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE',
                                             f'"type":"settlement',

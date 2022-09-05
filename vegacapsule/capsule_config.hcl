@@ -176,7 +176,7 @@ EOT
 		"network.validators.tendermint.number": "30",
 		"snapshot.interval.length": "12",
 		"governance.proposal.freeform.minClose": "5s",
-		"governance.proposal.freeform.requiredParticipation": "0.0000000000000000000000000015",
+		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
         "limits.markets.proposeEnabledFrom": "2021-12-17T14:34:26Z"
 	  },
