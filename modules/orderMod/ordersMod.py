@@ -1448,7 +1448,7 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
 def provide_default_liquidity(context, market, proposer):
     assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
     liqProv = marketsTrading.default_liq_profile(assetId)
-    ProvideLiquidity(context,
+    result = ProvideLiquidity(context,
                      marketId=market,
                      trader=proposer,
                      commitment=liqProv.get("commitment"),
@@ -1457,7 +1457,7 @@ def provide_default_liquidity(context, market, proposer):
                      sellshape=liqProv.get("shape"),
                      ref='default_liqprov',
                      already_scaled=True)
-
+    return result
 
 def ProvideLiquidity(
     context,

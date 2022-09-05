@@ -136,6 +136,7 @@ def test_upd_mkt_risk_models(context):
 
 @pytest.mark.full
 @pytest.mark.updatemarket
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/6056')
 def test_upd_mkt_oracle(context):
     """
     Verify that an enacted market change proposal that changes trading terminated oracle
@@ -204,7 +205,7 @@ def test_upd_mkt_oracle(context):
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_price)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_price=set_price)
     # Market settles and balances/fees transferred - confirms settlement was successfull
-    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=5,
+    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=25,
                      asset=assetId)
 
 

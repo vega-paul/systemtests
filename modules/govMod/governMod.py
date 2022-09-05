@@ -155,10 +155,14 @@ class Proposal:
         self.event_wait_time = vote_closure_time
         self.check_event_exception(proposal_exception_expected, event_type='Proposal')
         # if spam is expected then no need to run 2nd state workflow
-        if self.spam_expected: return
-        # we found event for required ref and state
+        if self.spam_expected: return # spam expected so no need to continue proposal
+        if self.tx_error: return # if tx_error occurs then we must return here
+        if self.exception: return # proposal events not found
 
+        # we found event for required ref and state
+        # no exception/spam or tx_error
         self.first_state = self.event['proposal'].get('state')
+
         self.id = self.event['proposal']['id']
         logging.info(f"[{type(self).__name__.upper()}] proposal event ref {self.ref} at {self.reqd_event_state} proposalId {self.id}")
 
@@ -176,7 +180,7 @@ class Proposal:
                 f"[{type(self).__name__}.upper()] proposal completed at required state {self.reqd_event_state} {self.id}")
             return
 
-        if self.tx_error: return  # if tx_error occurs then we must return here
+
         if no_vote: return
         if state in ['Enacted', 'Passed', "Declined"]:
             # move reqd_event_state to end state
@@ -409,14 +413,14 @@ class Proposal:
                                                    ref=self.ref)
                 logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_events}")
                 if len(failure_events) > 0:
-                    self.event = [json.loads(event) for event in failure_events]
+                    self.event = json.loads(failure_events[-1])
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == 'Proposal':
                 self.state = self.event['proposal']['state']  # store final proposal state from event
-            if event_type == 'Proposal':
-                self.grab_error_event_details(
-                    self.event)  # regardless, grab any rejection/delined details from proposal event
+        if event_type == 'Proposal':
+            self.grab_error_event_details(
+                self.event)  # regardless, grab any rejection/delined details from proposal event
 
         if exception_expected == 'Spam':
             if len(event_thread.result) > 0:
@@ -440,6 +444,7 @@ class Proposal:
                              f"rejection_reason={self.rejection_reason} "
                              f"error_details={self.error_details} "
                              f"declined_reason={self.declined_reason}")
+
 
     def grab_error_event_details(self, event):
         state = event['proposal']['state']
@@ -712,7 +717,7 @@ class Market(Proposal):
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
-                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=12, enactTimeOffset=13,
+                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
                  time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
         super().__init__()
         self.liqProv = liqProv
@@ -776,7 +781,12 @@ class Market(Proposal):
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None):
         super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected)
-        return self.submit_liquidity_provision
+        if self.reqd_event_state not in ['STATE_DECLINED', 'STATE_REJECTED']:
+            if not self.exception:
+                logging.info(f"Proposal Enacted - now submitting liquidity provision orders")
+                # only submit liquidity if required state is not a rejection or decline
+                self.submit_liquidity_provision
+                return
 
     @property
     def generate_submission(self):
@@ -806,6 +816,7 @@ class Market(Proposal):
     @property
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+        logging.info(f"data {self.id},{self.proposer},{self.cmt_amnt},{self.lp_buys},{self.lp_sells}")
         return ordersMod.ProvideLiquidity(context=self.context,
                                    marketId=self.id,
                                    trader=self.proposer,
