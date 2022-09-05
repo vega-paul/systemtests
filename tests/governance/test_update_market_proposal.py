@@ -74,66 +74,6 @@ def test_upd_mkt_majority_not_reached(context):
 
 
 
-
-@pytest.mark.updatemarket
-@pytest.mark.full
-def test_upd_mkt_risk_models(context):
-    """
-    Verify that an enacted market change proposal that doubles the risk model
-    volatility sigma leads to increased margin requirement for all parties. (0028-GOVE-035)
-
-    sigma gets updated in market change proposal,
-    some transaction in the system triggers margin update e.g. a mark price change
-    risk model is asked for risk factors, floating point consensus delivers new risk factors,
-    some other transaction in the system triggers margin update e.g. a mark price change
-    at this point (at the latest) would you expect to see the new margin requirement.
-    """
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
-
-    market_details = marketsTrading.get_market(marketId=market.id)
-    curr_rmodp_sgm = int(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
-    tr1 = context['valid_proposer_traders'][0]
-    tr2 = context['valid_proposer_traders'][1]
-    price = 970.1
-    size = 4.1
-    order_profile_dict = [
-        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC'}]
-
-    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    # get margins
-    t1_margin_before = accountsMod.GetPartyAccountBal(context,
-                                                      trader=context['valid_proposer_traders'][0],
-                                                      accType='Margin',
-                                                      asset=assetId)
-
-    updated_market = UpdateMarket(context, market.id, tr1, rmodp_sgm=curr_rmodp_sgm * 2)
-    updated_market.propose(tr1)
-
-    # trigger a mark price change
-    mark_price_before = marketsTrading.get_market_data(marketId=market.id, marketData='markPrice')
-    price = 950.1
-    size = 4.1
-    order_profile_dict = [
-        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC'}]
-
-    orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-    marketsTrading.wait_for_market_data_update(market_id=market.id, param='markPrice', exp_value='95010000')
-    mark_price_after = marketsTrading.get_market_data(marketId=market.id, marketData='markPrice')
-    assert mark_price_after != mark_price_before, f"Mark price not updated after trade exec at new price?"
-    t1_margin_after = accountsMod.wait_for_balance_not(t1_margin_before, tr1, type='ACCOUNT_TYPE_MARGIN', asset=assetId, market=market.id, wait=60)
-    # risk model updated, check margins
-    assert t1_margin_after > t1_margin_before, f"Margin not increased after sigma doubled {t1_margin_after}>{t1_margin_before}"
-
-
 @pytest.mark.full
 @pytest.mark.updatemarket
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/6056')

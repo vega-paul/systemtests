@@ -1407,10 +1407,32 @@ def test_margin_fees_change(context, market, traders):
     logging.info(f"Balance is {new_balance}")
 
 
+def get_item(response, path):
+    for item in path:
+        response = response[item]
+    return response
+
+
+@pytest.mark.parametrize('risk_param_name, datanode_risk_path, new_value',[
+    ("rmodp_sgm", ['tradableInstrument', 'logNormalRiskModel', 'params', 'sigma'], 3),
+    ("rmodp_mu", ['tradableInstrument', 'logNormalRiskModel', 'params', 'mu'], 1),
+    ("rmod_tau", ['tradableInstrument', 'logNormalRiskModel', 'tau'], 0.00022815423226100844)])
+
+
+@pytest.mark.market_updates
 @pytest.mark.full
-def test_margins_recalculated_if_risk_factors_updated_sqm(context):
+def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, datanode_risk_path, new_value):
     """ 0010-MARG-001
-    If risk factors have been updated, the margin levels for all market participants are recalculated. """
+    If risk factors have been updated, the margin levels for all market participants are recalculated.
+    Verify that an enacted market change proposal that doubles the risk model
+    volatility sigma leads to increased margin requirement for all parties. (0028-GOVE-035)
+    """
+
+    def get_item(response, path):
+        for item in path:
+            response = response[item]
+        return response
+
     asset = context['AssetID']
 
     # Get the Market
@@ -1424,17 +1446,7 @@ def test_margins_recalculated_if_risk_factors_updated_sqm(context):
     market_details = marketsTrading.get_market(marketId=market.id)
 
     #risk factor param that we will change in order to trigger margin level recalculation
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Initial sigma - before risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Initial r - before risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Initial riskAversionParameter - before risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Initial mu - before risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Initial tau - before risk factor update - {curr_rmodp_tau=}')
-
+    orig_risk_param = get_item(market_details, datanode_risk_path)
     traders = marketsTrading.traders(context, 20)
 
     tr1 = traders[0]
@@ -1450,222 +1462,36 @@ def test_margins_recalculated_if_risk_factors_updated_sqm(context):
 
     utils.pause_until_new_epoch()
 
-    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
+    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
+    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
+    initial_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    initial_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+
 
     logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
     logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
 
     # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, market.id, proposer, rmodp_sgm=curr_rmodp_sgm * 2)
+    updated_market = governMod.UpdateMarket(context, market.id, proposer, **{risk_param_name: new_value})
     updated_market.propose(proposer)
-
-    utils.pause_until_new_epoch()
-
     market_details = marketsTrading.get_market(marketId=market.id)
 
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Updated sigma - after risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Updated r - after risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Updated riskAversionParameter - after risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Updated mu - after risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Updated tau - after risk factor update - {curr_rmodp_tau=}')
+    curr_risk_param = get_item(market_details, datanode_risk_path)
+    assert curr_risk_param == new_value, f"risk param {datanode_risk_path} was not changed to {new_value}"
+    logging.info(f'Updated {risk_param_name}  - after risk factor update - {new_value=}')
 
-    #order to trigger recalculated margin levels
-    order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-    ]
-    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    utils.pause_until_new_epoch()
-
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
+    updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id, wait=60)
+    updated_margin_account_trader2 = accountsMod.wait_for_balance_not(initial_margin_account_trader2, tr2,
+                                                                      type="ACCOUNT_TYPE_MARGIN", asset=asset,
+                                                                      market=market.id, wait=60)
+    #ensure general account has been reduced
+    reduced_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    reduced_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
 
     logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
     logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")
 
     assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {tr1}'
     assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
-
-
-@pytest.mark.full
-def test_margins_recalculated_if_risk_factors_updated_tau(context):
-    """ 0010-MARG-001
-    If risk factors have been updated, the margin levels for all market participants are recalculated. """
-    asset = context['AssetID']
-
-    # Get the Market
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
-
-    #using 2 traders so that to test for all market participants
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    #risk factor param that we will change in order to trigger margin level recalculation
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Initial sigma - before risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Initial r - before risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Initial riskAversionParameter - before risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Initial mu - before risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Initial tau - before risk factor update - {curr_rmodp_tau=}')
-
-    traders = marketsTrading.traders(context, 20)
-
-    tr1 = traders[0]
-    tr2 = traders[1]
-
-    #orders and trade to trigger first margin account balance
-    order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-    ]
-    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    utils.pause_until_new_epoch()
-
-    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-
-    logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
-    logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
-
-    # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, market.id, proposer, rmod_tau=curr_rmodp_tau * 2)
-    updated_market.propose(proposer)
-
-    utils.pause_until_new_epoch()
-
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Updated sigma - after risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Updated r - after risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Updated riskAversionParameter - after risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Updated mu - after risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Updated tau - after risk factor update - {curr_rmodp_tau=}')
-
-    #order to trigger recalculated margin levels
-    order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-    ]
-    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    utils.pause_until_new_epoch()
-
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-
-    logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
-    logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")
-
-    assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {tr1}'
-    assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
-
-
-@pytest.mark.full
-def test_margins_recalculated_if_risk_factors_updated_ravp(context):
-    """ 0010-MARG-001
-    If risk factors have been updated, the margin levels for all market participants are recalculated. """
-    asset = context['AssetID']
-
-    # Get the Market
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
-
-    #using 2 traders so that to test for all market participants
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    #risk factor param that we will change in order to trigger margin level recalculation
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Initial sigma - before risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Initial r - before risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Initial riskAversionParameter - before risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Initial mu - before risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Initial tau - before risk factor update - {curr_rmodp_tau=}')
-
-    traders = marketsTrading.traders(context, 20)
-
-    tr1 = traders[0]
-    tr2 = traders[1]
-
-    #orders and trade to trigger first margin account balance
-    order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-    ]
-    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    utils.pause_until_new_epoch()
-
-    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-
-    logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
-    logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
-
-    # update market and check new trigger is added
-    updated_market = governMod.UpdateMarket(context, market.id, proposer, rmod_ravp=curr_rmodp_ravp * 2)
-    updated_market.propose(proposer)
-
-    utils.pause_until_new_epoch()
-
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    curr_rmodp_sgm = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['sigma'])
-    logging.info(f'Updated sigma - after risk factor update - {curr_rmodp_sgm=}')
-    curr_rmodp_r = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['r'])
-    logging.info(f'Updated r - after risk factor update - {curr_rmodp_r=}')
-    curr_rmodp_ravp = float(market_details['tradableInstrument']['logNormalRiskModel']['riskAversionParameter'])
-    logging.info(f'Updated riskAversionParameter - after risk factor update - {curr_rmodp_ravp=}')
-    curr_rmodp_mu = float(market_details['tradableInstrument']['logNormalRiskModel']['params']['mu'])
-    logging.info(f'Updated mu - after risk factor update - {curr_rmodp_mu=}')
-    curr_rmodp_tau = float(market_details['tradableInstrument']['logNormalRiskModel']['tau'])
-    logging.info(f'Updated tau - after risk factor update - {curr_rmodp_tau=}')
-
-    #order to trigger recalculated margin levels
-    order_profile_dict = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-    ]
-    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
-
-    utils.pause_until_new_epoch()
-
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
-
-    logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
-    logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")
-
-    assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {tr1}'
-    assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
+    assert reduced_general_account_trader1 < initial_general_account_trader1, f'Failed to update general levels for participant {tr1}'
+    assert reduced_general_account_trader2 < initial_general_account_trader2, f'Failed to update general levels for participant {tr2}'
