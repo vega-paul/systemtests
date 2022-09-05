@@ -75,7 +75,7 @@ def test_IOC_status(context, filled, resulting_status, system):
     tif = 'IOC'
     ref = 'test_IOC_status_'
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id)
+    ordersMod.reset_market(context, market_id, submit_liquidity=True)
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
     tr2_low = context['order_status_traders_low'][0]
