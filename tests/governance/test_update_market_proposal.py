@@ -204,7 +204,7 @@ def test_upd_mkt_oracle(context):
         marketsTrading.wait_for_market_settled(market.id)
     # now send the proper settlement message
     oracle.send_settlement_price(settlement_price, already_scaled=False)
-    # Market settles and balances/fees transferred - confirms settlement was successfull
+    # Market settles and balances/fees transferred - confirms settlement was successful
     marketsTrading.wait_for_market_settled(market.id)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
