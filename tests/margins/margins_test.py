@@ -5,9 +5,13 @@ from google.protobuf.json_format import MessageToJson, MessageToDict
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.govMod.governMod import Market
 from modules.marketTrad import marketsTrading
+from modules.networkMod.networkMod import get_network_param
 from modules.orderMod import ordersMod
+from modules.orderMod.ordersMod import limit_order_submit
 from modules.utils import utils
+from modules.utils.utils import wait_for_epoch
 from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
@@ -1360,7 +1364,7 @@ def test_margin_fees_change(context, market, traders):
     Checks that the margin account of one trader is affected by changing price on a market.
     A future improvement of this test would check that the values are updated appropriately.
     """
-    asset = asset=context['AssetID']
+    asset = context['AssetID']
     start_balances = accountsMod.get_balances([traders[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
     logging.info(f"Balance is {start_balances}")
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -1401,3 +1405,91 @@ def test_margin_fees_change(context, market, traders):
     new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="ACCOUNT_TYPE_MARGIN",
                                                    asset=asset, market=market)
     logging.info(f"Balance is {new_balance}")
+
+
+def get_item(response, path):
+    for item in path:
+        response = response[item]
+    return response
+
+
+@pytest.mark.parametrize('risk_param_name, datanode_risk_path, new_value',[
+    ("rmodp_sgm", ['tradableInstrument', 'logNormalRiskModel', 'params', 'sigma'], 3),
+    ("rmodp_mu", ['tradableInstrument', 'logNormalRiskModel', 'params', 'mu'], 1),
+    ("rmod_tau", ['tradableInstrument', 'logNormalRiskModel', 'tau'], 0.00022815423226100844)])
+@pytest.mark.market_updates
+@pytest.mark.full
+def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, datanode_risk_path, new_value):
+    """ 0010-MARG-001
+    If risk factors have been updated, the margin levels for all market participants are recalculated.
+    Verify that an enacted market change proposal that doubles the risk model
+    volatility sigma leads to increased margin requirement for all parties. (0028-GOVE-035)
+    """
+
+    def get_item(response, path):
+        for item in path:
+            response = response[item]
+        return response
+
+    asset = context['AssetID']
+
+    # Get the Market
+    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
+    proposer = context['valid_proposer_traders'][0]
+    market = Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    #using 2 traders so that to test for all market participants
+    market_details = marketsTrading.get_market(marketId=market.id)
+
+    #risk factor param that we will change in order to trigger margin level recalculation
+    orig_risk_param = get_item(market_details, datanode_risk_path)
+    traders = marketsTrading.traders(context, 20)
+
+    tr1 = traders[0]
+    tr2 = traders[1]
+
+    #orders and trade to trigger first margin account balance
+    order_profile_dict = [
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+    ]
+    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
+
+    utils.pause_until_new_epoch()
+
+    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
+    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
+    initial_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    initial_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+
+
+    logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
+    logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
+
+    # update market and check new trigger is added
+    updated_market = governMod.UpdateMarket(context, market.id, proposer, **{risk_param_name: new_value})
+    updated_market.propose(proposer)
+    market_details = marketsTrading.get_market(marketId=market.id)
+
+    curr_risk_param = get_item(market_details, datanode_risk_path)
+    assert curr_risk_param == new_value, f"risk param {datanode_risk_path} was not changed to {new_value}"
+    logging.info(f'Updated {risk_param_name}  - after risk factor update - {new_value=}')
+
+    updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id, wait=60)
+    updated_margin_account_trader2 = accountsMod.wait_for_balance_not(initial_margin_account_trader2, tr2,
+                                                                      type="ACCOUNT_TYPE_MARGIN", asset=asset,
+                                                                      market=market.id, wait=60)
+    #ensure general account has been reduced
+    reduced_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    reduced_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+
+    logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
+    logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")
+
+    assert updated_margin_account_trader1 > initial_margin_account_trader1, f'Failed to update margin levels for participant {tr1}'
+    assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
+    assert reduced_general_account_trader1 < initial_general_account_trader1, f'Failed to update general levels for participant {tr1}'
+    assert reduced_general_account_trader2 < initial_general_account_trader2, f'Failed to update general levels for participant {tr2}'
