@@ -177,6 +177,7 @@ def test_upd_mkt_oracle(context):
     price = 970.1
     size = 4.1
     settlement_price = 1
+    wrong_price = 2
     order_profile_dict = [
         {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC', 'already_scaled': False},
         {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC', 'already_scaled': False}]
@@ -198,7 +199,13 @@ def test_upd_mkt_oracle(context):
     marketsTrading.wait_for_market_terminated(market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
+    oracle.send_settlement_price(wrong_price, already_scaled=False)
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_settled(market.id)
+    # now send the proper settlement message
     oracle.send_settlement_price(settlement_price, already_scaled=False)
+    marketsTrading.wait_for_market_settled(market.id)
+
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
                               rows_reqd=1)[0])['trade']
