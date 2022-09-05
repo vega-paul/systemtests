@@ -15,7 +15,7 @@ import logging
 from web3 import Web3
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
-USE_VEGACAPSULE = len(os.getenv("USE_VEGACAPSULE", "")) > 0
+USE_VEGACAPSULE = os.getenv("USE_VEGACAPSULE", True)
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))

@@ -20,6 +20,7 @@ TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 TEST_EXTRA_PYTEST_ARGS ?= ""
+USE_VEGACAPSULE ?= true
 
 # patch for wsl2. If the WSL2_DETECTED variable is not
 # empty export hostname as VEGACAPSULE_NET_ADDR
@@ -75,10 +76,9 @@ DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 TESTNET_NAME ?= "testnet"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
-ifdef USE_VEGACAPSULE
+ifeq ($(USE_VEGACAPSULE),true)
 	NETWORK_HOME_PATH ?= "${TESTS_DIR}/${TESTNET_NAME}"
 else
-	USE_VEGACAPSULE ?= ""
 	NETWORK_HOME_PATH ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
 endif
 
@@ -532,3 +532,7 @@ vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
 stop: stop-dockerised-vega
+cleanup: vegacapsule-cleanup
+start-network: vegacapsule-start-network
+stop-network: vegacapsule-stop-network
+start-nomad: vegacapsule-start-nomad
