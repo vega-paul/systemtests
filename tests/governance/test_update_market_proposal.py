@@ -136,7 +136,6 @@ def test_upd_mkt_risk_models(context):
 
 @pytest.mark.full
 @pytest.mark.updatemarket
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/6056')
 def test_upd_mkt_oracle(context):
     """
     Verify that an enacted market change proposal that changes trading terminated oracle
@@ -178,6 +177,7 @@ def test_upd_mkt_oracle(context):
     price = 970.1
     size = 4.1
     settlement_price = 1
+    wrong_price = 2
     order_profile_dict = [
         {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC', 'already_scaled': False},
         {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC', 'already_scaled': False}]
@@ -188,7 +188,9 @@ def test_upd_mkt_oracle(context):
     # proposer changes oracle spec condition
     updated_market = UpdateMarket(context, market.id, proposer,
                                   oracle_settlement_condition="Equals",
-                                  oracle_settlement_value='1',
+                                  oracle_settlement_value=str(marketsTrading.apply_market_precision(
+                                      override_market_precision=market.dec,
+                                      price=settlement_price)),
                                   # We should pay attention to all settlement values from this oracle which equal 1
                                   oracle_termination_value='True')
     updated_market.propose(proposer)
@@ -197,16 +199,20 @@ def test_upd_mkt_oracle(context):
     marketsTrading.wait_for_market_terminated(market.id)
 
     # proposer attempts settlement with price exceeding updated settlement condition
+    oracle.send_settlement_price(wrong_price, already_scaled=False)
+    with pytest.raises(AssertionError):
+        marketsTrading.wait_for_market_settled(market.id)
+    # now send the proper settlement message
     oracle.send_settlement_price(settlement_price, already_scaled=False)
+    # Market settles and balances/fees transferred - confirms settlement was successful
+    marketsTrading.wait_for_market_settled(market.id)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
                               rows_reqd=1)[0])['trade']
 
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_price)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_price=set_price)
-    # Market settles and balances/fees transferred - confirms settlement was successfull
-    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=25,
-                     asset=assetId)
+    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5305')
