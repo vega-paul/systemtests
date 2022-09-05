@@ -204,17 +204,15 @@ def test_upd_mkt_oracle(context):
         marketsTrading.wait_for_market_settled(market.id)
     # now send the proper settlement message
     oracle.send_settlement_price(settlement_price, already_scaled=False)
+    # Market settles and balances/fees transferred - confirms settlement was successfull
     marketsTrading.wait_for_market_settled(market.id)
-    time.sleep(10)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                               search_list=[orders[0][1], orders[1][1]],
                               rows_reqd=1)[0])['trade']
 
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_price)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_price=set_price)
-    # Market settles and balances/fees transferred - confirms settlement was successfull
-    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=25,
-                     asset=assetId)
+    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5305')
