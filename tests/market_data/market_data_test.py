@@ -60,13 +60,25 @@ def test_market_data_mid_price_buy(context, market):
 @pytest.mark.full
 @pytest.mark.market_data
 @pytest.mark.market_data_mid_price_sell
-def test_market_data_mid_price_sell(context, market):
+def test_market_data_mid_price_sell(context, market, traders):
     """ Run the test for the sell case """
     """ 0021-MDAT-005 - The mid price is empty / nothing if there is either no buy order or no sell orders. """
     """ 0021-MDAT-006 - The mid price is the arithmetic average of the best bid price and best offer price. """
 
     # Create the Market
     market_id = market
+
+    # create buy and sell order else we produce the first outcome below
+    """
+     The mid price is empty / nothing if there is either no buy order or no sell orders. (0021-MDAT-005)
+    The mid price is the arithmetic average of the best bid price and best offer price. (0021-MDAT-006)
+    """
+    _tr = traders
+    order_profile_dict = [
+        {"market": market_id, 'size': 5, 'price': 900, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 900, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'}
+    ]
+    utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(market_id)
@@ -75,6 +87,7 @@ def test_market_data_mid_price_sell(context, market):
                 float(current_market_data.get("bestBidPrice")) + float(current_market_data.get("bestOfferPrice"))) / 2
 
     cancel_all_market_orders(context, market_id, side='SIDE_BUY')
+    cancel_all_market_orders(context, market_id, side='SIDE_SELL')
     marketsTrading.wait_for_market_data_update(market_id, 'midPrice', '0')
     current_market_data = marketsTrading.get_market_data(market_id)
     assert current_market_data.get("midPrice") == '0'

@@ -40,19 +40,6 @@ def setup_market_proposals(context):
     return
 
 
-@pytest.mark.full
-@pytest.mark.markets
-def test_missing_commitment(context):
-    """
-    New market proposals must contain a Liquidity Commitment
-    """
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer=proposer)
-    market.submission.terms.new_market.liquidity_commitment.commitment_amount = '0'
-    market.propose(proposer, wallet_exception_expected=True)
-    assert market.wallet_response == '{"errors":{"proposal_submission.terms.change.new_market.liquidity_commitment.commitment_amount":["must be positive"]}}'
-
-
 @pytest.mark.markets
 @pytest.mark.full
 def test_NoInstrumentName(

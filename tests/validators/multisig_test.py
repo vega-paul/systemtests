@@ -150,10 +150,13 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     networkMod.Delegate_Submission(context, new_node['id'], ruser, "7000000000000000000")
     utils.pause_until_new_epoch() 
 
-    demoted_epoch_seq = get_previous_epoch()['seq']
     logging.info(f"checking that {node_to_demote['id']} was demoted and {new_node['id']} was promoted")
     tm_nodes, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
     assert ez_nodes[0]['id'] == node_to_demote['id'], f"expected {node_to_demote['id']} to be demoted but instead {ez_nodes[0]['id']} did"
+
+
+    demoted_epoch_seq = get_demotion_epoch(node_to_demote['id'])
+    assert demoted_epoch_seq is not None, f"could not find epoch where {node_to_demote['id']} was demoted"
     utils.pause_until_new_epoch()
 
 
@@ -209,6 +212,28 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     bundle = edges[0]['node']
     add_with_datanode_bundle(new_node["network_node"], new_node["network_node"], bundle['signatures'], bundle['nonce'])
 
+
+
+def get_demotion_epoch(node_id):
+    """
+    Find the epoch in which `node_id` was demoted to an ERSATZ validator, if it can not be found None is returned.
+    """
+    current_seq = int(get_epoch()['seq'])
+
+    # we look in the past 10 epochs
+    for i in range(0,10):
+        epoch_data = get_epoch(current_seq-i)
+
+        demoted = [v for v in epoch_data["validators"] if v['id'] == node_id]
+
+        ranking_score = demoted[0]['rankingScore']
+        logging.info(f"epoch {epoch_data['seq']}: found {ranking_score}")
+        if ranking_score['previousStatus'] == "VALIDATOR_NODE_STATUS_TENDERMINT" and ranking_score['status'] == "VALIDATOR_NODE_STATUS_ERSATZ":
+            demoted_on = str(int(epoch_data['seq']) - 1)
+            logging.info(f"node demoted at the end of epoch {demoted_on}")
+            return demoted_on
+
+    return None
 
 
 def remove_with_datanode_bundle(to_remove, to_submit, signatures, nonce):

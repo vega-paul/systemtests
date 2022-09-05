@@ -7,7 +7,7 @@ import pytest
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.bankingMod import bankingMod
+from modules.transferMod import transferMod
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
@@ -362,6 +362,11 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after, f"Did not find market {market} after checkpoint restore."
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+
+    # submit default liqudity and pricing orders to move market to continuous
+    ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
+    ordersMod.reset_market(context, market, submit_liquidity=True)
+
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
     order_profile_dict.append({
@@ -399,7 +404,7 @@ def test_recurring_rewards_transfer(context):
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
-    t = bankingMod.Transfers(
+    t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=vega_asset_id,
         transfer_to_account_type="Reward",
@@ -415,7 +420,7 @@ def test_recurring_rewards_transfer(context):
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json['epoch']['seq'])
     # Confirm that transfer is still happening.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
@@ -426,7 +431,7 @@ def test_recurring_rewards_transfer(context):
                                  asset=vega_asset_id,
                                  wait=60)
     # Check the state one last time to be really sure.
-    bankingMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
+    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)

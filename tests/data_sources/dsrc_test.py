@@ -353,68 +353,6 @@ def test_oracle_update(context,
     wait_for_market_settled(_market.id)
 
 
-@pytest.mark.skip("SORT  OUT THE TWO ORACLES INTERCHANGE - current UpdateMarket implementation doesn't allow it")
-def test_oracle_type_update(context, o_proposer, o_traders, oracle_asset, liq_prov):
-    """
-    DSRC-8 -  When the TYPE of an oracle termination is changed from boolean to timestamp trigger, the market
-    reacts to the new oracle configuration and disregards the old one
-    """
-    proposer = o_proposer
-    traders = o_traders[:2]
-    randomstring = utils.stringRand(5)
-
-    oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
-                              settlement_key_name="oracle.test.settlement" + randomstring,
-                              settlement_condition="GtThanEqual",
-                              settlement_value="0",
-                              termination_key_name="oracle.test.termination" + randomstring,
-                              termination_value="True",
-                              # termination_fltr_key_type="Boolean"
-                              )
-
-    _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
-    _market.propose(proposer)
-
-    # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
-
-    # open a position on market 1
-    order1 = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=100,
-        side="Buy",
-        trader=traders[0],
-        tforce="GTC",
-    )
-    order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=100,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
-    )
-    WaitOrderFilled(order2ref)
-
-    # update market to use timeout termination trigger oracle
-    delta_seconds = 25
-    timestamp = int(time.time()) + delta_seconds
-    updated_market = UpdateMarket(context,
-                                  _market.id,
-                                  proposer,
-                                  oracle_termination_key_name="vegaprotocol.builtin.timestamp",
-                                  # we need an internal oracle for the timestamp to work
-                                  oracle_termination_value=timestamp,
-                                  oracle_termination_condition="GtThanEqual"
-                                  )
-    updated_market.propose(proposer)
-    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", timeout=delta_seconds)
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_traders, oracle_asset, liq_prov):
@@ -499,13 +437,6 @@ def test_order_of_oracle_message_reception():
     Not testable by design. The blockchain sequence all transaction, and none is processed in parallel.
     So the first oracle data to arrive will be processed and selected by the markets straight away.
     Deterministic behavior happens in the node and cannot be affected by external messages we can send in testing.
- """
-
-
-@pytest.mark.skip("not implemented currently, as per Valentin")
-def test_dsrc_11():
-    """ - candidate for COSMIC ELEVATOR
-    https://vegaprotocol.slack.com/archives/CCBC320RM/p1649154418394719?thread_ts=1649089257.305019&cid=CCBC320RM
  """
 
 
@@ -629,7 +560,7 @@ def test_reject_data_source_without_active_references(context,
                              liq_prov,
                              oracle_asset):
     """
-    0046-DSRC-002
+    0045-DSRC-002
     When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
     market), data source no longer needs to be tracked and can be discarded. Any transactions that would previously have
     matched and been selected by that data source would be rejected/ignored.
@@ -671,31 +602,153 @@ def test_reject_data_source_without_active_references(context,
     marketsTrading.wait_for_oracle_spec_deactivation(proposer)
 
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_013():
+@pytest.mark.full
+@pytest.mark.oracles
+def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
-    Future work
+    0045-DSRC-014
+    It's possible to listen to events and see all data that is supplied across all data sources or for any specific source.
+    0045-DSRC-015
+    Data node carries historic data of at least all valid data that was supplied for each data source.
+    0047-DSRF-007
+    When data is filtered out and no event is emitted this is recorded either in logs or on the event bus (this may only
+    happen on the receiving node if the event is a transaction that is rejected prior to being sequenced in a block).
+    0047-DSRF-010
+    If two data sources originate from the same data point (transaction, event, etc.) and provider (SignedMessage signer
+    group, internal market/object, etc.) but have different filters or other properties (i.e. they are not exactly the
+    same definition) then any data that is filtered out by both data sources results in a separate log/event for each
+    that references the appropriate source in each case.
     """
+    proposer = o_proposer
+    oracle_signer = marketsTrading.traders(context, count=1, deposit=True, trader_type='traders', deposit_amount=2000,
+                           new_trader_set=True)[0]
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=oracle_signer,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="price.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    # try duplicating termination and see that it gets rejected
+    resp = oracle.send_message({oracle.termination_key_name: "True"})
+    logging.info(f'RESPONSE TERM\n{resp}')
+    assert '"error":"there are no subscribes to the oracle data"' in resp
+
+    # try settling with the wrong filters and see that it gets rejected
+    resp2 = oracle.send_message({oracle.settlement_key_name: "11"})
+    assert '"error":"there are no subscribes to the oracle data"' in resp2
+
+    # throw in some repetetitive messages to be ignored/rejected
+    oracle.send_message({oracle.settlement_key_name: "100"})
+    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.termination_key_name: "True"})
+    oracle.send_message({oracle.settlement_key_name: "120"})
+
+    # settle with a proper value
+    oracle.send_message({oracle.settlement_key_name: "121"})
+    wait_for_market_settled(_market.id)
+
+    # make sure only valid transactions have appeared in the event bus
+    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"], pubkey=context['pubkeys'][oracle_signer])
+    settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"price.BTC.value"'],
+                                                 pubkey=context['pubkeys'][oracle_signer])
+    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"], pubkey=context['pubkeys'][oracle_signer])
+
+    assert len(both_specs) == 4  # (2 activation, 2 deactivation)
+    assert len(settlement_spec_messages) == 2  # settlement spec only
+    assert len(data) == 2  # every message sent, except filtered out ones
 
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_014():
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracle_spec_unregisters_after_trading_termination(context,
+                                                           o_proposer, o_traders):
     """
-    Future work
+    0016-PFUT-013
+    After trading termination has been triggered the trading terminated data source is no longer active (assuming it is
+    not used anywhere else) and data from that source is no longer processed
     """
+    trader = o_traders[-1]
+    proposer = o_proposer
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=trader,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="prices.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    termination_registered = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"trading.termination"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert 'STATUS_ACTIVE' in termination_registered[0]
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    # look up the termination message in the stream
+    all_termination_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"trading.termination"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
+
+    oracle.send_message({oracle.settlement_key_name: "125"})
+    wait_for_market_settled(_market.id)
+    # look up the settlement message in the stream
+    all_termination_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                                 search_list=['"name":"prices.BTC.value"'],
+                                                 pubkey=context['pubkeys'][trader])
+    assert any('STATUS_DEACTIVATED' in tx for tx in all_termination_messages)
 
 
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_015():
+@pytest.mark.full
+@pytest.mark.oracles
+def test_termination_and_settlement_in_one_message(context,
+                                                               o_proposer, o_traders):
     """
-    see: https://github.com/vegaprotocol/specs-internal/pull/1081/files for ACs on data retention
+    0016-PFUT-017
+    Where the same oracle definition is used for trading terminated and settlement, and data has been received.
+    Trading is terminated and the market is settled with the same data event (a single message does both). The data
+    source is no longer active (assuming it is not used anywhere else) and data from that source is no longer processed.
     """
+    trader = o_traders[-2]
+    proposer = o_proposer
+    # create external oracle
+    oracle = governMod.Oracle(context=context,
+                              public_key=trader,
+                              termination_key_name="trading.termination",  # first filter reacts to a boolean
+                              termination_value="True",
+                              settlement_key_name="price.BTC.value",
+                              settlement_condition="GtThan",
+                              settlement_value="120",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    # Take market into continuous trading
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    # terminate and settle in one message
+    oracle.send_message({oracle.termination_key_name: "True",
+                          oracle.settlement_key_name: "125"})
+    wait_for_market_settled(_market.id)
 
-
-@pytest.mark.skip('COSMIC ELEVATOR candidate')
-def test_dsrc_016():
-    """
-    Future work
-    """
-
-
+    # make sure both events for spec deactivation are received
+    one_deactivation_message = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                               search_list=['"status":"STATUS_DEACTIVATED"'],
+                                               pubkey=context['pubkeys'][trader])
+    assert len(one_deactivation_message) == 2

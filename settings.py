@@ -819,6 +819,18 @@ busEventTypeDict = {
             events_pb2.BUS_EVENT_TYPE_MARGIN_LEVELS
         ),
     },
+    "OracleData": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORACLE_DATA,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_ORACLE_DATA
+        ),
+    },
+    "OracleSpec": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORACLE_SPEC,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_ORACLE_SPEC
+        ),
+    },
     "PositionRes": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
         "Name": events_pb2.BusEventType.Name(

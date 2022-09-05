@@ -133,7 +133,8 @@ def test_generate_keys(context):
 
     # List the keys and asset number of keys
     r = wcli.listkeys()
-    assert len(r.json()["keys"]) == 1
+    assert len(r.json()["keys"]) > 0
+    count_of_keys = len(r.json()["keys"])
 
     # Generate new set of keys for the user
     r = wcli.generatekey(passphrase=good_pass, metadata=[])
@@ -143,7 +144,7 @@ def test_generate_keys(context):
 
     # List the keys and asset number of keys
     r = wcli.listkeys()
-    assert len(r.json()["keys"]) == 2
+    assert len(r.json()["keys"]) == count_of_keys + 1
     logging.info(f"Keys retrieved {r.json()}")
 
 

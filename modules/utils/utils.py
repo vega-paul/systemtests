@@ -630,7 +630,7 @@ def scan_events(
                                 lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
-                            if row_check(row, marketId):
+                            if row_check(row, marketId) and row_check(row, tx_hash):
                                 if len(search_list) > 0:
                                     if all(
                                             [
@@ -666,6 +666,35 @@ def scan_events(
                                 # lets_return = True
                         if event_type == "BUS_EVENT_TYPE_MARKET_UPDATED":
                             if row_check(row, marketId):
+                                if len(search_list) > 0:
+                                    if not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
+
+                        if event_type == "BUS_EVENT_TYPE_ORACLE_DATA":
+                            if row_check(row, pubkey):
+                                if len(search_list) > 0:
+                                    if not any(
+                                            [
+                                                search_string in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
+                        if event_type == "BUS_EVENT_TYPE_ORACLE_SPEC":
+                            if row_check(row, pubkey):
                                 if len(search_list) > 0:
                                     if not any(
                                             [

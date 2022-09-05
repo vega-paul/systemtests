@@ -35,7 +35,7 @@ except ModuleNotFoundError:
     sys.path.append(path_to_settings)
     from modules.walletMod import walletsMod
 import modules
-from modules.bankingMod import bankingMod
+from modules.transferMod import transferMod
 import settings
 
 WALLETS_PATH = pathlib.Path(f"{settings.ROOT_DIR}/stagnet_test/wallet_ids.json")
@@ -240,7 +240,7 @@ def set_recurring_vega_transfer():
     transfer_to_account = return_stagnet_erc20_asset_id()[1]
     vega_asset_id = transfer_to_account
     transfer_amount = 2 * 10 ** 18
-    transfers = bankingMod.Transfers(context=context,
+    transfers = transferMod.Transfers(
                                      transfer_from_account="stagnet_transfer_wallet2",
                                      transfer_to_account=transfer_to_account,
                                      transfer_asset=vega_asset_id,
@@ -284,7 +284,7 @@ def cancel_transfer(id):
     transfer_to_account = return_stagnet_erc20_asset_id()[1]
     vega_asset_id = transfer_to_account
     transfer_amount = 2 * 10 ** 18
-    t = bankingMod.Transfers(context=context,
+    t = transferMod.Transfers(
                              transfer_from_account="stagnet_transfer_wallet2",
                              transfer_to_account=transfer_to_account,
                              transfer_asset=vega_asset_id,
