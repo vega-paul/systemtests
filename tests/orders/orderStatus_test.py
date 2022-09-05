@@ -120,7 +120,7 @@ def test_IOC_status(context, filled, resulting_status, system):
                                                             tforce="IOC")
 
     elif filled == 'Partial':
-        # IOC ORDER cannot mtch all size so PARTIAL
+        # IOC ORDER cannot match all size so PARTIAL
         ref, id = ordersMod.limit_order_submit(context,
                                                market=market_id,
                                                price=930,
