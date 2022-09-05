@@ -83,7 +83,6 @@ poetry shell
 
 Once in your poetry shell, configure the system tests to know about your vegacapsule network via environment variables:
 ```
-export USE_VEGACAPSULE=true
 export NETWORK_HOME_PATH=/home/scotty/work/test_workspace/testnet/
 export VEGACAPSULE_BIN=/home/scotty/work/test_workspace/vegacapsule
 ```
@@ -156,13 +155,11 @@ Example session of running system-tests:
 ```bash
 	cd .../system-tests/scripts
 
-	export USE_VEGACAPSULE=true
 	make vegacapsule-cleanup
 	make vegacapsule-build
 	make vegacapsule-start-nomad
 
 	# Now open a new terminal
-	export USE_VEGACAPSULE=true
 	make vegacapsule-start-network
 
 	export TEST_FUNCTION="";
@@ -320,8 +317,6 @@ export NETWORK_HOME_PATH=".../workspace/testnet"
 export TEST_FUNCTION=""
 export TEST_MARK="smoke"
 export TEST_DIRECTORY=""
-export USE_VEGACAPSULE=true
-
 export VEGACAPSULE_BIN=".../workspace/vegacapsule-linux"
 
 make test
