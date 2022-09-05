@@ -1417,8 +1417,6 @@ def get_item(response, path):
     ("rmodp_sgm", ['tradableInstrument', 'logNormalRiskModel', 'params', 'sigma'], 3),
     ("rmodp_mu", ['tradableInstrument', 'logNormalRiskModel', 'params', 'mu'], 1),
     ("rmod_tau", ['tradableInstrument', 'logNormalRiskModel', 'tau'], 0.00022815423226100844)])
-
-
 @pytest.mark.market_updates
 @pytest.mark.full
 def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, datanode_risk_path, new_value):
