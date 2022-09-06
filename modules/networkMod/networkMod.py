@@ -881,6 +881,13 @@ def get_list_asset_bundle(proposal_id):
     return jsons
 
 
+def get_set_asset_limit_bundle(proposal_id):
+    """Returns the bundle for the given (enacted) proposal id for updating an ERC20 asset."""
+    req = api.trd_v2.GetERC20SetAssetLimitsBundleRequest(proposal_id=proposal_id)
+    resp = api.grpc_stub_trd_data_v2.GetERC20SetAssetLimitsBundle(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
 
 def confirm_stake_linkings(pubkey, staked_tokens, from_time, hash_to_confirm, status='STATUS_ACCEPTED'):
     c = 0

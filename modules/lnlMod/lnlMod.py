@@ -1,3 +1,5 @@
+import os
+from datetime import datetime
 import json
 
 from deepdiff import DeepDiff
@@ -608,3 +610,16 @@ def store_checkpoint(checkpoint_file):
     new_cp_file = f"{CHECKPOINT_SAVE_DIR}/{checkpoint_file.name}"
     shutil.copy(checkpoint_file, new_cp_file)
     return new_cp_file
+
+def store_genesis(genesis_json):
+    """
+    Store the given genesis json somewhere safe so that it does not get lost during unsafe-reset-all's
+    and return the path to the stored file
+    """
+    if not GENESIS_SAVE_DIR.exists():
+        os.mkdir(GENESIS_SAVE_DIR)
+    genesis_filename = "genesis_" + datetime.now().strftime("%m-%d-%Y %H:%M:%S.json")
+    new_gen_file = f"{GENESIS_SAVE_DIR}/{genesis_filename}"
+    with open(new_gen_file, 'w+') as json_file:
+        json.dump(genesis_json, json_file, indent=4)
+    return new_gen_file

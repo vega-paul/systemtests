@@ -164,3 +164,19 @@ def restore_checkpoint(checkpoint_file=None):
 
     logging.info(output.stdout)
     logging.info(output.stderr)
+
+
+def update_network_with_genesis(genesis_file):
+    """
+    Instructs vegacapsule to update the existing network with the supplied genesis file.
+    """
+    command = [VEGACAPSULE_BIN, "template", "genesis", "--path", f"{genesis_file}", "--update-network",
+               "--home-path", str(NETWORK_HOME_PATH)]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)

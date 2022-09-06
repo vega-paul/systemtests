@@ -31,7 +31,7 @@ def setup_market_proposals(context):
     0028-GOVE-018
     """
     networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
-    asset = Asset(context, decimals=12)
+    asset = Asset(decimals=12)
     asset.propose(context['valid_proposer'][0][0])
     context["asset_precision_12"] = asset.id
     marketsTrading.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
@@ -92,7 +92,7 @@ def test_product_invalid_settlement_asset(
     The settlement asset or assets must exist at the time when the product is created (0051-PROD-002)
     """
     proposer = context['valid_proposer_traders'][0]
-    asset = governMod.Asset(context, name="asset_product_declined")
+    asset = governMod.Asset(name="asset_product_declined")
     asset.propose(proposer, state="Declined", no_vote=True)
 
     market = Market(context, proposer=proposer, assetId=asset.id, product="Future")
