@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
@@ -9,7 +11,7 @@ from modules.utils import utils
 import settings
 
 
-@pytest.fixture(autouse=True, scope="function")
+@pytest.fixture(autouse=True)
 def setup(context):
     marketsTrading.traders(
         context, count=1, deposit=True, new_trader_set=True, trader_type="whales"
@@ -286,7 +288,7 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-
+@pytest.mark.shapefail
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
@@ -300,9 +302,7 @@ def test_TradeLPOrder(
     market = context["MarketID"]
 
     # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
-    )[0]
+    ruser = marketsTrading.traders(context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique")[0]
     pub_key = context["pubkeys"][ruser]
 
     traders = context["traders"]
@@ -311,14 +311,14 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
-    expected_sells_pre_provision =  depth_prec([
+    expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
-        {"numberOfOrders": "1", "price": "100000", "volume": "1"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
+        {"numberOfOrders": "1", "price": "100_000", "volume": "1"},
     ], market)
 
     marketsTrading.CheckMarketDepth(
@@ -349,13 +349,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -365,12 +365,13 @@ def test_TradeLPOrder(
         selldepth=expected_sells_pre_provision,
     )
 
+    logging.info('\nstart{">" * 80}\n')
     buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
     result = ordersMod.ProvideLiquidity(
         context,
         marketId=market,
         trader=ruser,
-        commitment=37000,
+        commitment=370000,
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
@@ -378,22 +379,24 @@ def test_TradeLPOrder(
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
+    logging.info('\n'+'end'+'>'*80+'\n')
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
 
     expected_buys_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "898", "volume": "18.51382"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
+    logging.info(f'MARKET DEPTH 3\n{marketsTrading.get_market_depth(market)}')
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -431,16 +434,17 @@ def test_TradeLPOrder(
 
     expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        {"numberOfOrders": "1", "price": "99", "volume": "16695.78622"},
-        {"numberOfOrders": "1", "price": "98", "volume": "169.64697"},
+        {"numberOfOrders": "1", "price": "99", "volume": "29640.23747"},
+        {"numberOfOrders": "1", "price": "98", "volume": "723.03412"},
     ], market)
 
     expected_sells_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1357.20924"},
-        {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
+        {"numberOfOrders": "1", "price": "1202", "volume": "13.43078"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
+    logging.info(f'MARKET DEPTH 4\n{marketsTrading.get_market_depth(market)}')
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
