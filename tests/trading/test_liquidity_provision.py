@@ -371,7 +371,7 @@ def test_TradeLPOrder(
         context,
         marketId=market,
         trader=ruser,
-        commitment=370000,
+        commitment=37000,
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
