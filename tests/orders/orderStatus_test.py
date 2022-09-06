@@ -1,5 +1,4 @@
 import pytest
-
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
@@ -75,9 +74,10 @@ def test_IOC_status(context, filled, resulting_status, system):
     tif = 'IOC'
     ref = 'test_IOC_status_'
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id)
+    ordersMod.reset_market(context, market_id, submit_liquidity=True, traders=context['order_status_traders'])
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
+    tr3 = context['order_status_traders'][2]
     tr2_low = context['order_status_traders_low'][0]
 
     if filled == 'False':
@@ -139,21 +139,33 @@ def test_IOC_status(context, filled, resulting_status, system):
                                                         trader=tr2,
                                                         tforce="IOC")
     elif filled == 'True':
-        # IOC order matches price/size with GTC so FILLS
+        marketsTrading.market_check(market_id)
         ref, id = ordersMod.limit_order_submit(context,
                                                market=market_id,
                                                price=999,
                                                side="Buy",
-                                               size=3,
+                                               size=10,
+                                               trader=tr3,
+                                               tforce='GTC',
+                                               confirm_order=True,
+                                               ord_ref=ref + tif + "_GTC_fodder"
+                                               )
+        # IOC order matches price/size with GTC so FILLS
+        ref, id = ordersMod.limit_order_submit(context,
+                                               market=market_id,
+                                               price=999,
+                                               side="Sell",
+                                               size=1,
                                                trader=tr2,
                                                tforce='GTC',
                                                confirm_order=True,
                                                ord_ref=ref + tif + "_GTC"
                                                )
+        marketsTrading.market_check(market_id)
         ord_ref, ord_id = ordersMod.market_order_submit(context,
                                                         market=market_id,
-                                                        size=3,
-                                                        side="Sell",
+                                                        size=1,
+                                                        side="Buy",
                                                         trader=tr1,
                                                         tforce="IOC")
     ordersMod.CheckOrderStatus(order_ref=ord_ref, status=resulting_status)
@@ -186,7 +198,7 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
     tif = 'GTC'
     ref = 'test_GTC_status_'
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id)
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
     tr3 = context['order_status_traders'][2]

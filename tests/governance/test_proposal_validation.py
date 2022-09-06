@@ -921,8 +921,6 @@ def test_network_proposals_minClose_minEnact_param_change_impact(context):
         expected_status = 'Rejected'
         proposal.propose(proposer, state=expected_status, proposal_exception_expected=True)
         assert 'proposal closing time too soon, expected' in proposal.error_details
-        assert governMod.CheckFinalProposalState(context, '', expected_status, propId=proposal.id,
-                                                 max_wait=new_minClose - 5)
     except:
         raise AssertionError(
             f"Proposal {proposal.id} did not reach expected status {expected_status} - this test is failing")

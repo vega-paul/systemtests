@@ -1725,9 +1725,9 @@ def reset_market(context,
             # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
             # after here, it's like a sign that something is actually wrong.
             logging.info("Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
+            context['cancel_traders'] = original_cancel_traders
             reset_market(context,
                          market=market,
-                         cancel_traders=original_cancel_traders,
                          state_reqd=state_reqd,
                          bestBid=bestBid,
                          bestAsk=bestAsk,
