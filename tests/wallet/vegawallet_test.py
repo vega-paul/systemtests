@@ -349,7 +349,7 @@ def test_UpdateMetaNoData(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
-    assert j_key["key"].get("meta") == []
+    assert j_key["key"].get("meta") == [{"key": "name", "value": "Key 1"}]
 
 
 @pytest.mark.smoke
@@ -369,6 +369,7 @@ def test_UpdateMeta(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -390,6 +391,7 @@ def test_UpdateMetaEmptyVal(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -411,6 +413,7 @@ def test_UpdateMetaEmptyKey(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -432,6 +435,7 @@ def test_UpdateMetaLargeKey(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -453,6 +457,7 @@ def test_UpdateMetaLargeVal(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -556,6 +561,7 @@ def test_MetaUpdtTaintKey_SignTnx(context):
     wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_pass, meta)
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
     r = wcli.signtx(
         txn, context["pubkeys"][context["traders"][0]]
