@@ -557,9 +557,9 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
 @pytest.mark.full
 @pytest.mark.oracles
 def test_reject_data_source_without_active_references(context,
-                             o_proposer,
-                             liq_prov,
-                             oracle_asset):
+                                                      o_proposer,
+                                                      liq_prov,
+                                                      oracle_asset):
     """
     0045-DSRC-002
     When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
@@ -622,7 +622,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     """
     proposer = o_proposer
     oracle_signer = marketsTrading.traders(context, count=1, deposit=True, trader_type='traders', deposit_amount=2000,
-                           new_trader_set=True)[0]
+                                           new_trader_set=True)[0]
     # create external oracle
     oracle = governMod.Oracle(context=context,
                               public_key=oracle_signer,
@@ -660,11 +660,13 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     wait_for_market_settled(_market.id)
 
     # make sure only valid transactions have appeared in the event bus
-    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"], pubkey=context['pubkeys'][oracle_signer])
+    both_specs = utils.scan_events(settings.busEventTypeDict.get("OracleSpec")["Name"],
+                                   pubkey=context['pubkeys'][oracle_signer])
     settlement_spec_messages = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
                                                  search_list=['"name":"price.BTC.value"'],
                                                  pubkey=context['pubkeys'][oracle_signer])
-    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"], pubkey=context['pubkeys'][oracle_signer])
+    data = utils.scan_events(settings.busEventTypeDict.get("OracleData")["Name"],
+                             pubkey=context['pubkeys'][oracle_signer])
 
     assert len(both_specs) == 4  # (2 activation, 2 deactivation)
     assert len(settlement_spec_messages) == 2  # settlement spec only
@@ -696,8 +698,8 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
     # Take market into continuous trading
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     termination_registered = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
-                                                 search_list=['"name":"trading.termination"'],
-                                                 pubkey=context['pubkeys'][trader])
+                                               search_list=['"name":"trading.termination"'],
+                                               pubkey=context['pubkeys'][trader])
     assert 'STATUS_ACTIVE' in termination_registered[0]
 
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -721,7 +723,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
 @pytest.mark.full
 @pytest.mark.oracles
 def test_termination_and_settlement_in_one_message(context,
-                                                               o_proposer, o_traders):
+                                                   o_proposer, o_traders):
     """
     0016-PFUT-017
     Where the same oracle definition is used for trading terminated and settlement, and data has been received.
@@ -745,11 +747,69 @@ def test_termination_and_settlement_in_one_message(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     # terminate and settle in one message
     oracle.send_message({oracle.termination_key_name: "True",
-                          oracle.settlement_key_name: "125"})
+                         oracle.settlement_key_name: "125"})
     wait_for_market_settled(_market.id)
 
     # make sure both events for spec deactivation are received
     one_deactivation_message = utils.scan_events(evts=settings.busEventTypeDict.get("OracleSpec")["Name"],
-                                               search_list=['"status":"STATUS_DEACTIVATED"'],
-                                               pubkey=context['pubkeys'][trader])
+                                                 search_list=['"status":"STATUS_DEACTIVATED"'],
+                                                 pubkey=context['pubkeys'][trader])
     assert len(one_deactivation_message) == 2
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_two_markets_with_same_datasource_with_different_termination_but_same_settlement(context, o_proposer,
+                                                                                                 o_traders):
+    """
+    0045-DSRC-003
+    If the same complete data source (provider and filters, etc.) is referenced in multiple places (e.g. two separate
+    active markets) then it will remain acrtive if any subset of those references remain active. For example 2 markets
+    reference the same data source (full definition must match exactly) and one of those markets is
+    closed/cancelled/settled before the other, either because some other difference in their definition or because of
+    governance action.
+    """
+    # create external oracle
+    trader = o_traders[-1]
+    proposer = o_proposer
+    timestamp = str(int(time.time() + 60))
+    # create two oracles with the same settlement but different termination triggers
+    oracle1 = governMod.OracleInternal(context=context,
+                                       public_key=trader,
+                                       termination_value=timestamp,
+                                       settlement_key_name="prices.BTC.value",
+                                       settlement_condition="GtThan",
+                                       settlement_value="100",
+                                       )
+    oracle2 = governMod.Oracle(context=context,
+                               public_key=trader,
+                               termination_key_name="trading.termination",
+                               termination_value="True",
+                               settlement_key_name="prices.BTC.value",
+                               settlement_condition="GtThan",
+                               settlement_value="100",
+                               )
+    # create two markets
+    market1 = governMod.Market(context, proposer=proposer, oracle=oracle1)
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id, keep_orders=True)
+
+    market2 = governMod.Market(context, proposer=proposer, oracle=oracle2)
+    market2.propose(proposer)
+    ordersMod.reset_market(context, market2.id, keep_orders=True)
+
+    # wait until first market is terminated automatically
+    wait_for_market_state(market1.id, 'STATE_TRADING_TERMINATED', timeout=60)
+    # settle first market
+    oracle1.send_message({oracle2.settlement_key_name: "125"})
+    wait_for_market_settled(market1.id)
+    # make sure second market is not settled yet
+    with pytest.raises(AssertionError):
+        wait_for_market_settled(market2.id)
+    # now send termination and settlement for the second market and make sure both happen
+    oracle2.send_message({oracle2.termination_key_name: "True",
+                         oracle2.settlement_key_name: "135"})
+    wait_for_market_settled(market2.id)
+
+    assert marketsTrading.get_market_data(market1.id)['markPrice'] == '125'
+    assert marketsTrading.get_market_data(market2.id)['markPrice'] == '135'
