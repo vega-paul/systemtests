@@ -8,6 +8,7 @@ from modules.networkMod import networkMod
 from modules.networkMod.networkMod import get_api_statistics
 from settings import *
 import logging
+import hashlib
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -333,3 +334,50 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
             logging.info("Failed to sign tx because " + r.text)
             return r.text # typically the test will assert response
         return r.json()
+
+
+def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str):
+    # Function to calculate proof of work
+    for nonce in range(0, 10000000):
+        nonce = nonce.to_bytes(2, byteorder='big')
+        new_key = b"Vega_SPAM_PoW" + bytes(blockHash, "utf-8") + txID.to_bytes(10, byteorder='big') + nonce
+        hashed = hashlib.sha3_256()
+        hashed.update(new_key)
+        hash_data = hashed.digest()
+        if count_zeros(hash_data) >= difficulty:
+            break
+    nonce = int.from_bytes(nonce, byteorder="big")
+    return nonce, hash_data
+
+
+def count_zeros(b):
+    ret = 0
+    for x in b:
+        if x == 0:
+            ret += 8
+        else:
+            if x % 128 != 0:
+                break
+            elif x % 64 != 0:
+                ret += 1
+                break
+            elif x % 32 != 0:
+                ret += 2
+                break
+            elif x % 16 != 0:
+                ret += 3
+                break
+            elif x % 8 != 0:
+                ret += 4
+                break
+            elif x % 4 != 0:
+                ret += 5
+                break
+            elif x % 2 != 0:
+                ret += 6
+                break
+            elif x % 1 != 0:
+                ret += 7
+                break
+            break
+    return ret
