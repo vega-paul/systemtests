@@ -172,6 +172,7 @@ def test_common_roots_with_different_filters(context,
      0045-DSRC-004: Create a transaction that matches filter for oracle spec A, but is filtered out on oracle spec B.
      After transaction is made, only oracle spec A acts on it.
      0045-DSRC-005: Create a transaction that matches both oracle specs. After transaction is made, both oracles act on it
+     0046-DSRM-006: Multiple products can filter the same data source differently and settle based on different fields from the same SubmitData message
      """
     proposer = o_proposer
     traders = o_traders[:2]
@@ -431,7 +432,7 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
 
 @pytest.mark.skip("order not testable currently, as per Valentin")
 def test_order_of_oracle_message_reception():
-    """DSRC-10 - Two data sources with the same definition that are active at the same time must always select
+    """0045-DSRC-010 - Two data sources with the same definition that are active at the same time must always select
     and receive exactly the same data, in the same order.
 
     Not testable by design. The blockchain sequence all transaction, and none is processed in parallel.
