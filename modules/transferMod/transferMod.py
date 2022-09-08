@@ -136,8 +136,8 @@ class Transfers:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
 
-        if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
-            metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
+        if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES":
+            metric_type = "DISPATCH_METRIC_MAKER_FEES_PAID"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES":
             metric_type = "DISPATCH_METRIC_MAKER_FEES_RECEIVED"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES":

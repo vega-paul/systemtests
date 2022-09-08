@@ -514,11 +514,11 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_REWARD,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_REWARD),
     },
-    "Reward_TakerFees": {
-        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES,
-        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES),
+    "Reward_MakerPaidFees": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES),
     },
-    "Reward_MakerFees": {
+    "Reward_MakerReceivedFees": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES),
     },
