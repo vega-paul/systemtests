@@ -2,7 +2,10 @@
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
 import json
+import os
+import pathlib
 import random
+import shutil
 import sys
 import time
 from timeit import default_timer as get_time
@@ -16,6 +19,7 @@ from web3 import exceptions
 
 import conftest
 import modules.vegacapsule.commands as vegacapsule
+import settings
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import API
 from modules.genMod.genesis import Genesis
@@ -295,6 +299,50 @@ class Network:
         """Returns the default genesis file used by vegacapsule as json."""
         current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
         return Genesis(genesis_path=current_network_genesis_path).genesis
+
+    @staticmethod
+    def protocol_upgrade(run_config_path, release_tag):
+        """Signals vegacapsule to prep for a protocol upgrade."""
+        vegacapsule.protocol_upgrade(run_config_path, release_tag)
+
+
+    @staticmethod
+    def reset_network():
+        """Resets the network to the state originally specified in the HCL."""
+        #TODO: https://github.com/vegaprotocol/vegacapsule/issues/268 means that we currently have to handle this
+        # manually, since vegacapsule doesn't reset visor config cases.
+        import pdb; pdb.set_trace()
+        vegacapsule.stop_network()
+        # Temp relocate the logs dir and hcl used to start the network.
+        logs_dir = pathlib.Path(NETWORK_HOME_PATH, "logs")
+        tmp_logs_dir = pathlib.Path(NETWORK_HOME_PATH.parent, "backup_logs")
+        hcl_file = pathlib.Path(NETWORK_HOME_PATH, "config.hcl")
+        tmp_hcl_file = pathlib.Path(NETWORK_HOME_PATH.parent, "config.hcl")
+
+        shutil.move(logs_dir, tmp_logs_dir)
+        shutil.move(hcl_file, tmp_hcl_file)
+        import pdb; pdb.set_trace()
+        shutil.rmtree(settings.NETWORK_HOME_PATH)
+        # Bootstrap the new network
+        vegacapsule.bootstrap(tmp_hcl_file)
+        # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
+        vegacapsule.ethereum_wait()
+        os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
+        addresses = vegacapsule.get_smart_contract_addresses()
+        with os.open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
+            addr_file.write(addresses)
+
+        # Supposed to do something similar for validators:
+        validators = vegacapsule.list_validators()
+        with os.open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
+            v_file.write(validators)
+
+        # Must also init multisig
+        vegacapsule.multisig_init()
+        # And restart the scanners
+        conftest.restart_scanners()
+        Network.wait_for_network_ready()
+
 
 
 class Node:

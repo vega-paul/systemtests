@@ -179,3 +179,94 @@ def update_network_with_genesis(genesis_file):
 
     logging.info(output.stdout)
     logging.info(output.stderr)
+
+
+def protocol_upgrade(run_config_path, release_tag):
+    """
+    Instructs vegacapsule to prep the visor directories for a protocol upgrade.
+
+    run_config:  A visor_run config file, which contains, amongst other things, the binary path to prep for.
+    release_tag: The vega release that corresponds to this.
+    """
+    nodes = list_validators()
+    command = [VEGACAPSULE_BIN, "nodes", "protocol-upgrade", "--template-path", f"{run_config_path}", "--release-tag",
+               f"{release_tag}", "--home-path", str(NETWORK_HOME_PATH), "--force", "--include-nodes",
+               ",".join([n["Name"] for n in nodes]),
+               "--height", "1",  # TODO: Bug where --propose and block height must always be used.
+               # Set to nonsense value until fixed.
+               ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def bootstrap(config_file):
+    """
+    Instructs vegacapsule to bootstrap a network.
+
+    config_file:  hcl file to use to create the network
+    """
+    command = [VEGACAPSULE_BIN, "bootstrap", "--home-path", str(NETWORK_HOME_PATH),
+               "--config-path", "config_file"
+               ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+
+def ethereum_wait():
+    """
+    Instructs to wait for ethereum
+    """
+    command = [VEGACAPSULE_BIN, "ethereum", "wait",
+               ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+
+def get_smart_contract_addresses():
+    """
+    Queries the smart contract addresses of the current network
+    """
+    command = [VEGACAPSULE_BIN, "state", "get-smartcontracts-addresses", "--home-path", str(NETWORK_HOME_PATH)
+               ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    out = output.stdout
+    logging.info(out)
+    logging.info(output.stderr)
+    return out
+
+def multisig_init():
+    """
+    Inits multisig for the current network
+    """
+    command = [VEGACAPSULE_BIN, "ethereum", "multisig", "init", "--home-path", str(NETWORK_HOME_PATH)
+               ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)

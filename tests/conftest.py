@@ -95,6 +95,10 @@ def write_line(line):
 def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"pubkeys": {}}
+    # Add pubkeys for the validators so that we can send validator transactions.
+    for node in network.Network.list_nodes(mode="validator"):
+        ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_index())
+        c['pubkeys'][ruser] = node_wallet_pk
     if USE_CACHE:
         c = request.config.cache.get("context", c)
     yield c
