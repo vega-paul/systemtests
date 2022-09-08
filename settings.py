@@ -9,6 +9,7 @@ from vega import (
 )
 from vega.events.v1 import events_pb2
 from vega.oracles.v1 import spec_pb2
+from vega.commands.v1 import validator_commands_pb2
 import multiprocessing
 import pathlib
 import logging
@@ -93,7 +94,8 @@ def get_base_urls(use_vegacapsule):
             "ganache_url": f"http://{ganache_addr}:8545",
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "network_addr": network_addr
+            "network_addr": network_addr,
+            "clef":f"http://{ganache_addr}:8550",
         }
 
         # Find the data-node. Its ports move depending on how many nodes are in the network.
@@ -945,6 +947,12 @@ busEventTypeDict = {
             events_pb2.BUS_EVENT_TYPE_KEY_ROTATION
         ),
     },
+    "EthereumKeyRotation": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION
+        ),
+    },
     "Rewards": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
         "Name": events_pb2.BusEventType.Name(
@@ -954,6 +962,14 @@ busEventTypeDict = {
     "ERC20SignerEvent": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT),
+    },
+    "ERC20SignerAddEvent": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED),
+    },
+    "ERC20SignerRemoveEvent": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED),
     }
 }
 
@@ -1103,6 +1119,21 @@ oracleSpecStatus = {
         "Name": spec_pb2.OracleSpec.Status.Name(
             spec_pb2.OracleSpec.Status.STATUS_DEACTIVATED
         ),
+    },
+}
+
+vegaNodeSignatureKind = {
+    "ADD_ERC20_SIGNER": {
+        "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED,
+        "Name": validator_commands_pb2.NodeSignatureKind.Name(
+            validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED
+        )
+    },
+    "REMOVE_ERC20_SIGNER": {
+        "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED,
+        "Name": validator_commands_pb2.NodeSignatureKind.Name(
+            validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED
+        )
     },
 }
 

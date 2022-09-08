@@ -90,7 +90,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     assert_snapshot_restore(new_node)
 
     # keep the new node running until it has generated enough snapshots for us to check
-    utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
 
 
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
@@ -118,7 +118,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     assert_snapshot_restore(new_node)
 
     # keep the new node running until it has generated enough snapshots for us to check
-    utils.pause_for_n_blocks(int(snapshot_interval) * snapshots_to_keep)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
     
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
     network_height = networkMod.get_api_statistics().statistics.block_height
@@ -195,7 +195,7 @@ def test_snapshot_rejected_market(context, with_new_node, proposer, liq_prov):
 
     # wait enough blocks to be sure a new snapshot has been taken (twice the snapshot interval to be double sure)
     snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
-    utils.pause_for_n_blocks(int(snapshot_interval) * 2)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * 2)
 
     # spin up a new node
     new_node = with_new_node

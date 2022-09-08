@@ -105,3 +105,6 @@ class API:
 
     def geturl(self, url):
         return requests.get(url=url)
+
+    def posturl(self, url, data):
+        return requests.post(url=url, json=data)

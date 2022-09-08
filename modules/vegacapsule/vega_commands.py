@@ -2,6 +2,7 @@
 Utilities for calling into vega binary
 """
 import subprocess
+import json
 
 from settings import *
 from modules.apiMod import apiMod
@@ -318,7 +319,29 @@ def import_node_wallet(node_details=None, wallet_path=None):
     return imported_wallet
 
 
-def reload_node_wallet(node_details=None):
+def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
+    """
+    Import a wallet into the node
+    """
+    nodewallet_passphrase = node_details.get_vega_passphrase_file()
+    node_home = node_details.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    # wallet_name = "created-wallet"
+
+    command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
+               "--output", "json", "-c", "ethereum", "--clef-account-address", ethereum_key, "--force"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error importing wallet for the node {output.stderr}"
+    imported_wallet = json.loads(output.stdout)
+    return imported_wallet
+
+
+def reload_node_wallet(node_details=None, chain="vega"):
     """
     Reload wallet into node
     """
@@ -328,7 +351,7 @@ def reload_node_wallet(node_details=None):
     # wallet_name = "created-wallet"
 
     command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "-c", "vega"]
+               "--output", "json", "-c", chain]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

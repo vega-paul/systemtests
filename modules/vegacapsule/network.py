@@ -1509,9 +1509,18 @@ class MultiSigControlContract:
         txn_hash = w3.toHex(w3.keccak(signed_txn.rawTransaction))
 
         logging.info("waiting for eth-transaction receipt...")
-        receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+        receipt = None
+        count = 0
+        while count < 15:
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                break
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
 
-        assert receipt["status"] == 1, f"ethereum transaction failed {receipt}"
+        assert receipt.status == 1, f"ethereum transaction failed {receipt}"
 
     def add_signer(self, new_signer, nonce, signatures):
         """

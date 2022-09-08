@@ -246,9 +246,10 @@ def wallet_sign_submit_txn_v2(context, trader, req):
     else:
         stats = get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
+        trx_epoch = networkMod.getEpochData().epoch.seq
         r = wallet.signtx_v2(req, context["pubkeys"][trader])
         logging.info(f"TRX request {r.request.body}")
-        logging.info(f"TRX submitted status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}")
+        logging.info(f"TRX submitted in epoch {trx_epoch} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}")
         logging.info(f"TRX response {r.text}")
         if r.status_code != 200:
             logging.info(f"<{r.status_code}> {r.reason} - failed to sign tx {r.text} request {req}")

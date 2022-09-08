@@ -3,11 +3,9 @@ import pytest
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.govMod import governMod
-from modules.vegacapsule import vega_commands
-from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import get_epoch, wait_for_signer_event, get_previous_epoch
+from .validator_utils import wait_for_signer_event, get_previous_epoch
 
 
 @pytest.mark.validators
@@ -170,7 +168,6 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         assert validator["rewardScore"]["multisigScore"] == "0", f"multisig score for {validator['id']} {validator['rewardScore']['multisigScore']}, expected 0"
 
 
-
     # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
     to_remove = Network.get_node(node_to_demote['pubKey'])
     for node_details in tm_nodes:
@@ -196,7 +193,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
         
     # all the signature bundles have the same nonce so once one has removed it we cannot test the others work
     remove_with_datanode_bundle(to_remove, submitter, signatures, nonce)
-    
+
 
     # the promoted node will be able to add themselves onto the contract so we check can get that bundle from the data-node
     # issue command to get signatures
@@ -266,8 +263,5 @@ def add_with_datanode_bundle(to_add, to_submit, signatures, nonce):
     logging.info(f"submitter {submitter} signer_to_add {signer_to_add}")
     logging.info(f"nonce {nonce} signatures {signatures}")
 
-    contract = network.MultiSigControlContract(priv_key, submitter)
-    contract.add_signer(signer_to_add, nonce, signatures)
-    assert contract.is_valid_signer(signer_to_add)
-    logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
+
 
