@@ -155,11 +155,6 @@ def test_oracle_invalid_data(context,
         wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
-def test_dsrm_13():
-    """How do we send a tx with a pubkey never used if the pubkey is required to create the oracle object?"""
-    # todo: figure out if this is testable atm
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_from_settled_market(context,
@@ -355,6 +350,9 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context,
                                                             dsrm_traders,
                                                             dsrm_asset):
     """
+    0045-DSRC-013
+    Party submitting an oracle transaction that gets rejected (e.g. because no data source is listening for transactions
+    from such key) can receive an error message detailing reason for rejection.
     0046-DSRM-013
     Reject any data source tx that is not explicitly required, so this would include a tx:
     For a pubkey never used in a data source

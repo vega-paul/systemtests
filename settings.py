@@ -9,13 +9,14 @@ from vega import (
 )
 from vega.events.v1 import events_pb2
 from vega.oracles.v1 import spec_pb2
+from vega.commands.v1 import validator_commands_pb2
 import multiprocessing
 import pathlib
 import logging
 from web3 import Web3
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
-USE_VEGACAPSULE = len(os.getenv("USE_VEGACAPSULE", "")) > 0
+USE_VEGACAPSULE = os.getenv("USE_VEGACAPSULE", True)
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
@@ -32,6 +33,7 @@ checkpoint_path = "/vega/node0/%sstate/%snode/checkpoints/" % ("", "") if USE_VE
 CHECKPOINT_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}{checkpoint_path}")
 # Need to save checkpoints somewhere between resets, since all network data is deleted.
 CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
+GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
@@ -92,7 +94,8 @@ def get_base_urls(use_vegacapsule):
             "ganache_url": f"http://{ganache_addr}:8545",
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "network_addr": network_addr
+            "network_addr": network_addr,
+            "clef":f"http://{ganache_addr}:8550",
         }
 
         # Find the data-node. Its ports move depending on how many nodes are in the network.
@@ -513,11 +516,11 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_REWARD,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_REWARD),
     },
-    "Reward_TakerFees": {
-        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES,
-        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES),
+    "Reward_MakerPaidFees": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES),
     },
-    "Reward_MakerFees": {
+    "Reward_MakerReceivedFees": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES),
     },
@@ -944,6 +947,12 @@ busEventTypeDict = {
             events_pb2.BUS_EVENT_TYPE_KEY_ROTATION
         ),
     },
+    "EthereumKeyRotation": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION,
+        "Name": events_pb2.BusEventType.Name(
+            events_pb2.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION
+        ),
+    },
     "Rewards": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
         "Name": events_pb2.BusEventType.Name(
@@ -953,6 +962,14 @@ busEventTypeDict = {
     "ERC20SignerEvent": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT),
+    },
+    "ERC20SignerAddEvent": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED),
+    },
+    "ERC20SignerRemoveEvent": {
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED,
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED),
     }
 }
 
@@ -1102,6 +1119,21 @@ oracleSpecStatus = {
         "Name": spec_pb2.OracleSpec.Status.Name(
             spec_pb2.OracleSpec.Status.STATUS_DEACTIVATED
         ),
+    },
+}
+
+vegaNodeSignatureKind = {
+    "ADD_ERC20_SIGNER": {
+        "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED,
+        "Name": validator_commands_pb2.NodeSignatureKind.Name(
+            validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED
+        )
+    },
+    "REMOVE_ERC20_SIGNER": {
+        "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED,
+        "Name": validator_commands_pb2.NodeSignatureKind.Name(
+            validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED
+        )
     },
 }
 

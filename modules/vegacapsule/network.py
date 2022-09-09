@@ -5,25 +5,28 @@ import json
 import random
 import sys
 import time
-import toml
+from timeit import default_timer as get_time
+
 import grpc
+import toml
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+from vega.api.v1 import core_pb2_grpc as trading_grpc
+from web3 import exceptions
+
+import conftest
 import modules.vegacapsule.commands as vegacapsule
 from modules.acctsMod import accountsMod
+from modules.apiMod.apiMod import API
+from modules.genMod.genesis import Genesis
+from modules.govMod import governMod
+from modules.lnlMod import lnlMod
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
-from vega.api.v1 import core_pb2_grpc as trading_grpc
-import conftest
-from modules.apiMod.apiMod import API
-from modules.lnlMod import lnlMod
 from settings import *
-from web3 import Web3, exceptions
-from timeit import default_timer as get_time
-from modules.govMod import governMod
-api = API()
 
+api = API()
 
 
 class Network:
@@ -52,7 +55,7 @@ class Network:
         Return a list of Nodes in the networkMod with the given Mode
         """
         assert mode in {"full", "validator", None}, f"cannot list nodes of unknown mode: {mode}"
-        return [ Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+        return [Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
 
     @staticmethod
     def add_node(mode=None):
@@ -73,7 +76,6 @@ class Network:
         Remove the given node from the networkMod
         """
         vegacapsule.remove_validator(node.get_name())
-
 
     @staticmethod
     def restart_network_from_checkpoint(checkpoint_file=None, immediate=False):
@@ -112,7 +114,8 @@ class Network:
         return checkpoint_file
 
     @staticmethod
-    def start_network_from_checkpoint(checkpoint_file=None, timeout=60, check_ready=True, network_nodes=[]):
+    def start_network_from_checkpoint(checkpoint_file=None, timeout=60, check_ready=True, network_nodes=[],
+                                      genesis_file=None):
         """
         Starts the vegacapsule networkMod from checkpoint, including resetting test processes/env if/as necessary.
         parameters:
@@ -120,6 +123,8 @@ class Network:
 
         """
         vegacapsule.unsafe_reset_all()
+        if genesis_file is not None:
+            vegacapsule.update_network_with_genesis(genesis_file)
         vegacapsule.restore_checkpoint(checkpoint_file=checkpoint_file)
 
         # Finally, start the network again. If network_nodes is non-empty then we restart
@@ -129,7 +134,6 @@ class Network:
                 node.start()
         else:
             Network.start_network()
-
 
         if check_ready:
             conftest.restart_scanners()
@@ -159,15 +163,13 @@ class Network:
         Waits for the vega networkMod to be ready to interact with.
         """
         if network_nodes is None:
-            network_nodes = Network.list_nodes() # check them all
-
+            network_nodes = Network.list_nodes()  # check them all
 
         def _network_up():
             for node in network_nodes:
                 if not Network.node_up(node):
                     return False
             return True
-
 
         start = time.time()
         # First wait for all nodes in the network to be live
@@ -226,13 +228,71 @@ class Network:
             logging.exception(f"{network_node.get_name()} Error encountered while waiting for node ready")
         return False
 
+    @staticmethod
+    def build_list_asset_bundle(asset_source,
+                                lifetime_limit,
+                                withdraw_threshold,
+                                ):
+        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
+        the API to collect the automatically prepared bundle)"""
+        nonce = networkMod.make_nonce()
+        nodes = Network.list_nodes(mode='validator')
+        node_home = nodes[0]._payload['Vega']['HomeDir']
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        # build signature bundle using private node keys
+        for n in nodes:
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            signature = vega_commands.vega_bridge_erc20_list_asset(
+                node_home,
+                asset_source,
+                private_key,
+                ERC20Bridge().address,
+                str(nonce),
+                str(lifetime_limit),
+                str(withdraw_threshold))
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        return signature_bundle_bytes, nonce
+
+    @staticmethod
+    def build_set_asset_limits_bundle(asset_source,
+                                      threshold,
+                                      lifetime_limit):
+        logging.info(f"Attempting to set asset limit on erc20 Bridge...")
+        nonce = networkMod.make_nonce()
+        # build signature bundle using private node keys
+        nodes = Network.list_nodes(mode='validator')
+        signature_bundle = ''
+        logging.info(f"Building signature bundle from validators")
+        for n in nodes:
+            node_home = n.get_vega_home()
+            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
+            clef_address = n.get_ethereum_clef_address()
+            node_wallet_pass = n.get_vega_passphrase_file()
+            signature = vega_commands.vega_bridge_erc20_set_asset_limits(
+                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, private_key,
+                clef_address,
+                node_wallet_pass
+            )
+            signature_bundle += signature[2:].strip('\n')
+        signature_bundle_bytes = '0x' + signature_bundle
+        return signature_bundle_bytes, nonce
+
+    @staticmethod
+    def current_network_genesis_as_json():
+        """Returns the default genesis file used by vegacapsule as json."""
+        current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
+        return Genesis(genesis_path=current_network_genesis_path).genesis
+
 
 class Node:
     """
     A node in the networkMod, it will consist of a vega-tendermint pair if mode==validator
     or a vega-tendermint-datanode triple if mode==full
     """
-    def  __init__(self, payload):
+
+    def __init__(self, payload):
         self._payload = payload
         self._conn = None
 
@@ -326,7 +386,6 @@ class Node:
     def get_mode(self):
         return self._payload["Mode"]
 
-
     def start(self, snapshot=None):
         """
         Start the node
@@ -354,7 +413,6 @@ class Node:
         self.write_vega_config(vega_config)
         vegacapsule.start_node(self.get_name())
 
-
     def stop(self):
         """
         Stop the node
@@ -362,14 +420,12 @@ class Node:
         vegacapsule.stop_node(self.get_name())
         self._conn = None
 
-
     def statistics(self, as_json=False):
         stub = self.core_connection()
         response = stub.Statistics(Empty()).statistics
         if as_json:
             response = json.loads(MessageToJson(response))
         return response
-
 
     def wait_until_ready(self):
         """
@@ -619,7 +675,8 @@ class StakingBridge:
         Instantiates an instance of the staking bridge contract
         """
         super().__init__()
-        instance, address = networkMod.web3_instance(networkMod.get_ethereum_addresses('staking_bridge'), 'Vega_Staking_Bridge_ABI')
+        instance, address = networkMod.web3_instance(networkMod.get_ethereum_addresses('staking_bridge'),
+                                                     'Vega_Staking_Bridge_ABI')
         self.instance = instance
         self.address = address
 
@@ -787,32 +844,6 @@ class ERC20Bridge:
         self.address = instance.address
         self.main_eth_address = networkMod.get_eth_accounts()[0]
 
-    def build_list_asset_bundle(self,
-                                asset_source,
-                                lifetime_limit,
-                                withdraw_threshold,
-                                ):
-        """Manually build the list asset bundle using local validator binaries. (By default, you should instead use
-        the API to collect the automatically prepared bundle)"""
-        nonce = networkMod.make_nonce()
-        nodes = Network.list_nodes(mode='validator')
-        node_home = nodes[0]._payload['Vega']['HomeDir']
-        signature_bundle = ''
-        logging.info(f"Building signature bundle from validators")
-        # build signature bundle using private node keys
-        for n in nodes:
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            signature = vega_commands.vega_bridge_erc20_list_asset(
-                node_home,
-                asset_source,
-                private_key,
-                self.address,
-                str(nonce),
-                str(lifetime_limit),
-                str(withdraw_threshold))
-            signature_bundle += signature[2:].strip('\n')
-        signature_bundle_bytes = '0x' + signature_bundle
-
     def list_asset(self,
                    asset_source,
                    vega_asset_id,
@@ -823,7 +854,7 @@ class ERC20Bridge:
                    ):
         """
         List a new asset on the ERC20 bridge.
-        Signature bundle and nonce are as supplied by Data node list_asset API (or manually generated via nodes).
+        Signature bundle and nonce are as supplied by Data node list_asset API.
         """
         logging.info(f"Listing new ERC20 asset on the bridge: {asset_source}")
 
@@ -838,6 +869,45 @@ class ERC20Bridge:
         except exceptions.SolidityError as exc:
             raise Exception(
                 f"failed to list asset: {exc}"
+            ) from exc
+        receipt_status = 0
+        receipt = None
+        count = 0
+        while receipt_status == 0 and (count < 15):
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt_status = receipt.status
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
+        assert receipt_status == 1, f"Failed to get a successful receipt status for listing asset"
+        logging.info(f"Receipt was {receipt}")
+        return receipt, txn_hash
+
+    def set_asset_limits(self,
+                         asset_source,
+                         withdraw_threshold,
+                         lifetime_limit,
+                         signature_bundle,
+                         nonce,
+                         ):
+        """
+        Set asset limits on the ERC20 bridge.
+        Signature bundle and nonce are as supplied by Data node list_asset API.
+        """
+        logging.info(f"Setting ERC20 asset limits on the bridge: {asset_source}")
+
+        try:
+            txn_hash = self.instance.functions.set_asset_limits(
+                asset_source,
+                int(lifetime_limit),
+                int(withdraw_threshold),
+                int(nonce),
+                signature_bundle).transact({'from': self.main_eth_address})
+        except exceptions.SolidityError as exc:
+            raise Exception(
+                f"failed to set asset limits asset: {exc}"
             ) from exc
         receipt_status = 0
         receipt = None
@@ -901,52 +971,6 @@ class ERC20Bridge:
             time.sleep(0.2)
             count += 1
         assert receipt_status == 1, f"Failed to get a successful receipt status for removing asset from bridge"
-        return receipt, txn_hash
-
-    def set_asset_limits(self,
-                         asset_source,
-                         threshold,
-                         lifetime_limit):
-        logging.info(f"Attempting to set asset limit on erc20 Bridge...")
-        nonce = networkMod.make_nonce()
-        # build signature bundle using private node keys
-        nodes = Network.list_nodes(mode='validator')
-        signature_bundle = ''
-        logging.info(f"Building signature bundle from validators")
-        for n in nodes:
-            node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
-            node_wallet_pass = n.get_vega_passphrase_file()
-            signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-                node_home, asset_source, lifetime_limit, threshold, str(nonce), self.address, private_key, clef_address,
-                node_wallet_pass
-            )
-            signature_bundle += signature[2:].strip('\n')
-        signature_bundle_bytes = '0x' + signature_bundle
-        try:
-            txn_hash = self.instance.functions.set_asset_limits(
-                asset_source,
-                int(lifetime_limit),
-                int(threshold),
-                int(nonce),
-                signature_bundle_bytes).transact({'from': self.main_eth_address})
-        except exceptions.SolidityError as exc:
-            raise Exception(
-                f"failed to set_asset_limits {exc}"
-            ) from exc
-        receipt_status = 0
-        receipt = None
-        count = 0
-        while receipt_status == 0 and (count < 15):
-            try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
-                receipt_status = receipt.status
-            except:
-                pass
-            time.sleep(0.2)
-            count += 1
-        assert receipt_status == 1, f"Failed to get a successful receipt status from set_asset_limits"
         return receipt, txn_hash
 
     def set_global_resume(self):
@@ -1125,12 +1149,12 @@ class ERC20Bridge:
 
         # sign/confirm withdraw submission
         wth_id = networkMod.submit_vega_withdraw_asset(context,
-                                            trader,
-                                            erc20_asset_id,
-                                            amount,
-                                            trader_eth,
-                                            already_scaled=already_scaled,
-                                            expected_status=expected_status)
+                                                       trader,
+                                                       erc20_asset_id,
+                                                       amount,
+                                                       trader_eth,
+                                                       already_scaled=already_scaled,
+                                                       expected_status=expected_status)
 
         if expected_status == 'STATUS_REJECTED' and expected_status in wth_id:
             return expected_status
@@ -1148,7 +1172,8 @@ class ERC20Bridge:
         )
 
         scaled_withdrawal_amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
-        assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General", erc20_asset_id)
+        assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General",
+                                                   erc20_asset_id)
         return withdrawal_logs
 
     def erc20_withdrawal_workflow(self,
@@ -1446,7 +1471,8 @@ class MultiSigControlContract:
         Instantiates an instance of the multisig control contract with the details of the
         of an ethereum account that will be the submitter for add/remove signer calls
         """
-        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'), 'MultisigControl_ABI')
+        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'),
+                                               'MultisigControl_ABI')
         self._multisig = instance
 
         self._priv_key = eth_private_key
@@ -1483,9 +1509,18 @@ class MultiSigControlContract:
         txn_hash = w3.toHex(w3.keccak(signed_txn.rawTransaction))
 
         logging.info("waiting for eth-transaction receipt...")
-        receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+        receipt = None
+        count = 0
+        while count < 15:
+            try:
+                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                break
+            except:
+                pass
+            time.sleep(0.2)
+            count += 1
 
-        assert receipt["status"] == 1, f"ethereum transaction failed {receipt}"
+        assert receipt.status == 1, f"ethereum transaction failed {receipt}"
 
     def add_signer(self, new_signer, nonce, signatures):
         """
@@ -1594,10 +1629,12 @@ class MultiSigControlContract:
 
 class Singleton(type):
     _instances = {}
+
     def __call__(cls, *args, **kwargs):
         if cls not in cls._instances:
             cls._instances[cls] = super(Singleton, cls).__call__(*args, **kwargs)
         return cls._instances[cls]
+
 
 class NodeDropper:
     __metaclass__ = Singleton
@@ -1610,8 +1647,8 @@ class NodeDropper:
 
     def drop_node(self):
         self.node_count = self.node_count - 1
-        governMod.param_change(context=self._context, keyChange="network.validators.tendermint.number", valChange=self.node_count)
-
+        governMod.param_change(context=self._context, keyChange="network.validators.tendermint.number",
+                               valChange=self.node_count)
 
         node_detail = networkMod.get_node_details()[-1]
         dropped_node = Network.get_node(node_detail['pubKey'])
@@ -1627,7 +1664,6 @@ class NodeDropper:
         self.dropped_nodes.append((dropped_node, node_detail['pubKey']))
 
         networkMod.remove_node_from_multisig_contract(dropped_node)
-
 
         return dropped_node, node_detail['pubKey']
 

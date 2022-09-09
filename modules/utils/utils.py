@@ -23,13 +23,13 @@ from modules.govMod import governMod
 from multiprocessing.pool import Pool
 from modules.vegacapsule.vega_commands import announce_node
 
-
 logger = logging.getLogger()
 queue_listener = None
 worker_init_lock = multiprocessing.Lock()
 worker_init_exception = None
 
 api = API()
+
 
 def return_queue_listener():
     """Return the queue listener object used for logging"""
@@ -119,20 +119,27 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     ), f"Did not reach epoch {target_epoch}."
 
 
-def pause_for_n_blocks(n_blocks):
+def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     Poll the network's block height until n_blocks have passed
     """
-    timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
-    stats = networkMod.get_api_statistics()
-    block_height = int(stats.statistics.block_height) + n_blocks
-
-    logging.info(f"waiting until block height {block_height}")
-    while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
-        time.sleep(1)
+    if n_blocks is not None:
+        timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
         stats = networkMod.get_api_statistics()
+        block_height = int(stats.statistics.block_height) + n_blocks
 
-    assert stats.statistics.block_height >= block_height, f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
+        logging.info(f"waiting until block height {block_height}")
+        while time.time() <= timeout and int(stats.statistics.block_height) < block_height:
+            time.sleep(1)
+            stats = networkMod.get_api_statistics()
+
+        assert stats.statistics.block_height >= block_height, f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
+    else:
+        if target_block is not None:
+            curr_block = int(networkMod.get_api_statistics().statistics.block_height)
+            while curr_block < target_block:
+                curr_block = int(networkMod.get_api_statistics().statistics.block_height)
+    logging.info(f"Now at block {int(networkMod.get_api_statistics().statistics.block_height)}")
 
 
 def stringRand(size):
@@ -168,7 +175,7 @@ def worker_init(q, context):
         # Only the first thread in the new context needs to initialise the env. Grab a lock to ensure that only one does.
         # If we've already established a data channel, we know that the new "spawn" context has been set up, and this worker
         # can do nothing.
-        settings.context = context # ensures worker streams have access to context state
+        settings.context = context  # ensures worker streams have access to context state
         if api.data_channel is None:
             handler = QueueHandler(q)
             logger.handlers.clear()
@@ -644,7 +651,8 @@ def scan_events(
                                 else:
                                     add_row = True
 
-                        if event_type == "BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT" or event_type == "BUS_EVENT_TYPE_KEY_ROTATION":
+                        if event_type in ['BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT',
+                                          "BUS_EVENT_TYPE_KEY_ROTATION"]:
                             if len(search_list) > 0:
                                 if all(
                                         [
@@ -657,6 +665,23 @@ def scan_events(
                                     continue
                             else:
                                 add_row = True
+
+                        if event_type in ['BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION',
+                                          'BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED',
+                                          'BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED']:
+                            if row_check(row, tx_hash):
+                                if len(search_list) > 0:
+                                    if all(
+                                            [
+                                                str(search_string) in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        add_row = True
+                                    else:
+                                        continue
+                                else:
+                                    add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
                             if row_check(row, marketId) and row_check(
@@ -984,7 +1009,9 @@ def wait_for_validator_update(node_wallet_pk, from_epoch):
     logging.info(f"looking for validator update for {node_wallet_pk} in epoch {from_epoch}")
     update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
     update_events = [json.loads(e) for e in update_events]
-    evts = [e for e in update_events if e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(from_epoch)]
+    evts = [e for e in update_events if
+            e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(
+                from_epoch)]
     assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
     return evts[-1]
 
@@ -1030,7 +1057,7 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
         _pool_call = _pool_instance.starmap
 
     _worker_results = _pool_call(kwarg_map, [(func, context,
-                                          dict_kwargs) for dict_kwargs in profile_dict])
+                                              dict_kwargs) for dict_kwargs in profile_dict])
     _pool_instance.close()
     _pool_instance.join()
     logging.info(f"End {(time.time() - _now)}s")
@@ -1050,3 +1077,4 @@ class ThreadWithResult(threading.Thread):
         def function():
             self.result = target(*args, **kwargs)
         super().__init__(group=group, target=function, name=name, daemon=daemon)
+

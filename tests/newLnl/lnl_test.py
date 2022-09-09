@@ -1,6 +1,7 @@
 import logging
 import pathlib
 import time
+from web3.exceptions import ContractLogicError
 
 import pytest
 
@@ -32,13 +33,23 @@ def lnl_module_setup(context):
     scaled_threshold = str(bridge.get_withdraw_threshold(token.address))
     old_lifetime_limit = str(bridge.get_asset_deposit_lifetime_limit(token.address))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
+                                                                  scaled_threshold,
+                                                                  scaled_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                scaled_lifetime_limit)
+                                                scaled_lifetime_limit,
+                                                bundle,
+                                                nonce)
     yield
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
+                                                                  scaled_threshold,
+                                                                  old_lifetime_limit)
     receipt, txn_hash = bridge.set_asset_limits(token.address,
                                                 scaled_threshold,
-                                                old_lifetime_limit)
+                                                old_lifetime_limit,
+                                                bundle,
+                                                nonce)
 
 
 @pytest.mark.network_infra_smoke
@@ -622,7 +633,6 @@ def ensure_available_stake_and_undelegated(context, proposers):
     return amounts
 
 
-@pytest.mark.network_infra
 def test_treasury_account_balances_restored_after_network_restart(context):
     """
         0055-TREA-010 - The network treasury account balances are restored after a network restart
@@ -646,3 +656,165 @@ def test_treasury_account_balances_restored_after_network_restart(context):
 
     # assert that The network treasury account balances are restored after a network restart
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
+
+
+def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
+    """
+    Enacted, listed ERC20 asset is remembered in checkpoint (0073-LIMN-023)
+    An ERC20 asset loaded from checkpoint can be used in a market loaded from a checkpoint (0073-LIMN-024)
+    An ERC20 asset loaded from checkpoint can be updated (0073-LIMN-025)
+    An ERC20 asset loaded from checkpoint can be used in newly proposed markets (0073-LIMN-026)
+    Can deposit and withdraw funds to/from ERC20 asset loaded from checkpoint (0073-LIMN-027)
+    Can update an ERC20 asset loaded from checkpoint (0073-LIMN-028)
+    """
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader2_pubkey = context["pubkeys"][traders[1]]
+    proposer_deposit = 10000000
+    proposer_pubkey = context["pubkeys"][proposer]
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    # Restart from checkpoint and check the asset still exists in vega.
+    network.Network.restart_network_from_checkpoint()
+    assert erc20_asset.vega_asset_id in [a['id'] for a in astsMod.get_api_assets()['assets']]
+
+    # Now deposit some tokens for this asset
+    deposit_profile = [
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+    ]
+    astsMod.deposit_assets_by_profile(deposit_profile)
+    # Propose a market
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market.propose(proposer, state="Enacted")
+    # Put in enough orders to cause the market to leave opening auction and produce one trader.
+    balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
+    order_profile_dict = [
+        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 1, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+        {"market": market.id, 'size': 1, 'price': 10000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+    ]
+    # Trade
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
+    # Withdraw
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+                               amount=1)
+
+    new_with_thresh = astsMod.scale_to_asset_decimal_places(amount=100, override_asset_precision=18)
+    new_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000, override_asset_precision=18)
+    erc20_asset.withdraw_threshold = new_with_thresh
+    erc20_asset.lifetime_limit = new_life_limit
+    erc20_asset.update_propose(proposer)
+    erc20_asset.set_asset_limits()
+    # Now deposit funds which will be > than the new lifetime limit, to prove this is not possible.
+    with pytest.raises(AssertionError, match="revert deposit over lifetime limit"):
+        erc20_asset.deposit_asset(trader1_pubkey, new_life_limit, add_precision=False)
+    # Same for withdrawal
+    with pytest.raises(ContractLogicError, match="revert large withdraw is not old enough"):
+        erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
+
+
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
+def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
+    """Checks erc20 assets are stored in checkpoints"""
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=None,
+                                       withdraw_threshold='1000',
+                                       lifetime_limit='1000',
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    network.Network.restart_network_from_checkpoint()
+    erc20_asset.list_asset()
+    assert erc20_asset.vega_asset_id in [a['id'] for a in astsMod.get_api_assets()['assets']]
+
+
+@pytest.mark.skip(f"Test needs a way to assert panics and clean up afterwards.")
+def test_erc20_asset_genesis_and_checkpoint_limits_different(context, proposer):
+    """Checks that if we restart from checkpoint with a genesis specifying different details..."""
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=None,
+                                       withdraw_threshold='1000',
+                                       lifetime_limit='1000',
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    genesis = network.Network.current_network_genesis_as_json()
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+
+    # Add some extra asset to prove we updated the genesis
+    genesis["app_state"]["assets"][erc20_asset.vega_asset_id] = {
+        "quantum": str(erc20_asset.quantum),
+        "decimals": erc20_asset.decimals,
+        "name": erc20_asset.name,
+        "symbol": erc20_asset.sym,
+        "total_supply": str(erc20_asset.totalSupply),
+        "source": {
+          "erc20": {
+            "contract_address": erc20_asset.contract_address,
+            "lifetime_limt": "10",  # Wrong number
+            "withdraw_threadhold": "1"  # Wrong number
+          }
+        }
+      }
+
+    genesis_file = lnlMod.store_genesis(genesis)
+    network.Network.start_network_from_checkpoint(checkpoint_file, genesis_file=genesis_file)
+    assets = astsMod.get_api_assets()["assets"]
+
+
+@pytest.mark.skip(f"Test needs a way to assert panics and clean up afterwards.")
+def test_update_vega_limits_in_genesis_during_restart(context, proposer):
+    """Checks that if we restart from checkpoint with a genesis specifying different details for the vega asset
+    from those store in checkpoint, that vega panics and will not restart."""
+    genesis = network.Network.current_network_genesis_as_json()
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+
+    # Our new asset isn't in genesis by default. Add it, but add it with the wrong limits.
+    vega_asset = genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]
+    assert "lifetime_limit" not in vega_asset["source"]["erc20"]
+    assert "withdraw_threshold" not in vega_asset["source"]["erc20"]
+    genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["lifetime_limit"] = "1"
+    genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["withdraw_threshold"] = "1"
+    genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["contract_address"] = \
+        networkMod.get_ethereum_addresses("VEGA")  # Capsule create network has specific address.
+
+    genesis_file = lnlMod.store_genesis(genesis)
+    network.Network.start_network_from_checkpoint(checkpoint_file, genesis_file=genesis_file)
+    assets = astsMod.get_api_assets()["assets"]
+    # TODO: We should rewrite this test to assert that we panic in this case.
+    raise AssertionError(
+        f"This test isn't supposed to run, shouldn't reach here if it does, and we need to add a way to check for"
+        f" panics!")

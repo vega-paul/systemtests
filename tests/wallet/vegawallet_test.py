@@ -1,5 +1,6 @@
 import binascii
 import json
+import logging
 
 import pytest
 
@@ -9,6 +10,14 @@ from modules.walletMod import walletsMod as Wallet
 from modules.govMod import governMod
 from modules.utils import utils
 from settings import *
+
+from vega.api.v1 import core_pb2_grpc as trading_grpc
+import vega.api.v1.core_pb2 as core_proto
+import vega.commands.v1.transaction_pb2 as transaction_proto
+import vega.commands.v1.signature_pb2 as signature_proto
+import vega.commands.v1.commands_pb2 as commands_protos
+import hashlib
+import random
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -349,7 +358,7 @@ def test_UpdateMetaNoData(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
-    assert j_key["key"].get("meta") == []
+    assert j_key["key"].get("meta") == [{"key": "name", "value": "Key 1"}]
 
 
 @pytest.mark.smoke
@@ -369,6 +378,7 @@ def test_UpdateMeta(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -390,6 +400,7 @@ def test_UpdateMetaEmptyVal(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -411,6 +422,7 @@ def test_UpdateMetaEmptyKey(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -432,6 +444,7 @@ def test_UpdateMetaLargeKey(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -453,6 +466,7 @@ def test_UpdateMetaLargeVal(context):
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
 
 
@@ -556,6 +570,7 @@ def test_MetaUpdtTaintKey_SignTnx(context):
     wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_pass, meta)
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
+    meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
     r = wcli.signtx(
         txn, context["pubkeys"][context["traders"][0]]
@@ -804,3 +819,85 @@ def test_importWalletInValidRecoverPhrase(context):
     logging.info(f"Wallet import response message is {r.text}")
     assert r.status_code == 400
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
+
+
+@pytest.mark.skip(reason="Test NOT working fully - need dev help to fix")
+def test_submit_transaction_to_node(context):
+    """
+    This is a test to submit a transaction directly to a vega node without using wallet
+    This test isn't working fully - the SubmitTransaction doesn't return any result
+    Checked the logs and looks like the txn isn't reaching core - not sure why
+    """
+    # Change the network param to a smaller value
+    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="1")
+
+    # Retrieve and store key data that's required for the proof of work calculation
+    node_statistics = networkMod.get_api_statistics()
+
+    # Store the values to be used in proof of work calculations
+    block_height = node_statistics.statistics.block_height
+    block_hash = node_statistics.statistics.block_hash
+    chain_id = node_statistics.statistics.chain_id
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    # Providing a dummy / arbitrary value for the proposal ID
+    transaction_type = "vote_submission"
+    transaction = commands_protos.VoteSubmission(
+        value=proposalVoteDict.get("Yes")["Val"],
+        proposal_id="ABCD"
+    )
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = random.getrandbits(10 * 8)
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=1, hashFunction="sha3_24_rounds")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data}")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=nonce,
+        block_height=block_height,
+        **transaction_info
+    )
+
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    serialised = chain_id_bytes + input_data.SerializeToString()
+
+    # Create the transaction to be submitted
+    # Have provided an arbitrary value for the signature - ideally we should get back a rejection message from core
+    # Also, have provided an arbitrary public key for the transaction
+    trans = transaction_proto.Transaction(
+        input_data=serialised,
+        signature=signature_proto.Signature(
+            value=os.urandom(6).hex(),
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key="44004f25139022ca550ba090934476818b621774889ac71b047a8fcefa51e8b2",
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=str(tx_id),
+            nonce=nonce
+        ),
+    )
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Then submit the request - this is where the issue is
+    # When the transaction is submitted , no response is received
+    # Checked the core logs and can't find anything to suggest that the transaction has reached core
+    # This is where we need some dev help to troubleshoot and get the SubmitTransaction request working
+    resp = trading_grpc.CoreService.SubmitTransaction(request=request, target="127.0.0.1:3002")
+    logging.info(f"Resp is {resp}")
+
+    # When a response is received , check the response
+    logging.info("End of Test")
+
+
+

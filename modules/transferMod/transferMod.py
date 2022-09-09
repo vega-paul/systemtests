@@ -33,7 +33,8 @@ class Transfers:
                  transfer_end_epoch=None,
                  transfer_fee_factor=None,
                  txHash=None,
-                 recurring=None
+                 recurring=None,
+                 wallet_response=None
                  # transfer_factor=None,
                  ):
         self.txHash = None
@@ -62,6 +63,7 @@ class Transfers:
         self.transfer_start_epoch = transfer_start_epoch
         self.transfer_end_epoch = transfer_end_epoch
         self.transfer_fee_factor = transfer_fee_factor
+        self.wallet_response = wallet_response
 
     def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False):
         transfer_req = cmd.Transfer(
@@ -136,8 +138,8 @@ class Transfers:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
 
-        if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES":
-            metric_type = "DISPATCH_METRIC_TAKER_FEES_PAID"
+        if self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES":
+            metric_type = "DISPATCH_METRIC_MAKER_FEES_PAID"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES":
             metric_type = "DISPATCH_METRIC_MAKER_FEES_RECEIVED"
         elif self.transfer_to_account_type == "ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES":
@@ -216,9 +218,11 @@ class Transfers:
         if 'txHash' in wallet_response:
             self.txHash = wallet_response['txHash']
         else:
-            raise AssertionError(f"No txHash in wallet response {wallet_response}")
+            logging.info(f"No txHash in wallet response {wallet_response}")
 
-        return wallet_response
+        self.wallet_response = wallet_response
+        return self.wallet_response
+
 
     def submit_transfer_cancel(self, transfer_req):
         req = {

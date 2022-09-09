@@ -32,7 +32,6 @@ from vega.events.v1 import events_pb2
 from vega.commands.v1 import commands_pb2 as cmd
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
-
 api = API()
 
 CURR_DIR = pathlib.Path(__file__).parent
@@ -70,13 +69,6 @@ def eth_create_account(token, tokens=0):
     return new_eth_acc.address
 
 
-
-
-
-
-
-
-
 def ContractEventStreamCheck(ebus_events, objectref, field_dict):
     found_event = False
     match_event = None
@@ -103,11 +95,6 @@ def ContractEventStreamCheck(ebus_events, objectref, field_dict):
             break
 
     return found_event, match_event
-
-
-
-
-
 
 
 def map_erc20_withdrawals(
@@ -254,9 +241,6 @@ def confirm_withdraw_success(context, pre_bal, amount, trader, acc_type, erc20_a
     return pre_bal - amount == bal
 
 
-
-
-
 def get_erc20_signature_length():
     # First get Node details
     node_details = get_node_details()
@@ -266,13 +250,12 @@ def get_erc20_signature_length():
     return erc20_signature_length
 
 
-
 def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_amount=None):
     """
     Deploys a new token contract to ethereum, according to specified params.
     """
     if not faucet_amount:
-        faucet_amount = int(total_supply/10)
+        faucet_amount = int(total_supply / 10)
     # First install deps.
     logging.info("Deploying token contract")
     logging.info("Ensuring solenity compiler installed")
@@ -412,7 +395,7 @@ def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=
 
 
 def pool_erc20Withdrawals(
-    self, context, profile, traders, traders_eth, a_sync=False
+        self, context, profile, traders, traders_eth, a_sync=False
 ):
     logging.info(f"Withdrawing assets from vega- submitting - {profile}")
     _now = time.time()
@@ -469,7 +452,6 @@ def get_contract_ABI(contract):
     return data
 
 
-
 def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
     _address_checksum = Web3.toChecksumAddress(address)
@@ -477,9 +459,11 @@ def web3_instance(address, contract_abi):
     logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum
 
+
 def make_nonce():
     """Generate pseudorandom number."""
     return str(random.randint(0, 100000000))
+
 
 def get_eth_accounts():
     return w3.eth.accounts
@@ -488,8 +472,10 @@ def get_eth_accounts():
 def GetNetworkParams():
     req = api.trd_v2.ListNetworkParametersRequest()
     resp = api.grpc_stub_trd_data_v2.ListNetworkParameters(req)
-    parameters = [MessageToDict(edge.node, including_default_value_fields=True) for edge in resp.network_parameters.edges]
+    parameters = [MessageToDict(edge.node, including_default_value_fields=True) for edge in
+                  resp.network_parameters.edges]
     return {"networkParameters": parameters}
+
 
 def get_network_param(key):
     req = api.trd_v2.GetNetworkParameterRequest(key=key)
@@ -643,7 +629,8 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
         else:
             time.sleep(0.2)
             continue
-    raise AssertionError(f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}")
+    raise AssertionError(
+        f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}")
 
 
 def wait_for_asset_reward_account(asset) -> int:
@@ -789,7 +776,8 @@ def get_api_key_rotations_for_node(node_id=None):
         request = api.trd_v2.ListKeyRotationsRequest(node_id=node_id)
         response = api.grpc_stub_trd_data_v2.ListKeyRotations(request)
         if response:
-            rotations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rotations.edges]
+            rotations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in
+                         response.rotations.edges]
             if len(rotations) == 0:
                 continue
             return {"rotations": rotations}
@@ -801,17 +789,18 @@ def get_api_key_rotations_for_node(node_id=None):
 
 def get_erc20_multisig_signer_added_bundles(node_id, epoch_seq):
     now = time.time()
-    while time.time() <= now + 10:
+    while time.time() <= now + 30:
         request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, epoch_seq=epoch_seq)
         response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerAddedBundles(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-
-            if len(jsons["bundles"]["edges"]) > 0:
-                return jsons
-
+            try:
+                if len(jsons['bundles']['edges'][0]['node']['signatures']) > 4:  # ignore just '0x'
+                    return jsons
+            except IndexError:
+                continue
         time.sleep(0.2)
         continue
     raise AssertionError(f"Did not find signer add bundle for {node_id}")
@@ -841,9 +830,11 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-            if len(jsons["bundles"]["edges"]) > 0:
-                return jsons
-
+            try:
+                if len(jsons['bundles']['edges'][0]['node']['signatures']) > 4:  # ignore just '0x'
+                    return jsons
+            except IndexError:
+                continue
         time.sleep(0.2)
         continue
     raise AssertionError(f"Did not find signer remove bundle for {node_id} for submitter {submitter}")
@@ -881,10 +872,18 @@ def get_list_asset_bundle(proposal_id):
     return jsons
 
 
+def get_set_asset_limit_bundle(proposal_id):
+    """Returns the bundle for the given (enacted) proposal id for updating an ERC20 asset."""
+    req = api.trd_v2.GetERC20SetAssetLimitsBundleRequest(proposal_id=proposal_id)
+    resp = api.grpc_stub_trd_data_v2.GetERC20SetAssetLimitsBundle(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    return jsons
+
 
 def confirm_stake_linkings(pubkey, staked_tokens, from_time, hash_to_confirm, status='STATUS_ACCEPTED'):
     c = 0
-    logging.info(f"Confirming stake trx {hash_to_confirm} staked tokens={staked_tokens} from party={pubkey} at status={status} from_time={from_time}")
+    logging.info(
+        f"Confirming stake trx {hash_to_confirm} staked tokens={staked_tokens} from party={pubkey} at status={status} from_time={from_time}")
     req = api.trd_v2.GetStakeRequest(party_id=pubkey)
     confirmed_stake = False
     now = time.time()
@@ -901,7 +900,8 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, hash_to_confirm, st
         else:
             for sl in stake_linkings_list:
                 js = json.loads(MessageToJson(sl))
-                if hash_to_confirm == js['txHash']:  # seems we should be only interested in the trx just hashed / ignore historic
+                if hash_to_confirm == js[
+                    'txHash']:  # seems we should be only interested in the trx just hashed / ignore historic
                     logstr = f"Party Stake Linking {js['party']} {js['amount']}, {js['status']} trx={js['txHash']}"
                     if logstr != old_logstr:
                         logging.info(logstr)
@@ -919,7 +919,8 @@ def confirm_stake_linkings(pubkey, staked_tokens, from_time, hash_to_confirm, st
                 confirmed_stake = True
                 break
     if not confirmed_stake:
-        logging.info(f"Protocol fails to confirmed staking for trx {hash_to_confirm} pubkey {pubkey} tokens {staked_tokens}")
+        logging.info(
+            f"Protocol fails to confirmed staking for trx {hash_to_confirm} pubkey {pubkey} tokens {staked_tokens}")
     else:
         logging.info(f"Protocol confirms staking for trx {hash_to_confirm} pubkey {pubkey} tokens {staked_tokens}")
     return confirmed_stake
@@ -1158,7 +1159,7 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
             return
     node_count = len(node_details)
     pool = utils.return_pool()
-    
+
     if tokens is None:
         tokens = str(context[network_params]['spam.protection.delegation.min.tokens'])
     elif not already_scaled:
@@ -1173,7 +1174,7 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
         node_idx = get_node_idx_for_node(node_detail['pubKey'])
         async_result = pool.apply_async(self_delegate, (context, node_idx, tokens, True))
         func_calls.append(async_result)
-        
+
     results = []
     for r in func_calls:
         results.append(r.get())
@@ -1210,7 +1211,6 @@ def all_nodes_undelegate():
     utils.submit_to_pool(get_context(), self_undelegate, profiles)
 
 
-
 def remove_self_stake(context, node_detail):
     staking_bridge = network.StakingBridge()
     node_wallet_pk = node_detail["pubKey"]
@@ -1226,8 +1226,8 @@ def remove_self_stake(context, node_detail):
     balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
     assert balance == 0, f"expected 0 balance got {balance} for {account}"
 
-def remove_stake_from_bridge(context, party_id=None, eth_account=None):
 
+def remove_stake_from_bridge(context, party_id=None, eth_account=None):
     staking_bridge = network.StakingBridge()
     if eth_account is None:
         eth_account = get_eth_accounts()[5]
@@ -1240,8 +1240,8 @@ def remove_stake_from_bridge(context, party_id=None, eth_account=None):
     assert balance == 0, f"expected 0 balance got {balance} for {eth_account}"
 
 
-def transfer_stake_to_another_eth_account(context, party_id=None, amount=None, from_eth_account=None, to_eth_account=None, already_scaled=False):
-
+def transfer_stake_to_another_eth_account(context, party_id=None, amount=None, from_eth_account=None,
+                                          to_eth_account=None, already_scaled=False):
     staking_bridge = network.StakingBridge()
     token = network.Token()
 
@@ -1254,7 +1254,8 @@ def transfer_stake_to_another_eth_account(context, party_id=None, amount=None, f
     if current_balance == 0:
         return
     logging.info(f"found postive balance {current_balance} eth {from_eth_account} vegakey {party_id}")
-    staking_bridge.transferStake(staking_amt=amount,wallet_public_key=party_id,from_address=from_eth_account,to_address=to_eth_account)
+    staking_bridge.transferStake(staking_amt=amount, wallet_public_key=party_id, from_address=from_eth_account,
+                                 to_address=to_eth_account)
     balance = staking_bridge.stakingBridgeBalance(to_eth_account, party_id)
     assert balance == amount, f"expected {amount} balance got {balance} for {to_eth_account}"
 
@@ -1325,7 +1326,8 @@ def self_delegate(context, node_idx, tokens, already_scaled=False):
     if eligibility < 95:
         delegate_resp = Delegate_Submission(context, node_id, ruser, str(scaled_tokens))
     else:
-        logging.info(f"Node will self-delegate as already manually delegated (nominated) over {eligibility}% of the association")
+        logging.info(
+            f"Node will self-delegate as already manually delegated (nominated) over {eligibility}% of the association")
 
     logging.info(f"Validator id {node_id} self-delegated {scaled_tokens} from vega wallet {node_wallet_pk}")
     now = time.time()
@@ -1591,7 +1593,8 @@ def top_up_stakeholders_if_needed(
         min_required=None,
         top_up_amount=100000000
 ):
-    logging.info(f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}")
+    logging.info(
+        f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}")
     if min_required is None:
         min_required = astsMod.scale_to_asset_decimal_places(asset=settings.get_context()[asset], amount=5000000)
     logging.info(f"Min asset balance required is now {min_required}")
@@ -1625,8 +1628,6 @@ def undelegate_all_existing_parties(context, node_id=None):
                 continue
         delegator_delegations = node['delegations']
         logging.info(f"Attempting to undelegate delegator stake from node {node['id']} epoch {epoch}")
-
-
 
         if len(delegator_delegations) > 0:
             for d in delegator_delegations:
@@ -1678,13 +1679,13 @@ def undelegate_Submission(context,
         pass
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
-        if len(txerr_event)>0:
+        if len(txerr_event) > 0:
             logging.info(f"Post TX found tx_error---->{txerr_event}")
 
     pubkey = context['pubkeys'][trader]
     delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
     assert len(delegation_event) > 0, f"Unable to confirm undelegation trx {txHash}"
-    json_del =  json.loads(delegation_event[0])['delegationBalance']
+    json_del = json.loads(delegation_event[0])['delegationBalance']
     epoch_seq = json_del['epochSeq']
     wait_for_delegation(context, node_id, pubkey, json_del['amount'], epoch_seq)
     return resp
@@ -1734,7 +1735,7 @@ def Delegate_Submission(context,
             expected_new_delegation = pre_delegation + int(amount)
             wait_for_delegation(context, node_id, pubkey, str(expected_new_delegation), epoch_seq)
 
-    if not(wallet_err or tx_err):
+    if not (wallet_err or tx_err):
         assert "txHash" in resp, f"Got error delegating submission. Wallet resp: {resp}, TXERROR: {txerr_event}"
     elif wallet_err:
         assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
@@ -1767,7 +1768,8 @@ def wait_for_delegation(context,
         if len(deles) > 0:
             for dele in deles:
                 if dele["amount"] == str(amount):
-                    logging.info(f"Found expected delegation API response for party: {pubkey} to {node_id}, amount: {amount}")
+                    logging.info(
+                        f"Found expected delegation API response for party: {pubkey} to {node_id}, amount: {amount}")
                     found = True
                     break
         time.sleep(0.2)
@@ -1868,7 +1870,8 @@ def set_stake_holder(context,
     assert stake_receipt.status == 1
 
     if not skip_vega_confirm:
-        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, int_no_tokens, now, hash_to_confirm=stake_receipt.transactionHash.hex())
+        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, int_no_tokens, now,
+                                                          hash_to_confirm=stake_receipt.transactionHash.hex())
         assert stake_linkings_confirmed, f"Cannot confirm stake linkings"
 
     check_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
@@ -1913,13 +1916,11 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
     return hash
 
 
-
 def issues_signatures_submission(context,
                                  node_id,
                                  kind,
                                  ethereum_address,
                                  node_wallet_pk):
-
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
     submission = validator_cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {
@@ -1943,6 +1944,36 @@ def issues_signatures_submission(context,
     return resp
 
 
+def new_issues_signatures_submission(context,
+                                     submitter,
+                                     kind,
+                                     node_id,
+                                     node_pub_key):
+    submission = validator_cmd.IssueSignatures(
+        submitter=submitter,
+        kind=kind,
+        validator_node_id=node_id)
+    req = {
+        'issueSignatures': MessageToDict(submission, including_default_value_fields=True)
+    }
+    ruser = utils.stringRand(10)
+    context['pubkeys'][ruser] = node_pub_key
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+
+    # check for tx_error
+    try:
+        txHash = resp['txHash']
+    except KeyError:
+        pass
+    except TypeError:
+        pass
+    else:
+        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+        if len(txerr_event) > 0:
+            logging.info(f"Post TX found tx_error---->{txerr_event}")
+    return resp
+
+
 def get_current_delegation_total(context,
                                  node_id,
                                  pubkey):
@@ -1952,3 +1983,208 @@ def get_current_delegation_total(context,
         if d['party'] == pubkey:
             total_delegation += int(d['amount'])
     return total_delegation
+
+
+def return_core_validators():
+    url = f"{BASE_URL['core_rest_url']}/validators"
+    response = api.geturl(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    validators = response.json()['validators']
+    logging.info(f"Core returns {validators} validator set from API")
+    return validators
+
+
+def return_clef_accounts():
+    data = {"id": 1, "jsonrpc": "2.0", "method": "account_list"}
+    url = BASE_URL['clef']
+    response = api.posturl(url, data)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    accounts = response.json()['result']
+    logging.info(f"Network returns clef account list {accounts}")
+    return accounts
+
+
+def submit_ethereum_key_rotation(
+        ethereum_original_key,
+        ethereum_new_key,
+        target_block,
+        node_idx,
+        submitter):
+    context = get_context()
+
+    ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
+        new_address=ethereum_new_key,
+        current_address=ethereum_original_key,
+        target_block=target_block,
+        submitter_address=submitter
+    )
+
+    req = {'ethereumKeyRotateSubmission': MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
+
+    # In order to sign the above request, retrieve the node index and get the wallet keys to sign-standard functionality
+
+    ruser, node_wallet_pk = wallet_return_token(node_idx)
+    context['pubkeys'][ruser] = node_wallet_pk
+    epoch_seq = epoch_seq = getEpochData().epoch.seq
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
+    return epoch_seq, wallet_response['txHash']
+
+
+def confirm_ethereum_key_rotation(node_idx,
+                                  node_wallet_pk,
+                                  ethereum_original_key,
+                                  ethereum_new_key,
+                                  target_block,
+                                  txHash):
+    # Now the key rotation should have been applied by core
+    # Check for the ethereum key rotation event from events
+    # TODO: Core bug - ERC20 Multi Sig Signature event - BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT isn't emitted
+    # Update defect reference here -
+    # Once the above ticket is completed, check the event logs for the above event
+
+    # Now import and reload the node wallet
+    node = network.Network.list_nodes(mode="validator")[node_idx]
+    vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
+    reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
+    max_wait = 30
+    logging.info(f"Rotating key on validator - verifiying reloaded wallet (max {max_wait}s)")
+    start = time.time()
+    while start + max_wait >= time.time() and ethereum_new_key.upper() not in reloaded_wallet[
+        "NewWallet"].upper():
+        reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
+
+    assert ethereum_new_key.upper() in reloaded_wallet[
+        "NewWallet"].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
+
+    # Now that the node wallet has been imported and reloaded
+    # First check in core using the core rest api validators
+
+    logging.info(f"Rotating key on validator - verifiying core validators API shows correct new ethereum key")
+
+    max_wait = 60
+    start = time.time()
+    node_id = None
+    while start + max_wait >= time.time():
+        validator_list = return_core_validators()
+        for n in validator_list:
+            if n["vegaPubKey"] == node_wallet_pk:
+                logging.info("Actual Validators eth address %s" % n["ethereumAddress"])
+                logging.info("Expected Validators eth address %s" % ethereum_new_key)
+                if n["ethereumAddress"] == ethereum_new_key:
+                    node_id = n['nodeId']
+                break
+        if node_id is not None:
+            break
+        time.sleep(1)
+    assert node_id is not None, f"Failed to confirm rotation on validators API"
+    # Get the node details from data node and check if the ethereum key has been changed
+    # verify data node has updated nodes data for API
+
+    check_key_rotation_from_events(event_type="EthereumKeyRotation",
+                                   node_id=node_id,
+                                   old_pubkey=ethereum_original_key,
+                                   new_pubkey=ethereum_new_key,
+                                   block_height=target_block,
+                                   txHash=txHash)
+
+
+def confirm_eth_key_rotation_addition(
+        validatorId,
+        newSigner,
+        submitter,
+        nonce,
+        epochSeq):
+    signature_add_event = utils.scan_events(busEventTypeDict.get('ERC20SignerAddEvent')["Name"],
+                                            tmout=time.time() + 10,
+                                            search_list=[
+                                                validatorId,
+                                                newSigner,
+                                                submitter,
+                                                nonce,
+                                                epochSeq], rows_reqd=1
+                                            )
+    assert len(signature_add_event) == 1, f"Missing BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED"
+
+
+def confirm_eth_key_rotation_removal(
+        validatorId,
+        submitter,
+        oldSigner,
+        nonce,
+        epochSeq):
+    signature_add_event = utils.scan_events(busEventTypeDict.get('ERC20SignerRemoveEvent')["Name"],
+                                            tmout=time.time() + 10,
+                                            search_list=[
+                                                validatorId,
+                                                submitter,
+                                                oldSigner,
+                                                nonce,
+                                                epochSeq]
+                                            )
+    assert len(signature_add_event) == 1, f"Missing BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED"
+
+    # oldSigner = f'"oldSigner":"{ethereum_original_key}"'
+    # submitter = f'"submitter":"{ethereum_original_key}"'
+    # validatorId = f'"validatorId":"{node_id}"'
+    # newSigner = f'"newSigner":"{ethereum_new_key}"'
+    # signature_remove_event = utils.scan_events(busEventTypeDict.get('ER20SignerRemovedEvent')["Name"],
+    #                                            tmout=time.time() + 10,
+    #                                            search_list=[
+    #                                                oldSigner,
+    #                                                submitter]
+    #                                            )
+    # assert len(signature_remove_event) == 1, f"Missing ER20SignerRemovedEvent"
+
+
+def check_key_rotation_from_events(event_type=None,
+                                   max_wait=10,
+                                   node_id=None,
+                                   old_pubkey=None,
+                                   new_pubkey=None,
+                                   block_height=None,
+                                   txHash=None):
+    key_rotation_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
+                                            tmout=time.time() + max_wait,
+                                            search_list=[
+                                                node_id,
+                                                old_pubkey,
+                                                new_pubkey,
+                                                str(block_height),
+                                            ], rows_reqd=1
+                                            )
+
+    # Assert the data
+    assert len(
+        key_rotation_events) > 0, f"No ethereum rotation event found containing {node_id} {old_pubkey} {new_pubkey} {block_height}"
+
+
+def check_key_rotation_from_datanode(node_id=None, old_pubkey=None, new_pubkey=None, block_height=None):
+    key_rotations = get_api_key_rotations_for_node(node_id=node_id)
+    if key_rotations:
+        for i in range(len(key_rotations["rotations"])):
+            if key_rotations["rotations"][i]["oldPubKey"] == old_pubkey and \
+                    key_rotations["rotations"][i]["newPubKey"] == new_pubkey and \
+                    key_rotations["rotations"][i]["blockHeight"] == str(block_height):
+                logging.info(
+                    f"Key Rotation match found Old pubkey {old_pubkey} New pubkey {new_pubkey} Block Height {block_height}")
+                return
+    assert False
+
+
+def return_node_id(ethereumAddress):
+    nodes = get_node_details()
+    for node in nodes:
+        if node['ethereumAddress'].upper() == ethereumAddress.upper():
+            return node['id']
+    return None
+
+
+def return_node_idx(ethereumAddress):
+    nodes = get_node_details()
+    idx = 0
+    for node in nodes:
+        if node['ethereumAddress'].upper() == ethereumAddress.upper():
+            return idx
+        idx += 1
+    return None
