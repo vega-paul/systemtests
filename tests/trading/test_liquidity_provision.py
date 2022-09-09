@@ -1,5 +1,3 @@
-import logging
-
 import pytest
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
@@ -288,7 +286,6 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-@pytest.mark.shapefail
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
@@ -365,7 +362,6 @@ def test_TradeLPOrder(
         selldepth=expected_sells_pre_provision,
     )
 
-    logging.info('\nstart{">" * 80}\n')
     buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
     result = ordersMod.ProvideLiquidity(
         context,
@@ -379,7 +375,6 @@ def test_TradeLPOrder(
     )
     # assert result hash is correct
     assert result.get("txHash") != ""
-    logging.info('\n'+'end'+'>'*80+'\n')
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("900", market)), "SIDE_BUY")
 
