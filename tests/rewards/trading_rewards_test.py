@@ -46,7 +46,7 @@ def rewards_asset_setup(context):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-def test_funding_reward_accounts_oneoff(context):
+def test_transfers_to_metric_based_reward_accounts_must_be_recurring_transfers(context):
     """
     0056-REWA-001
     Funding of reward accounts
@@ -67,13 +67,14 @@ def test_funding_reward_accounts_oneoff(context):
     transfer.transfer_amount = str(156)
     transfer.transfer_asset = vega_asset_id
     transfer.transfer_to_reward_account()
+    assert 'transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric' in transfer.wallet_response
 
     transfer.transfer_from_account = context["trader"][0][0]
     transfer.transfer_to_account = context["AssetID"]
     transfer.transfer_to_account_type = accTypeDict.get("Reward_MakerReceivedFees")["Name"]
     transfer.transfer_amount = str(132)
     transfer.transfer_asset = asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
+    assert 'transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric' in transfer.wallet_response
 
     transfer.transfer_amount = str(165)
     transfer.transfer_asset = vega_asset_id
@@ -84,7 +85,7 @@ def test_funding_reward_accounts_oneoff(context):
     transfer.transfer_to_account_type = accTypeDict.get("Reward_LPFees")["Name"]
     transfer.transfer_amount = str(112)
     transfer.transfer_asset = asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
+    assert 'transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric' in transfer.wallet_response
 
     transfer.transfer_amount = str(148)
     transfer.transfer_asset = vega_asset_id
@@ -95,15 +96,15 @@ def test_funding_reward_accounts_oneoff(context):
     transfer.transfer_to_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
     transfer.transfer_amount = str(165)
     transfer.transfer_asset = asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
+    assert 'transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric' in transfer.wallet_response
 
     transfer.transfer_amount = str(127)
     transfer.transfer_asset = vega_asset_id
-    transfer.transfer_to_reward_account()
-
+    assert 'transfers to metric-based reward accounts must be recurring transfers that specify a distribution metric' in transfer.wallet_response
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6113")
 def test_funding_reward_accounts_recurring(context):
     """
     0056-REWA-001
@@ -114,7 +115,6 @@ def test_funding_reward_accounts_recurring(context):
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     # Identify the accounts for the from and to accounts
     transfer = transferMod.Transfers()
-    transfer.transfer_market = context['MarketID']
     transfer.transfer_from_account = context["trader"][0][0]
 
     # Make sure there is a trade for the market in this epoch to make sure the reward transfers materialise
@@ -196,6 +196,7 @@ def test_funding_reward_accounts_recurring(context):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
+@pytest.mark.trading_rewards_bug
 @pytest.mark.trading_market_creation
 def test_distribute_market_proposer_rewards_no_eligibility(context, traders):
     """
@@ -236,8 +237,9 @@ def test_distribute_market_proposer_rewards_no_eligibility(context, traders):
     transfer.transfer_asset = context["AssetID"]
     transfer.transfer_to_reward_account()
 
-    transfer.transfer_amount = 200
+    transfer.transfer_amount = 20
     transfer.transfer_asset = vega_asset_id
+    transfer.recurring = True
     transfer.transfer_to_reward_account()
 
     order_profile_dict = [
@@ -256,6 +258,8 @@ def test_distribute_market_proposer_rewards_no_eligibility(context, traders):
                                               amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=transfer.transfer_market, asset_id=transfer.transfer_asset,
                                               expected_events=0)
+    # Waiting for 3 epochs just to prove that the market proposer rewards are paid 3 times - will remove later
+    utils.pause_until_new_epoch(no_epochs=3)
 
 
 @pytest.mark.full
@@ -858,7 +862,7 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-# @pytest.mark.skip(reason='https://github.com/vegaprotocol/system-tests/issues/1115')
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6113")
 def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(context):
     """
     0056-REWA-001, 0056-REWA-002, 0056-REWA-010,0056-REWA-013,0056-REWA-020,0056-REWA-023,0056-REWA-030,0056-REWA-033
