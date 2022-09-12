@@ -17,7 +17,7 @@ from settings import *
 from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.networkMod import networkMod
-from settings import ROOT_DIR, VEGATOOLS
+from settings import ROOT_DIR
 
 
 api = apiMod.API()
@@ -104,14 +104,14 @@ def get_scanners():
 
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
-    #  owner. That way we don't risk blowing away any other vegatools in use on the machine.
+    #  owner. That way we don't risk blowing away any other vega streams in use on the machine.
     for p in psutil.process_iter(['name']):
         try:
-            if "vegatools" in p.name() and "stream" in p.cmdline():
-                logging.info(f"Killing preexisting vegatools process: {p.cmdline()}")
+            if "vega" in p.name() and "stream" in p.cmdline():
+                logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
                 p.kill()
         except psutil.NoSuchProcess as e:
-            logging.debug(f"Unable to kill vegatools process which is already dead: {p}")
+            logging.debug(f"Unable to kill vega streaming process which is already dead: {p}")
 
 
 def check_scanners_for_errors(popens):
@@ -221,8 +221,8 @@ def set_up(request, context):
     # Open the connection to vega.
     api.refresh_channels()
     logging.info(f"Scanner cleanup")
-    assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
-    logging.info(f"Using vegatools found at: {VEGATOOLS}")
+    # assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
+    # logging.info(f"Using vegatools found at: {VEGATOOLS}")
     kill_vegatools()
     clean_eventscanner_dir()  # Can only do this once existing processes have been killed
 
