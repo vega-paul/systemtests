@@ -9,7 +9,7 @@ from modules.utils import utils
 import settings
 
 
-@pytest.fixture(autouse=True, scope="function")
+@pytest.fixture(autouse=True)
 def setup(context):
     marketsTrading.traders(
         context, count=1, deposit=True, new_trader_set=True, trader_type="whales"
@@ -36,7 +36,7 @@ def test_NewLargeShapesProportions(
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
-    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
+    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-003)
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -137,7 +137,7 @@ def test_RepriceLPOrders(
 ):
     """
     Liquidity orders are repriced when reference price changes.
-    All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
+    All orders created by an LP commitment must be pegged orders (0038-OLIQ-004)
     A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-017)
     Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
     """
@@ -286,7 +286,6 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
@@ -294,15 +293,13 @@ def test_TradeLPOrder(
 ):
     """
     LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
-    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
+    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-005)
     """
 
     market = context["MarketID"]
 
     # Setup trader
-    ruser = marketsTrading.traders(
-        context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique"
-    )[0]
+    ruser = marketsTrading.traders(context, deposit=True, update_balance=True, new_trader_set=True, trader_type="unique")[0]
     pub_key = context["pubkeys"][ruser]
 
     traders = context["traders"]
@@ -311,14 +308,14 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
-    expected_sells_pre_provision =  depth_prec([
+    expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
-        {"numberOfOrders": "1", "price": "100000", "volume": "1"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
+        {"numberOfOrders": "1", "price": "100_000", "volume": "1"},
     ], market)
 
     marketsTrading.CheckMarketDepth(
@@ -349,13 +346,13 @@ def test_TradeLPOrder(
 
     expected_buys_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_pre_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -383,14 +380,14 @@ def test_TradeLPOrder(
 
     expected_buys_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "898", "volume": "18.51382"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     expected_sells_post_provision = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
@@ -431,14 +428,14 @@ def test_TradeLPOrder(
 
     expected_buys_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
-        {"numberOfOrders": "1", "price": "99", "volume": "16695.78622"},
-        {"numberOfOrders": "1", "price": "98", "volume": "169.64697"},
+        {"numberOfOrders": "1", "price": "99", "volume": "29640.23747"},
+        {"numberOfOrders": "1", "price": "98", "volume": "723.03412"},
     ], market)
 
     expected_sells_post_trade = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1357.20924"},
-        {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
+        {"numberOfOrders": "1", "price": "1202", "volume": "13.43078"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -590,7 +587,7 @@ def test_CeaseLPBellowTargetStake(
     """
     Party tries to stops providing LP, but the request is Rejected as it is below the target stake threshold.
     If amending a commitment size would reduce the market's supplied liquidity below the target stake,
-    the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
+    the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-006)
     """
     # Setup trader
     market = context["MarketID"]
@@ -607,15 +604,15 @@ def test_CeaseLPBellowTargetStake(
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
 
-    buy_depth =  depth_prec([
+    buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
-    sell_depth =  depth_prec([
+    sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -644,14 +641,14 @@ def test_CeaseLPBellowTargetStake(
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "895", "volume": "0.79655"},
+        {"numberOfOrders": "1", "price": "895", "volume": "0.79643"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1055", "volume": "0.49290"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1205", "volume": "0.54341"},
+        {"numberOfOrders": "1", "price": "1205", "volume": "0.54337"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -677,7 +674,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
          {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
+         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
          {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1056', 'volume': '0.32635'},
@@ -705,7 +702,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
+                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
                             {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     marketsTrading.CheckMarketDepth(

@@ -508,43 +508,7 @@ def MarketDepthLoop(jsons, depth, direction):
     return match
 
 
-def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
-    """
-    Check marketdepth
-    allow for timeout to validate full results
-    """
-    request = trd_v2.GetLatestMarketDepthRequest(
-        market_id=marketId,
-    )
-    now = time.time()
-    while time.time() <= now + timeout:
-        try:
-            response = api.grpc_stub_trd_data_v2.GetLatestMarketDepth(request)
-            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            if jsons:
-                assert jsons["marketId"] == marketId
-                if buydepth:
-                    if not MarketDepthLoop(jsons, buydepth, "buy"):
-                        logging.info(f"Failed market depth check {buydepth} {jsons['buy']}")
-                        continue
-                else:
-                    assert jsons["buy"] == []
-                if selldepth:
-                    if not MarketDepthLoop(jsons, selldepth, "sell"):
-                        logging.info(f"Failed market depth check {selldepth} {jsons['sell']}")
-                        continue
-                else:
-                    assert jsons["sell"] == []
-                return
-        except AssertionError as e:
-            if time.time() < now + timeout - 0.5:
-                time.sleep(0.5)
-            else:
-                raise e
-    raise AssertionError("Market depth check has failed")
-
-
-def get_marketDepth(marketId, timeout=10):
+def get_market_depth(marketId, timeout=10):
     request = trd_v2.GetLatestMarketDepthRequest(market_id=marketId)
     now = time.time()
     while time.time() <= now + timeout:
@@ -557,6 +521,26 @@ def get_marketDepth(marketId, timeout=10):
             logging.info(f"Getting market depth has failed due to: {err}")
         except Exception as e:
             raise e
+
+
+def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
+    """
+    Check marketdepth
+    allow for timeout to validate full results
+    """
+    jsons = get_market_depth(marketId, timeout)
+    assert jsons["marketId"] == marketId
+    if buydepth:
+        assert MarketDepthLoop(jsons, buydepth, "buy"), \
+            f"Failed market depth check buy side. EXPECTED DEPTH:\n{buydepth}\nACTUAL DEPTH:\n{jsons['buy']}"
+    else:
+        assert jsons["buy"] == []
+    if selldepth:
+        assert MarketDepthLoop(jsons, selldepth, "sell"), \
+            f"Failed market depth check sell side. EXPECTED DEPTH:\n{selldepth}\nACTUAL DEPTH:\n{jsons['sell']}"
+    else:
+        assert jsons["sell"] == []
+    return
 
 
 def AssertPositions(
