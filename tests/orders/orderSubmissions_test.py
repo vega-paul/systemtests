@@ -34,7 +34,7 @@ def test_margin_taken_before_event(context):
     Margin will taken before the order is entered in to the book (0025-OCRE-002)
     """
     marketId = context['MarketID']
-    depth = marketsTrading.get_marketDepth(marketId)
+    depth = marketsTrading.get_market_depth(marketId)
     logging.info(f"Depth before test is {depth}")
 
     tr1 = context['traders'][0]
@@ -58,7 +58,7 @@ def test_margin_taken_before_event(context):
     success = False
     while now + 20 > time.time():
         margin_after = accountsMod.GetPartyAccountBal(context, tr1, "Margin", context["AssetID"])
-        depth_after = marketsTrading.get_marketDepth(marketId)['buy']
+        depth_after = marketsTrading.get_market_depth(marketId)['buy']
         if int(margin_after) > 0:
             if market_depth_updated == True:
                 raise AssertionError(f"Market Depth updated before margin")

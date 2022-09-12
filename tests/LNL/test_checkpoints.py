@@ -36,7 +36,7 @@ def test_checkpoint_loaded():
 
     assets = checkpoint_json["assets"]["assets"]
     network_params = checkpoint_json["network_parameters"]["params"]
-    delegates = checkpoint_json["delegate"]
+    delegates = checkpoint_json["delegation"]
     epoch = checkpoint_json["epoch"]
     stake_linkings = checkpoint_json["staking"]
 
@@ -210,7 +210,7 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
                 pending["epochSeq"] = str(int(current_epoch) + 1)
     # Now compare the lists.
     if "pending" in delegates:
-        assert json_compare(delegates["pending"], after_checkpoint_load_json["delegate"]["pending"])
+        assert json_compare(delegates["pending"], after_checkpoint_load_json["delegation"]["pending"])
     difference = set(delegates["autoDelegation"]).difference(set(after_checkpoint_load_json["delegate"]["autoDelegation"]))
     logging.info(f"Found differences in expected/resultant autodelegation.")
     while len(difference) > 0:

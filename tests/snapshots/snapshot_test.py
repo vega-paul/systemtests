@@ -2,6 +2,7 @@
 Test set for a core node's snapshotting functionality
 '''
 import json
+import logging
 
 import requests
 
@@ -162,10 +163,21 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     """
     # path to the snapshot database for this node 
     snapshotdb = os.path.join(restored_node.get_vega_home(),"state", "node", "snapshots")
-    cmd = [ VEGATOOLS, "snapshotdb",  f"--db-path={snapshotdb}"]
+    # TODO - the below is still using vegatools , tried changing it to use vega tools
+    # however the response structure changes , will look into it later
+    # output when using - vegatools snapshotdb --db-path=/Users/muthupandianvadivelu/muthu/vega/repos/networkdata/testnet/vega/node3/state/node/snapshots/
+    # is {"snapshots":[{"version":1710,"height":20509,"size":86},{"version":1711,"height":20521,"size":86},{"version":1712,"height":20533,"size":86}]}
+    # output whe using - ./vega tools snapshotdb --db-path=/Users/muthupandianvadivelu/muthu/vega/repos/networkdata/testnet/vega/node3/state/node/snapshots/
+    # Snapshots available: 3
+    # 	Height 20533, Version: 1712, Size 86, Hash: fecf9d7bd2439f8507a1665a018257092d0e5a71eb2fe70b3e70b259e8cd4ea9
+    # 	Height 20521, Version: 1711, Size 86, Hash: 49494d17208d1a39484d80c73b4dec2e80e4ee469f8166abd4aba790b2eceaeb
+    # 	Height 20509, Version: 1710, Size 86, Hash: f40a6de1e1ff9b8c095069b9410485c7754a07fb169a39328cfca7b851418d8f
+
+    cmd = [VEGATOOLS, "snapshotdb",  f"--db-path={snapshotdb}"]
     
     logging.info(" ".join(cmd))
     out = subprocess.check_output(cmd)
+    logging.info(f"Output of the restore command {cmd} is {out}")
 
     # check how many snapshots we have
     snapshot_data = json.loads(out)

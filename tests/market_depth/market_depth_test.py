@@ -63,7 +63,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
     # record depth on initial required market state (active or auction)
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
 
@@ -90,7 +90,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
         assert marketsTrading.market_depth_stream_check_matches(mdstrm, bdepth=bdepth)
 
     # check API
-    updated_depth = marketsTrading.get_marketDepth(market_id)
+    updated_depth = marketsTrading.get_market_depth(market_id)
     updated_buy_depth = len(updated_depth['buy'])
     updated_sell_depth = len(updated_depth['sell'])
     assert updated_buy_depth == buy_depth + new_depth_items_count
@@ -122,7 +122,7 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
         trader=traders[0],
         tforce="GTC",
     )
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
 
@@ -143,7 +143,7 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
     # check stream
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, bdepth=bdepth)
     # check API
-    amended_depth = marketsTrading.get_marketDepth(market_id)
+    amended_depth = marketsTrading.get_market_depth(market_id)
     buy_amend_depth = len(amended_depth['buy'])
     sell_amend_depth = len(amended_depth['sell'])
 
@@ -186,7 +186,7 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
         expireInSecs=None
     )
 
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
 
@@ -208,7 +208,7 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
     bdepth = {'price': '111700000', 'numberOfOrders': '1', 'volume': str(abs(precision_delta))}
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, bdepth=bdepth)
 
-    depth_traded = marketsTrading.get_marketDepth(market_id)
+    depth_traded = marketsTrading.get_market_depth(market_id)
     buy_depth_traded = len(depth_traded['buy'])
     sell_depth_traded = len(depth_traded['sell'])
     logging.info(f'DEPTH PARTIALLY FILLED\n{depth_traded}')
@@ -223,7 +223,7 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
             break
     # CANCEL the remaining order and check market depth API
     ordersMod.cancel_order(context, market_id, traders[0], ord_id1, True)
-    depth_canceled = marketsTrading.get_marketDepth(market_id)
+    depth_canceled = marketsTrading.get_market_depth(market_id)
     buy_depth_canceled = len(depth_canceled['buy'])
     logging.info(f'DEPTH AFTER CANCELLATION\n{depth_canceled}')
     assert buy_depth_canceled == buy_depth_traded - 1
@@ -241,7 +241,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
     _executor = ThreadPoolExecutor(5)
     mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
 
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     logging.info(f"DEPTH empty market\n{depth}")
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
@@ -269,7 +269,7 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_market_state(market_id, 'STATE_SUSPENDED')
 
-    orders_depth = marketsTrading.get_marketDepth(market_id)
+    orders_depth = marketsTrading.get_market_depth(market_id)
     updated_sell_depth = len(orders_depth['sell'])
 
     # sell side is empty
@@ -307,7 +307,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     # move to auction immediately for GFA
     ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
 
@@ -353,7 +353,7 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
     assert marketsTrading.market_depth_stream_check_matches(mdstrm, sdepth=sdepth)
 
     # make sure orders are on the book
-    depth = marketsTrading.get_marketDepth(market_id)
+    depth = marketsTrading.get_market_depth(market_id)
     buy_gfa_depth = len(depth['buy'])
     sell_gfa_depth = len(depth['sell'])
     assert buy_depth == buy_gfa_depth - 1

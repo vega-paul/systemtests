@@ -4,6 +4,7 @@ import logging
 
 import pytest
 
+from modules.apiMod.apiMod import API
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod as Wallet
@@ -19,6 +20,7 @@ import vega.commands.v1.commands_pb2 as commands_protos
 import hashlib
 import random
 
+api = API()
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
@@ -821,7 +823,8 @@ def test_importWalletInValidRecoverPhrase(context):
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
 
 
-@pytest.mark.skip(reason="Test NOT working fully - need dev help to fix")
+
+@pytest.mark.skip(reason="submission causes internal error in core -- need to open a bug")
 def test_submit_transaction_to_node(context):
     """
     This is a test to submit a transaction directly to a vega node without using wallet
@@ -851,10 +854,11 @@ def test_submit_transaction_to_node(context):
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = random.getrandbits(10 * 8)
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=1, hashFunction="sha3_24_rounds")
-    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data}")
+    logging.info(f"pow input tid {tx_id}, {block_hash} ")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
@@ -869,6 +873,18 @@ def test_submit_transaction_to_node(context):
     # Create the transaction to be submitted
     # Have provided an arbitrary value for the signature - ideally we should get back a rejection message from core
     # Also, have provided an arbitrary public key for the transaction
+
+    # notes on signature generation: when we come to needing to submit a transaction like this with a valid signature
+    # the steps to do this will be to:
+    # - take the marshalled byte-string of input data input_data.SerializeToString()
+    # - encode it into base64 base64_input_data=base64.b64encode(input_data_serialised).decode('ASCII')
+    # - call `vegawallet message sign --message=base64_input_data --wallet=[wallet name] --pubkey=[pubkey for pair to sign with] --passphrase-file=[path to file with wallet pin] --output=json`
+    # - parse the json result and decode from base64 signature = base64.b64decode(output_signature.encode())
+    # - set value to the hex of the signature value=signature.hex()
+    #
+    # Alternatively you could generate keys outside of the wallet too using some ed25519 python crypto package, and copy what the wallet does into python
+
+
     trans = transaction_proto.Transaction(
         input_data=serialised,
         signature=signature_proto.Signature(
@@ -889,15 +905,12 @@ def test_submit_transaction_to_node(context):
         tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
     )
 
-    # Then submit the request - this is where the issue is
-    # When the transaction is submitted , no response is received
-    # Checked the core logs and can't find anything to suggest that the transaction has reached core
-    # This is where we need some dev help to troubleshoot and get the SubmitTransaction request working
-    resp = trading_grpc.CoreService.SubmitTransaction(request=request, target="127.0.0.1:3002")
+    # Then submit the request - currently causes an INTERNAL-ERROR which I suspect is because
+    # the junk signature won't verify. This is a bug, it should return a valid SubmitTransactionReponse
+    # with a reasonable error code and an error string saying what user input was wrong
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
     logging.info(f"Resp is {resp}")
 
-    # When a response is received , check the response
-    logging.info("End of Test")
-
+    
 
 
