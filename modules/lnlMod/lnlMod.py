@@ -286,7 +286,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
 def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
     """Checks that the supplied traders appear somewhere in the delegations of the checkpoint, that those delegations
     still exist, and that rewards have been paid in every epoch since the checkpoint."""
-    active_delegations = checkpoint_json['delegate']['active']
+    active_delegations = checkpoint_json['delegation']['active']
     restart_epoch = int(checkpoint_json['epoch']['seq'])
     current_epoch = networkMod.getEpochData().epoch.seq
     logging.info(f"Expecting to find rewards from epoch {restart_epoch} to {current_epoch - 1}")
@@ -548,7 +548,8 @@ def convert_to_json(checkpoint_file):
 
 def vegatools(args):
     vegatools_args = [
-        VEGATOOLS,
+        VEGA_BIN,
+        "tools"
         ]
     vegatools_args.extend(args)
     logging.info(vegatools_args)

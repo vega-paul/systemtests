@@ -493,8 +493,8 @@ def test_pending_delegations(context):
 def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
     restart_epoch = int(cp_json['epoch']['seq'])
     assert "pending" in cp_json[
-        'delegate'], f"No pending delegations found. Perhaps delegation is already active? Looking for {prop_pub_key} in {cp_json['delegate']['active']}"
-    pending_delegations = cp_json['delegate']['pending']
+        'delegation'], f"No pending delegations found. Perhaps delegation is already active? Looking for {prop_pub_key} in {cp_json['delegation']['active']}"
+    pending_delegations = cp_json['delegation']['pending']
     assert len(pending_delegations) > 0, "No pending delegations found in checkpoint."
     assert pending_delegations[0]['party'] == prop_pub_key
     assert pending_delegations[0]['amount'] == str(amount)
