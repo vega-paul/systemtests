@@ -104,7 +104,6 @@ def test_transfers_to_metric_based_reward_accounts_must_be_recurring_transfers(c
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6113")
 def test_funding_reward_accounts_recurring(context):
     """
     0056-REWA-001
@@ -862,7 +861,6 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6113")
 def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(context):
     """
     0056-REWA-001, 0056-REWA-002, 0056-REWA-010,0056-REWA-013,0056-REWA-020,0056-REWA-023,0056-REWA-030,0056-REWA-033
