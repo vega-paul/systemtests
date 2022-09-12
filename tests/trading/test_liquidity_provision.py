@@ -391,7 +391,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43139"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
-    logging.info(f'MARKET DEPTH 3\n{marketsTrading.get_market_depth(market)}')
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -439,7 +438,6 @@ def test_TradeLPOrder(
         {"numberOfOrders": "1", "price": "1202", "volume": "13.43078"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
-    logging.info(f'MARKET DEPTH 4\n{marketsTrading.get_market_depth(market)}')
 
     marketsTrading.CheckMarketDepth(
         marketId=market,
@@ -606,15 +604,15 @@ def test_CeaseLPBellowTargetStake(
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
 
-    buy_depth =  depth_prec([
+    buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1827.85527"},
+        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
-    sell_depth =  depth_prec([
+    sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1372.82686"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -643,14 +641,14 @@ def test_CeaseLPBellowTargetStake(
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "895", "volume": "0.79655"},
+        {"numberOfOrders": "1", "price": "895", "volume": "0.79643"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1055", "volume": "0.49290"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1205", "volume": "0.54341"},
+        {"numberOfOrders": "1", "price": "1205", "volume": "0.54337"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -676,7 +674,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
          {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
+         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
          {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1056', 'volume': '0.32635'},
@@ -704,7 +702,7 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52807'},
+                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
                             {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     marketsTrading.CheckMarketDepth(
