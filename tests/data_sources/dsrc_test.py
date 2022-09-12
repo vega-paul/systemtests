@@ -813,3 +813,27 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
 
     assert marketsTrading.get_market_data(market1.id)['markPrice'] == '125'
     assert marketsTrading.get_market_data(market2.id)['markPrice'] == '135'
+
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer):
+   """0045-DSRC-017 - Data source transactions can be submitted by a party with zero balance in all assets"""
+   trader = marketsTrading.traders(context, count=1, deposit=False, trader_type='traders', deposit_amount=0,
+                                  new_trader_set=True)
+   balance = get_balances(trader)[0]
+   assert balance == 0
+   proposer = o_proposer
+   oracle = governMod.Oracle(context=context,
+                           public_key=trader,
+                           termination_key_name="trading.termination",
+                           termination_value="True",
+                           settlement_key_name="prices.BTC.value",
+                           settlement_condition="GtThan",
+                           settlement_value="100",
+                           )
+   market = governMod.Market(context, proposer=proposer, oracle=oracle)
+   market.propose(proposer)
+   ordersMod.reset_market(context, market.id, keep_orders=True)
+   oracle.send_message({oracle.termination_key_name: "True", oracle.settlement_key_name: "135"})
+   wait_for_market_settled(market.id)
