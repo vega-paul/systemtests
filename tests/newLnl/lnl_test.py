@@ -416,7 +416,7 @@ def test_recurring_rewards_transfer(context):
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
-        transfer_to_account=vega_asset_id,
+        transfer_to_account='0000000000000000000000000000000000000000000000000000000000000000',
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),
