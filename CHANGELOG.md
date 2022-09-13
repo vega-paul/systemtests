@@ -9,7 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
-- [1143](https://github.com/vegaprotocol/system-tests/pull/1143) - Additional ACs for amends
+- [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional coverage for amends spec
 - [1013](https://github.com/vegaprotocol/system-tests/pull/1013) - Tests for modifying assets.
 - [1104](https://github.com/vegaprotocol/system-tests/pull/1104) - Additional oracle tests
 - [1046](https://github.com/vegaprotocol/system-tests/pull/1046) - Upgraded tests to use datanode v2 api
