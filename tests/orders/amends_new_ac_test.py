@@ -11,8 +11,27 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from vega.commands.v1 import commands_pb2 as cmd
+from modules.apiMod.apiMod import API
 
 
+api = API()
+
+
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
+    governMod.market(context, create_new=True)
+
+
+@pytest.fixture(scope='module')
+def traders(context):
+    return marketsTrading.traders(context, count=5)
+
+
+@pytest.mark.xfail(reason="something shady about these margin balances")
+@pytest.mark.full
+@pytest.mark.order_amend
 def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
     """
     0004-AMND-021
