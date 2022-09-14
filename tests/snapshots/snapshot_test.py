@@ -13,6 +13,7 @@ from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
+from modules.vegacapsule import network
 
 from modules.vegacapsule.network import Network
 from settings import *
@@ -244,6 +245,7 @@ def test_snapshots_are_created_post_restore(context, with_new_node, set_snapshot
     0009-NP-SNAP-005
     Post a checkpoint restore we see snapshots continuing to be produced as before and can be used to add a node to the network
     """
+    network.Network.restart_network_from_checkpoint()
     new_node = with_new_node
     snapshot_interval = set_snapshot_interval
     snapshots_to_keep = 2
