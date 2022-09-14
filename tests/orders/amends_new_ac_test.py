@@ -111,15 +111,14 @@ def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
     ordersMod.amend_order(context, market=market.id, trader=size_down_trd, orderId=ord_id_3, sizeDelta=-2)  # size up
     ordersMod.amend_order(context, market=market.id, trader=size_up_trd, orderId=ord_id_4, sizeDelta=10)  # size down
 
-    for balance, trader, old_value in zip([price_up_trd_bal, price_down_trd_bal, size_up_trd_bal, size_down_trd_bal],
-                                          traders[:-2],
-                                          [price_up_trd_bal, price_down_trd_bal, size_up_trd_bal, size_down_trd_bal]):
-        wait_for_balance_not(balance,
+    for balance, trader in zip([price_up_trd_bal, price_down_trd_bal, size_up_trd_bal, size_down_trd_bal], traders[:-2]):
+        new_bal = wait_for_balance_not(balance,
                              trader,
                              "ACCOUNT_TYPE_MARGIN",
                              market.id,
                              wait=10)
-        logging.info(f'TRADER:{trader}\nBALANCE:{balance}\nOLD VALUE:{old_value}')
+        logging.info(f'\nOLD BALANCE:{balance}\nNEW BALANCE:{new_bal}')
+
     # make a second record of trader balances after the amendment
     price_up_trd_amd_bal, price_down_trd_amd_bal, size_up_trd_amd_bal, size_down_trd_amd_bal = accountsMod.get_balances(
         traders[:-2], "ACCOUNT_TYPE_MARGIN", asset, market.id)
