@@ -1,0 +1,45 @@
+[tool.poetry]
+name = "system-tests"
+version = "0.1.0"
+description = "Vega System Tests"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.8"
+pytest = "^7.1.2"
+psutil = "^5.9.1"
+protobuf = "3.19.3"
+grpcio = "^1.47.0"
+web3 = "^5.30.0"
+googleapis-common-protos = "^1.56.4"
+pandas = "^1.4.3"
+toml = "^0.10.2"
+deepdiff = "^5.8.1"
+pytest-bdd = "^6.0.1"
+py-solc-x = "^1.1.1"
+pytest-instafail = "^0.4.2"
+pytest-grpc = "^0.8.0"
+
+[tool.poetry.group.dev.dependencies]
+black = "^22.8.0"
+flakehell = "^0.9.0"
+
+[tool.isort]
+profile = "black"
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+line_length = 120
+known_first_party = ["vegaapiclient"]
+
+# FlakeHell is a Flake8 wrapper that makes it compatible with pyproject.toml
+[tool.flakehell]
+format = "colored"
+max_line_length = 120
+show_source = true
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
