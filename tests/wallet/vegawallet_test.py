@@ -823,8 +823,7 @@ def test_importWalletInValidRecoverPhrase(context):
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
 
 
-
-@pytest.mark.skip(reason="submission causes internal error in core -- need to open a bug")
+# @pytest.mark.skip(reason="submission causes internal error in core -- need to open a bug")
 def test_submit_transaction_to_node(context):
     """
     This is a test to submit a transaction directly to a vega node without using wallet
@@ -832,7 +831,7 @@ def test_submit_transaction_to_node(context):
     Checked the logs and looks like the txn isn't reaching core - not sure why
     """
     # Change the network param to a smaller value
-    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="1")
+    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="3")
 
     # Retrieve and store key data that's required for the proof of work calculation
     node_statistics = networkMod.get_api_statistics()
@@ -848,7 +847,7 @@ def test_submit_transaction_to_node(context):
     transaction_type = "vote_submission"
     transaction = commands_protos.VoteSubmission(
         value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id="ABCD"
+        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24"
     )
 
     transaction_info = {transaction_type: transaction}
@@ -856,19 +855,19 @@ def test_submit_transaction_to_node(context):
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=1, hashFunction="sha3_24_rounds")
-    logging.info(f"pow input tid {tx_id}, {block_hash} ")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=nonce,
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
         block_height=block_height,
         **transaction_info
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
-    serialised = chain_id_bytes + input_data.SerializeToString()
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
 
     # Create the transaction to be submitted
     # Have provided an arbitrary value for the signature - ideally we should get back a rejection message from core
@@ -884,18 +883,35 @@ def test_submit_transaction_to_node(context):
     #
     # Alternatively you could generate keys outside of the wallet too using some ed25519 python crypto package, and copy what the wallet does into python
 
+    # Generate a valid Signature from one of the wallets available
+    import base64
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
 
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+    r = wcli.signtx(base64_input_data, pub_key)
+    logging.info(f"Signature is {r.text}")
+    base64_signature = json.loads(r.text)["base64Signature"]
+    signature = base64.b64decode(json.loads(r.text)["base64Signature"].encode())
+    signature = signature.hex()
+    hex_signature = json.loads(r.text)["hexSignature"]
+
+    # Use the hex signature
     trans = transaction_proto.Transaction(
-        input_data=serialised,
+        input_data=input_data_serialised,
         signature=signature_proto.Signature(
-            value=os.urandom(6).hex(),
+            value=hex_signature,
             algo="vega/ed25519",
             version=1,
         ),
-        pub_key="44004f25139022ca550ba090934476818b621774889ac71b047a8fcefa51e8b2",
+        pub_key=pub_key,
         version=3,
         pow=transaction_proto.ProofOfWork(
-            tid=str(tx_id),
+            tid=tx_id.decode(),
             nonce=nonce
         ),
     )
@@ -910,6 +926,10 @@ def test_submit_transaction_to_node(context):
     # with a reasonable error code and an error string saying what user input was wrong
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
     logging.info(f"Resp is {resp}")
+    assert int(resp.code) == 0
+
+    # find transaction error event (the proposal doesn't exist after all)
+    utils.find_tx_error_event_by_hash(resp.tx_hash, timeout=5)
 
     
 
