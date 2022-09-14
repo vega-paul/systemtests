@@ -18,7 +18,6 @@ from modules.vegacapsule.network import Network
 from settings import *
 
 
-
 @pytest.fixture
 def set_snapshot_interval(context):
     """
@@ -32,7 +31,6 @@ def set_snapshot_interval(context):
     yield int(required_snapshot_interval)
 
     governMod.param_change(context, "snapshot.interval.length", old_value)
-
 
 
 @pytest.fixture
@@ -60,7 +58,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     
     0009-NP-SNAP-004
     The state of a node that is started from a snapshot should be identical to a node that had reached the same block height via replay.
-    Note: this one is hard to verify in in test and we rely on the node maintaining consensus to give us this confidence.
+    Note: this one is hard to verify in test and we rely on the node maintaining consensus to give us this confidence.
     """
 
     new_node = with_new_node
@@ -93,11 +91,10 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
 
-
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
     network_height = networkMod.get_api_statistics().statistics.block_height
     node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} networkMod height is {network_height}"
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
