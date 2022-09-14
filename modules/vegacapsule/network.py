@@ -390,7 +390,7 @@ class Node:
         """
         Start the node
         """
-        assert snapshot in { None, "local","statesync" }, f"unsupport snapshot start type {snapshot}"
+        assert snapshot in { None, "local", "statesync"}, f"unsupported snapshot start type {snapshot}"
 
         tm_config = self.read_tm_config()
         vega_config = self.read_vega_config()
@@ -486,8 +486,7 @@ class Token:
             'gas': 6721975,
             'gasPrice': w3.toWei('50', 'gwei')
         }
-        signed_tx = w3.eth.account.signTransaction(tx,
-                                                   private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
+        signed_tx = w3.eth.account.signTransaction(tx, private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
         txn_hash = w3.eth.sendRawTransaction(signed_tx.rawTransaction)
         if tokens > 0:
             balance_main_acc = self.instance.functions.balanceOf(networkMod.get_eth_accounts()[0]).call()
