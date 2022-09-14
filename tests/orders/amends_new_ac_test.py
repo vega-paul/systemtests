@@ -3,6 +3,7 @@ from google.protobuf.json_format import MessageToDict
 
 from modules.acctsMod import accountsMod
 from modules.acctsMod.accountsMod import wait_for_balances_greater, wait_for_balance_not
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
@@ -29,25 +30,36 @@ def traders(context):
     return marketsTrading.traders(context, count=5)
 
 
-@pytest.mark.xfail(reason="something shady about these margin balances")
+@pytest.mark.xfail(reason="this behavior is currently failing. checking with integration tests.")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
     """
-    0004-AMND-021
+    AMND-021
     Amending an order in a way that increases the volume sufficiently leads to margin account balance increasing
-    0004-AMND-022
+    AMND-022
     Amending an order in a way that decreases the volume sufficiently leads to margin account balance decreasing
-    0004-AMND-023
+    AMND-023
     Amending an order by placing it at a sufficiently lower price will lead to margin account balance decreasing
-    0004-AMND-024
+    AMND-024
     Amending an order by placing it at sufficiently higher price will lead to margin account balance increasing
     """
-    market = governMod.Market(context, proposer=proposer)
+    asset = context["AssetID"]
+
+    liq_prov_dict = dict()
+    liq_prov_dict["commitment"] = astsMod.scale_to_asset_decimal_places(asset, 3905000)
+    liq_prov_dict["fee"] = "0.3"
+    liq_prov_dict["bshape"] = [
+        [2, "bestBidPrice", 4],
+    ]
+    liq_prov_dict["shape"] = [
+        [13, "bestOfferPrice", 5],
+    ]
+
+    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov_dict)
     market.propose(proposer)
     # cleanup all orders on the book
     ordersMod.reset_market(context, market.id, state_reqd='TRADING_MODE_OPENING_AUCTION')
-    asset = context["AssetID"]
 
     traders = marketsTrading.traders(context, count=6, new_trader_set=True)
     price_up_trd, price_down_trd, size_up_trd, size_down_trd, tr1, tr2 = traders
@@ -55,8 +67,8 @@ def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
     order_profile_dict = [
         {"market": market.id, 'size': 5, 'price': 1001, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
         {"market": market.id, 'size': 5, 'price': 951, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 947, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1005, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 950, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 5, 'price': 1101, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
         {"market": market.id, 'size': 1, 'price': 100, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
         {"market": market.id, 'size': 1, 'price': 100_000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'}]
     order_list = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
@@ -118,6 +130,11 @@ def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
                              market.id,
                              wait=10)
         logging.info(f'\nOLD BALANCE:{balance}\nNEW BALANCE:{new_bal}')
+        wait_for_balance_not(new_bal,
+                             trader,
+                             "ACCOUNT_TYPE_MARGIN",
+                             market.id,
+                             wait=10)
 
     # make a second record of trader balances after the amendment
     price_up_trd_amd_bal, price_down_trd_amd_bal, size_up_trd_amd_bal, size_down_trd_amd_bal = accountsMod.get_balances(
