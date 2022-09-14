@@ -735,7 +735,6 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
         erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
 def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     """Checks erc20 assets are stored in checkpoints"""
     erc20_asset = governMod.ERC20Asset(name="Test Asset",
