@@ -9,6 +9,7 @@ from modules.apiMod.apiMod import API
 from web3 import Web3
 
 from modules.vegacapsule import network
+from settings import GLOBAL_REWARDS_ACCOUNT_NUMBER
 
 api = API()
 
@@ -237,8 +238,8 @@ def set_recurring_vega_transfer():
     context = {
         "pubkeys": reward_transfer_wallet
     }
-    transfer_to_account = return_stagnet_erc20_asset_id()[1]
-    vega_asset_id = transfer_to_account
+    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
+    vega_asset_id = return_stagnet_erc20_asset_id()[1]
     transfer_amount = 2 * 10 ** 18
     transfers = transferMod.Transfers(
                                      transfer_from_account="stagnet_transfer_wallet2",
@@ -281,8 +282,8 @@ def cancel_transfer(id):
         "pubkeys": reward_transfer_wallet
     }
     # Cancel is currently an instance method. Create a dummy object to make the call.
-    transfer_to_account = return_stagnet_erc20_asset_id()[1]
-    vega_asset_id = transfer_to_account
+    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
+    vega_asset_id = return_stagnet_erc20_asset_id()[1]
     transfer_amount = 2 * 10 ** 18
     t = transferMod.Transfers(
                              transfer_from_account="stagnet_transfer_wallet2",
