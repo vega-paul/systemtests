@@ -48,7 +48,6 @@ def with_new_node():
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.snapshot
-@pytest.mark.network_infra
 def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     """
     0009-NP-SNAP-001
@@ -243,14 +242,16 @@ def check_node_not_fallen_out_of_consensus(node, diff=None):
 
 
 @pytest.mark.snaps
+@pytest.mark.snapshot
+@pytest.mark.network_infra
 def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
     """
     0009-NP-SNAP-005
-    Post a checkpoint restore we see snapshots continuing to be produced as before and can be used to add a node to the network
+    Post a checkpoint restore we see snapshots continue to be produced as before and can be used to add a node to the network
     """
     new_node = with_new_node
     snapshot_interval = set_snapshot_interval
-    snapshots_to_keep = 2
+    snapshots_to_keep = 3
     config = switch_on_tendermint_state_sync(new_node)
 
     # set number of snaps to keep
@@ -283,7 +284,6 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     new_node.write_tm_config(config)
 
     vega_config["Snapshot"]["StartHeight"] = -1
-    vega_config["Snapshot"]["KeepRecent"] = 3
     new_node.write_vega_config(vega_config)
 
     logging.info(f"Restarting {new_node.get_name()} from local snapshot")
@@ -291,10 +291,10 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     new_node.wait_until_ready()
 
     # check node continues to produce snapshots after restore
-    more_snapshots_to_keep = 3
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * more_snapshots_to_keep+19)
-    check_node_not_fallen_out_of_consensus(node=new_node, diff=more_snapshots_to_keep)
+    new_snapshots_to_keep = 3
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * new_snapshots_to_keep+1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=new_snapshots_to_keep)
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
-    assert_snapshots_kept(new_node, snapshot_interval, more_snapshots_to_keep)
+    assert_snapshots_kept(new_node, snapshot_interval, new_snapshots_to_keep)
