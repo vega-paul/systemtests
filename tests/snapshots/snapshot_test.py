@@ -241,7 +241,6 @@ def check_node_not_fallen_out_of_consensus(node, diff=None):
     assert abs(int(network_height) - int(node_height)) < diff, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
 
 
-@pytest.mark.snaps
 @pytest.mark.snapshot
 @pytest.mark.network_infra
 def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
