@@ -1425,69 +1425,93 @@ def test_AmendPriceGTCOrder(
         traders,
 ):
     """
-    0004-AMND-009, 0004-AMND-011
+    0004-AMND-009, 0004-AMND-011, 0004-AMND-027
     Trader submits Buy GTC order.
     The order's price is being amended.
     Result: Order has a new Price
+    Order can be amended multiple times
     """
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
-        market=context["MarketID"],
-        size=21,
-        price=22,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
+                                                       market=context["MarketID"],
+                                                       size=21,
+                                                       price=22,
+                                                       side="Buy",
+                                                       trader=context["traders"][0],
+                                                       tforce="GTC",
+                                                       )
     ord_id = ordersMod.find_and_verify_order_event(context,
-        market=context["MarketID"],
-        trader=context["traders"][0],
-        size=21,
-        price=22,
-        status="Active",
-        ordRef=ord_ref_1,
-        tforce="GTC",
-        ordtype="Limit",
-    )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=1000
-    )
+                                                   market=context["MarketID"],
+                                                   trader=context["traders"][0],
+                                                   size=21,
+                                                   price=22,
+                                                   status="Active",
+                                                   ordRef=ord_ref_1,
+                                                   tforce="GTC",
+                                                   ordtype="Limit",
+                                                   )
+    # amend the price of the order on v2
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=1000)
+    # amend the size of the order on v3
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id,
+                          sizeDelta=5)
+    # check v2
     assert (
-        ordersMod.find_and_verify_order_event(context,
-            market=context["MarketID"],
-            trader=context["traders"][0],
-            size=21,
-            price=1000,
-            status="Active",
-            ordRef=ord_ref_1,
-            tforce="GTC",
-            ordtype="Limit",
-            amendVer="2",
-        )
-        is not None
+            ordersMod.find_and_verify_order_event(context,
+                                                  market=context["MarketID"],
+                                                  trader=context["traders"][0],
+                                                  size=21,
+                                                  price=1000,
+                                                  status="Active",
+                                                  ordRef=ord_ref_1,
+                                                  tforce="GTC",
+                                                  ordtype="Limit",
+                                                  amendVer="2",
+                                                  )
+            is not None
     )
     order = ordersMod.Get_Order_ById(ord_id, ver=2)
     ordersMod.Verify_Order(context,
-        order,
-        id=ord_id,
-        marketId=context["MarketID"],
-        partyId=traders[0],
-        size="21",
-        price="1000",
-        remaining="21",
-        tif="GTC",
-        status="Active",
-        side="Buy",
-        kind="Limit",
+                           order,
+                           id=ord_id,
+                           marketId=context["MarketID"],
+                           partyId=traders[0],
+                           size="21",
+                           price="1000",
+                           remaining="21",
+                           tif="GTC",
+                           status="Active",
+                           side="Buy",
+                           kind="Limit",
+                           )
+    # check v3
+    assert (
+            ordersMod.find_and_verify_order_event(context,
+                                                  market=context["MarketID"],
+                                                  trader=context["traders"][0],
+                                                  size=26,
+                                                  price=1000,
+                                                  status="Active",
+                                                  ordRef=ord_ref_1,
+                                                  tforce="GTC",
+                                                  ordtype="Limit",
+                                                  amendVer="3",
+                                                  )
+            is not None
     )
-    ordersMod.limit_order_submit(context,
-        market=context["MarketID"],
-        size=21,
-        price=1000,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTT",
-        expireInSecs=120,
-    )
+    order = ordersMod.Get_Order_ById(ord_id, ver=3)
+    ordersMod.Verify_Order(context,
+                           order,
+                           id=ord_id,
+                           marketId=context["MarketID"],
+                           partyId=traders[0],
+                           size="26",
+                           price="1000",
+                           remaining="26",
+                           tif="GTC",
+                           status="Active",
+                           side="Buy",
+                           kind="Limit",
+                           )
 
 
 @pytest.mark.full
