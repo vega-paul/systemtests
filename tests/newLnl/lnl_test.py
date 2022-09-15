@@ -18,7 +18,7 @@ from modules.vegacapsule import network
 
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
-from settings import VEGA_POOL_ADDR
+from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 
 pytestmark = pytest.mark.network_infra
 
@@ -416,7 +416,7 @@ def test_recurring_rewards_transfer(context):
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
-        transfer_to_account='0000000000000000000000000000000000000000000000000000000000000000',
+        transfer_to_account= GLOBAL_REWARDS_ACCOUNT_NUMBER,
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),

@@ -1176,7 +1176,7 @@ def fund_global_reward_account(context, token_amount=None):
     # Fund the global rewards account
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_from_account = context["rewards_trader"][0][0]
-    transfer_to_account = networkMod.return_VEGA_asset_details()[1]
+    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
     wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
 
     # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust

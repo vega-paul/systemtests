@@ -214,7 +214,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 
     # Identify the accounts for the from and to accounts
     transfer_from_account = context["trader"][0][0]
-    transfer_to_account = context["AssetID"]
+    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200)
 
     # Store the balances before transfer
@@ -1206,7 +1206,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
     token = network.Token()
     network.ERC20Bridge().erc20_deposits(context, token, context["trader"][0][0], networkMod.get_eth_accounts()[8], deposit_vega_tokens,
                                True, True)
-    transfer_to_account = networkMod.return_VEGA_asset_details()[1]
+    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=120)
 
     # Check for Balances after Deposit
