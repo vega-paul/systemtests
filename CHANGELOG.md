@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
 - [1013](https://github.com/vegaprotocol/system-tests/pull/1013) - Tests for modifying assets.
 - [1104](https://github.com/vegaprotocol/system-tests/pull/1104) - Additional oracle tests
