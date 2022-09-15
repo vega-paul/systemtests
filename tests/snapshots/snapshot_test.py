@@ -282,6 +282,7 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     new_node.write_tm_config(config)
 
     vega_config["Snapshot"]["StartHeight"] = -1
+    vega_config["Snapshot"]["KeepRecent"] = 3
     new_node.write_vega_config(vega_config)
 
     logging.info(f"Restarting {new_node.get_name()} from local snapshot")
