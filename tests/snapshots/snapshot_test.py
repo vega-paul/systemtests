@@ -234,18 +234,19 @@ def switch_on_tendermint_state_sync(node):
     logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
     return config
 
+
 def check_node_not_fallen_out_of_consensus(node, diff=None):
     network_height = networkMod.get_api_statistics().statistics.block_height
     node_height = node.statistics().block_height
     assert abs(int(network_height) - int(node_height)) < diff, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
 
 
-def test_snapshots_are_created_post_restore(context, with_new_node, set_snapshot_interval):
+@pytest.mark.snaps
+def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
     """
     0009-NP-SNAP-005
     Post a checkpoint restore we see snapshots continuing to be produced as before and can be used to add a node to the network
     """
-    network.Network.restart_network_from_checkpoint()
     new_node = with_new_node
     snapshot_interval = set_snapshot_interval
     snapshots_to_keep = 2
@@ -264,6 +265,64 @@ def test_snapshots_are_created_post_restore(context, with_new_node, set_snapshot
     # keep the new node running until it has generated enough snapshots
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep+1)
     check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+
+    # restart the network from checkpoint
+    network.Network.restart_network_from_checkpoint()
+
+    # keep the new node running until it has generated enough snapshots
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+
+    # stop the node and check the snapshot it has produced
+    new_node.stop()
+    assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
+
+    # restart node from local snapshot
+    config["statesync"]["enable"] = "false"
+    new_node.write_tm_config(config)
+
+    vega_config["Snapshot"]["StartHeight"] = -1
+    new_node.write_vega_config(vega_config)
+
+    logging.info(f"Restarting {new_node.get_name()} from local snapshot")
+    new_node.start()
+    new_node.wait_until_ready()
+
+    # check node continues to produce snapshots after restore
+    more_snapshots_to_keep = 3
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * more_snapshots_to_keep)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=more_snapshots_to_keep)
+
+    # stop the node and check the snapshots it has produced
+    new_node.stop()
+    assert_snapshots_kept(new_node, snapshot_interval, more_snapshots_to_keep)
+
+
+@pytest.mark.snaps
+def test_no_checkpoint(context, with_new_node, set_snapshot_interval):
+    """
+    0009-NP-SNAP-005
+    Post a checkpoint restore we see snapshots continuing to be produced as before and can be used to add a node to the network
+    """
+    new_node = with_new_node
+    snapshot_interval = set_snapshot_interval
+    snapshots_to_keep = 2
+    config = switch_on_tendermint_state_sync(new_node)
+
+    # set number of snaps to keep
+    vega_config = new_node.read_vega_config()
+    vega_config["Snapshot"]["KeepRecent"] = snapshots_to_keep
+    new_node.write_vega_config(vega_config)
+
+    # start the node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start()
+    new_node.wait_until_ready()
+
+    # keep the new node running until it has generated enough snapshots
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep+1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+
     # stop the node and check the snapshot it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
