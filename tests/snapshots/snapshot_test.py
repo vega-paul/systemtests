@@ -340,7 +340,7 @@ def test_no_checkpoint(context, with_new_node, set_snapshot_interval):
 
     # check node continues to produce snapshots after restore
     more_snapshots_to_keep = 3
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * more_snapshots_to_keep)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * more_snapshots_to_keep+1)
     check_node_not_fallen_out_of_consensus(node=new_node, diff=more_snapshots_to_keep)
 
     # stop the node and check the snapshots it has produced
