@@ -1803,7 +1803,7 @@ def CreateFuture(context,
             oracle_spec_binding=oracle.spec_binding,
             oracle_spec_for_settlement_price=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
-            settlement_price_decimals=precision
+            settlement_data_decimals=precision
         )
     else:
         fut = gov.FutureProduct(
@@ -1811,7 +1811,7 @@ def CreateFuture(context,
             oracle_spec_binding=oracle.spec_binding,
             oracle_spec_for_settlement_price=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
-            settlement_price_decimals=precision
+            settlement_data_decimals=precision
         )
     return fut
 
@@ -1830,7 +1830,7 @@ def UpdateFuture(context,
             oracle_spec_binding=oracle.spec_binding,
             oracle_spec_for_settlement_price=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
-            settlement_price_decimals=precision
+            settlement_data_decimals=precision
         )
     except Exception as future_build_err:
         logging.info(future_build_err)
