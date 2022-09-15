@@ -1214,7 +1214,7 @@ class ERC20Asset(BaseAsset):
             updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() <= now + 30 and not updated:
+        while time.time() <= now + 40 and not updated:
             time.sleep(0.2)
             # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
             assets = astsMod.get_api_assets()["assets"]
