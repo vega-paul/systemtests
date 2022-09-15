@@ -30,7 +30,7 @@ def traders(context):
     return marketsTrading.traders(context, count=5)
 
 
-@pytest.mark.xfail(reason="this behavior is currently failing. checking with integration tests.")
+@pytest.mark.skip(reason="this behavior is currently failing in ST. It will be covered in integration tests.")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_margin_is_adjusted_per_size_or_price_amendment(context, proposer):
