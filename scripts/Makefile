@@ -84,7 +84,11 @@ endif
 
 
 # In the mainnet case, we have no smartcontracts file to mount.
-smartcontractsmount=-v "${NETWORK_HOME_PATH}/smartcontracts/addresses.json:/workspace/addresses.json"
+define smartcontractsmount
+-v "${NETWORK_HOME_PATH}/smartcontracts:/workspace/smartcontracts" \
+-e "SMART_CONTRACTS_ADDRESSES=/workspace/smartcontracts/addresses.json"
+endef
+
 
 VEGA_LOG_LEVEL ?= Info
 
@@ -321,6 +325,7 @@ prepare-go-dirs:
 prepare-test-docker-image: build-vega-tools
 	@echo "Build test docker image: Start"
 	@docker build \
+		--build-arg UID=${UID} --build-arg GID=${GID} \
 		--cache-from ghcr.io/vegaprotocol/system-tests:latest \
 		-f "${SYSTEM_TEST_DIR}/docker/test.dockerfile" \
 		-t "system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
@@ -475,8 +480,6 @@ run-tests: vegacapsule-check
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-e "SYSTEM_TESTS_LNL_LOAD_TIMEOUT=${SYSTEM_TESTS_LNL_LOAD_TIMEOUT}" \
-		-e "PATH=$$PATH:/vegatools" \
-		-e "SMART_CONTRACTS_ADDRESSES=/workspace/addresses.json" \
 		-e "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}" \
 		-e "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}" \
 		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
@@ -484,20 +487,21 @@ run-tests: vegacapsule-check
 		-e "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}" \
 		-e "DV_MAINNET=${DV_MAINNET}" \
 		-e "USE_CACHE=${USE_CACHE}" \
-		-e "VEGACAPSULE_BIN=/vegacapsule" \
+		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
-		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
-		-v "${VEGACAPSULE_BIN_LINUX}:/vegacapsule" \
+		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/usr/local/bin/vegatools" \
+		-v "${VEGACAPSULE_BIN_LINUX}:/usr/local/bin/vegacapsule" \
 		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
 		-v "/tmp/vega-1.sock:/tmp/vega-1.sock" \
 		-w "/workspace" \
 		--network="host" \
+		-t \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "pytest -v \
-			        -rs \
+			bash -c "poetry run pytest -v \
+				-rs \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				${TEST_EXTRA_PYTEST_ARGS} \

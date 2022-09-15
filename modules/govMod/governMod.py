@@ -1214,7 +1214,7 @@ class ERC20Asset(BaseAsset):
             updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
         expected_status = "STATUS_ENABLED"
         now = time.time()
-        while time.time() <= now + 30 and not updated:
+        while time.time() <= now + 40 and not updated:
             time.sleep(0.2)
             # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
             assets = astsMod.get_api_assets()["assets"]
@@ -2203,21 +2203,22 @@ def Vote_Registered_Proposal(context, vstrm, trader, propID, voteYN):
                     return True
     return False
 
-def GetProposalByID(propID=None, extra_wait=0, expect_err=None):
+def GetProposalByID(propID=None, extra_wait=0, expect_err_message=None, expect_err_status=None):
     req = api.trd_v2.GetGovernanceDataRequest(proposal_id=propID)
     now = time.time()
     while time.time() <= now + (extra_wait + 10):
         try:
             resp = api.grpc_stub_trd_data_v2.GetGovernanceData(req)
             jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-            if expect_err is None:
+            if expect_err_message is None:
                 return jsons
             else:
-                raise AssertionError(f"Did not receive expected error: {expect_err}")
+                raise AssertionError(f"Did not receive expected error: {expect_err_message} ({expect_err_status})")
         except grpc.RpcError as e:
-            if expect_err:
-                assert expect_err in str(e)
-                logging.info(f"Found expected error when querying proposal ID: {expect_err}")
+            if expect_err_message:
+                assert f"grpc_message:\"{expect_err_message}\"" in str(e)
+                assert f"grpc_status:{expect_err_status}" in str(e)
+                logging.info(f"Found expected error when querying proposal ID: {expect_err_message} ({expect_err_status})")
                 return
             logging.info(str(e))
     logging.info(f"Failed to return a response from GetProposalByID {propID}")

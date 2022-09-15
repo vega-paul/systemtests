@@ -2,7 +2,7 @@
 
 SHELL := /usr/bin/env bash
 GENERATED_DIR := vegaapiclient/generated
-VEGAPROTOS ?= $(GOPATH)/src/code.vegaprotocol.io/protos
+VEGAPROTOS ?= ../vega/protos/sources
 
 .PHONY: default
 default:

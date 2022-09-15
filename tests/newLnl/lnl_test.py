@@ -18,7 +18,7 @@ from modules.vegacapsule import network
 
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
-from settings import VEGA_POOL_ADDR
+from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 
 pytestmark = pytest.mark.network_infra
 
@@ -60,7 +60,7 @@ def test_restart_from_checkpoint_basic():
     network.Network.restart_network_from_checkpoint()
     # Just check that the networkMod still appears "active". Other tests validate data/functionality etc...
     utils.pause_until_new_epoch()
-    
+
 
 def test_checkpoint_frequency_set_in_net_params(context):
     """
@@ -244,7 +244,7 @@ def test_proposed_market_no_votes_not_restored(context,
     starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
                                                                                   "ACCOUNT_TYPE_MARGIN"])
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                               enactTimeOffset=3 * 24 * 60 * 60)
+                              enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
@@ -254,7 +254,7 @@ def test_proposed_market_no_votes_not_restored(context,
     # Funds returned. Proposal gone.
     accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
-    governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+    governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
 def test_proposed_market_with_votes_not_restored(context,
@@ -269,7 +269,7 @@ def test_proposed_market_with_votes_not_restored(context,
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                               enactTimeOffset=3 * 24 * 60 * 60)
+                              enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     market.vote(voter_profile=[proposer], vote_profile=['N'], confirm_vote=True)
     governMod.wait_for_proposal_votes(market.id, no=1)
@@ -280,7 +280,7 @@ def test_proposed_market_with_votes_not_restored(context,
     # Funds returned. Proposal gone.
     accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
-    governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+    governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
 def test_rejected_market_proposal_not_restored(context,
@@ -295,7 +295,7 @@ def test_rejected_market_proposal_not_restored(context,
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20,
-                               enactTimeOffset=3 * 24 * 60 * 60)
+                              enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     # Wait for the proposal to be rejected.
@@ -305,7 +305,7 @@ def test_rejected_market_proposal_not_restored(context,
     # Funds returned. Proposal gone.
     accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
-    governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+    governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
 @pytest.mark.network_infra_smoke
@@ -387,7 +387,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         "side": "Buy",
         "trader": traders[0],
         "tforce": "GTC",
-        })
+    })
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
     ordersMod.wait_for_order_volume_remaining(orders[1][0],
@@ -416,7 +416,7 @@ def test_recurring_rewards_transfer(context):
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
-        transfer_to_account='0000000000000000000000000000000000000000000000000000000000000000',
+        transfer_to_account= GLOBAL_REWARDS_ACCOUNT_NUMBER,
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),
@@ -442,7 +442,7 @@ def test_recurring_rewards_transfer(context):
                                  wait=60)
     # Check the state one last time to be really sure.
     transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
-                                               expected_status="STATUS_PENDING")
+                                                expected_status="STATUS_PENDING")
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
     t.transfer_cancel()
@@ -558,7 +558,7 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                               enactTimeOffset=3 * 24 * 60 * 60)
+                              enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
     governMod.GetProposalByID(market.id)
@@ -566,7 +566,7 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     network.Network.restart_network_from_checkpoint(cp_filepath)
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
-    governMod.GetProposalByID(market.id, expect_err='"grpc_message":"NotFound error","grpc_status":5')
+    governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
 @pytest.mark.network_infra_smoke
@@ -611,16 +611,17 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     # Now add extra stake for second proposer
     # Call helper function rather than contract function, since this func will top up the eth account if needed.
     networkMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True,
-                                 already_scaled=True)
+                                already_scaled=True)
     network.Network.start_network_from_checkpoint(checkpoint)
     networkMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4),
-                                    timeout=60)
+                                   timeout=60)
     networkMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
     networkMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
     networkMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
 
     # tidy up the delegations
     networkMod.undelegate_all_existing_parties(context)
+
 
 def ensure_available_stake_and_undelegated(context, proposers):
     amounts = []
@@ -734,7 +735,6 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
         erc20_asset.withdraw_asset(trader1_pubkey, new_with_thresh, add_precision=False)
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5860")
 def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     """Checks erc20 assets are stored in checkpoints"""
     erc20_asset = governMod.ERC20Asset(name="Test Asset",
@@ -782,13 +782,13 @@ def test_erc20_asset_genesis_and_checkpoint_limits_different(context, proposer):
         "symbol": erc20_asset.sym,
         "total_supply": str(erc20_asset.totalSupply),
         "source": {
-          "erc20": {
-            "contract_address": erc20_asset.contract_address,
-            "lifetime_limt": "10",  # Wrong number
-            "withdraw_threadhold": "1"  # Wrong number
-          }
+            "erc20": {
+                "contract_address": erc20_asset.contract_address,
+                "lifetime_limt": "10",  # Wrong number
+                "withdraw_threadhold": "1"  # Wrong number
+            }
         }
-      }
+    }
 
     genesis_file = lnlMod.store_genesis(genesis)
     network.Network.start_network_from_checkpoint(checkpoint_file, genesis_file=genesis_file)
