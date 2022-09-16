@@ -295,12 +295,11 @@ class Transfers:
     def check_reward_payouts_from_events(self, event_type=None, max_wait=15, party_id=None, amount=None,
                                          reward_type=None, market_id=None,
                                          asset_id=None, percentage_reward=None, expected_events=None):
-        if self.txHash is None:
-            self.txHash = ""
+
         if amount is None and asset_id is None:
-            search_list = [party_id, self.txHash]
+            search_list = [party_id]
         else:
-            search_list = [party_id, amount, asset_id, reward_type, market_id, self.txHash]
+            search_list = [party_id, amount, asset_id, reward_type, market_id]
         reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
                                            tmout=time.time() + max_wait,
                                            search_list=search_list
