@@ -15,7 +15,7 @@ def transaction_verify(txHash):
 
 def trusted_block_hash():
     """
-    Request the latest block data from tendermint and return the a trusted height/hash that can be used
+    Request the latest block data from tendermint and return the trusted height/hash that can be used
     for tendermint's statesync
     """
     

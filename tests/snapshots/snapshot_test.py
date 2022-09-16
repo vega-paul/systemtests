@@ -13,10 +13,10 @@ from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
+from modules.vegacapsule import network
 
 from modules.vegacapsule.network import Network
 from settings import *
-
 
 
 @pytest.fixture
@@ -32,7 +32,6 @@ def set_snapshot_interval(context):
     yield int(required_snapshot_interval)
 
     governMod.param_change(context, "snapshot.interval.length", old_value)
-
 
 
 @pytest.fixture
@@ -60,7 +59,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     
     0009-NP-SNAP-004
     The state of a node that is started from a snapshot should be identical to a node that had reached the same block height via replay.
-    Note: this one is hard to verify in in test and we rely on the node maintaining consensus to give us this confidence.
+    Note: this one is hard to verify in test and we rely on the node maintaining consensus to give us this confidence.
     """
 
     new_node = with_new_node
@@ -93,16 +92,14 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
 
-
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
     network_height = networkMod.get_api_statistics().statistics.block_height
     node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} networkMod height is {network_height}"
+    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
-    
 
     # start the node again restoring from a local snapshot
     config["statesync"]["enable"] = "false"
@@ -129,7 +126,6 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     # stop the node and check the snapshots it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
-
 
 
 def assert_snapshot_restore(restored_node):
@@ -162,7 +158,7 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     Note: the node *must* be stopped before we can do this check
     """
     # path to the snapshot database for this node 
-    snapshotdb = os.path.join(restored_node.get_vega_home(),"state", "node", "snapshots")
+    snapshotdb = os.path.join(restored_node.get_vega_home(), "state", "node", "snapshots")
     # TODO - the below is still using vegatools , tried changing it to use vega tools
     # however the response structure changes , will look into it later
     # output when using - vegatools snapshotdb --db-path=/Users/muthupandianvadivelu/muthu/vega/repos/networkdata/testnet/vega/node3/state/node/snapshots/
@@ -190,7 +186,6 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     for current, next in zip(snapshot_data, snapshot_data[1:]):
         diff = current["height"] - next["height"]
         assert abs(diff) == expected_snapshot_interval, f"height between snapshots not as expected {current} {next}"
-
 
 
 @pytest.mark.full
@@ -227,3 +222,78 @@ def test_snapshot_rejected_market(context, with_new_node, proposer, liq_prov):
     new_node.start()
     new_node.wait_until_ready()
     logging.info("starting a new node from snapshot successful!")
+
+
+def switch_on_tendermint_state_sync(node):
+    trust_height, trust_hash = tendermint.trusted_block_hash()
+    config = node.read_tm_config()
+    config["statesync"]["enable"] = "true"
+    config["statesync"]["trust_height"] = trust_height
+    config["statesync"]["trust_hash"] = trust_hash
+    node.write_tm_config(config)
+    logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
+    return config
+
+
+def check_node_not_fallen_out_of_consensus(node, diff=None):
+    network_height = networkMod.get_api_statistics().statistics.block_height
+    node_height = node.statistics().block_height
+    assert abs(int(network_height) - int(node_height)) < diff, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
+
+
+@pytest.mark.snapshot
+@pytest.mark.network_infra
+def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
+    """
+    0009-NP-SNAP-005
+    Post a checkpoint restore we see snapshots continue to be produced as before and can be used to add a node to the network
+    """
+    new_node = with_new_node
+    snapshot_interval = set_snapshot_interval
+    snapshots_to_keep = 3
+    config = switch_on_tendermint_state_sync(new_node)
+
+    # set number of snaps to keep
+    vega_config = new_node.read_vega_config()
+    vega_config["Snapshot"]["KeepRecent"] = snapshots_to_keep
+    new_node.write_vega_config(vega_config)
+
+    # start the node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start()
+    new_node.wait_until_ready()
+
+    # keep the new node running until it has generated enough snapshots
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep+1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+
+    # restart the network from checkpoint
+    network.Network.restart_network_from_checkpoint()
+
+    # keep the new node running until it has generated enough snapshots
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+
+    # stop the node and check the snapshot it has produced
+    new_node.stop()
+    assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
+
+    # restart node from local snapshot
+    config["statesync"]["enable"] = "false"
+    new_node.write_tm_config(config)
+
+    vega_config["Snapshot"]["StartHeight"] = -1
+    new_node.write_vega_config(vega_config)
+
+    logging.info(f"Restarting {new_node.get_name()} from local snapshot")
+    new_node.start()
+    new_node.wait_until_ready()
+
+    # check node continues to produce snapshots after restore
+    new_snapshots_to_keep = 3
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * new_snapshots_to_keep+1)
+    check_node_not_fallen_out_of_consensus(node=new_node, diff=new_snapshots_to_keep)
+
+    # stop the node and check the snapshots it has produced
+    new_node.stop()
+    assert_snapshots_kept(new_node, snapshot_interval, new_snapshots_to_keep)
