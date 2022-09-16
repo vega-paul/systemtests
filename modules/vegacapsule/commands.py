@@ -23,7 +23,7 @@ def list_validators():
 
     all_nodes = json.loads(output.stdout)
     nodes = list(all_nodes.values())
-    nodes.sort(key=lambda n: n["Name"])
+    nodes.sort(key=lambda n: n["Index"])
     return nodes
 
 

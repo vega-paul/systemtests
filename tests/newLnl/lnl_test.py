@@ -157,6 +157,7 @@ def test_accepted_non_enacted_market_restored(context,
     assert market_after["state"] == "STATE_PENDING"
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/1184")
 def test_restored_pending_market_can_leave_pending(context,
                                                    proposer,
                                                    trader,

@@ -431,15 +431,24 @@ def announce_node(node, from_epoch):
 
 
 
-def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, private_key):
+def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, private_key, clef_address, node_wallet_pass):
     """
     Return the signatures required to remove old_signer from the multisig contract when submitted by submitter
     """
-    command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
                "--nonce", nonce,
                "--private-key", private_key,
                "--old-signer", old_signer,
                "--submitter", submitter ]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
+               "--nonce", nonce,
+               "--passphrase-file", node_wallet_pass, 
+               "--eth.clef-address", clef_address,
+               "--old-signer", old_signer,
+               "--submitter", submitter ]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -447,16 +456,26 @@ def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, pri
                             encoding='UTF-8')
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
+    logging.info(f"trx_sig: {trx_sig}")
     return trx_sig
 
 
-def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, private_key):
+def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, private_key, clef_address, node_wallet_pass):
     """
     Return the signatures required to add new_signer from the multisig contract when submitted by submitter
     """
-    command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
+    
+    if clef_address == "":
+        command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
                "--nonce", nonce,
                "--private-key", private_key,
+               "--new-signer", new_signer,
+               "--submitter", submitter ]
+    else:
+        command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
+               "--nonce", nonce,
+               "--passphrase-file", node_wallet_pass, 
+               "--eth.clef-address", clef_address,
                "--new-signer", new_signer,
                "--submitter", submitter ]
     logging.info(" ".join(command))
@@ -466,4 +485,8 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, privat
                             encoding='UTF-8')
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
+    logging.info(f"trx_sig: {trx_sig}")
     return trx_sig
+
+
+

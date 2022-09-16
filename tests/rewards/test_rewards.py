@@ -796,7 +796,9 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
             logging.info("Found the ersatz validator")
             ersatz_validator_pub_key = n["pubKey"]
             ersatz_validator_node_id = n["id"]
-            remove_node_from_multisig_contract(ersatz_validator_pub_key)
+            to_remove = Network.get_node(ersatz_validator_pub_key)
+            networkMod.remove_node_from_multisig_contract(to_remove)
+
 
     # Once again get the number of signers after the node has been removed
     new_multisig_valid_signers = multisig.get_valid_signer_count()
@@ -1265,33 +1267,3 @@ def undelegate_all_delegator_delegations(context=None, amount=None):
                                           amount=amount)
         i += 1
 
-
-def remove_node_from_multisig_contract(node_pubkey=None):
-    nodes = networkMod.get_node_details()
-
-    node = Network.get_node(nodes[0]['pubKey'])
-    submitter = node.get_ethereum_address()
-
-    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
-    initial_no_valid_signers = multisig.get_valid_signer_count()
-
-    network_nodes = Network.list_nodes(mode='validator')
-
-    for n in network_nodes:
-
-        if n.get_vega_pub_key() == node_pubkey:
-
-            signer_to_add = n.get_ethereum_address()
-            signature_bundle = '0x'
-            logging.info(f"Building signature bundle from validators")
-            nonce = networkMod.make_nonce()
-            for nn in network_nodes:
-                private_key = nn.get_ethereum_private_key()[2:]  # remove 0x
-                signature = vega_commands.vega_bridge_erc20_remove_signer(
-                    nn.get_vega_home(), signer_to_add, submitter, str(nonce), private_key
-                )
-                signature_bundle += signature[2:].strip('\n')
-            multisig.remove_signer(signer_to_add, nonce, signature_bundle)
-
-    new_no_valid_signers = multisig.get_valid_signer_count()
-    logging.info(f"Old signer count {initial_no_valid_signers} new signer count {new_no_valid_signers}")

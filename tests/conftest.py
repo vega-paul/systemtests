@@ -265,7 +265,7 @@ def drop_node(context):
 
     node_detail = networkMod.get_node_details()[-1]
     dropped_node = Network.get_node(node_detail['pubKey'])
-
+    logging.info(f"dropping node {node_detail['id']}: {dropped_node.get_ethereum_clef_address()}")
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
         node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])

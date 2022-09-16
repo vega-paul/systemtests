@@ -313,10 +313,13 @@ def remove_node_from_multisig_contract(to_remove):
 
     # remove it from the multisig control contract
     logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
-    node_home = to_remove.get_vega_home()
-    submitter = to_remove.get_ethereum_address()
-    priv_key = to_remove.get_ethereum_private_key()
     signer_to_remove = to_remove.get_ethereum_address()
+
+
+    # we need to use a non-clef node to do the removing because a clef priv key cannot be used to submit to smart contracts
+    submitter_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[-1]
+    submitter = submitter_node.get_ethereum_address()
+    priv_key = submitter_node.get_ethereum_private_key()
 
     contract = network.MultiSigControlContract(priv_key, submitter)
     if not contract.is_valid_signer(signer_to_remove):
@@ -327,9 +330,12 @@ def remove_node_from_multisig_contract(to_remove):
     logging.info(f"building signature bundle from all validators")
     nonce = make_nonce()
     for n in Network.list_nodes(mode='validator'):
+        node_home = n.get_vega_home()
         private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        clef_address = n.get_ethereum_clef_address()
+        node_wallet_pass = n.get_vega_passphrase_file()
         signature = vega_commands.vega_bridge_erc20_remove_signer(
-            node_home, signer_to_remove, submitter, str(nonce), private_key
+            node_home, signer_to_remove, submitter, str(nonce), private_key, clef_address, node_wallet_pass
         )
         signature_bundle += signature[2:].strip('\n')
 
@@ -345,10 +351,12 @@ def add_node_to_multisig_contract(to_add):
     """
     # add it from the multisig control contract
     logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
-    node_home = to_add.get_vega_home()
-    submitter = to_add.get_ethereum_address()
-    priv_key = to_add.get_ethereum_private_key()
     signer_to_add = to_add.get_ethereum_address()
+
+    # we need to use a non-clef node to do the adding because a clef priv key cannot be used to submit to smart contracts
+    submitter_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[-1]
+    submitter = submitter_node.get_ethereum_address()
+    priv_key = submitter_node.get_ethereum_private_key()
 
     contract = network.MultiSigControlContract(priv_key, submitter)
     if contract.is_valid_signer(signer_to_add):
@@ -359,9 +367,12 @@ def add_node_to_multisig_contract(to_add):
     logging.info(f"building signature bundle from all validators")
     nonce = make_nonce()
     for n in Network.list_nodes(mode='validator'):
+        node_home = n.get_vega_home()
         private_key = n.get_ethereum_private_key()[2:]  # remove 0x
+        clef_address = n.get_ethereum_clef_address()
+        node_wallet_pass = n.get_vega_passphrase_file()
         signature = vega_commands.vega_bridge_erc20_add_signer(
-            node_home, signer_to_add, submitter, str(nonce), private_key
+            node_home, signer_to_add, submitter, str(nonce), private_key, clef_address, node_wallet_pass
         )
         signature_bundle += signature[2:].strip('\n')
 

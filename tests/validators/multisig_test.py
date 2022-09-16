@@ -3,9 +3,10 @@ import pytest
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.govMod import governMod
+from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import wait_for_signer_event, get_previous_epoch
+from .validator_utils import wait_for_signer_event, get_previous_epoch, get_epoch
 
 
 @pytest.mark.validators
@@ -172,9 +173,14 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     to_remove = Network.get_node(node_to_demote['pubKey'])
     for node_details in tm_nodes:
 
+        if Network.get_node(node_details['pubKey']).get_ethereum_clef_address() != "":
+            continue # clef address can't use its private key submit a bundle
+
         # get the tendermint nodes ethreum address
         submitter = Network.get_node(node_details['pubKey'])
         eth_address = submitter.get_ethereum_address()
+
+        
 
         networkMod.issues_signatures_submission(context, node_to_demote['id'], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED", eth_address, new_node['pubKey'])
 
@@ -262,6 +268,11 @@ def add_with_datanode_bundle(to_add, to_submit, signatures, nonce):
     signer_to_add = to_add.get_ethereum_address()
     logging.info(f"submitter {submitter} signer_to_add {signer_to_add}")
     logging.info(f"nonce {nonce} signatures {signatures}")
+
+    contract = network.MultiSigControlContract(priv_key, submitter)
+    contract.add_signer(signer_to_add, nonce, signatures)
+    assert contract.is_valid_signer(signer_to_add)
+    logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
 
 
 

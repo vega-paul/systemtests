@@ -1008,7 +1008,10 @@ def wait_for_validator_update(node_wallet_pk, from_epoch):
     """
     logging.info(f"looking for validator update for {node_wallet_pk} in epoch {from_epoch}")
     update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
+    logging.info(f"found {len(update_events)} update events")
     update_events = [json.loads(e) for e in update_events]
+    for evt in update_events:
+        logging.info(f"{evt}")
     evts = [e for e in update_events if
             e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(
                 from_epoch)]

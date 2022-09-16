@@ -50,12 +50,23 @@ class Network:
         return None
 
     @staticmethod
-    def list_nodes(mode=None):
+    def list_nodes(mode=None, wallet_type=None):
         """
         Return a list of Nodes in the networkMod with the given Mode
         """
         assert mode in {"full", "validator", None}, f"cannot list nodes of unknown mode: {mode}"
-        return [Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+        assert wallet_type in {"nodewallet", "clef", None}, f"cannot list nodes of unknown wallet_type: {wallet_type}"
+        nodes = [Node(n) for n in vegacapsule.list_validators() if mode is None or n["Mode"] == mode]
+        if wallet_type is None:
+            return nodes
+
+        if wallet_type == "nodewallet":
+            return [n for n in nodes if n.get_ethereum_clef_address() == ""]
+
+        if wallet_type == "clef":
+            return [n for n in nodes if n.get_ethereum_clef_address() != ""]
+
+        return nodes
 
     @staticmethod
     def add_node(mode=None):
