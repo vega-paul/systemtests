@@ -254,6 +254,25 @@ def list_node_wallet_keys(node_details=None):
     return wallet_keys
 
 
+def list_wallet_keys(node_details=None):
+    """
+    Return list of all pub keys for the wallet
+    """
+    wallet_passphrase = BASE_URL['walletpass']
+
+    command = [f"{NETWORK_HOME_PATH}/../vegawallet",  "list", "--home", f"{NETWORK_HOME_PATH}/wallet", "--output", "json"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error retrieving keys for the wallet {output.stderr}"
+    wallet_keys = json.loads(output.stdout)
+    return wallet_keys
+
+
+
 def generate_node_wallet_key(node_details=None):
     """
     Generate and return a new pub key for the wallet for the node

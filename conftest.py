@@ -232,6 +232,7 @@ def set_up(request, context):
     # store all network params from datanode ListNetworkParameters which are our network startup values
     logging.info(f"Storing startup genesis network params")
     context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
+    context['pubkey:eth_address'] = []
     yield
     kill_scanners()
     flush_logging()
@@ -268,10 +269,15 @@ def all_test_setup_teardown(request, context):
     logging.info("*"*len(st))
     logging.info(st)
     logging.info("*"*len(st))
-    test_start_time = time.time()
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
+    test_start_time = time.time()
+    st_start = f"Teardown Function {request.node.name} {test_start_time}s"
+    logging.info("*"*len(st_start))
+    logging.info(st_start)
+    logging.info("*"*len(st_start))
+
     if request.node.failed:
         logging.info("Saving logs for failed test")
     # Network tests may/will restart the loggers, so can't rely on contents of logs being as expected.

@@ -1,6 +1,8 @@
+import inspect
 import sys
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
+
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
@@ -21,7 +23,7 @@ from settings import *
 from modules.networkMod import networkMod
 from modules.govMod import governMod
 from multiprocessing.pool import Pool
-from modules.vegacapsule.vega_commands import announce_node
+from modules.vegacapsule.vega_commands import announce_node, list_wallet_keys
 
 logger = logging.getLogger()
 queue_listener = None
@@ -102,8 +104,8 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
-        if new_epoch == target_epoch:
-            logging.info(f"Reached target epoch {target_epoch}")
+        if new_epoch >= target_epoch:
+            logging.info(f"Reached epoch {target_epoch}")
             break
         elif new_epoch != cur_epoch:
             cur_epoch = new_epoch
@@ -116,7 +118,7 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     new_epoch = int(epoch_data.epoch.seq)
     assert (
             new_epoch == target_epoch
-    ), f"Did not reach epoch {target_epoch}."
+    ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!!{target_epoch}."
 
 
 def pause_for_n_blocks(n_blocks=None, target_block=None):
@@ -506,7 +508,7 @@ def scan_events(
 
                         if "PROPOSAL" in event_type:
                             # proposals with known ID, ref and known State reqd - single record event
-                            if row_check(row, state) and row_check(row, ref):
+                            if row_check(row, state) and row_check(row, ref) and row_check(row, tx_hash):
                                 add_row = True
                                 # lets_return = True
 
@@ -867,20 +869,13 @@ def wait_until_epoch_length_updated(epoch_length):
 
 
 def reset_epoch(context, epoch_len="5s"):
-    if not governMod.CheckNetworkParam("validators.epoch.length", epoch_len, wait=10):
+    if not networkMod.get_network_param("validators.epoch.length" ).network_parameter.value == str(epoch_len):
         logging.info(f"Resetting epoch length for tests")
-        networkMod.stakeholders(
-            context,
-            stakeholder_type=(
-                "valid_proposer",
-                2,
-                governMod.token_threshold(type="NetworkParam"),
-            ),
-        )
+        proposer = context['valid_proposer'][0][0] if "valid_proposer" in context else None
         governMod.param_change(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=proposer,
+            voter=proposer,
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
@@ -898,8 +893,10 @@ def inverse_trader_lookup(context, pubkey):
     try:
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
     except StopIteration:
-        logging.info(f"Cant reverse lookup trader from pubkey {pubkey}")
-        trader = None
+        logging.info(f"Cant reverse lookup trader from pubkey {pubkey} - using vegawallet list cmd")
+        trader = find_wallet(pubkey)
+        logging.info(f"Found wallet {trader} for pubkey {pubkey}")
+        context["pubkeys"][trader] = pubkey
     return trader
 
 
@@ -972,7 +969,8 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     if param_key in context:
         if type(context[param_key]) != dict:
             raise AssertionError(f'context param for checking is not a dict {context[param_key]}')
-        logging.info(f"Module level Network Param reset - starting")
+        epoch = networkMod.getEpochData().epoch.seq
+        logging.info(f"Network Param reset - starting ({epoch=}")
         for key, val in context[param_key].items():
             logging.debug(f"Comparing param {key} : {val}")
             current_val = networkMod.return_network_param(key)
@@ -981,7 +979,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
                 governMod.param_change(context, key, val)
         if clear_context:
             context[param_key] = {}
-        logging.info(f"Module level Network Param reset - completed")
+        logging.info(f"Network Param reset - completed")
 
 
 def formatNumber(num):
@@ -1053,7 +1051,10 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
     profile_dict = profile_dict * duplicate
     logging.info(f"Start - {profile_dict}")
     _now = time.time()
-    _pool_instance = return_pool(workers=len(profile_dict))
+    if kwargs.get('pool', None) is not None:
+        _pool_instance = kwargs.get('pool')
+    else:
+        _pool_instance = return_pool(workers=len(profile_dict))
     if a_sync:
         _pool_call = _pool_instance.starmap_async
     else:
@@ -1080,4 +1081,52 @@ class ThreadWithResult(threading.Thread):
         def function():
             self.result = target(*args, **kwargs)
         super().__init__(group=group, target=function, name=name, daemon=daemon)
+
+
+def create_generic_wallet():
+    logging.info("Creating test wallet for all traders")
+    recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    r = wcli.importMnemonic("test_wallets_for_all", BASE_URL['walletpass'], recovery_phrase)
+    assert r.status_code == 200
+    
+def new_trader():
+    # generatr randome traderId
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    ruser = stringRand(10)
+    pubkey = wcli.generatekey(passphrase=good_pass, metadata=[{'name':ruser}])
+    return ruser, pubkey
+    
+def trader_from_pubkey(pubkey):
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    keys = wcli.listkeys()['keys']
+    for k in keys:
+        if k['key'] == pubkey:
+            return k['name']
+
+@timefunc
+def find_wallet(party):
+    logging.info(f"Search local wallets for party {party}")
+    cmd_wallets_list = list_wallet_keys()['wallets']
+    results = []
+    pool = return_pool()
+    for wallet in cmd_wallets_list:
+        results.append(pool.apply_async(check_wallet,(wallet, party)))
+    result = [p.get() for p in results]
+    wallet  = next(item for item in result if item is not None)
+    assert wallet is not None, f"Cant find wallet using vegawallet list searched for {party}"
+    return wallet
+
+
+def check_wallet(wallet, party):
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet, good_pass)
+    if r.status_code == 200:
+        try:
+            wallet_pubkey = json.loads(wcli.listkeys().text)['keys'][0]['pub']
+            if wallet_pubkey == party: return wallet
+        except Exception:
+            return None
+    return None
+
 

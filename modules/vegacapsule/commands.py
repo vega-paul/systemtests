@@ -15,7 +15,6 @@ def list_validators():
         list[Nodes()]: a list of validator nodes
     """
     command = [VEGACAPSULE_BIN, "nodes", "ls", "--home-path", str(NETWORK_HOME_PATH)]
-    logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,

@@ -112,6 +112,7 @@ class Proposal:
         self.vote_wallet_exception = None
         self.event_wait_time = None
         self.exception = None
+        self.submit_only = False
 
     @property
     def submission(self):
@@ -124,7 +125,7 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
-                vote_wallet_exception=None, vote_exception_expected=None):
+                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False):
         if vote_exception_expected is None:
             vote_exception_expected = {}
         if vote_wallet_exception is None:
@@ -145,7 +146,10 @@ class Proposal:
         self.apply_proposal_offsets()
 
         self.submit_proposal()
-
+        if self.spam_expected: return
+        if submit_only:
+            self.submit_only = True
+            return
         self.check_wallet_exception(wallet_exception_expected)
         if self.wallet_exception is not None: return self.wallet_exception
 
@@ -156,8 +160,7 @@ class Proposal:
 
         self.event_wait_time = vote_closure_time
         self.check_event_exception(proposal_exception_expected, event_type='Proposal')
-        # if spam is expected then no need to run 2nd state workflow
-        if self.spam_expected: return # spam expected so no need to continue proposal
+
         if self.tx_error: return # if tx_error occurs then we must return here
         if self.exception: return # proposal events not found
 
@@ -292,6 +295,7 @@ class Proposal:
             'proposalSubmission': MessageToDict(self.submission, including_default_value_fields=True),
         }
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.proposer, req)
+        self.submit_block = networkMod.get_api_statistics().statistics.block_height
         self.proposal_submit_time = time.time()
         self.wallet_response = wallet_response
 
@@ -312,6 +316,7 @@ class Proposal:
 
     def save_param_change(self):
         # if proposal is network param update then save in context for tear down reset if necessary
+        # do not save param if resetting param to new value
         if type(self).__name__ == 'NetworkParam':
             if self.reset_param:
                 # determine if np or network limit
@@ -323,6 +328,7 @@ class Proposal:
                     param_dict = {self.keyChange: param_default}
                     logging.info(f"Storing old value in context for {self.keyChange}: {param_default}")
                     self.context[context_key].update(param_dict)
+                    return
             else:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
 
@@ -351,13 +357,13 @@ class Proposal:
         logging.info("Running wallet hash check")
         if 'txHash' not in self.wallet_response:
             logging.info(
-                f"Wallet/core response does not contain a tx_hash wallet response={self.wallet_response} - this may be ok")
+                f"Wallet/core response does not contain a tx_hash {self.wallet_response=} - this may be ok")
             if 'Proposal' in caller:
                 self.wallet_exception = self.wallet_response
             else:
                 self.vote_wallet_exception = self.wallet_response
             if wallet_exception_expected is False:
-                raise AssertionError(f"Unexpected wallet/core response missing error field {self.wallet_response}")
+                raise AssertionError(f"Unexpected wallet/core response {self.wallet_response=}")
             else:
                 logging.info(f"Wallet exception maybe expected and we found <{self.wallet_exception}>")
         else:
@@ -406,34 +412,31 @@ class Proposal:
         # dump events always if no required state event found - this may be useful
         # there may be no events due to spam protection - we need to handle that also
         if len(event_thread.result) == 0:
-            if not self.spam_expected:
-                logging.info(
-                    f"Event not found - dumping all events/TXError found for ref {self.ref} and hash {self.wallet_response['txHash']})")
-                evt_type = busEventTypeDict.get(event_type)["Name"]
-                failure_events = utils.scan_events(evt_type,
-                                                   search_list=[],
-                                                   ref=self.ref)
-                logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_events}")
-                if len(failure_events) > 0:
-                    self.event = json.loads(failure_events[-1])
+            logging.info(
+                f"Event not found - dumping all events/TXError found for ref {self.ref} and hash {self.wallet_response['txHash']})")
+            evt_type = busEventTypeDict.get(event_type)["Name"]
+            failure_events = utils.scan_events(evt_type,
+                                               search_list=[],
+                                               ref=self.ref)
+            logging.info(f"Could not find {self.reqd_event_state} event but we found {failure_events}")
+            if len(failure_events) > 0:
+                self.event = json.loads(failure_events[-1])
         else:
             self.event = json.loads(event_thread.result[0])  # found proposal event at reqd state
             if event_type == 'Proposal':
                 self.state = self.event['proposal']['state']  # store final proposal state from event
-        if event_type == 'Proposal':
+        if event_type == 'Proposal' and self.event is not None:
             self.grab_error_event_details(
                 self.event)  # regardless, grab any rejection/delined details from proposal event
 
         if exception_expected == 'Spam':
             if len(event_thread.result) > 0:
-                raise AssertionError(f"Spam check failed - an event was found {self.event}")
+                logging.info(f"Spam check failed - an event was found but maybe ok {self.event}")
             logging.info('Spam protection expected and handled - returning back to test!')
             return
 
         # if exception did occur and not expected then fail else just return updated object
         if self.tx_error is not None or len(event_thread.result) == 0:
-            if self.spam_expected:
-                logging.info('Spam protection expected and handled - returning back to test')
             self.exception = True
             if exception_expected is False:
                 raise AssertionError(
@@ -720,7 +723,6 @@ class FreeFormProposal(Proposal):
 class Market(Proposal):
 
     _needs_validation_timestamp = False
-
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, price_mon_triggers=None, maturity=None,
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
@@ -786,10 +788,10 @@ class Market(Proposal):
         else:
             self.fut = None
 
-    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None):
-        super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected)
-        if self.reqd_event_state not in ['STATE_DECLINED', 'STATE_REJECTED']:
-            if not self.exception:
+    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False, no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False, vote_wallet_exception=None, vote_exception_expected=None, submit_only=False):
+        super().propose(proposer, voter_profile, ref, vote_profile, state, confirm_vote, no_vote, wallet_exception_expected, proposal_exception_expected, vote_wallet_exception, vote_exception_expected, submit_only)
+        if self.reqd_event_state not in ['STATE_DECLINED', 'STATE_REJECTED'] and not self.spam_expected:
+            if not self.exception and not self.wallet_exception and not self.submit_only:
                 logging.info(f"Proposal Enacted - now submitting liquidity provision orders")
                 # only submit liquidity if required state is not a rejection or decline
                 self.submit_liquidity_provision
@@ -822,7 +824,6 @@ class Market(Proposal):
     @property
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
-        logging.info(f"data {self.id},{self.proposer},{self.cmt_amnt},{self.lp_buys},{self.lp_sells}")
         return ordersMod.ProvideLiquidity(context=self.context,
                                    marketId=self.id,
                                    trader=self.proposer,
@@ -832,6 +833,8 @@ class Market(Proposal):
                                    sellshape=self.lp_sells,
                                    ref=utils.stringRand(10),
                                    already_scaled=True)
+
+
 
 class BaseAssetProposal(Proposal):
     def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11, name='test_asset',
@@ -852,6 +855,8 @@ class BaseAssetProposal(Proposal):
             self.ref = utils.stringRand(10)
         else:
             self.ref = ref
+
+
 
     @property
     def builtin_asset(self):
@@ -897,7 +902,6 @@ class BuiltinAssetProposal(BaseAssetProposal):
         sub = super().generate_submission()
         sub.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = self.maxDeposit
         return sub
-
 
 class AssetProposal(BuiltinAssetProposal):
     """Default asset for testing is a built-in asset."""
@@ -2115,6 +2119,7 @@ def CheckNetworkParam(key, val, wait=20):
         paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
         if str(val) == str(paramVal[0]):
             matched = True
+            break
         else:
             time.sleep(0.2)
     assert len(paramVal) > 0, f"Network param not found: {key}"
@@ -2285,8 +2290,15 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
+def param_change(context, 
+                 keyChange, 
+                 valChange, 
+                 proposer=None, 
+                 voter=None,
+                 reset_param=True,
+                 **kwargs):
     if proposer is None:
+        logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
         proposer = context['valid_proposer'][0][0]
         voter_profile = proposer
@@ -2303,16 +2315,8 @@ def param_change(context, keyChange, valChange, proposer=None, voter=None, reset
 def just_propose_market(context, proposer, state, ref=None, enactTimeOffset=12, **kwargs):
     _market = Market(context, proposer=proposer, enactTimeOffset=enactTimeOffset)
     _market.spam_expected = kwargs.get('proposal_exception_expected', False) == 'Spam'
-    _market.propose(proposer=proposer, state=state, ref=ref, **kwargs)
-    response = {"id": _market.id,
-                "event": _market.event,
-                "wallet_response": _market.wallet_response,
-                "wallet_exception": _market.wallet_exception,
-                "rejection_reason": _market.rejection_reason,
-                "tx_error": _market.tx_error,
-                "voter_responses": _market.voter_responses,
-                "vote_wallet_exception": _market.vote_wallet_exception}
-    return response
+    _market.propose(proposer=proposer, state=state, ref=ref, submit_only=True, **kwargs, )
+    return _market.wallet_response
 
 
 def get_proposals():

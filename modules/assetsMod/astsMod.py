@@ -294,13 +294,19 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(context, state="Enacted", asset_name="AssetID", create_new=False, **kwargs
+def create_asset(context,
+                 state="Enacted",
+                 asset_name="AssetID",
+                 create_new=False,
+                 stakeholder_type_to_use=None,
+                 **kwargs
 ):
     create_new = create_new and not USE_CACHE
     logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
         logging.info("Create [Asset] - checking for stakeholders")
-        stakeholder_type_to_use = "valid_proposer"
+        if "stakeholder_type_to_use" is None:
+            stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
             stakeholder_type = (
