@@ -196,77 +196,12 @@ def test_funding_reward_accounts_recurring(context):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-@pytest.mark.trading_rewards_bug
 @pytest.mark.trading_market_creation
-def test_distribute_market_proposer_rewards_no_eligibility(context, traders):
+def test_distribute_market_proposer_rewards_one_market(context):
     """
     0056-REWA-040
     Distributing market creation rewards - no eligibility
 
-    Rationale
-    Market has been trading but not yet eligible for proposer bonus.
-
-    Setup
-    Set up a market ETHUSDT settling in USDT.
-    The value of marketCreationQuantumMultiple is 10^6 and quantum for USDT is 1.
-    Setup and fund multiple reward account for the market ETHUSDT:
-    Transfer 10000 AssetID to ETHUSDT | market creation | AssetID
-    Transfer 20000 USDT to ETHUSDT | market creation | USDT
-    Start trading in the market such that trading volume in USDT is less than 10^6
-
-    Expectation
-    At the end of the epoch no payout has been made for the market ETHUSDT and the reward account balances should remain unchanged.
-    """
-
-    # Create the Market
-    ordersMod.reset_market(context=context, market=context["MarketID"])
-    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-
-    # Set epoch length to a higher number
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
-    utils.pause_until_new_epoch()
-    now = int(networkMod.get_api_epoch_data()["seq"])
-
-    transfer = transferMod.Transfers()
-
-    # Identify the accounts for the from and to accounts
-    transfer.transfer_to_account = context["AssetID"]
-    transfer.transfer_market = context['MarketID']
-    transfer.transfer_to_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
-    transfer.transfer_amount = 100
-    transfer.transfer_asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
-
-    transfer.transfer_amount = 20
-    transfer.transfer_asset = vega_asset_id
-    transfer.recurring = True
-    transfer.transfer_to_reward_account()
-
-    order_profile_dict = [
-        {"market": context["MarketID"], 'size': 999, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
-         'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 999, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
-         'tforce': 'GTC'},
-    ]
-    utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-
-    # First epoch end
-    utils.wait_for_epoch(target_epoch=now + 1)
-
-    # Ensure there is NO rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                              amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=transfer.transfer_market, asset_id=transfer.transfer_asset,
-                                              expected_events=0)
-    # Waiting for 3 epochs just to prove that the market proposer rewards are paid 3 times - will remove later
-    utils.pause_until_new_epoch(no_epochs=3)
-
-
-@pytest.mark.full
-@pytest.mark.trading_rewards
-@pytest.mark.trading_market_creation
-def test_distribute_market_proposer_rewards_one_market(context):
-    """
     0056-REWA-041
     Distributing market creation rewards - eligible are paid no more than once
 
@@ -531,110 +466,6 @@ def test_distribute_market_proposer_rewards_two_markets(context):
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["Rewards_Market2"], asset_id=context["AssetID"],
                                               percentage_reward="100")
-
-
-@pytest.mark.full
-@pytest.mark.trading_rewards
-@pytest.mark.trading_market_creation
-def test_distribute_market_proposer_rewards_missed_opportunity(context):
-    """
-    0056-REWA-042
-    Disribute Market Proposer Rewards - missed opportunity
-
-    Rationale
-    Market goes above the threshold in trading value in an epoch before the reward account for the market for the reward type has any balance - therefore the proposer will not get compensated, not now, not ever.
-
-    Setup
-    Setup a market ETHUSDT settling in USDT.
-    The value of marketCreationQuantumMultiple is 10^6 and quantum for USDT is 1.
-    Start trading in the market such that trading volume in USDT is less than 10^6
-    During the epoch 2 let the traded value be greater than 10^6
-    in Epoch 3 setup and fund multiple reward account for the market ETHUSDT:
-    Transfer 10000 $VEGA to ETHUSDT | market creation | $VEGA
-    Transfer 20000 USDC to ETHUSDT | market creation | USDC
-
-    Expectation
-    At the end of the epoch 2 and at the end of epoch 3 no payout has been made for the market ETHUSDT and the reward account balances should remain unchanged.
-    """
-
-    transfer = transferMod.Transfers()
-
-    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-
-    # Set epoch length to a higher number
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
-    utils.pause_until_new_epoch()
-    now = int(networkMod.get_api_epoch_data()["seq"])
-
-    # Create the Market
-    ordersMod.reset_market(context=context, market=context["MarketID"])
-
-    # Identify the accounts for the from and to accounts
-    reward_account_type = "Reward_MarketProposer"
-    transfer_to_account = context["AssetID"]
-
-    order_profile_dict = [
-        {"market": context["MarketID"], 'size': 999, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
-         'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 999, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
-         'tforce': 'GTC'},
-    ]
-    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-
-    marketsTrading.market_check(context["MarketID"])
-    passive_id = order_list[0][1]
-    aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
-    transfer.txHash = ""  # no transfer took place
-
-    # Ensure there is NO rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                              amount="0", reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=context["MarketID"], asset_id=context["AssetID"],
-                                              percentage_reward="100")
-
-    # First epoch end
-    utils.wait_for_epoch(target_epoch=now + 1)
-
-    order_profile_dict = [
-        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Buy', 'trader': context["trader"][0][0],
-         'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 1001, 'price': 1000, 'side': 'Sell', 'trader': context["trader"][1][0],
-         'tforce': 'GTC'},
-    ]
-    utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-
-    # Ensure there are rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                              amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=context["MarketID"], asset_id=context["AssetID"],
-                                              expected_events=0)
-
-    # Second epoch end
-    utils.wait_for_epoch(target_epoch=now + 2)
-
-    # Ensure there are NO rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                              amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=context["MarketID"], asset_id=context["AssetID"],
-                                              expected_events=0)
-
-    # Third epoch end
-    utils.wait_for_epoch(target_epoch=now + 3)
-
-    transfer.transfer_amount = 100
-    transfer.transfer_to_account = context["AssetID"]
-    transfer.transfer_to_reward_account()
-
-    transfer.transfer_amount = 200
-    transfer.transfer_asset = vega_asset_id
-    transfer.transfer_to_reward_account()
-
-    # Ensure there are no rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
-                                              amount=0, reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=context["MarketID"], asset_id=context["AssetID"],
-                                              expected_events=0)
 
 
 @pytest.mark.full
