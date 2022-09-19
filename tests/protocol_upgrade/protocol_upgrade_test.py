@@ -23,20 +23,23 @@ from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import VEGA_POOL_ADDR
 
 pytestmark = pytest.mark.network_infra
+pytestmark = pytest.mark.protocol_upgrade
+
 
 @pytest.fixture(autouse=True)
 def protocol_upgrade_set_up_tear_down():
     """Resets the network after every test"""
 
-    logging.info("Resetting network after protocol upgrade test")
-    network.Network.reset_network()
-    yield
+    # logging.info("Resetting network after protocol upgrade test")
+    # network.Network.reset_network()
+    # yield
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164")
 @pytest.mark.network_infra_smoke
 def test_protocol_upgrade_from_current_version_with_visor():
     """
-    Upgrade *from* the current version of vega, to a hypothetical new vesion.
+    Upgrade *from* the current version of vega, to a hypothetical new version.
     """
     # Check we're on "current" version. TODO: How do I test?
     tag = "v0.55.2+dev"
@@ -57,15 +60,56 @@ def test_protocol_upgrade_from_current_version_with_visor():
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
 
-    import pdb; pdb.set_trace()
-
-
-    # Check we received event confirming upgrade.
-
-    # Wait for block height to be reached. Sleep a few seconds, confirm still on block height. CHeck data node still accesible.
-
-    # Send command to restart nodes with new version.
+    # TODO: Check we received event confirming upgrade.
 
     # Confirm blocks being generated, and new version active.
 
 
+def test_protocol_upgrade_rejection_invalid_tags():
+    """
+    (0075-PLUP-001) Validator proposes a protocol upgrade to an invalid tag (https://semver.org/) - should result in an error
+    """
+    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
+    node = network.Network.list_nodes(mode="validator")[0]
+    # import pdb; pdb.set_trace()
+    with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
+        networkMod.submit_upgrade_proposal(node, future_upgrade_block, "-1.0")
+    with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
+        networkMod.submit_upgrade_proposal(node, future_upgrade_block, "JUSTWORDSVERSION")
+    # Confirm network still alive after block.
+    utils.wait_for_block_height(future_upgrade_block+1)
+
+
+def test_protocol_upgrade_rejection_invalid_heights():
+    """
+    (0075-PLUP-002) Validator 2 proposes a protocol upgrade on a block height preceding the current block - should result in an error
+    (0075-PLUP-006) Proposes a negative upgrade block
+    (0075-PLUP-007) Proposes a 0 upgrade block
+    """
+    tag = "v0.55.2+dev"
+    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
+    node = network.Network.list_nodes(mode="validator")[0]
+    with pytest.raises(Exception, match="upgrade block earlier than current block height"):
+        networkMod.submit_upgrade_proposal(node, past_upgrade_block_height, tag)
+    with pytest.raises(Exception, match="Value out of range: -1"):
+        networkMod.submit_upgrade_proposal(node, -1, tag)
+    # TODO: https://github.com/vegaprotocol/vega/issues/6212
+    with pytest.raises(Exception, match="upgrade block earlier than current block height"):
+        networkMod.submit_upgrade_proposal(node, 0, tag)
+    import pdb; pdb.set_trace()
+    with pytest.raises(Exception, match="Value out of range: SOME TEXT"):
+        networkMod.submit_upgrade_proposal(node, "SOME TEXT", tag)
+
+    current_block = networkMod.get_api_statistics().statistics.block_height
+    # Confirm blocks still being created
+    utils.wait_for_block_height(current_block + 4)
+
+def test_protocol_downgrade_rejected():
+    """
+    (0075-PLUP-003) Propose and enact a version downgrade
+    """
+    tag = "v0.49.2+dev"
+    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
+    node = network.Network.list_nodes(mode="validator")[0]
+    with pytest.raises(Exception, match="Some error about downgrade"):
+        networkMod.submit_upgrade_proposal(node, future_upgrade_block, tag)

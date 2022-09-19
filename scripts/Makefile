@@ -267,12 +267,13 @@ vegacapsule-cleanup: vegacapsule-check
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
 	@pkill -9 visor || echo "No visor orphan is running"
-	@pkill -9 data-noda || echo "No data-noda orphan is running"
+	@pkill -9 data-node || echo "No data-node orphan is running"
 	@pkill -9 tendermint || echo "No tendermint orphan is running"
 	@pkill -9 vegawallet || echo "No vegawallet orphan is running"
 	@pkill -9 faucet || echo "No faucet orphan is running"
 	@docker ps --filter name=ganache --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
-	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
+	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No postgress orphan is running"
+	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"
 	@echo "Cleanup vegacapsule: End"
 
 .PHONE: vegacapsule-start-network

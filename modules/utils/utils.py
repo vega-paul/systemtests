@@ -996,8 +996,22 @@ def wait_next_block(no_of_blocks=1, start_block=None):
     logging.info(f"Block height was {start_block}")
     new_block = start_block
     while new_block < start_block + no_of_blocks:
+        time.sleep(0.2)
         new_block = networkMod.get_api_statistics().statistics.block_height
     logging.info(f"Block height now {new_block}")
+
+
+def wait_for_block_height(target_height):
+    height = networkMod.get_api_statistics().statistics.block_height
+    assert type(target_height) == int, f"Height  must be an integer"
+    timeout = (target_height - height + 10)
+    logging.info(f"Target block height is {target_height}. Current is: {height}. Waiting max {timeout} seconds.")
+    now = time.time()
+    while height < target_height and time.time() < now + timeout:
+        time.sleep(0.2)
+        height = networkMod.get_api_statistics().statistics.block_height
+    assert height >= target_height
+    logging.info(f"Block height now {height}")
 
 
 def wait_for_validator_update(node_wallet_pk, from_epoch):

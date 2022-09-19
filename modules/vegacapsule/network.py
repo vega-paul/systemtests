@@ -311,30 +311,29 @@ class Network:
         """Resets the network to the state originally specified in the HCL."""
         #TODO: https://github.com/vegaprotocol/vegacapsule/issues/268 means that we currently have to handle this
         # manually, since vegacapsule doesn't reset visor config cases.
-        import pdb; pdb.set_trace()
         vegacapsule.stop_network()
         # Temp relocate the logs dir and hcl used to start the network.
-        logs_dir = pathlib.Path(NETWORK_HOME_PATH, "logs")
-        tmp_logs_dir = pathlib.Path(NETWORK_HOME_PATH.parent, "backup_logs")
-        hcl_file = pathlib.Path(NETWORK_HOME_PATH, "config.hcl")
-        tmp_hcl_file = pathlib.Path(NETWORK_HOME_PATH.parent, "config.hcl")
+        # TODO: Need to copy the logs back so that they get exported later.!
+        logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+        tmp_logs_dir = str(pathlib.Path(NETWORK_HOME_PATH.parent, "tmp_logs"))
 
+        if os.path.exists(tmp_logs_dir):
+            shutil.rmtree(tmp_logs_dir)
         shutil.move(logs_dir, tmp_logs_dir)
-        shutil.move(hcl_file, tmp_hcl_file)
-        import pdb; pdb.set_trace()
-        shutil.rmtree(settings.NETWORK_HOME_PATH)
+        shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
         # Bootstrap the new network
-        vegacapsule.bootstrap(tmp_hcl_file)
+        import pdb; pdb.set_trace()
+        vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
         # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
         vegacapsule.ethereum_wait()
         os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
         addresses = vegacapsule.get_smart_contract_addresses()
-        with os.open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
+        with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
             addr_file.write(addresses)
 
         # Supposed to do something similar for validators:
-        validators = vegacapsule.list_validators()
-        with os.open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
+        validators = vegacapsule.list_validators(raw=True)
+        with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
             v_file.write(validators)
 
         # Must also init multisig
@@ -342,7 +341,6 @@ class Network:
         # And restart the scanners
         conftest.restart_scanners()
         Network.wait_for_network_ready()
-
 
 
 class Node:

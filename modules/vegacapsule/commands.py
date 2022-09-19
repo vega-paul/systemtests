@@ -8,7 +8,7 @@ from settings import *
 from modules.apiMod import apiMod
 
 
-def list_validators():
+def list_validators(raw=False):
     """
     Return a list of all the nodes with mode==validator in the network
     returns:
@@ -20,10 +20,14 @@ def list_validators():
                             universal_newlines=True,
                             encoding='UTF-8')
 
-    all_nodes = json.loads(output.stdout)
+    out = output.stdout
+    all_nodes = json.loads(out)
     nodes = list(all_nodes.values())
     nodes.sort(key=lambda n: n["Index"])
-    return nodes
+    if raw:
+        return out
+    else:
+        return nodes
 
 
 def add_validator(mode, start_node=True):
@@ -211,14 +215,16 @@ def bootstrap(config_file):
 
     config_file:  hcl file to use to create the network
     """
-    command = [VEGACAPSULE_BIN, "bootstrap", "--home-path", str(NETWORK_HOME_PATH),
-               "--config-path", "config_file"
+    command = [VEGACAPSULE_BIN, "network", "bootstrap", "--config-path", config_file,
+               "--home-path", str(NETWORK_HOME_PATH),
                ]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
-                            encoding='UTF-8')
+                            encoding='UTF-8',
+                            cwd=NETWORK_HOME_PATH.parent,
+                            )
 
     logging.info(output.stdout)
     logging.info(output.stderr)
