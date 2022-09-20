@@ -75,6 +75,7 @@ EOT
         to = 5432
       }
       auth_soft_fail = true
+      start_probe = ["psql", "-U", "vega", "-c", "select 10 + 10"]
     }
   }
 
@@ -138,6 +139,7 @@ EOT
       visor_run_conf_file = "./visor_run.tmpl"
       visor_conf_file = "./visor_config.tmpl"
     }
+    pre_start_probe = "PGPASSWORD=vega psql -h127.0.0.1 -p5232 -Uvega -dvega{{ .NodeNumber }} -c 'select 10 + 10'"
   }
 
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
