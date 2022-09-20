@@ -71,9 +71,12 @@ def test_hot_key_rotation(context):
     curr_block_height = int(stats.statistics.block_height)
     target_block = curr_block_height + 5
 
+    # Retrieve and store the chain id as this will need to be passed in the key rotation transaction
+    chain_id = stats.statistics.chain_id
+
     # All set - now generate the key rotation transaction and submit
     vega_commands.rotate_node_wallet_key(node, old_pubkey=wallet_current_key, new_pubkey=wallet_new_key,
-                                         target_height=target_block, tx_height=curr_block_height)
+                                         target_height=target_block, tx_height=curr_block_height, chain_id=chain_id)
 
     # Wait for an epoch for the key rotation transaction to be processed
     utils.pause_until_new_epoch()

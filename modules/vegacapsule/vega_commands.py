@@ -382,7 +382,7 @@ def reload_node_wallet(node_details=None, chain="vega"):
     return wallet_keys
 
 
-def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, target_height=None, tx_height=None):
+def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, target_height=None, tx_height=None, chain_id=None):
     """
     Create and submit a key rotation transaction for the node
     """
@@ -393,7 +393,8 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
     command = [VEGA_BIN, "wallet", "key", "rotate", "--home", node_home, "create", "--output", "json",
                "--passphrase-file", wallet_passphrase, "--wallet", wallet_name,
                "--current-pubkey", old_pubkey, "--new-pubkey", new_pubkey,
-               "--target-height", str(target_height), "--tx-height", str(tx_height)]
+               "--target-height", str(target_height), "--tx-height", str(tx_height),
+               "--chain-id", chain_id]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -401,7 +402,7 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
                             encoding='UTF-8')
 
     key_rotation_txn = json.loads(output.stdout)
-    key_rotation_txn = key_rotation_txn["base64Transaction"]
+    key_rotation_txn = key_rotation_txn["encodedTransaction"]
 
     # Submit the Transaction
     node_address = BASE_URL["core_grpc_node"]
