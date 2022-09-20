@@ -1,6 +1,5 @@
 import json
 import logging
-import time
 import pytest
 
 from modules.networkMod import networkMod
@@ -10,8 +9,6 @@ from modules.govMod import governMod
 from modules.utils import utils
 from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 import settings
-
-
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -46,7 +43,6 @@ def auction_trading_setup(context):
     settings.context = context
 
 
-
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -79,14 +75,14 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
                                                reason=order_param[1])
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Buy',
-                                        status="Rejected",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Buy',
+                                                 status="Rejected",
+                                                 ordRef=ord_ref,
+                                                 tforce=order_param[0],
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.parametrize(
@@ -151,22 +147,22 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
         expireInSecs = None
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                               market=context["MarketID"],
-                                               side="Buy",
-                                               price='980',
-                                               trader=context["traders"][1],
-                                               tforce=order_param[0],
-                                               expireInSecs=expireInSecs)
+                                                   market=context["MarketID"],
+                                                   side="Buy",
+                                                   price='980',
+                                                   trader=context["traders"][1],
+                                                   tforce=order_param[0],
+                                                   expireInSecs=expireInSecs)
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Buy',
-                                        status="Active",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Buy',
+                                                 status="Active",
+                                                 ordRef=ord_ref,
+                                                 tforce=order_param[0],
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.parametrize(
@@ -217,25 +213,25 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     assert int(_ivb) == 0
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           side="Sell",
-                                           price='1000',
-                                           trader=context["traders"][1],
-                                           tforce=order_param[0],
-                                           expireInSecs=expireInSecs)
+                                                   market=context["MarketID"],
+                                                   side="Sell",
+                                                   price='1000',
+                                                   trader=context["traders"][1],
+                                                   tforce=order_param[0],
+                                                   expireInSecs=expireInSecs)
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           side="Buy",
-                                           price='1000',
-                                           trader=context["traders"][1],
-                                           tforce=order_param[0],
-                                           expireInSecs=expireInSecs)
+                                                   market=context["MarketID"],
+                                                   side="Buy",
+                                                   price='1000',
+                                                   trader=context["traders"][1],
+                                                   tforce=order_param[0],
+                                                   expireInSecs=expireInSecs)
 
     marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
-                                                          exp_value=str(add_mprec("1000")))
+                                               exp_value=str(add_mprec("1000")))
     marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
-                                                      exp_value=str(add_pprec("1")))
+                                               exp_value=str(add_pprec("1")))
 
     marketsTrading.market_check(marketId=context["MarketID"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
@@ -278,23 +274,23 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
         expireInSecs = None
 
     ord_ref, ord_id = ordersMod.pegged_order_submit(context,
-                                            market=context["MarketID"],
-                                            side="Buy",
-                                            trader=context["traders"][1],
-                                            tforce=order_param[0],
-                                            expireInSecs=expireInSecs,
-                                            pegOffset=1000,
-                                            pegRef='bestBidPrice')
+                                                    market=context["MarketID"],
+                                                    side="Buy",
+                                                    trader=context["traders"][1],
+                                                    tforce=order_param[0],
+                                                    expireInSecs=expireInSecs,
+                                                    pegOffset=1000,
+                                                    pegRef='bestBidPrice')
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Buy',
-                                        status="Parked",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Buy',
+                                                 status="Parked",
+                                                 ordRef=ord_ref,
+                                                 tforce=order_param[0],
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.smoke
@@ -320,28 +316,28 @@ def test_PeggedParkedIntoAuction(
                                                     pegRef='bestOfferPrice')
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Sell',
-                                        status="Active",
-                                        ordRef=ord_ref,
-                                        tforce="GTC",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Sell',
+                                                 status="Active",
+                                                 ordRef=ord_ref,
+                                                 tforce="GTC",
+                                                 ordtype="Limit"
+                                                 )
 
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION',
                            keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Sell',
-                                        status="Parked",
-                                        ordRef=ord_ref,
-                                        tforce="GTC",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Sell',
+                                                 status="Parked",
+                                                 ordRef=ord_ref,
+                                                 tforce="GTC",
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.smoke
@@ -370,14 +366,14 @@ def test_GFN_OrdersCancelledIntoAuction(
                            keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Sell',
-                                        status="Cancelled",
-                                        ordRef=ord_ref,
-                                        tforce='GFN',
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Sell',
+                                                 status="Cancelled",
+                                                 ordRef=ord_ref,
+                                                 tforce='GFN',
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.smoke
@@ -413,23 +409,23 @@ def test_GTC_GTT_OrdersActiveIntoAuction(
                            keep_orders=True)
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Sell',
-                                        status="Active",
-                                        ordRef=ord_ref_GTT,
-                                        tforce="GTT",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Sell',
+                                                 status="Active",
+                                                 ordRef=ord_ref_GTT,
+                                                 tforce="GTT",
+                                                 ordtype="Limit"
+                                                 )
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][1],
-                                        side='Sell',
-                                        status="Active",
-                                        ordRef=ord_ref_GTC,
-                                        tforce="GTC",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][1],
+                                                 side='Sell',
+                                                 status="Active",
+                                                 ordRef=ord_ref_GTC,
+                                                 tforce="GTC",
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.full
@@ -472,33 +468,33 @@ def test_cancelActiveAndParkedOrdersInAuction(
     cancel_response = ordersMod.cancel_traders_orders(context, traders=[context["traders"][0]])
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][0],
-                                        side='Buy',
-                                        status="Cancelled",
-                                        ordRef=active_GTT,
-                                        tforce="GTT",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][0],
+                                                 side='Buy',
+                                                 status="Cancelled",
+                                                 ordRef=active_GTT,
+                                                 tforce="GTT",
+                                                 ordtype="Limit"
+                                                 )
 
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][0],
-                                        side='Buy',
-                                        status="Cancelled",
-                                        ordRef=active_GFA,
-                                        tforce="GFA",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][0],
+                                                 side='Buy',
+                                                 status="Cancelled",
+                                                 ordRef=active_GFA,
+                                                 tforce="GFA",
+                                                 ordtype="Limit"
+                                                 )
     assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][0],
-                                        side='Buy',
-                                        status="Cancelled",
-                                        ordRef=parked_ref,
-                                        tforce="GTC",
-                                        ordtype="Limit"
-                                        )
+                                                 market=context["MarketID"],
+                                                 trader=context["traders"][0],
+                                                 side='Buy',
+                                                 status="Cancelled",
+                                                 ordRef=parked_ref,
+                                                 tforce="GTC",
+                                                 ordtype="Limit"
+                                                 )
 
 
 @pytest.mark.full
@@ -650,85 +646,89 @@ def test_update_cancelled_orders_rejected_auction(
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
     limit_cancelled, limit_cancelled_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   side="Sell",
-                                                   price=960,
-                                                   trader=context["traders"][1],
-                                                   tforce='GFN',
-                                                   confirm_status="Rejected")
+                                                                       market=context["MarketID"],
+                                                                       side="Sell",
+                                                                       price=960,
+                                                                       trader=context["traders"][1],
+                                                                       tforce='GFN',
+                                                                       confirm_status="Rejected")
 
     limit_cancelled_id = ordersMod.find_and_verify_order_event(context,
-                                                      market=context["MarketID"],
-                                                      trader=context["traders"][1],
-                                                      side='Sell',
-                                                      status="Rejected",
-                                                      ordRef=limit_cancelled,
-                                                      tforce='GFN',
-                                                      ordtype="Limit",
-                                                      reason='ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION'
-                                                      )
+                                                               market=context["MarketID"],
+                                                               trader=context["traders"][1],
+                                                               side='Sell',
+                                                               status="Rejected",
+                                                               ordRef=limit_cancelled,
+                                                               tforce='GFN',
+                                                               ordtype="Limit",
+                                                               reason='ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION'
+                                                               )
 
     limit_expired, limit_expired_id = ordersMod.limit_order_submit(context,
-                                                 market=context["MarketID"],
-                                                 side="Sell",
-                                                 price=960,
-                                                 trader=context["traders"][1],
-                                                 tforce='GTT',
-                                                 expireInSecs=-1,
-                                                 confirm_status="Rejected")
+                                                                   market=context["MarketID"],
+                                                                   side="Sell",
+                                                                   price=960,
+                                                                   trader=context["traders"][1],
+                                                                   tforce='GTT',
+                                                                   expireInSecs=-1,
+                                                                   confirm_status="Rejected")
 
     limit_expired_id = ordersMod.find_and_verify_order_event(context,
-                                                    market=context["MarketID"],
-                                                    trader=context["traders"][1],
-                                                    side='Sell',
-                                                    status="Rejected",
-                                                    ordRef=limit_expired,
-                                                    tforce='GTT',
-                                                    ordtype="Limit",
-                                                    reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
-                                                    )
+                                                             market=context["MarketID"],
+                                                             trader=context["traders"][1],
+                                                             side='Sell',
+                                                             status="Rejected",
+                                                             ordRef=limit_expired,
+                                                             tforce='GTT',
+                                                             ordtype="Limit",
+                                                             reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
+                                                             )
 
     parked_ref, parked_id = ordersMod.pegged_order_submit(context,
-                                               market=context["MarketID"],
-                                               side="Buy",
-                                               trader=context["traders"][1],
-                                               tforce="GTC",
-                                               pegOffset=1000,
-                                               pegRef='bestBidPrice',
-                                               confirm_status="Parked")
+                                                          market=context["MarketID"],
+                                                          side="Buy",
+                                                          trader=context["traders"][1],
+                                                          tforce="GTC",
+                                                          pegOffset=1000,
+                                                          pegRef='bestBidPrice',
+                                                          confirm_status="Parked")
 
     parked_id = ordersMod.find_and_verify_order_event(context,
-                                             market=context["MarketID"],
-                                             trader=context["traders"][1],
-                                             side='Buy',
-                                             status="Parked",
-                                             ordRef=parked_ref,
-                                             tforce="GTC",
-                                             ordtype="Limit"
-                                             )
+                                                      market=context["MarketID"],
+                                                      trader=context["traders"][1],
+                                                      side='Buy',
+                                                      status="Parked",
+                                                      ordRef=parked_ref,
+                                                      tforce="GTC",
+                                                      ordtype="Limit"
+                                                      )
     profile_dict = [
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'price': 971,
-          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
+         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'price': 971,
-          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'pegOff':110, 'confirm_amendment':True, 'status':'Parked'}]
+         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
+        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'pegOff': 110,
+         'confirm_amendment': True, 'status': 'Parked'}]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID", 'confirm_amendment':False},
+         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID", 'confirm_amendment':False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'sizeDelta': 2, 'confirm_amendment':True, 'status':'Parked'}]
+         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
+        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'sizeDelta': 2,
+         'confirm_amendment': True, 'status': 'Parked'}]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'timeInForce': 'GTT', 'expireInSecs': 60,
-          'error_msg': "Invalid Order ID", 'confirm_amendment':False},
+        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'timeInForce': 'GTT',
+         'expireInSecs': 60,
+         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
         {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'timeInForce': 'GFA',
-          'wallet_error_msg': "cannot amend to time in force GFA", 'confirm_amendment':False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'timeInForce': 'GFA','confirm_amendment':True, 'status':'Parked',
+         'wallet_error_msg': "cannot amend to time in force GFA", 'confirm_amendment': False},
+        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'timeInForce': 'GFA',
+         'confirm_amendment': True, 'status': 'Parked',
          'wallet_error_msg': "cannot amend to time in force GFA"}]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
-    
+
 
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -764,19 +764,21 @@ def test_create_new_market_opening_auction_duration(context):
     """
     # Create a standard Market with the enactment time offset set to the auction call duration
     auction_call_duration = 30
-    proposal_response = governMod.just_propose_market(context, proposer=context["valid_proposer"][0][0],
-                                                      state='Passed', enactTimeOffset=auction_call_duration)
+    proposer = context["valid_proposer"][0][0]
+    _market = governMod.Market(context, proposer, enactTimeOffset=auction_call_duration)
+    _market.propose(proposer,
+                    state='Passed')
 
-    expected_auction_start = proposal_response['event']['proposal']['timestamp']
-    expected_auction_end = proposal_response['event']['proposal']['terms']['enactmentTimestamp']
+    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_end = _market.event['proposal']['terms']['enactmentTimestamp']
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=proposal_response["id"],
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(market_id=_market.id,
+                                               param="auctionStart",
+                                               exp_value=str(expected_auction_start))
 
     # Now get the updated market data and assert the auction duration
-    market_data = marketsTrading.get_market_data(marketId=proposal_response["id"])
+    market_data = marketsTrading.get_market_data(marketId=_market.id)
 
     auction_open_time = int(market_data["auctionStart"])
     auction_close_time = int(market_data["auctionEnd"])
@@ -805,12 +807,11 @@ def test_create_new_market_rejected(context):
     # Create a new market which is rejected as the min auction duration is greater than the auction duration
     _market = governMod.Market(context, proposer)
     _market.propose(proposer, state="Rejected",
-                     proposal_exception_expected=True)
+                    proposal_exception_expected=True)
 
     # Retrieve the new market proposal and assert that the proposal is Rejected and the rejection reason
     assert 'PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL' in _market.rejection_reason
     assert 'proposal opening auction duration is too short' in _market.tx_error
-
 
 
 def check_auction_events_for_opening_auction(context):
@@ -840,7 +841,3 @@ def check_market_events_for_trading_mode(context, trading_mode):
         assert json_event["marketData"]["marketTradingMode"] == trading_mode
         if trading_mode == "TRADING_MODE_OPENING_AUCTION":
             assert json_event["marketData"]["trigger"] == "AUCTION_TRIGGER_OPENING"
-
-
-
-
