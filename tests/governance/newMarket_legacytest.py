@@ -2359,7 +2359,7 @@ def test_CloseOutMarketExpire(
                           trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
     evtBusTypeList = [
-        eBusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        eBusEventType.BUS_EVENT_TYPE_LEDGER_MOVEMENTS,
         eBusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
         ebusEventTypeDict.get("Trade")["Val"],
         eBusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
