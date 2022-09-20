@@ -1,4 +1,5 @@
 import conftest
+from google.protobuf.json_format import MessageToJson, MessageToDict
 import logging
 import pathlib
 import time
@@ -17,6 +18,8 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
+from modules.walletMod import walletsMod
+from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
@@ -30,9 +33,9 @@ pytestmark = pytest.mark.protocol_upgrade
 def protocol_upgrade_set_up_tear_down():
     """Resets the network after every test"""
 
-    # logging.info("Resetting network after protocol upgrade test")
-    # network.Network.reset_network()
-    # yield
+    logging.info("Resetting network after protocol upgrade test")
+    network.Network.reset_network()
+    yield
 
 
 @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164")
@@ -59,8 +62,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
         networkMod.submit_upgrade_proposal(node, upgrade_block_height, tag)
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
-
-    # TODO: Check we received event confirming upgrade.
 
     # Confirm blocks being generated, and new version active.
 
@@ -93,16 +94,41 @@ def test_protocol_upgrade_rejection_invalid_heights():
         networkMod.submit_upgrade_proposal(node, past_upgrade_block_height, tag)
     with pytest.raises(Exception, match="Value out of range: -1"):
         networkMod.submit_upgrade_proposal(node, -1, tag)
-    # TODO: https://github.com/vegaprotocol/vega/issues/6212
-    with pytest.raises(Exception, match="upgrade block earlier than current block height"):
+    with pytest.raises(Exception, match="upgrade block out of range"):
         networkMod.submit_upgrade_proposal(node, 0, tag)
-    import pdb; pdb.set_trace()
-    with pytest.raises(Exception, match="Value out of range: SOME TEXT"):
-        networkMod.submit_upgrade_proposal(node, "SOME TEXT", tag)
 
     current_block = networkMod.get_api_statistics().statistics.block_height
     # Confirm blocks still being created
     utils.wait_for_block_height(current_block + 4)
+
+
+@pytest.mark.skip("Can't submit string in in field in protos.")
+def test_reject_string_block_height():
+    """
+    (0075-PLUP-008) Proposes (string/other upgrade block)
+    """
+    tag = "v0.55.2+dev"
+    node = network.Network.list_nodes(mode="validator")[0]
+    # with pytest.raises(Exception, match="Value out of range: SOME TEXT"):
+    networkMod.submit_upgrade_proposal(node, "SOME TEXT", tag)@pytest.mark.skip("Can't submit string in in field in protos.")
+
+
+def test_reject_no_block_height():
+    """
+    (0075-PLUP-009) Proposes without supplying a block height
+    """
+    tag = "v0.55.2+dev"
+    node = network.Network.list_nodes(mode="validator")[0]
+    submission = validator_cmd.ProtocolUpgradeProposal(vega_release_tag=tag)
+    req = {
+        'protocolUpgradeProposal': MessageToDict(submission, including_default_value_fields=True)
+    }
+    logging.info("ProtocolUpgradeProposal %s" % req)
+    ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=node.get_vega_pub_key())
+    resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), ruser, req)
+    assert "error" in resp
+    assert "upgrade block out of range" in resp
+
 
 def test_protocol_downgrade_rejected():
     """

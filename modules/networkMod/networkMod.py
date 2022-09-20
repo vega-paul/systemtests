@@ -2249,9 +2249,13 @@ def submit_upgrade_proposal(node, block_height, version):
     logging.info("Wallet signing %s" % resp)
     logging.info("ProtocolUpgradeProposal transaction signed" % req)
 
-    # check for tx_error
     try:
         txHash = resp['txHash']
+        evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"])
+        assert len(evts) > 0
+        import pdb; pdb.set_trace()
+        # TODO: Check some details of event
+        # TODO: Check for tx_error
     except (KeyError, TypeError):
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:

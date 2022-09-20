@@ -738,6 +738,10 @@ def scan_events(
                             if row_check(row, tx_hash):
                                 add_row = True
                                 lets_return = True
+                        if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
+                            if row_check(row, tx_hash):
+                                add_row
+                                lets_return = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
