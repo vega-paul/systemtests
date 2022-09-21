@@ -19,14 +19,17 @@ import vega.commands.v1.signature_pb2 as signature_proto
 import vega.commands.v1.commands_pb2 as commands_protos
 import hashlib
 import random
+import base64
 
 api = API()
+
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     marketsTrading.traders(context, count=5, deposit=False, trader_type='traders')
     networkMod.stakeholders(context, deposit=True)
-
+    # Change the network param to an acceptable value of difficulty
+    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="3")
 
 
 @pytest.mark.smoke
@@ -823,24 +826,16 @@ def test_importWalletInValidRecoverPhrase(context):
     assert r.status_code == 400
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
 
-
-# @pytest.mark.skip(reason="submission causes internal error in core -- need to open a bug")
+@pytest.mark.smoke
+@pytest.mark.full
 def test_submit_transaction_to_node(context):
     """
     This is a test to submit a transaction directly to a vega node without using wallet
     This test isn't working fully - the SubmitTransaction doesn't return any result
     Checked the logs and looks like the txn isn't reaching core - not sure why
     """
-    # Change the network param to a smaller value
-    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="3")
-
     # Retrieve and store key data that's required for the proof of work calculation
-    node_statistics = networkMod.get_api_statistics()
-
-    # Store the values to be used in proof of work calculations
-    block_height = node_statistics.statistics.block_height
-    block_hash = node_statistics.statistics.block_hash
-    chain_id = node_statistics.statistics.chain_id
+    block_height, block_hash, chain_id = get_key_node_details()
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
@@ -885,7 +880,6 @@ def test_submit_transaction_to_node(context):
     # Alternatively you could generate keys outside of the wallet too using some ed25519 python crypto package, and copy what the wallet does into python
 
     # Generate a valid Signature from one of the wallets available
-    import base64
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
 
@@ -932,6 +926,351 @@ def test_submit_transaction_to_node(context):
     # find transaction error event (the proposal doesn't exist after all)
     utils.find_tx_error_event_by_hash(resp.tx_hash, timeout=5)
 
-    
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_submit_transaction_to_node_invalid_signature(context):
+    """
+    This is a test to submit a transaction directly to a vega node without using wallet
+    with an invalid signature
+    If a signature is invalid, the transaction is not sent to the chain, an error is returned (0022-AUTH-011)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+
+    # A valid public key to send through in the transaction
+    pub_key = context["valid_proposer"][0][1]
+    logging.info(f"Public Key is {pub_key}")
+
+    # Generate an invalid signature
+    hex_signature = ("ABCD1234RTGH".encode("utf-8")).hex()
+
+    # Use the invalid hex signature from above to submit transaction
+    trans = transaction_proto.Transaction(
+        input_data=input_data_serialised,
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with the invalid signature
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    # Expect the transaction to fail stating invalid signature
+    assert int(resp.code) == 60
+    assert resp.data == "tx.signature.value (invalid signature)"
+    utils.pause_until_new_epoch(no_epochs=5)
+
+    # Get the Proposal Status - the vote with invalid signature is not accepted and the proposal is declined
+    proposal_details = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Proposal Deails are {proposal_details}")
+    assert proposal_details["data"]["proposal"]["state"] == "STATE_DECLINED"
+    assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
 
 
+@pytest.mark.smoke
+@pytest.mark.full
+def test_submit_transaction_to_node_with_blank_signature(context):
+    """
+    As a vega node, I ensure that all transaction are paired with a signature. (0022-AUTH-009)
+    A transaction with no signature is rejected (0022-AUTH-014)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+
+    # A valid public key to send through in the transaction
+    pub_key = context["valid_proposer"][0][1]
+    logging.info(f"Public Key is {pub_key}")
+
+    # Set the signature to an empty string
+    hex_signature = ""
+
+    # Use the invalid hex signature from above to submit transaction
+    trans = transaction_proto.Transaction(
+        input_data=input_data_serialised,
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with the invalid signature
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    # Expect the transaction to fail stating invalid signature
+    assert int(resp.code) == 60
+    assert resp.data == "tx.signature.value (is required)"
+    utils.pause_until_new_epoch(no_epochs=5)
+
+    # Get the Proposal Status - the vote with invalid signature is not accepted and the proposal is declined
+    proposal_details = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Proposal Deails are {proposal_details}")
+    assert proposal_details["data"]["proposal"]["state"] == "STATE_DECLINED"
+    assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_submit_transaction_to_node_with_no_signature(context):
+    """
+    As a vega node, I ensure that all transaction are paired with a signature. (0022-AUTH-009)
+    A transaction with no signature is rejected (0022-AUTH-014)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+
+    # A valid public key to send through in the transaction
+    pub_key = context["valid_proposer"][0][1]
+    logging.info(f"Public Key is {pub_key}")
+
+    # Submit transaction with NO signature at all
+    trans = transaction_proto.Transaction(
+        input_data=input_data_serialised,
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with the invalid signature
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    # Expect the transaction to fail stating invalid signature
+    assert int(resp.code) == 60
+    assert resp.data == "tx.signature (is required)"
+    utils.pause_until_new_epoch(no_epochs=5)
+
+    # Get the Proposal Status - the vote with invalid signature is not accepted and the proposal is declined
+    proposal_details = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Proposal Deails are {proposal_details}")
+    assert proposal_details["data"]["proposal"]["state"] == "STATE_DECLINED"
+    assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+def test_submit_transaction_to_node_invalid_party_id(context):
+    """
+    A partyId that is not a valid public key is inherently invalid, and should be rejected (0022-AUTH-015)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
+    logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
+
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+    r = wcli.signtx(base64_input_data, pub_key)
+    logging.info(f"Signature is {r.text}")
+    hex_signature = json.loads(r.text)["hexSignature"]
+
+    # Now that the signature has been generated,set the public key to an invalid value to send across in the transaction
+    pub_key = "test_party"
+
+    # Use the invalid pub_key from above to submit transaction
+    trans = transaction_proto.Transaction(
+        input_data=input_data_serialised,
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with the invalid partyID
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    # Expect the transaction to fail stating invalid signature
+    assert int(resp.code) == 60
+    assert resp.data == "tx.from.pub_key (should be a valid vega public key)"
+    utils.pause_until_new_epoch(no_epochs=5)
+
+    # Get the Proposal Status - the vote with invalid signature is not accepted and the proposal is declined
+    proposal_details = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Proposal Deails are {proposal_details}")
+    assert proposal_details["data"]["proposal"]["state"] == "STATE_DECLINED"
+    assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+
+
+def get_key_node_details():
+    # Retrieve and store key data that's required for the proof of work calculation
+    node_statistics = networkMod.get_api_statistics()
+
+    # Store the values to be used in proof of work calculations
+    block_height = node_statistics.statistics.block_height
+    block_hash = node_statistics.statistics.block_hash
+    chain_id = node_statistics.statistics.chain_id
+    return block_height, block_hash, chain_id
+
+
+def create_valid_proposal(context):
+    # Create a new valid proposal
+    proposer = context['valid_proposer'][0][0]
+    proposal = governMod.NetworkParam(context, keyChange='spam.protection.max.votes',
+                                      valChange="100",
+                                      closeTimeOffset=20, enactTimeOffset=22)
+    proposal.propose(proposer, state='Open', no_vote=True)
+    # Retrieve and save the proposal ID
+    logging.info(f"Test Proposal ID is {proposal.id}")
+    return proposal.id
+
+
+def create_vote_submission_transaction(proposal_id=None):
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type = "vote_submission"
+    transaction = commands_protos.VoteSubmission(
+        value=proposalVoteDict.get("Yes")["Val"],
+        proposal_id=proposal_id
+    )
+    return transaction_type, transaction
