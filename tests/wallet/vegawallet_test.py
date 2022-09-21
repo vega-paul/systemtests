@@ -826,7 +826,7 @@ def test_importWalletInValidRecoverPhrase(context):
     assert r.status_code == 400
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 def test_submit_transaction_to_node(context):
     """
