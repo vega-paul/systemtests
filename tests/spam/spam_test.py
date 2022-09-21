@@ -309,37 +309,53 @@ def test_spam_voting_exceeds_max_votes():
                     {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
                     {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'}]
 
-    pool = utils.return_pool(workers=4)
-    results = [pool.apply_async(governMod.just_submit_vote, (settings.context, v['id'], v['voter'], v['vote_yn'])) for v in vote_profile]
-    utils.wait_next_block(start_block=start_block)
-    output = [p.get() for p in results]
-    logging.info(f"async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}")
-    # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
-    found_failure = False
-    vote_not_spam = 0
-    spam_vote = None
-    for trx in output:
-        tx_hash = trx['txHash']
-        trx_found = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
-                                      search_list=[tx_hash],
-                                      tmout=time.time() + 5,
-                                      prop=_asset.current_proposal.id,
-                                      rows_reqd=1)
-        if len(trx_found) == 0:
-            if not found_failure:
-                found_failure = True
-                spam_vote = trx
+    blocK_retry = 0
+    max_retries = 3
+    while blocK_retry< max_retries:
+        pool = utils.return_pool(workers=4)
+        results = [pool.apply_async(governMod.just_submit_vote, (settings.context, v['id'], v['voter'], v['vote_yn'])) for v in vote_profile]
+        utils.wait_next_block(start_block=start_block)
+        vote_results = [p.get() for p in results]
+        logging.info(f"Retry {blocK_retry} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}")
+        # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
+
+        found_failure = False
+        vote_not_spam_same_block = 0
+        spam_vote = None
+        trx_hash_found = None
+
+        for trx in vote_results:
+            tx_hash = trx['txHash']
+            trx_found = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
+                                          search_list=[tx_hash],
+                                          tmout=time.time() + 5,
+                                          prop=_asset.current_proposal.id,
+                                          rows_reqd=1)
+            if len(trx_found) == 0:
+                if not found_failure:
+                    found_failure = True
+                    spam_vote = trx
+                else:
+                    raise AssertionError(f"Found multiple missing votes from vote events")
             else:
-                raise AssertionError(f"Found multiple missing votes from vote events")
+                block_found = json.loads(trx_found[0])['block']
+                if blocK_retry == 0:
+                    prev_block_found = block_found
+                if block_found != prev_block_found:
+                    break
+                else:
+                    vote_not_spam_same_block += 1 #trx is in same block as previous
+        if vote_not_spam_same_block == 3:
+            break
         else:
-            vote_not_spam += 1
-    assert vote_not_spam == 3, f"3 votes did not succeed in this epoch"
+            blocK_retry += 1
+
+    assert vote_not_spam_same_block == 3, f"3 votes did not succeed in this epoch"
     assert found_failure, f"Spam vote not found in this epoch"
 
-    excess_trx_hash = spam_vote['txHash']
-    vote_scan = utils.find_tx_error_event_by_hash(excess_trx_hash)
+    spam_detected_trx_hash = spam_vote['txHash']
+    vote_scan = utils.find_tx_error_event_by_hash(spam_detected_trx_hash)
     assert len(vote_scan) > 0, f"No spam post event produced on tx_error"
-    utils.reset_epoch(settings.context, '5s')
 
 
 @pytest.mark.spam
@@ -369,7 +385,7 @@ def test_spam_blocked_for_4_epochs():
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '2_possible_spam'},
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '3_possible_spam'},
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
-    pool = utils.return_pool(workers=4)
+
 
     block_success = False
     retries = 5
@@ -378,6 +394,7 @@ def test_spam_blocked_for_4_epochs():
     # whereby spam detection will reject everything else
     while try_count <= retries and not block_success:
         start_block = networkMod.get_api_statistics().statistics.block_height
+        pool = utils.return_pool(workers=4)
         target_block = start_block+5
         utils.pause_for_n_blocks(5)
         pool_wallet_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile, pool=pool)

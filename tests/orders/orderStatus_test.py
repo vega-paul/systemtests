@@ -214,7 +214,7 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
                 {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif})
         else:
             order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+                {"market": market_id, 'size': 10, 'price': 1098, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
         results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
         ref, id = results[0]
     if 'REJECTED' in resulting_status:
@@ -236,7 +236,7 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
     if 'CANCELLED' in resulting_status:
         if user_cancelled:
             order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
+                {"market": market_id, 'size': 10, 'price': 1098, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
             results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
             ref, id = results[0]
             ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
