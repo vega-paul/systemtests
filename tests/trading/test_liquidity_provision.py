@@ -560,7 +560,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-        {"numberOfOrders": "1", "price": "999", "volume": "1654.53738"},
+        {"numberOfOrders": "1", "price": "999", "volume": "1644.97228"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "795", "volume": "3"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -568,7 +568,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-        {"numberOfOrders": "1", "price": "1101", "volume": "1480.47984"},
+        {"numberOfOrders": "1", "price": "1101", "volume": "1486.34015"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
