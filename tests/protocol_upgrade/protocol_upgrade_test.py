@@ -38,7 +38,7 @@ def protocol_upgrade_set_up_tear_down(request):
         network.Network.reset_network()
 
 
-# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164")
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
 @pytest.mark.network_infra
 @pytest.mark.network_infra_smoke
 def test_protocol_upgrade_from_current_version_with_visor():
