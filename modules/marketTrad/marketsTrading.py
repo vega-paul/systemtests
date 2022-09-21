@@ -1037,34 +1037,34 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
     ]
     if txfrEvtsList:
         for i in range(0, len(txfrEvtsList)):
-            for j in range(len(txfrEvtsList[i].transfer_responses.responses)):
+            for j in range(len(txfrEvtsList[i].ledger_movements.ledger_movements)):
                 for m in range(
                         0,
-                        len(txfrEvtsList[i].transfer_responses.responses[j].Transfers),
+                        len(txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries),
                 ):
                     if (
                             fromAcct is not None
                             and fromAcct
                             in txfrEvtsList[i]
-                            .transfer_responses.responses[j]
-                            .Transfers[m]
+                            [j]
+                            .Entries[m]
                             .from_account
                             or toAcct is not None
                             and toAcct
                             in txfrEvtsList[i]
-                            .transfer_responses.responses[j]
-                            .Transfers[m]
+                            .ledger_movements.ledger_movements[j]
+                            .Entries[m]
                             .to_account
                     ):
                         balList.append(
                             (
                                 txfrEvtsList[i]
-                                .transfer_responses.responses[j]
-                                .Transfers[m]
+                                .ledger_movements.ledger_movements[j]
+                                .Entries[m]
                                 .reference,
                                 txfrEvtsList[i]
-                                .transfer_responses.responses[j]
-                                .Transfers[m]
+                                .ledger_movements.ledger_movements[j]
+                                .Entries[m]
                                 .amount,
                             )
                         )
@@ -1073,7 +1073,7 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
         else:
             return "No events found that match filter"
     else:
-        return "No events of type: " "BUS_EVENT_TYPE_TRANSFER_RESPONSES found"
+        return "No events of type: " "BUS_EVENT_TYPE_LEDGER_MOVEMENTS found"
 
 
 def GetOrderslListFromEBus(

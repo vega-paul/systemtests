@@ -72,7 +72,7 @@ def get_base_urls(use_vegacapsule):
         if (len(VEGACAPSULE_NET_ADDR) > 0):
             print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
             network_addr = VEGACAPSULE_NET_ADDR.strip()
-            # Patch for WSL2. This is required because ganache is working in different 
+            # Patch for WSL2. This is required because ganache is working in different
             # network than rest of the vega network because of docker.
             ganache_addr = '127.0.0.1' if check_network('127.0.0.1', 8545) else network_addr
 
@@ -101,8 +101,8 @@ def get_base_urls(use_vegacapsule):
         }
 
         # Find the data-node. Its ports move depending on how many nodes are in the network.
-        # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is 
-        # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates 
+        # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is
+        # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates
         # import cycles. It would take a big refactor to untangle, so it is not a task for now...
         offset = 0
         for i in range(1, 10):
@@ -888,9 +888,9 @@ busEventTypeDict = {
         ),
     },
     "Txfer": {
-        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_LEDGER_MOVEMENTS,
         "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_TRANSFER_RESPONSES
+            events_pb2.BUS_EVENT_TYPE_LEDGER_MOVEMENTS
         ),
     },
     "Order": {

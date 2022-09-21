@@ -1536,7 +1536,7 @@ def test_NoCloseOutInOpenAuction(
     marketsTrading.CheckMarketData(marketId=newMarketId, state="OpenAuction")
 
     evtBusTypeList = [
-        events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        events_pb2.BusEventType.BUS_EVENT_TYPE_LEDGER_MOVEMENTS,
         events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
         events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
     ]
