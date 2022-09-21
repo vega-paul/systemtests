@@ -9,7 +9,7 @@ wallet_prefix            = "wallet"
 faucet_prefix            = "faucet"
 
 network "testnet" {
-	ethereum {
+    ethereum {
     chain_id   = "1440"
     network_id = "1441"
     endpoint   = "http://127.0.0.1:8545/"
@@ -75,6 +75,7 @@ EOT
         to = 5432
       }
       auth_soft_fail = true
+      start_probe = ["psql", "-U", "vega", "-c", "select 10 + 10"]
     }
   }
 
@@ -83,19 +84,23 @@ EOT
   node_set "validators" {
     count = 3
     mode = "validator"
+    visor_binary = "./visor"
     node_wallet_pass = "n0d3w4ll3t-p4ssphr4e3"
     vega_wallet_pass = "w4ll3t-p4ssphr4e3"
     ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
 
     config_templates {
       vega_file = "./vega_validator.tmpl"
-  	  tendermint_file = "./tendermint_validator.tmpl"
+      tendermint_file = "./tendermint_validator.tmpl"
+      visor_run_conf_file = "./visor_run.tmpl"
+      visor_conf_file = "./visor_config.tmpl"
     }
   }
 
   node_set "validators-clef" {
     count = 2
     mode = "validator"
+    visor_binary = "./visor"
     
     pre_generate {
       nomad_job "clef" {
@@ -115,20 +120,26 @@ EOT
 
     config_templates {
       vega_file = "./vega_validator_clef.tmpl"
-  	  tendermint_file = "./tendermint_validator.tmpl"
+      tendermint_file = "./tendermint_validator.tmpl"
+      visor_run_conf_file = "./visor_run.tmpl"
+      visor_conf_file = "./visor_config.tmpl"
     }
   }
 
   node_set "full" {
     count = 1
     mode = "full"
-	  data_node_binary = "./data-node"
+    visor_binary = "./visor"
+      data_node_binary = "./data-node"
 
     config_templates {
       vega_file = "./vega_full.tmpl"
       data_node_file = "./data_node_full.tmpl"
-	    tendermint_file = "./tendermint_full.tmpl"
+      tendermint_file = "./tendermint_full.tmpl"
+      visor_run_conf_file = "./visor_run.tmpl"
+      visor_conf_file = "./visor_config.tmpl"
     }
+    pre_start_probe = "PGPASSWORD=vega psql -h127.0.0.1 -p5232 -Uvega -dvega{{ .NodeNumber }} -c 'select 10 + 10'"
   }
 
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
