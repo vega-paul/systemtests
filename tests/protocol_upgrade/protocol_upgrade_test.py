@@ -25,20 +25,21 @@ from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import VEGA_POOL_ADDR
 
-pytestmark = pytest.mark.network_infra
 pytestmark = pytest.mark.protocol_upgrade
 
 
 @pytest.fixture(autouse=True)
-def protocol_upgrade_set_up_tear_down():
+def protocol_upgrade_set_up_tear_down(request):
     """Resets the network after every test"""
-
-    logging.info("Resetting network after protocol upgrade test")
-    network.Network.reset_network()
     yield
+    # TODO: Maybe we don't need to do this after all of them?
+    if request.node.get_closest_marker("network_infra") is not None:
+        logging.info("Resetting network after protocol upgrade test")
+        network.Network.reset_network()
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164")
+# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164")
+@pytest.mark.network_infra
 @pytest.mark.network_infra_smoke
 def test_protocol_upgrade_from_current_version_with_visor():
     """
@@ -66,6 +67,7 @@ def test_protocol_upgrade_from_current_version_with_visor():
     # Confirm blocks being generated, and new version active.
 
 
+@pytest.mark.full
 def test_protocol_upgrade_rejection_invalid_tags():
     """
     (0075-PLUP-001) Validator proposes a protocol upgrade to an invalid tag (https://semver.org/) - should result in an error
@@ -81,6 +83,7 @@ def test_protocol_upgrade_rejection_invalid_tags():
     utils.wait_for_block_height(future_upgrade_block+1)
 
 
+@pytest.mark.full
 def test_protocol_upgrade_rejection_invalid_heights():
     """
     (0075-PLUP-002) Validator 2 proposes a protocol upgrade on a block height preceding the current block - should result in an error
@@ -103,6 +106,7 @@ def test_protocol_upgrade_rejection_invalid_heights():
 
 
 @pytest.mark.skip("Can't submit string in in field in protos.")
+@pytest.mark.full
 def test_reject_string_block_height():
     """
     (0075-PLUP-008) Proposes (string/other upgrade block)
@@ -113,6 +117,7 @@ def test_reject_string_block_height():
     networkMod.submit_upgrade_proposal(node, "SOME TEXT", tag)@pytest.mark.skip("Can't submit string in in field in protos.")
 
 
+@pytest.mark.full
 def test_reject_no_block_height():
     """
     (0075-PLUP-009) Proposes without supplying a block height
@@ -130,6 +135,8 @@ def test_reject_no_block_height():
     assert "upgrade block out of range" in resp
 
 
+@pytest.mark.full
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6228")
 def test_protocol_downgrade_rejected():
     """
     (0075-PLUP-003) Propose and enact a version downgrade

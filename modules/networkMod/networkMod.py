@@ -2253,7 +2253,6 @@ def submit_upgrade_proposal(node, block_height, version):
         txHash = resp['txHash']
         evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"])
         assert len(evts) > 0
-        import pdb; pdb.set_trace()
         # TODO: Check some details of event
         # TODO: Check for tx_error
     except (KeyError, TypeError):
@@ -2283,6 +2282,9 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
                 return False
             else:
                 raise
+        except grpc.FutureTimeoutError as e:
+            logging.info(f"Node {node.get_name()} currently unavailable.")
+            return False
         # TODO: Also check data node.
         logging.info(f"All nodes report correct version and block height > upgrade block.")
         return True

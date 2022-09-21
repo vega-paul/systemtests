@@ -322,7 +322,6 @@ class Network:
         shutil.move(logs_dir, tmp_logs_dir)
         shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
         # Bootstrap the new network
-        import pdb; pdb.set_trace()
         vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
         # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
         vegacapsule.ethereum_wait()
@@ -338,9 +337,25 @@ class Network:
 
         # Must also init multisig
         vegacapsule.multisig_init()
+        # Wipe context object, since nonoe of those pubkeys apply anymore
+        context = settings.get_context()
+        context.clear()
+        context["pubkeys"] = {}
+        Network.add_validators_to_context()
         # And restart the scanners
         conftest.restart_scanners()
         Network.wait_for_network_ready()
+
+    @staticmethod
+    def add_validators_to_context():
+        """
+        Add validator pubkeys to a context object.
+        """
+        c = settings.get_context()
+        # Add pubkeys for the validators so that we can send validator transactions.
+        for node in Network.list_nodes(mode="validator"):
+            ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_index())
+            c['pubkeys'][ruser] = node_wallet_pk
 
 
 class Node:
