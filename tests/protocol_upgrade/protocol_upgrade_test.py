@@ -48,13 +48,11 @@ def test_protocol_upgrade_from_current_version_with_visor():
     # Check we're on "current" version. TODO: How do I test?
     tag = "v0.55.2+dev"
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
-    # import pdb; pdb.set_trace()
 
-    # Build the new version of vega... (Or at least, confirm it's there...)
-    # TODO: Either build it, or find it. Raise a bug to get command line flag for different vega build version.
 
-    # Prep the directory of all of the binaries
-    # Make vegacapsule call.
+    # TODO: Either build new version or find it. https://github.com/vegaprotocol/devops-infra/issues/1521
+
+    # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=pathlib.Path(pathlib.Path(__file__).parent, "visor_run.tmpl"),
                                      release_tag=tag)
 
@@ -65,6 +63,7 @@ def test_protocol_upgrade_from_current_version_with_visor():
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
 
     # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
 
 
 @pytest.mark.full
