@@ -952,7 +952,7 @@ def test_network_proposals_maxClose_maxEnact_param_change_impact(context):
     enactment_offset = 50
     proposal = NetworkParam(context, keyChange="spam.pow.difficulty",
                             valChange=context[network_params]["spam.pow.difficulty"],
-                            closeTimeOffset=20, enactTimeOffset=enactment_offset)
+                            closeTimeOffset=30, enactTimeOffset=enactment_offset)
 
     proposal_open = time.time()
     proposal.propose(proposer, state='Open')
@@ -962,7 +962,7 @@ def test_network_proposals_maxClose_maxEnact_param_change_impact(context):
     # now enact several np proposals which should not impact the open proposal
     begin_param_change = time.time()
     governMod.param_change(context, keyChange="governance.proposal.updateNetParam.maxClose", valChange="12s")
-    governMod.param_change(context, keyChange="governance.proposal.updateNetParam.maxEnact", valChange="15s")
+    governMod.param_change(context, keyChange="governance.proposal.updateNetParam.maxEnact", valChange="20s")
     param_change_elapsed = time.time() - begin_param_change
     logging.info(f"param change took {param_change_elapsed}s")
     time_to_wait_for_enactment = enactment_offset - (param_change_elapsed + proposal_open_elapsed) + 10  # slippage
