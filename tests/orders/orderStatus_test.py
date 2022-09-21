@@ -13,6 +13,7 @@ def add_mprec(amount, market=None, ovr=None):
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
+
     marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='order_status_traders')
     marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
                            trader_type='order_status_traders_low')

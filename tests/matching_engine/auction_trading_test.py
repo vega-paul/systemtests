@@ -195,7 +195,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     marketsTrading.check_market_response_elements(market_data=market_data)
 
     # Retrieve the market depth data and assert the data elements to satisfy acceptance criteria
-    market_depth = marketsTrading.get_market_depth(marketId=context["MarketID"])
+    market_depth = marketsTrading.get_market_depth(marketId=context["MarketID"], wait_for_last_trade=True)
     marketsTrading.check_market_depth_response_elements(market_depth=market_depth)
 
     ordersMod.reset_market(context, market=context["MarketID"],
@@ -212,9 +212,9 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     assert int(_ipb) == 0
     assert int(_ivb) == 0
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id2 = ordersMod.limit_order_submit(context,
                                                    market=context["MarketID"],
-                                                   side="Sell",
+                                                   side="Buy",
                                                    price='1000',
                                                    trader=context["traders"][1],
                                                    tforce=order_param[0],
@@ -222,9 +222,9 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,
                                                    market=context["MarketID"],
-                                                   side="Buy",
+                                                   side="Sell",
                                                    price='1000',
-                                                   trader=context["traders"][1],
+                                                   trader=context["traders"][0],
                                                    tforce=order_param[0],
                                                    expireInSecs=expireInSecs)
 
@@ -242,7 +242,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     marketsTrading.check_market_response_elements(market_data=market_data)
 
     # # Retrieve the market depth data and assert the data elements to satisfy acceptance criteria
-    market_depth = marketsTrading.get_market_depth(marketId=context["MarketID"])
+    market_depth = marketsTrading.get_market_depth(marketId=context["MarketID"], wait_for_last_trade=True)
     marketsTrading.check_market_depth_response_elements(market_depth=market_depth)
 
 

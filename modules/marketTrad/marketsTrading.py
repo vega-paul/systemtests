@@ -508,7 +508,7 @@ def MarketDepthLoop(jsons, depth, direction):
     return match
 
 
-def get_market_depth(marketId, timeout=10):
+def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
     request = trd_v2.GetLatestMarketDepthRequest(market_id=marketId)
     now = time.time()
     while time.time() <= now + timeout:
@@ -516,11 +516,13 @@ def get_market_depth(marketId, timeout=10):
             response = api.grpc_stub_trd_data_v2.GetLatestMarketDepth(request)
             if response:
                 jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                if wait_for_last_trade and 'lastTrade' not in jsons: continue
                 return jsons
         except grpc.RpcError as err:
             logging.info(f"Getting market depth has failed due to: {err}")
         except Exception as e:
             raise e
+    raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
@@ -1865,28 +1867,28 @@ def check_market_depth_response_elements(market_depth=None):
     assert "price" in market_depth["sell"][0]
     assert "numberOfOrders" in market_depth["sell"][0]
     assert "volume" in market_depth["sell"][0]
-    assert "lastTrade" in market_depth
-    assert "id" in market_depth["lastTrade"]
-    assert "marketId" in market_depth["lastTrade"]
-    assert "price" in market_depth["lastTrade"]
-    assert "size" in market_depth["lastTrade"]
-    assert "buyer" in market_depth["lastTrade"]
-    assert "seller" in market_depth["lastTrade"]
-    assert "aggressor" in market_depth["lastTrade"]
-    assert "buyOrder" in market_depth["lastTrade"]
-    assert "sellOrder" in market_depth["lastTrade"]
-    assert "timestamp" in market_depth["lastTrade"]
-    assert "type" in market_depth["lastTrade"]
-    assert "buyerFee" in market_depth["lastTrade"]
-    assert "makerFee" in market_depth["lastTrade"]["buyerFee"]
-    assert "infrastructureFee" in market_depth["lastTrade"]["buyerFee"]
-    assert "liquidityFee" in market_depth["lastTrade"]["buyerFee"]
-    assert "sellerFee" in market_depth["lastTrade"]
-    assert "makerFee" in market_depth["lastTrade"]["sellerFee"]
-    assert "infrastructureFee" in market_depth["lastTrade"]["sellerFee"]
-    assert "liquidityFee" in market_depth["lastTrade"]["sellerFee"]
-    assert "buyerAuctionBatch" in market_depth["lastTrade"]
-    assert "sellerAuctionBatch" in market_depth["lastTrade"]
+    lastTrade = market_depth["lastTrade"]
+    assert "id" in lastTrade
+    assert "marketId" in lastTrade
+    assert "price" in lastTrade
+    assert "size" in lastTrade
+    assert "buyer" in lastTrade
+    assert "seller" in lastTrade
+    assert "aggressor" in lastTrade
+    assert "buyOrder" in lastTrade
+    assert "sellOrder" in lastTrade
+    assert "timestamp" in lastTrade
+    assert "type" in lastTrade
+    assert "buyerFee" in lastTrade
+    assert "makerFee" in lastTrade["buyerFee"]
+    assert "infrastructureFee" in lastTrade["buyerFee"]
+    assert "liquidityFee" in lastTrade["buyerFee"]
+    assert "sellerFee" in lastTrade
+    assert "makerFee" in lastTrade["sellerFee"]
+    assert "infrastructureFee" in lastTrade["sellerFee"]
+    assert "liquidityFee" in lastTrade["sellerFee"]
+    assert "buyerAuctionBatch" in lastTrade
+    assert "sellerAuctionBatch" in lastTrade
     assert "sequenceNumber" in market_depth
 
 
