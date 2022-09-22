@@ -28,8 +28,6 @@ api = API()
 def setup(context):
     marketsTrading.traders(context, count=5, deposit=False, trader_type='traders')
     networkMod.stakeholders(context, deposit=True)
-    # Change the network param to an acceptable value of difficulty
-    governMod.param_change(context=context, keyChange="spam.pow.difficulty", valChange="3")
 
 
 @pytest.mark.smoke
@@ -850,8 +848,9 @@ def test_submit_transaction_to_node(context):
 
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
@@ -949,8 +948,9 @@ def test_submit_transaction_to_node_invalid_signature(context):
 
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
@@ -1028,8 +1028,9 @@ def test_submit_transaction_to_node_with_blank_signature(context):
 
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
@@ -1106,8 +1107,9 @@ def test_submit_transaction_to_node_with_no_signature(context):
 
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
@@ -1176,8 +1178,9 @@ def test_submit_transaction_to_node_invalid_party_id(context):
 
     # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=3, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
