@@ -1075,7 +1075,7 @@ def announce_nodes_to_pending(node_list: list):
     for t in threads:
         t.join()
 
-def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
+def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_context=True, **kwargs):
     profile_dict = profile_dict * duplicate
     logging.info(f"Start - {profile_dict}")
     _now = time.time()
@@ -1087,9 +1087,9 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
         _pool_call = _pool_instance.starmap_async
     else:
         _pool_call = _pool_instance.starmap
+    args = [(func, dict_kwargs, send_context) for dict_kwargs in profile_dict]
 
-    _worker_results = _pool_call(kwarg_map, [(func, context,
-                                              dict_kwargs) for dict_kwargs in profile_dict])
+    _worker_results = _pool_call(kwarg_map, args)
     _pool_instance.close()
     _pool_instance.join()
     logging.info(f"End {(time.time() - _now)}s")
@@ -1097,10 +1097,12 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
     return _worker_results
 
 
-def kwarg_map(f, *arg):
-    args, kwargs = arg
+def kwarg_map(f, kwargs, send_context=True):
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
-    return f(args, **kwargs)
+    if send_context:
+        return f(context, **kwargs)
+    else:
+        return f(**kwargs)
 
 class ThreadWithResult(threading.Thread):
     def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):

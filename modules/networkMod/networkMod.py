@@ -2248,14 +2248,25 @@ def wait_for_voting_power_eq(n_tm_pub_key, expected_voting_power=None, timeout=2
     assert False, f"Tendermint node voting power never equalled expected value {expected_voting_power}"
 
 
-def submit_upgrade_proposal(node, block_height, version):
+def submit_upgrade_proposal_for_nodes(nodes=None, block_height=None, version=None, profile=None):
+    """
+
+    """
+    if profile:
+        assert not (nodes or block_height or version), "If you specify a profile, specify block_height and version args explicitly."
+    else:
+        profile = [{"pubkey": node.get_vega_pub_key(), "block_height": block_height, "version": version} for node in nodes]
+    utils.submit_to_pool(settings.get_context(), submit_upgrade_proposal, profile_dict=profile, send_context=False)
+
+
+def submit_upgrade_proposal(pubkey, block_height, version):
     """Submit a transaction proposing an upgrade to the given version, at the given block height."""
     submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=int(block_height), vega_release_tag=version)
     req = {
         'protocolUpgradeProposal': MessageToDict(submission, including_default_value_fields=True)
     }
     logging.info("ProtocolUpgradeProposal %s" % req)
-    ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=node.get_vega_pub_key())
+    ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=pubkey)
     resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), ruser, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("ProtocolUpgradeProposal transaction signed" % req)
@@ -2273,6 +2284,7 @@ def submit_upgrade_proposal(node, block_height, version):
         logging.info(f"Post TX found tx_error---->{txerr_event}")
     assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
     return resp
+
 
 def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
     """Waits until upgrade has taken places."""

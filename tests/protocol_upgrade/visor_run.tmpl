@@ -3,7 +3,7 @@ name = "genesis"
 [vega]
   [vega.binary]
     # Current vega binary is automatically copied to genesis folder by Vegacapsule
-    path = "/workspace/networkdata/vega-55.2-amd64"
+    path = "/workspace/networkdata/vega-v99.99.0+dev-amd64"
     args = ["node",
       "--home", "{{ .NodeSet.Vega.HomeDir }}",
       "--tendermint-home", "{{ .NodeSet.Tendermint.HomeDir }}",
@@ -16,7 +16,7 @@ name = "genesis"
 {{ if .NodeSet.DataNode }}
 [data_node]
     [data_node.binary]
-    path = "/workspace/networkdata/data-node-55.2-amd64"
+    path = "/workspace/networkdata/data-node-v99.99.0+dev-amd64"
     args = ["node",
       "--home", "{{ .NodeSet.DataNode.HomeDir }}", "--sqlstore.wipe-on-startup=false",
     ]
