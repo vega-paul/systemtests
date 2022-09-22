@@ -184,8 +184,9 @@ def test_ethereum_key_rotation(context):
     target_block = curr_block_height + blocks_to_wait
     logging.info(f"Rotating key on validator - current block {curr_block_height} target block {target_block}")
 
-    submitter = w3.toChecksumAddress(networkMod.get_eth_accounts()[0])
-    submitter_priv_key = '0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0'
+
+    submitter_priv_key, submitter = networkMod.eth_generate_keypair()
+    submitter = w3.toChecksumAddress(submitter)
 
     logging.info(f"Rotating key on validator - submitting trx - target_block {target_block}")
     epoch_seq, txHash = networkMod.submit_ethereum_key_rotation(

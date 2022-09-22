@@ -11,6 +11,7 @@ def wait_for_signer_event(eth_address, event_type, expected_events=1):
     """
     Find any validator updates that happen
     """
+    eth_address = w3.toChecksumAddress(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
     update_events = utils.scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"], tmout=time.time()+90)
     update_events = [json.loads(e) for e in update_events]

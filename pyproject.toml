@@ -20,6 +20,7 @@ py-solc-x = "^1.1.1"
 pytest-instafail = "^0.4.2"
 pytest-grpc = "^0.8.0"
 pytest-repeat = "^0.9.1"
+PyYAML = "^6.0"
 
 [tool.poetry.group.dev.dependencies]
 black = "^22.8.0"

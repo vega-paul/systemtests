@@ -1,4 +1,5 @@
 
+import urllib.parse
 import grpc
 import logging
 import sys
@@ -105,6 +106,11 @@ class API:
 
     def geturl(self, url):
         return requests.get(url=url)
+
+    def get_rest(self, rest_base_url: str, urls: list, headers={}, payload={}):
+        url = urllib.parse.urljoin(rest_base_url, "/".join(urls))
+        response = requests.request("GET", url, headers=headers, data=payload)
+        return response
 
     def posturl(self, url, data):
         return requests.post(url=url, json=data)

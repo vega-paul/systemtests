@@ -138,6 +138,8 @@ def get_base_urls(use_vegacapsule):
 
 BASE_URL = get_base_urls(USE_VEGACAPSULE)
 
+api_v2_url = "/api/v2"
+
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
 # Unless we're testing mainnet case, we should find addresses.json
 logging.warning(f"Checking for DV_MAINNET: {os.getenv('DV_MAINNET')}")

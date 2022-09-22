@@ -146,6 +146,8 @@ def test_balance_adjustment_by_market_status(
     0002-STTL-002
     When desired market state receives termination signal/price from oracle, cash settled future accounts balance is
     adjusted as per requirement
+    0002-STTL-003: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
+    0002-STTL-005: This mechanism does not incur fees to traders that have open positions that are settled at expiry.
     Also covers:
     0016-PFUT-007 Settlement at expiry works correctly
     """

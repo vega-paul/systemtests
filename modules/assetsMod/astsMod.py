@@ -34,7 +34,7 @@ def faucet_mint(key: str, asset: str, amount: str, add_precision=True):
         response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
         logging.info(f"Faucet response {response.text}")
         if response.status_code != 200 and c % 5 == 0:
-            logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
+            raise Exception(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
         else:
             break
         c += 1

@@ -56,6 +56,7 @@
 - [893](https://github.com/vegaprotocol/system-tests/pull/893) - Update mainnet test job to check stake linkings.
 - [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
 - [975](https://github.com/vegaprotocol/system-tests/pull/975) - Add support for Tendermint built-in application
+- [1185](https://github.com/vegaprotocol/system-tests/issues/1185) - Generate fresh `ethereum` keys for `clef` nodes
 
 
 ### 🔨 Chores
@@ -89,6 +90,7 @@
 - [1061](https://github.com/vegaprotocol/system-tests/pull/1061) - fix: adding test for `0056-REWA-040`
 - [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
 - [1111](https://github.com/vegaprotocol/system-tests/pull/1111) - fix: adding test for `0010-MARG-001`
+- [1112](https://github.com/vegaprotocol/system-tests/pull/1123) - fix: adding test for `rest apis`
 - [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 

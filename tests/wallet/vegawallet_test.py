@@ -826,7 +826,7 @@ def test_importWalletInValidRecoverPhrase(context):
     assert r.status_code == 400
     assert r.text == '{"errors":{"*":["the recovery phrase is not valid"]}}'
 
-@pytest.mark.smoke
+
 @pytest.mark.full
 def test_submit_transaction_to_node(context):
     """
@@ -897,7 +897,7 @@ def test_submit_transaction_to_node(context):
 
     # Use the hex signature
     trans = transaction_proto.Transaction(
-        input_data=input_data_serialised,
+        input_data=input_data.SerializeToString(),
         signature=signature_proto.Signature(
             value=hex_signature,
             algo="vega/ed25519",
@@ -973,7 +973,7 @@ def test_submit_transaction_to_node_invalid_signature(context):
 
     # Use the invalid hex signature from above to submit transaction
     trans = transaction_proto.Transaction(
-        input_data=input_data_serialised,
+        input_data=input_data.SerializeToString(),
         signature=signature_proto.Signature(
             value=hex_signature,
             algo="vega/ed25519",
@@ -1052,7 +1052,7 @@ def test_submit_transaction_to_node_with_blank_signature(context):
 
     # Use the invalid hex signature from above to submit transaction
     trans = transaction_proto.Transaction(
-        input_data=input_data_serialised,
+        input_data=input_data.SerializeToString(),
         signature=signature_proto.Signature(
             value=hex_signature,
             algo="vega/ed25519",
@@ -1127,7 +1127,7 @@ def test_submit_transaction_to_node_with_no_signature(context):
 
     # Submit transaction with NO signature at all
     trans = transaction_proto.Transaction(
-        input_data=input_data_serialised,
+        input_data=input_data.SerializeToString(),
         pub_key=pub_key,
         version=3,
         pow=transaction_proto.ProofOfWork(
@@ -1208,7 +1208,7 @@ def test_submit_transaction_to_node_invalid_party_id(context):
 
     # Use the invalid pub_key from above to submit transaction
     trans = transaction_proto.Transaction(
-        input_data=input_data_serialised,
+        input_data=input_data.SerializeToString(),
         signature=signature_proto.Signature(
             value=hex_signature,
             algo="vega/ed25519",
