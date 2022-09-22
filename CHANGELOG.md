@@ -90,6 +90,7 @@
 - [1061](https://github.com/vegaprotocol/system-tests/pull/1061) - fix: adding test for `0056-REWA-040`
 - [1102](https://github.com/vegaprotocol/system-tests/pull/1102) - fix: adding test for `0069-VCBS-043`
 - [1111](https://github.com/vegaprotocol/system-tests/pull/1111) - fix: adding test for `0010-MARG-001`
+- [1112](https://github.com/vegaprotocol/system-tests/pull/1123) - fix: adding test for `rest apis`
 - [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 
