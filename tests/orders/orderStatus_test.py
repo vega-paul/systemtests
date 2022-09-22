@@ -208,45 +208,21 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
 
     if 'ACTIVE' in resulting_status:
         if filled == 'Partial':
-            order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
-            order_profile_dict.append(
-                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif})
+            ref = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr1, tif, 10, ord_ref='to_partially_fill')[0]
+            _,_ = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1)
         else:
-            order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 1098, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
-        results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-        ref, id = results[0]
+            ref = ordersMod.limit_order_submit(context, market_id, 'Sell', 1098, tr1, tif, 10, ord_ref='to_remain_active')[0]
     if 'REJECTED' in resulting_status:
         if filled == 'Partial':
-            order_profile_dict.append(
-                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr1, 'tforce': tif,
-                 'ord_ref': 'stopped_partial_not_filled_sell'})
-            order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 998, 'side': 'Buy', 'trader': tr2_low, 'tforce': tif,
-                 'ord_ref': 'stopped_partial_not_filled_buy'})
-            results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-            ref, id = results[1]
+            _,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr1, tif, 1, ord_ref='stopped_partial_not_filled_sell')
+            ref,_ = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2_low, tif, 10, ord_ref='stopped_partial_not_filled_buy')
         else:
-            order_profile_dict.append(
-                {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr2_low, 'tforce': tif,
-                 'ord_ref': 'stopped_not_filled_sell'})
-            results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-            ref, id = results[0]
+            ref,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr2_low, tif, 1, ord_ref='stopped_not_filled_sell')
     if 'CANCELLED' in resulting_status:
         if user_cancelled:
-            order_profile_dict.append(
-                {"market": market_id, 'size': 10, 'price': 1098, 'side': 'Sell', 'trader': tr1, 'tforce': tif})
-            results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-            ref, id = results[0]
+            ref,id = ordersMod.limit_order_submit(context, market_id, 'Sell', 1098, tr1, tif, 10, ord_ref='user_cancellation')
             ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
     if 'FILLED' in resulting_status:
-        order_profile_dict.append(
-            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Sell', 'trader': tr3, 'tforce': tif,
-             'ord_ref': 'sell_filled'})
-        order_profile_dict.append(
-            {"market": market_id, 'size': 1, 'price': 998, 'side': 'Buy', 'trader': tr2, 'tforce': tif,
-             'ord_ref': 'buy_filled'})
-        results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-        ref, id = results[1]
+        _,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr3, tif, 1, ord_ref='sell_filled')
+        ref = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1, ord_ref='buy_filled')[0]
     ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
