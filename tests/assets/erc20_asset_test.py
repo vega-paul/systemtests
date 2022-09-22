@@ -1,12 +1,17 @@
 import pytest
 from web3.exceptions import ContractLogicError
-
+import logging
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.vegacapsule import network
+import time
+
+
+from random import choices
+from string import ascii_uppercase
 
 
 def get_new_test_asset_symbol():
@@ -406,3 +411,35 @@ def test_modify_erc20_asset(context, proposer, traders):
 # - Decimals  Min/max
 # - Attempt to create market with asset that is enacted but not listed
 # - Attempt to modify an asset that has not yet been listed.
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_proposal_name_and_code(context, proposer, traders):
+    """
+    An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
+    An ERC20 proposal must provide a code and that code must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-011)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    assets = erc20_asset.list_asset()
+    logging.info(f'{assets=}')
+    assert len([asset.get("details").get("name") for asset in assets if asset.get("details").get("name") == test_asset_name]) > 0
+    assert len([asset.get("details").get("symbol") for asset in assets if asset.get("details").get("symbol") == test_asset_code]) > 0

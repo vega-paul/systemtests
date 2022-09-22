@@ -1191,6 +1191,8 @@ class ERC20Asset(BaseAsset):
 
         assert status == expected_status
 
+        return assets
+
     def set_asset_limits(self):
         """
         Sets the asset limits on the smart contract (i.e: Updates an asset after an update asset proposal in vega).
