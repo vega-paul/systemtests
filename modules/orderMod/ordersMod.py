@@ -2,6 +2,7 @@ import copy
 import json
 import logging
 import time
+from typing import List, Optional
 import uuid
 import grpc
 from google.protobuf.empty_pb2 import Empty
@@ -1885,3 +1886,20 @@ def WaitForMarketTradesCount(market, count, timeout=10):
             return market_trades
 
     assert False, f"failed to observe {count} trades for {market}"
+
+def batch_transaction_submit(
+    create_orders: Optional[List[cmd.OrderSubmission]] = None,
+    amend_orders: Optional[List[cmd.OrderAmendment]] = None,
+    cancel_orders: Optional[List[cmd.OrderCancellation]] = None
+    ) -> None:
+        req = {
+        "orderSubmission": MessageToDict(
+            submission, including_default_value_fields=True
+        )
+    }
+    logging.info(f"Submitting market order with ref: {ord_ref} {req}")
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    if "txHash" not in wallet_response:
+        return wallet_response
+
+    txHash = wallet_response["txHash"]

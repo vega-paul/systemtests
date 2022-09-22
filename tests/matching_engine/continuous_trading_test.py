@@ -1361,3 +1361,43 @@ def test_update_cancelled_orders_rejected_trading(
     ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_batch_basic_order_cancel_amend(
+        context, marketId
+):
+    """
+    0068-MATC-002
+    If not enough volume is available to fully fill the order, the remaining will be cancelled
+    """
+
+    ordersMod.reset_market(context, market=marketId)
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=marketId,
+                                               price=950,
+                                               side="Buy",
+                                               trader=context["traders"][3],
+                                               tforce="GTC",
+                                               confirm_order=True
+                                               )
+
+    ord_ref, id = ordersMod.limit_order_submit(context,
+                                               market=marketId,
+                                               price=940,
+                                               side="Buy",
+                                               trader=context["traders"][3],
+                                               tforce="GTC",
+                                               confirm_order=True
+                                               )
+
+    assert ordersMod.find_and_verify_order_event(context,
+                                                 market=marketId,
+                                                 trader=context["whales"][0],
+                                                 size=2000,
+                                                 price=0,
+                                                 status="PartiallyFilled",
+                                                 ordRef=ord_ref,
+                                                 tforce="IOC",
+                                                 ordtype="Market"
+                                                 )
