@@ -390,6 +390,7 @@ def test_net_param_controls_votes_required(context):
         "block_height": upgrade_block_height,
         "version": tag,
     } for node in nodes[:4]]
+
     networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
     # Check that we make it to the new block.
     utils.wait_for_block_height(upgrade_block_height + 10)
