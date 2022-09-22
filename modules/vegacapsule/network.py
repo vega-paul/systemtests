@@ -1184,6 +1184,7 @@ class ERC20Bridge:
         scaled_withdrawal_amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General",
                                                    erc20_asset_id)
+        withdrawal_logs["withdrawal_id"] = wth_id
         return withdrawal_logs
 
     def erc20_withdrawal_workflow(self,
