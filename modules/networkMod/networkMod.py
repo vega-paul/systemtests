@@ -69,6 +69,17 @@ def eth_create_account(token, tokens=0):
     return new_eth_acc.address
 
 
+def eth_generate_keypair():
+    """
+    Return a newly generated ethereum address and private key
+    """
+    import secrets
+    eth_priv_key = "0x" + secrets.token_hex(32)
+    eth_account = w3.eth.account.from_key(eth_priv_key)
+    logging.info(f"generated new ethereum keys, address: {eth_account.address}, private-key: {eth_priv_key}")
+    return eth_priv_key, eth_account.address
+
+
 def ContractEventStreamCheck(ebus_events, objectref, field_dict):
     found_event = False
     match_event = None
@@ -324,7 +335,7 @@ def remove_node_from_multisig_contract(to_remove):
     contract = network.MultiSigControlContract(priv_key, submitter)
     if not contract.is_valid_signer(signer_to_remove):
         logging.info("node is currently not on the contract, nothing to do")
-        return  # never made to as a signer, nothing to do
+        return # never made to as a signer, nothing to do
 
     signature_bundle = '0x'
     logging.info(f"building signature bundle from all validators")
@@ -341,7 +352,7 @@ def remove_node_from_multisig_contract(to_remove):
 
     contract.remove_signer(signer_to_remove, nonce, signature_bundle)
     logging.info(
-        f"eth-address {signer_to_remove} successfully removed from the multisig control contract, nonce: {nonce}")
+        f"eth-address {signer_to_remove} successfully removed from the multisig control contract, submitter: {submitter}, nonce: {nonce}")
 
 
 def add_node_to_multisig_contract(to_add):
@@ -1463,9 +1474,9 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
 
 def get_node_idx_for_node(node_pubkey=None):
     # Determine the correct Node ID
-    node_details = get_node_details()
-    for node_idx in range(0, len(node_details)):
-        wallet_user, node_pub_key = wallet_return_token(node_idx=node_idx)
+    node_count = len(Network.list_nodes())
+    for node_idx in range(0, node_count):
+        _, node_pub_key = wallet_return_token(node_idx=node_idx)
         if node_pub_key == node_pubkey:
             return node_idx
 
