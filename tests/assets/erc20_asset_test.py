@@ -46,6 +46,8 @@ def test_propose_new_erc20_token(context, proposer, traders):
     multisig withdrawal order signatures from Vega validator nodes can be aggregated at the request of the user
     (0040-ASSF-006)
     A user can submit the withdrawal order and receive their asset (0040-ASSF-007)
+    This validation occurs according to the validationTimestamp field in the proposal (0027-ASSP-014)
+    validationTimestamp must be provided and in the future for all new ERC20 asset proposals (0027-ASSP-018)
     """
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]
@@ -124,6 +126,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 def test_quantum_is_a_required_parameter(context, proposer):
     """
     quantum is a required parameter (0027-ASSP-004)
+    quantum must be an integer strictly greater than 0 (0027-ASSP-019)
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
@@ -139,6 +142,11 @@ def test_quantum_is_a_required_parameter(context, proposer):
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
     erc20_asset.quantum = ""
     erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
+    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
+
+    erc20_asset.quantum = 0
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
     assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
@@ -446,3 +454,43 @@ def test_proposal_name_and_code(context, proposer, traders):
     assert len([asset.get("details").get("name") for asset in assets if asset.get("details").get("name") == test_asset_name]) > 0
     assert len([asset.get("details").get("symbol") for asset in assets if asset.get("details").get("symbol") == test_asset_code]) > 0
     assert len([asset.get("details").get("decimals") for asset in assets if asset.get("details").get("decimals") == test_asset_decimals]) > 0
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_proposal_name_and_code_do_not_match(context, proposer, traders):
+    """
+    If the contract name or code do not match, or the contract does not exist, or is not an ERC20 contract, the proposal
+    must be rejected and the rejection reason and error details fields should indicate which rule failed (0027-ASSP-013)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=test_asset_decimals,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+    # Override name param in asset submission.
+    erc20_asset.name = test_asset_name[::-1]
+    erc20_asset.sym = test_asset_code[::-1]
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+#TODO: validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
+#closeTimeOffSec when the voting stops - validTimeOffSec < closeTimeOffSec
+
+#TODO: A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
+# test_proposal_validation.py - de facut toate si pentru erc20 - setup traders with less tokens than required and this is how it will fail
+# not enough votes,  not enough token, invalid enactment time, closing time too soon

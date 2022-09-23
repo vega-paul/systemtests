@@ -174,7 +174,9 @@ class Proposal:
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
             self.rejection_reason = self.event['proposal']['reason']
-            self.error_details = self.event['proposal']['errorDetails']
+            # TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290ciora
+            if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
+                self.error_details = self.event['proposal']['errorDetails']
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
         if self.first_state == 'STATE_DECLINED':
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
@@ -455,7 +457,9 @@ class Proposal:
         state = event['proposal']['state']
         if state == 'STATE_REJECTED':
             self.rejection_reason = event['proposal']['reason']
-            self.error_details = event['proposal']['errorDetails']
+            #TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290ciora
+            if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
+                self.error_details = event['proposal']['errorDetails']
         elif state == 'STATE_DECLINED':
             self.declined_reason = event['proposal']['reason']
 
