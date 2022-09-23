@@ -1107,7 +1107,7 @@ class ERC20Bridge:
         else:
             deposit_amt = amount
         logging.info(
-            f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
+            f"ERC20 Deposit {deposit_amt=} from eth account {trader_eth=} to {pubkey=}")
 
         start = get_time()
         deposit_logs = self.erc20_deposit_workflow(
@@ -1151,8 +1151,8 @@ class ERC20Bridge:
         asset_id = self.get_vega_asset_id(token.address)
 
         # Get balance of account [0] wallet created by ganache
-        original_token_balance = token.getTokenWalletBalance(test_eth_account)
-        logging.info(f"Token balance before deposit is: {original_token_balance}")
+        pre_issue_eth_token_balance = token.getTokenWalletBalance(test_eth_account)
+        logging.info(f"ERC20 Ethereum token balance before issue {pre_issue_eth_token_balance=}")
         if no_of_tokens_to_mint_override is not None:
             tokens = no_of_tokens_to_mint_override
         else:
@@ -1163,9 +1163,9 @@ class ERC20Bridge:
 
         # possible there may be already a balance at the eth address with want to issue to
         updated_token_balance = token.getTokenWalletBalance(test_eth_account)
-        assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
+        assert updated_token_balance == pre_issue_eth_token_balance + tokens, f"Ethereum wallet balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
 
-        logging.info(f"erc20_deposit_workflow After issuing tokens the new updated balance is {updated_token_balance}")
+        logging.info(f"Ethereum wallet now has updated balance {updated_token_balance=}")
 
         # use token contract to approve the bridge to spend
         approval_receipt = token.approve_transaction(self.address,
@@ -1194,7 +1194,7 @@ class ERC20Bridge:
         log_dict["vega_wallet_balance"] = tokens
         # check final balance on token instance for from account
 
-        assert eth_token_balance < updated_token_balance, "Account token balance has not been reduced"
+        assert eth_token_balance == updated_token_balance - tokens, f"Ethereum wallet balance mismatch after deposit {eth_token_balance=} {updated_token_balance=} {tokens=}"
         logging.info(
             f"Deposit to Vega for pubkey {wallet_public_key} successful/Eth wallet balance is now {eth_token_balance}")
         return log_dict

@@ -172,17 +172,17 @@ def test_IOC_status(context, filled, resulting_status, system):
     ordersMod.CheckOrderStatus(order_ref=ord_ref, status=resulting_status)
 
 
-@pytest.mark.parametrize('filled, user_cancelled, system_stopped, resulting_status', [
-    (False, False, False, "STATUS_ACTIVE"),
-    (False, False, True, "STATUS_REJECTED"),
-    (False, True, False, "STATUS_CANCELLED"),
-    ("Partial", False, False, "STATUS_ACTIVE"),
-    ("Partial", True, False, "STATUS_CANCELLED"),
-    ("Partial", False, True, "STATUS_REJECTED"),
-    (True, False, False, "STATUS_FILLED")])
+@pytest.mark.parametrize('filled, resulting_status', [
+    (False, "STATUS_ACTIVE"),
+    (False, "STATUS_REJECTED"),
+    (False, "STATUS_CANCELLED"),
+    ("Partial", "STATUS_ACTIVE"),
+    ("Partial", "STATUS_CANCELLED"),
+    ("Partial", "STATUS_REJECTED"),
+    (True, "STATUS_FILLED")])
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_status):
+def test_GTC_status(context, filled, resulting_status):
     """
     Status table below is replicated and each is tested by at least one scenario
     Good ’Til Cancelled (0024-OSTA-003)
@@ -208,8 +208,8 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
 
     if 'ACTIVE' in resulting_status:
         if filled == 'Partial':
-            ref = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr1, tif, 10, ord_ref='to_partially_fill')[0]
-            _,_ = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1)
+            ref = ordersMod.limit_order_submit(context, market_id, 'Sell', 1100, tr1, tif, 10, ord_ref='to_partially_fill')[0]
+            _,_ = ordersMod.limit_order_submit(context, market_id, 'Buy', 1100, tr2, tif, 1)
         else:
             ref = ordersMod.limit_order_submit(context, market_id, 'Sell', 1098, tr1, tif, 10, ord_ref='to_remain_active')[0]
     if 'REJECTED' in resulting_status:
@@ -219,9 +219,12 @@ def test_GTC_status(context, filled, user_cancelled, system_stopped, resulting_s
         else:
             ref,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr2_low, tif, 1, ord_ref='stopped_not_filled_sell')
     if 'CANCELLED' in resulting_status:
-        if user_cancelled:
+        if filled == 'Partial':
+            ref, id = ordersMod.limit_order_submit(context, market_id, 'Sell', 1000, tr1, tif, 10, ord_ref='to_partially_fill_then_cancel')
+            _,_ = ordersMod.limit_order_submit(context, market_id, 'Buy', 1000, tr2, tif, 1)
+        else:
             ref,id = ordersMod.limit_order_submit(context, market_id, 'Sell', 1098, tr1, tif, 10, ord_ref='user_cancellation')
-            ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
+        ordersMod.cancel_order(context, market_id, tr1, id, confirm_cancel=True)
     if 'FILLED' in resulting_status:
         _,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr3, tif, 1, ord_ref='sell_filled')
         ref = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1, ord_ref='buy_filled')[0]

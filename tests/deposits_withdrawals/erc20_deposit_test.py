@@ -28,8 +28,7 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
                                          amount_to_mint,
                                          True,
                                          True)
-    assert isinstance(deposit_logs['txn_hash'], str)
-    assert deposit_logs['eth_token_balance'] == 0
+    assert isinstance(deposit_logs['txn_hash'], str), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
 
     """
     ERC20 Withdrawal from Vega networkMod to Ethereum
