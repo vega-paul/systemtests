@@ -818,7 +818,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
 @pytest.mark.full
 @pytest.mark.oracles
 def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer):
-   """0045-DSRC-017 - Data source transactions can be submitted by a party with zero balance in all assets"""
+   """0045-DSRC-018 - Data source transactions can be submitted by a party with zero balance in all assets"""
    trader = marketsTrading.traders(context, count=1, deposit=False, trader_type='traders', deposit_amount=0,
                                   new_trader_set=True)
    balance = get_balances(trader)[0]
