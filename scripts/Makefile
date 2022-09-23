@@ -207,6 +207,12 @@ vegacapsule-build-vega-core:
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
+.PHONY: vegacapsule-build-visor
+vegacapsule-build-visor:
+	@echo "Build visor: Start"
+	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
+	@echo "Build visor core: End"
+
 .PHONY: vegacapsule-build-data-node
 vegacapsule-build-data-node:
 	@echo "Build data-node: Start"
@@ -224,6 +230,7 @@ vegacapsule-rebuild: vegacapsule-check \
 		 vegacapsule-prepare \
 		 vegacapsule-build-vegacapsule \
 		 vegacapsule-build-vega-core \
+		 vegacapsule-build-visor \
 		 vegacapsule-build-data-node \
 		 build-vega-tools \
 		 vegacapsule-build-vega-wallet \
@@ -232,11 +239,12 @@ vegacapsule-rebuild: vegacapsule-check \
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: Start"
 	@rm "${VEGACAPSULE_BIN}" > /dev/null || echo "OK";
 	@cd "${TESTS_DIR}" \
-		&& rm vegacapsule vega data-node vegawallet > /dev/null || echo "OK" \
+		&& rm vegacapsule vega visor data-node vegawallet > /dev/null || echo "OK" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "./vegacapsule" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-linux" "${VEGACAPSULE_BIN_LINUX}" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
 		&& cp "${VEGA_DIR}/data-node-${GOARCH}" "./data-node" \
 		&& cp "${VEGA_DIR}/vegawallet-${GOARCH}" "./vegawallet"
 	@echo "=== Prepare successful ==="
@@ -258,12 +266,14 @@ vegacapsule-cleanup: vegacapsule-check
 	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
-	@pkill -9 data-noda || echo "No data-noda orphan is running"
+	@pkill -9 visor || echo "No visor orphan is running"
+	@pkill -9 data-node || echo "No data-node orphan is running"
 	@pkill -9 tendermint || echo "No tendermint orphan is running"
 	@pkill -9 vegawallet || echo "No vegawallet orphan is running"
 	@pkill -9 faucet || echo "No faucet orphan is running"
 	@docker ps --filter name=ganache --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
-	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
+	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No postgress orphan is running"
+	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"
 	@echo "Cleanup vegacapsule: End"
 
 .PHONE: vegacapsule-start-network
@@ -274,7 +284,7 @@ vegacapsule-start-network: vegacapsule-check
 	else \
 		cd "${TESTS_DIR}" && ./vegacapsule network bootstrap \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
-			--home-path ${NETWORK_HOME_PATH} || rm -rf "${NETWORK_HOME_PATH}"; \
+			--home-path ${NETWORK_HOME_PATH} ; \
 	fi;
 
 	@cd "${TESTS_DIR}" && ./vegacapsule ethereum wait \
