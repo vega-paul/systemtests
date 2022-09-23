@@ -92,20 +92,6 @@ def test_invalid_oracle_fails_proposal(context,
         assert wrong_party_id not in [each["proposal"]["partyId"] for each in proposals["data"]]
 
 
-def test_dsrm_006():
-    """how to configure different filtering options without nesting?"""
-    # todo: figure out if this is testable atm
-
-
-def test_dsrm_7_and_12():
-    """
-    DSRM-7
-    DSRM-12
-    Barney's COINBASE work here
-    """
-    # todo: figure out if this is testable atm
-
-
 @pytest.mark.full
 @pytest.mark.oracles
 def test_oracle_invalid_data(context,
@@ -396,6 +382,9 @@ def test_reject_duplicated_or_filtered_out_messages(context,
     0046-DSRM-014
     Ignore any data source tx that is not explicitly required, so this would include a tx:
         - For a data source where a filter rejects the message based on its contents
+    0047-DSRF-024
+    Filtering should cause the transaction containing the data source definition to be rejected when using filters which
+    are deemed out scope
     """
     proposer = dsrm_proposer
     oracle = governMod.Oracle(context=context,
@@ -453,6 +442,7 @@ def test_open_oracle(context,
     0047-DSRF-014
     0047-DSRF-016
     0047-DSRF-018
+    0047-DSRF-023
     """
     proposer = dsrm_proposer
 
