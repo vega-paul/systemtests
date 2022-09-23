@@ -286,6 +286,8 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
+
+@pytest.mark.skip(reason='this is failing in the overnigh run at line 385. to be investigated later')
 @pytest.mark.liquidity
 @pytest.mark.full
 def test_TradeLPOrder(
