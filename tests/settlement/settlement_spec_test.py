@@ -1,13 +1,14 @@
 import time
 
 import pytest
+import logging
 
 from modules.acctsMod.accountsMod import CheckAccBalances
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad import marketsTrading
-from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
+from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled, GetPartyPosition
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
@@ -305,6 +306,14 @@ def test_settlement_before_termination(
     settle_price = 1100
     oracle.send_settlement_price(str(settle_price))
 
+    buyer_position = GetPartyPosition(context, traders[0])
+    seller_position = GetPartyPosition(context, traders[1])
+
+    assert buyer_position['openVolume'] == '100000', \
+        f"Buyer open volume want: 100000, got: {buyer_position['openVolume']}"
+    assert seller_position['openVolume'] == '-100000', \
+        f"Seller open volume want: -100000, got: {seller_position['openVolume']}"
+
     # place other matching orders to prove that we can
     order3 = ordersMod.limit_order_submit(
         context,
@@ -326,6 +335,14 @@ def test_settlement_before_termination(
     )
     WaitOrderFilled(order4ref)
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+
+    buyer_position = GetPartyPosition(context, traders[0])
+    seller_position = GetPartyPosition(context, traders[1])
+
+    assert buyer_position['openVolume'] == '200000', \
+        f"Buyer open volume want: 200000, got: {buyer_position['openVolume']}"
+    assert seller_position['openVolume'] == '-200000', \
+        f"Seller open volume want: -200000, got: {seller_position['openVolume']}"
 
     # terminate market
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -357,6 +374,12 @@ def test_settlement_before_termination(
 
     assert buy_final_balance == buy_initial_balance + scaled_win
     assert sell_final_balance == sell_initial_balance - scaled_loss
+
+    buyer_position = GetPartyPosition(context, traders[0])
+    seller_position = GetPartyPosition(context, traders[1])
+
+    assert buyer_position['openVolume'] == '0', f"Buyer position open volume should be 0, but is {buyer_position['openVolume']}"
+    assert seller_position['openVolume'] == '0', f"Seller position open volume should be 0, but is {seller_position['openVolume']}"
 
 
 @pytest.mark.full
