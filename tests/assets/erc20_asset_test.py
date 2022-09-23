@@ -420,10 +420,12 @@ def test_proposal_name_and_code(context, proposer, traders):
     """
     An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
     An ERC20 proposal must provide a code and that code must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-011)
+    An ERC20 proposal must provide a decimal places property and that property must exactly equal the decimal places property of the ERC20 token on the target chain (0027-ASSP-012)
     """
 
     test_asset_name = f'Test Asset Name {str(int(time.time()))}'
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
@@ -432,7 +434,7 @@ def test_proposal_name_and_code(context, proposer, traders):
                                        contract_address=None,
                                        withdraw_threshold=as_withdraw_thresh,
                                        lifetime_limit=as_life_limit,
-                                       decimals=18,
+                                       decimals=test_asset_decimals,
                                        )
     # Create the token in ganache
     erc20_asset.deploy_contract()
@@ -443,3 +445,4 @@ def test_proposal_name_and_code(context, proposer, traders):
     logging.info(f'{assets=}')
     assert len([asset.get("details").get("name") for asset in assets if asset.get("details").get("name") == test_asset_name]) > 0
     assert len([asset.get("details").get("symbol") for asset in assets if asset.get("details").get("symbol") == test_asset_code]) > 0
+    assert len([asset.get("details").get("decimals") for asset in assets if asset.get("details").get("decimals") == test_asset_decimals]) > 0
