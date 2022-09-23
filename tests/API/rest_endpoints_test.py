@@ -630,6 +630,17 @@ def test_rewards_endpoint(context):
     response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_url])
     rewards = response.json().get("rewards")
 
+    timeout = 0
+    while timeout < 10:
+        time.sleep(10)
+
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_url])
+        rewards = response.json().get("rewards")
+        if len(rewards) > 0:
+            break
+        timeout += 1
+
+
     assert response.status_code == 200, f'Response is not 200.'
     assert rewards is not None, f'network_data is null'
     assert type(rewards) == dict, f'{rewards=} is not a dict'
@@ -638,32 +649,26 @@ def test_rewards_endpoint(context):
     assert len(rewards.get("edges")) > 0, f'{rewards.get("edges")=} is an empty list'
 
 
-
 @pytest.mark.full
 def test_rewards_summaries_endpoint(context):
     rewards_summaries_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListRewardSummaries"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_summaries_url])
     rewards_summaries = response.json().get("summaries")
 
+    timeout = 0
+    while timeout < 10:
+        time.sleep(10)
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_summaries_url])
+        rewards_summaries = response.json().get("summaries")
+        if len(rewards_summaries) > 0:
+            break
+        timeout += 1
+
+
     assert response.status_code == 200, f'Response is not 200.'
     assert rewards_summaries is not None, f'network_data is null'
     assert type(rewards_summaries) == list, f'{rewards_summaries=} is not a list'
     assert len(rewards_summaries) > 0, f'{rewards_summaries=} is an empty list'
-
-
-
-@pytest.mark.full
-def test_rewards_summaries_endpoint(context):
-    rewards_summaries_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListRewardSummaries"])
-    response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_summaries_url])
-    rewards_summaries = response.json().get("summaries")
-
-    assert response.status_code == 200, f'Response is not 200.'
-    assert rewards_summaries is not None, f'network_data is null'
-    assert type(rewards_summaries) == list, f'{rewards_summaries=} is not a list'
-    assert len(rewards_summaries) > 0, f'{rewards_summaries=} is an empty list'
-
-
 
 
 @pytest.mark.full
