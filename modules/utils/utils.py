@@ -602,6 +602,16 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
+                        if event_type == "BUS_EVENT_TYPE_LEDGER_MOVEMENTS":
+                            if len(search_list) > 0 and not all(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
+                            add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_RANKING":
                             parsed_row = json.loads(row)["rankingEvent"]
                             if row_check(row, node_id) and parsed_row["epochSeq"] == epoch_seq:

@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 import pytest
@@ -52,8 +53,8 @@ def fees_setup(context):
     # infra account are as expected. Tests will still need to make sure
 
     e_length = networkMod.return_network_param('validators.epoch.length')
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s", reset_param=False)
-    utils.wait_until_epoch_length_updated(30)
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="10s", reset_param=False)
+    utils.wait_until_epoch_length_updated(10)
     yield
     # Unless prepdata cancel traders to save other tests.
     context["cancel_traders"] = None
@@ -189,19 +190,21 @@ def test_fee_collection(context,
     # ! is special symbol for ‘no market’ and * is special symbol for ‘no party’
     # ACCOUNT_TYPE_GENERAL = 4; ACCOUNT_TYPE_FEES_LIQUIDITY = 6;
 
-    from_account = market+"*"+assetId+"6"
-    to_account = "!"+context['valid_proposer'][0][1]+assetId+"4"
-    liq_fees = int(test_trade['sellerFee']['liquidityFee'])
+    liq_fees = test_trade['sellerFee']['liquidityFee']
 
     liq_fees_payout_event = utils.scan_events(busEventTypeDict.get("Txfer")["Name"],
-                                        search_list=[
-                                            f'"fromAccount":"{from_account}"',
-                                            f'"toAccount":"{to_account}"',
-                                            f'"amount":"{liq_fees}',
-                                            f'"reference":"TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE',
-                                            f'"type":"settlement',
-                                        ])
-    assert len(liq_fees_payout_event) == 1, f"Expected 1 event for the liquidity fees payout, instead found {liq_fees_payout_event}"
+                                        search_list=["TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE",
+                                                     market,
+                                                     context['valid_proposer'][0][1],
+                                                     assetId,
+                                                     liq_fees])
+    assert len(
+        liq_fees_payout_event) == 1, f"Expected 1 event for the liquidity fees payout, instead found {liq_fees_payout_event}"
+
+    assert json.loads(liq_fees_payout_event[0])['ledgerMovements']['ledgerMovements'][0]['entries'][0]['fromAccount']['assetId'] == assetId
+    assert json.loads(liq_fees_payout_event[0])['ledgerMovements']['ledgerMovements'][0]['entries'][0]['fromAccount']['type'] == 'ACCOUNT_TYPE_FEES_LIQUIDITY'
+    assert json.loads(liq_fees_payout_event[0])['ledgerMovements']['ledgerMovements'][0]['entries'][0]['toAccount']['assetId'] == assetId
+    assert json.loads(liq_fees_payout_event[0])['ledgerMovements']['ledgerMovements'][0]['entries'][0]['toAccount']['type'] == 'ACCOUNT_TYPE_GENERAL'
 
     # Retrieve the Liq providers bond account balance after the trade
     liq_provider_bond_bal_post_trade = accountsMod.GetPartyAccountBal(context, trader=context['valid_proposer'][0][0],
