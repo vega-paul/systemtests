@@ -841,3 +841,621 @@ def check_market_events_for_trading_mode(context, trading_mode):
         assert json_event["marketData"]["marketTradingMode"] == trading_mode
         if trading_mode == "TRADING_MODE_OPENING_AUCTION":
             assert json_event["marketData"]["trigger"] == "AUCTION_TRIGGER_OPENING"
+
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_opens(context):
+    """
+    0026-AUCT-009
+    A market which has been validated, is past it's enactment time and has sufficient traders/liquidity
+    """
+
+    _market = governMod.Market(context, context["valid_proposer"][0][0])
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Enacted')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2, trader3) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True, 
+        confirm_datanode=True,
+    )
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_opens_after_enactment(context):
+    """
+    0026-AUCT-009
+    A market which has been validated, has sufficient orders/liquidity but is not eyst past it's enactment time does 
+    not open.
+    """
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2, trader3) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_no_lp_doesnt_open(context):
+    """
+    0026-AUCT-010
+    A market with no Liquidity commitment does not leave opening auction
+    """
+
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2, trader3) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    buy_shape = [
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+    ]
+    sell_shape = [
+        [3, "bestOfferPrice", 5],
+        [13, "midPrice", 7],
+    ]
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=trader3,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_too_much_opening_volume_increase_lp(context):
+    """
+    0026-AUCT-011
+    A market where there is not enough liquidity to meet the opening interest will not open.
+    The market will open if sufficient liquidity is staked.
+    """
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2, trader3) = marketsTrading.traders(
+        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+
+    buy_shape = [
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+    ]
+    sell_shape = [
+        [3, "bestOfferPrice", 5],
+        [13, "midPrice", 7],
+    ]
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=context["valid_proposer"][0][0],
+        commitment=100,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+    assert result.get("txHash") != ""
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        size = 20,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        size = 20,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=context["valid_proposer"][0][0],
+        commitment=10000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_too_much_opening_volume_decrease_match(context):
+    """
+    0026-AUCT-012
+    A market where there is not enough liquidity to meet the opening interest will not open.
+    The market will open if sufficient orders are placed such that there will be a best bid after auction
+    """
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+
+    buy_shape = [
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+    ]
+    sell_shape = [
+        [3, "bestOfferPrice", 5],
+        [13, "midPrice", 7],
+    ]
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=context["valid_proposer"][0][0],
+        commitment=100,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    _, to_shrink_id = ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        size = 20,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        size = 20,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.amend_order(context, market_id, trader=trader1, orderId=to_shrink_id, sizeDelta=-19.9, confirm_amendment=True)
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_no_best_bid(context):
+    """
+    0026-AUCT-013
+    A market where there is no best bid after an opening auction will not open
+    The market will open if sufficient orders are cancelled such that open interest can now be covered.
+    """
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+
+    buy_shape = [
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+    ]
+    sell_shape = [
+        [3, "bestOfferPrice", 5],
+        [13, "midPrice", 7],
+    ]
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=context["valid_proposer"][0][0],
+        commitment=100,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        size = 20,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        size = 20,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_opening_auction_no_best_ask(context):
+    """
+    0026-AUCT-014
+    A market where there is no best ask after an opening auction will not open
+    The market will open if sufficient orders are placed such that there will be a best ask after auction
+    """
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Passed')
+
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
+
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
+
+    logging.info(f"Market Created is {market_id}")
+
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
+    )
+    # Check the AUCTION event stream for Opening Auction event for the market
+    check_auction_events_for_opening_auction(context)
+
+    # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+
+    buy_shape = [
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+    ]
+    sell_shape = [
+        [3, "bestOfferPrice", 5],
+        [13, "midPrice", 7],
+    ]
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market_id,
+        trader=context["valid_proposer"][0][0],
+        commitment=100,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        size = 20,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        size = 20,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True
+    )
+
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=960,
+        trader=trader1,
+        tforce="GTC",
+    )
+    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
