@@ -710,3 +710,573 @@ def test_CeaseLPBellowTargetStake(
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
     )
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_max_fee_factor(
+    context,
+):
+    """
+    Changing the maximum liquidity fee should disallow submission of LP orders with
+    fees larger than cutoff, whilst leaving existing ones unaffected (0044-LIME-006)
+    """
+    # Setup trader
+    (ruser, ruser2) = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+    pub_key2 = context["pubkeys"][ruser2]
+
+    market = context["MarketID"]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
+    # Check that market only has one order before submitting LP
+    ordersMod.WaitForOrdersCount(market, 8)
+
+    buy_shape = [
+        [1, "bestBidPrice", 1],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 5],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+
+    #########################################################
+    #         First place some orders with a high fee     #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=200000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )
+
+    assert len(lp_ob_orders) == 6
+
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert len(lp_pre_dict.get("sells", {})) == 3
+    assert len(lp_pre_dict.get("buys", {})) == 3
+
+    #########################################################
+    #    Lower the limit, check old orders still there      #
+    #########################################################
+
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
+        valChange="0.01",
+    )
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert lp_pre_dict["status"] == "STATUS_ACTIVE"
+    assert len(lp_pre_dict.get("sells", {})) == 3
+    assert len(lp_pre_dict.get("buys", {})) == 3
+
+    #########################################################
+    #    Check new order of same shape is rejected          #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=200000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=0
+    )
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser2, marketId=market)
+    assert len(lp_pre["liquidityProvisions"]["edges"]) == 0
+
+    #########################################################
+    #       Check new order on the limit is fine            #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=200000,
+        fee="0.01",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=6
+    )
+    assert len(lp_ob_orders) == 6
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser2, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert lp_pre_dict["status"] == "STATUS_ACTIVE"
+    assert len(lp_pre_dict.get("sells", {})) == 3
+    assert len(lp_pre_dict.get("buys", {})) == 3
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_max_shape_size_cutoff(
+    context,
+):
+    """
+    Changing the Maximum shape size should disallow submission of LP orders with
+    shapes larger than cutoff, whilst leaving existing ones unaffected (0044-LIME-005)
+    """
+    # Setup trader
+    (ruser, ruser2) = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+    pub_key2 = context["pubkeys"][ruser2]
+
+    market = context["MarketID"]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
+    # Check that market only has one order before submitting LP
+    ordersMod.WaitForOrdersCount(market, 8)
+
+    buy_shape = [
+        [1, "bestBidPrice", 1],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+        [1, "midPrice", 3],
+        [1, "midPrice", 4],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 5],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+        [1, "midPrice", 3],
+        [1, "midPrice", 4],
+        [1, "midPrice", 5],
+        [1, "midPrice", 6],
+    ]
+
+    #########################################################
+    #         First place some orders with a high limit     #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=12
+    )
+
+    assert len(lp_ob_orders) == 12
+
+    assert (
+        lp_ob_orders[0].get("price") == str(add_mprec("899"))
+        and lp_ob_orders[0].get("side") == "SIDE_BUY"
+    )
+    assert (
+        lp_ob_orders[1].get("price") == str(add_mprec("1049"))
+        and lp_ob_orders[1].get("side") == "SIDE_BUY"
+    )
+    assert (
+        lp_ob_orders[2].get("price") == str(add_mprec("1048"))
+        and lp_ob_orders[2].get("side") == "SIDE_BUY"
+    )
+    assert (
+        lp_ob_orders[3].get("price") == str(add_mprec("1047"))
+        and lp_ob_orders[3].get("side") == "SIDE_BUY"
+    )
+
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert len(lp_pre_dict.get("sells", {})) == 7
+    assert len(lp_pre_dict.get("buys", {})) == 5
+
+    #########################################################
+    #    Lower the limit, check old orders still there      #
+    #########################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="4"
+    )
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert len(lp_pre_dict.get("sells", {})) == 7
+    assert len(lp_pre_dict.get("buys", {})) == 5
+
+    #########################################################
+    #    Check new order of same shape is rejected          #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=0
+    )
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser2, marketId=market)
+    assert len(lp_pre["liquidityProvisions"]["edges"]) == 0
+
+    #########################################################
+    #       Check new order on the limit is fine            #
+    #########################################################
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape[:2],
+        sellshape=sell_shape[:2],
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=4
+    )
+    assert len(lp_ob_orders) == 4
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser2, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert len(lp_pre_dict.get("sells", {})) == 2
+    assert len(lp_pre_dict.get("buys", {})) == 2
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_liquidity_change_stakeToCcySiskas(
+    context,
+):
+    """
+    Changing the stakeToCcySiskas changes the liquidity obligation from a stake, thus
+    changing the amounts deployed on the book (0044-LIME-004)
+    """
+    # Setup trader
+    (ruser, ruser2) = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+
+    market = context["MarketID"]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
+    # Check that market only has one order before submitting LP
+    ordersMod.WaitForOrdersCount(market, 8)
+
+    buy_shape = [
+        [1, "bestBidPrice", 1],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 5],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+
+    #########################################################
+    #         First place some orders with one level        #
+    #########################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="1"
+    )
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )
+
+    assert len(lp_ob_orders) == 6
+
+    expected = [
+        ("899", "156.94077", "SIDE_BUY"),
+        ("1049", "127.10518", "SIDE_BUY"),
+        ("1048", "127.22647", "SIDE_BUY"),
+        ("1205", "139.32501", "SIDE_SELL"),
+    ]
+    for i, (exp_price, exp_size, exp_side) in enumerate(expected):
+        assert (
+            lp_ob_orders[i].get("price") == str(add_mprec(exp_price))
+            and lp_ob_orders[i].get("size") == str(add_pprec(exp_size))
+            and lp_ob_orders[i].get("side") == exp_side
+        )
+
+    marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+
+    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lp_pre_dict = marketsTrading.GetLPResponseData(lp_pre)
+
+    assert len(lp_pre_dict.get("sells", {})) == 3
+    assert len(lp_pre_dict.get("buys", {})) == 3
+
+    ############################################################################
+    #         Now Update the level of stakeToCcySiskas and prod the market     #
+    ############################################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="0.5"
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market,
+        side="Buy",
+        price=str(add_mprec("899")),
+        trader=ruser2,
+        tforce="GTC",
+    )
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=19
+    )[13:]
+
+    assert len(lp_ob_orders) == 6
+
+    expected = [
+        ("899", "78.47039", "SIDE_BUY"),
+        ("1049", "63.55259", "SIDE_BUY"),
+        ("1048", "63.61324", "SIDE_BUY"),
+        ("1205", "69.66251", "SIDE_SELL"),
+    ]
+    for i, (exp_price, exp_size, exp_side) in enumerate(expected):
+        assert (
+            lp_ob_orders[i].get("price") == str(add_mprec(exp_price))
+            and lp_ob_orders[i].get("size") == str(add_pprec(exp_size))
+            and lp_ob_orders[i].get("side") == exp_side
+        )
+
+    ############################################################################
+    #                   Now back up and again prod the market                  #
+    ############################################################################
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="1"
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market,
+        side="Buy",
+        price=str(add_mprec("899")),
+        trader=ruser2,
+        tforce="GTC",
+    )
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=32
+    )[26:]
+
+    assert len(lp_ob_orders) == 6
+
+    expected = [
+        ("899", "156.94077", "SIDE_BUY"),
+        ("1049", "127.10518", "SIDE_BUY"),
+        ("1048", "127.22647", "SIDE_BUY"),
+        ("1205", "139.32501", "SIDE_SELL"),
+    ]
+    for i, (exp_price, exp_size, exp_side) in enumerate(expected):
+        assert (
+            lp_ob_orders[i].get("price") == str(add_mprec(exp_price))
+            and lp_ob_orders[i].get("size") == str(add_pprec(exp_size))
+            and lp_ob_orders[i].get("side") == exp_side
+        )
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_bond_penalty_parameter(
+    context,
+):
+    """
+    Changing the market.liquidity.bondPenaltyParameter changes the amount by which a
+    liquidity provider is slashed if they are unable to cover margin (0044-LIME-003)
+    """
+    # Setup trader
+    (ruser, ruser2, ruser3) = marketsTrading.traders(
+        context,
+        count=3,
+        deposit=True,
+        deposit_amount=10000,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+
+    market = context["MarketID"]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
+    # Check that market only has one order before submitting LP
+    ordersMod.WaitForOrdersCount(market, 8)
+
+    buy_shape = [
+        [1, "bestBidPrice", 10],
+        [1, "bestBidPrice", 15],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 10],
+        [1, "bestOfferPrice", 15],
+    ]
+
+    ############################################################################
+    #                      First with default penalty                          #
+    ############################################################################
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+    ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=context["pubkeys"][ruser], only_first=False, expected_events=4
+    )
+
+    ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+    ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=context["pubkeys"][ruser2], only_first=False, expected_events=4
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=100,
+        price=950,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+        confirm_order=True,
+        confirm_datanode=True,
+        confirm_status=True,
+    )
+    pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])[
+        "accounts"
+    ]
+
+    governMod.param_change(
+        context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9"
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=100,
+        price=950,
+        side="Buy",
+        trader=ruser2,
+        tforce="GTC",
+        confirm_order=True,
+        confirm_datanode=True,
+        confirm_status=True,
+    )
+
+    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])[
+        "accounts"
+    ]
+
+    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9523260950415576429059
+    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 4754439215327505811084
