@@ -174,7 +174,7 @@ class Proposal:
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
             self.rejection_reason = self.event['proposal']['reason']
-            # TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290ciora
+            # TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290
             if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
                 self.error_details = self.event['proposal']['errorDetails']
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
@@ -457,7 +457,7 @@ class Proposal:
         state = event['proposal']['state']
         if state == 'STATE_REJECTED':
             self.rejection_reason = event['proposal']['reason']
-            #TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290ciora
+            #TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290
             if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
                 self.error_details = event['proposal']['errorDetails']
         elif state == 'STATE_DECLINED':
@@ -1323,7 +1323,7 @@ class ERC20Asset(BaseAsset):
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = network.ERC20Bridge()
-        bridge.erc20_withdrawals(
+        withdrawal_logs = bridge.erc20_withdrawals(
             get_context(),
             self.token,
             trader=trader,
@@ -1332,6 +1332,7 @@ class ERC20Asset(BaseAsset):
             already_scaled=True,
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
+        return withdrawal_logs
 
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(

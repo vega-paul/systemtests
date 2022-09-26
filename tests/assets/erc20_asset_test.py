@@ -449,6 +449,7 @@ def test_proposal_name_and_code(context, proposer, traders):
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
+    #TODO: astsMod.get_asset_by_id(erc20_asset.vega_asset_id)
     assets = erc20_asset.list_asset()
     logging.info(f'{assets=}')
     assert len([asset.get("details").get("name") for asset in assets if asset.get("details").get("name") == test_asset_name]) > 0
@@ -583,3 +584,56 @@ def test_proposal_validation_occurs_voting_opens_and_before_it_closes(context, p
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
+
+
+#TODO: use the erc20_asset class to update threshold and limit
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_asset_withdrawal_delay_threshold(context, proposer, traders):
+    """
+    There is an asset X on vega / bridge with withdrawal delay threshold t1. Withdrawal in asset X below t1 has no delay
+    i.e. can be finalised on Ethereum as soon as the withdrawal bundle is received.
+    A withdrawal in asset X above t1 will be rejected by the bridge before time bundle creation + delay but can be
+    finalised after delay time passes from bundle creation. Here delay is the global bridge delay parameter. (0027-ASSP-019)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    bridge = network.ERC20Bridge()
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=test_asset_decimals,
+                                       )
+
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    withdrawal_delay = 10
+    withdrawal_uom = 's'  # seconds
+    bridge.set_withdraw_delay(withdrawal_delay, withdrawal_uom)
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+
+    threshold = bridge.get_withdraw_threshold(erc20_asset.contract_address)
+    logging.info(f'{threshold=}')
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader_deposit = 100000
+    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+                              amount=trader_deposit)
+    withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+                               amount=1001)
+
+    assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'

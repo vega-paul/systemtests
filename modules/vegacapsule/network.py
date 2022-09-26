@@ -1238,6 +1238,8 @@ class ERC20Bridge:
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
+        log_dict["withdrawal_delay"] = withdraw_delay
+
 
         assert final_token_balance > token_balance, "Eth account token balance has not been increased due to withdrawal"
         logging.info("Withdrawal from pubkey %s successful" % wallet_public_key)
