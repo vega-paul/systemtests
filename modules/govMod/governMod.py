@@ -125,7 +125,7 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
-                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False):
+                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False, **kwargs):
         if vote_exception_expected is None:
             vote_exception_expected = {}
         if vote_wallet_exception is None:
@@ -1336,9 +1336,9 @@ class ERC20Asset(BaseAsset):
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
             get_context(),
-            closeTimeOffSec=self.closeTimeOffset,
-            enactTimeOffSec=self.enactTimeOffset,
-            validTimeOffSec=self.valTimeOffset,
+            closeTimeOffSec=kwargs.get('closeTimeOffSec') if 'closeTimeOffSec' in kwargs else self.closeTimeOffset,
+            enactTimeOffSec=kwargs.get('enactTimeOffSec') if 'enactTimeOffSec' in kwargs else self.enactTimeOffset,
+            validTimeOffSec=kwargs.get('validTimeOffSec') if 'validTimeOffSec' in kwargs else self.valTimeOffset,
             name=self.name,
             sym=self.sym,
             ref=self.ref,

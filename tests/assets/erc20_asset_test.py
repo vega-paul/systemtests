@@ -494,3 +494,70 @@ def test_proposal_name_and_code_do_not_match(context, proposer, traders):
 #TODO: A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
 # test_proposal_validation.py - de facut toate si pentru erc20 - setup traders with less tokens than required and this is how it will fail
 # not enough votes,  not enough token, invalid enactment time, closing time too soon
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
+    """
+    A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=test_asset_decimals,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+    # Override name param in asset submission.
+    erc20_asset.name = test_asset_name[::-1]
+    erc20_asset.sym = test_asset_code[::-1]
+
+    # Create the proposal in vega. Vote.
+    # closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected", proposal_exception_expected=True, wallet_exception_expected=True)
+    #TODO: no rejection reason
+    # Wallet exception maybe expected and we found <{"errors":{"proposal_submission.terms.validation_timestamp":["cannot be after or equal to closing time","cannot be after closing time"]}}>
+    # assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_proposal_passes_governance_does_not_pass_node_validation(context, proposer, traders):
+    """
+    A new ERC20 proposal that passes normal governance rules but fails node validation is rejected (0027-ASSP-016)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=test_asset_decimals,
+                                       )
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+    # Override name param in asset submission.
+    erc20_asset.decimals = test_asset_decimals - 1
+
+
+    # Create the proposal in vega. Vote.
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
