@@ -1368,12 +1368,14 @@ def test_batch_basic_order_cancel_amend(
         context, marketId
 ):
     """
-    0068-MATC-002
-    If not enough volume is available to fully fill the order, the remaining will be cancelled
+    0074-BTCH-001
+    Given a market with a party having two orders, A and B, a batch transaction to cancel A, 
+    amend B to B' and place a limit order which does not immediately execute C should result in 
+    a market with orders B' and C.
     """
 
     ordersMod.reset_market(context, market=marketId)
-    ord_ref, id = ordersMod.limit_order_submit(context,
+    _, id_a = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=950,
                                                side="Buy",
@@ -1382,7 +1384,7 @@ def test_batch_basic_order_cancel_amend(
                                                confirm_order=True
                                                )
 
-    ord_ref, id = ordersMod.limit_order_submit(context,
+    _, id_b = ordersMod.limit_order_submit(context,
                                                market=marketId,
                                                price=940,
                                                side="Buy",
@@ -1391,13 +1393,23 @@ def test_batch_basic_order_cancel_amend(
                                                confirm_order=True
                                                )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=marketId,
-                                                 trader=context["whales"][0],
-                                                 size=2000,
-                                                 price=0,
-                                                 status="PartiallyFilled",
-                                                 ordRef=ord_ref,
-                                                 tforce="IOC",
-                                                 ordtype="Market"
-                                                 )
+    order_sub = ordersMod.create_order_request(
+                                               marketId=marketId,
+                                               price="950",
+                                               side="Buy",
+                                               tif="GTC",
+                                               size=1,
+                                               ordType="Limit",
+                                               )
+
+    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_a)
+                                
+    amend_order = ordersMod.amend_order_request(market=marketId, orderId=id_b, price="900")
+
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order_sub],
+        cancel_orders=[cancel_order],
+        amend_orders=[amend_order]
+    )

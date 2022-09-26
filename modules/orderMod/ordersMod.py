@@ -447,7 +447,7 @@ def cancel_all_market_orders(context, market, side=None):
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
 
-def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel=False):
+def cancel_order_request(market=None, orderId=None,) -> cmd.OrderCancellation:
     cancellation = cmd.OrderCancellation()
     if market:
         cancellation.market_id = market
@@ -463,6 +463,11 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
             logging.info(f"Order to cancel is not correct status {order_status}")
             return False
         cancellation.order_id = orderId
+    return cancellation
+
+
+def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel=False):
+    cancellation = cancel_order_request(market=market, orderId=orderId)
 
     req = {
         "orderCancellation": MessageToDict(
@@ -732,9 +737,7 @@ def Exception_Amend_Order(
     assert errMsg in wallet_response, f"Expected exception does not match actual {wallet_response}"
 
 
-def Sub_Args_Order(
-    context,
-    trader,
+def create_order_request(
     marketId=None,
     ordType=None,
     side=None,
@@ -743,7 +746,8 @@ def Sub_Args_Order(
     pegOrdRef=None,
     pegOrdOff=None,
     errMsg=None,
-):
+    price=None
+) -> cmd.OrderSubmission:
     submission = cmd.OrderSubmission()
     if marketId:
         submission.market_id = marketId
@@ -752,6 +756,8 @@ def Sub_Args_Order(
     if side:
         submission.side = sideDict.get(side)["Val"]
         # vega_pb2.Side.Buy
+    if price:
+        submission.price = price
     if tif:
         submission.time_in_force = tifDict.get(tif)["Val"]
         # vega_pb2.Order.TimeInForce.FOK
@@ -767,6 +773,33 @@ def Sub_Args_Order(
             offset=int(pegOrdOff),
         )
         submission.pegged_order = peggedOrder
+    return submission
+
+
+
+def Sub_Args_Order(
+    context,
+    trader,
+    marketId=None,
+    ordType=None,
+    side=None,
+    size=None,
+    tif=None,
+    pegOrdRef=None,
+    pegOrdOff=None,
+    errMsg=None,
+):
+    submission = create_order_request(
+        marketId=marketId,
+        ordType=ordType,
+        side=side,
+        size=size,
+        tif=tif,
+        pegOrdRef=pegOrdRef,
+        pegOrdOff=pegOrdOff,
+        errMsg=errMsg
+    )
+
     req = {
         "orderSubmission": MessageToDict(
             submission, including_default_value_fields=True
@@ -1888,16 +1921,25 @@ def WaitForMarketTradesCount(market, count, timeout=10):
     assert False, f"failed to observe {count} trades for {market}"
 
 def batch_transaction_submit(
+    context,
+    trader,
     create_orders: Optional[List[cmd.OrderSubmission]] = None,
     amend_orders: Optional[List[cmd.OrderAmendment]] = None,
     cancel_orders: Optional[List[cmd.OrderCancellation]] = None
     ) -> None:
-        req = {
+
+    submission = cmd.BatchMarketInstructions(
+        cancellations=cancel_orders,
+        amendments=amend_orders,
+        submissions=create_orders,
+    )
+
+    req = {
         "orderSubmission": MessageToDict(
             submission, including_default_value_fields=True
         )
     }
-    logging.info(f"Submitting market order with ref: {ord_ref} {req}")
+    
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     if "txHash" not in wallet_response:
         return wallet_response
