@@ -98,7 +98,7 @@ def get_base_urls(use_vegacapsule):
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
             "network_addr": network_addr,
-            "clef":f"http://{ganache_addr}:8550",
+            "clef":f"http://{ganache_addr}:8553",
         }
 
         # Find the data-node. Its ports move depending on how many nodes are in the network.

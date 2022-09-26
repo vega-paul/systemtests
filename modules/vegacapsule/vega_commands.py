@@ -4,6 +4,7 @@ Utilities for calling into vega binary
 import subprocess
 import json
 
+from modules.networkMod import networkMod
 from settings import *
 from modules.apiMod import apiMod
 
@@ -345,10 +346,10 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    # wallet_name = "created-wallet"
+    clef_address = BASE_URL['clef']
+    command = [VEGA_BIN, "nodewallet", "--home", node_home, "--passphrase-file", nodewallet_passphrase, "import", "-c", "ethereum",
+               "--eth.clef-address", clef_address, "--clef-account-address", ethereum_key, "--force", "--output", "json"]
 
-    command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "-c", "ethereum", "--clef-account-address", ethereum_key, "--force"]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -360,17 +361,17 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     return imported_wallet
 
 
-def reload_node_wallet(node_details=None, chain="vega"):
+def reload_node_wallet(node_details=None, chain="ethereum"):
     """
     Reload wallet into node
     """
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
-    # wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    # wallet_name = "created-wallet"
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    clef_address = BASE_URL['clef']
 
-    command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "-c", chain]
+    command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-c", chain, "--output", "json"]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

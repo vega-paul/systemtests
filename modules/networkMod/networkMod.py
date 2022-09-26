@@ -2098,14 +2098,14 @@ def confirm_ethereum_key_rotation(node_idx,
     # Now import and reload the node wallet
     node = network.Network.list_nodes(mode="validator")[node_idx]
     vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
-    reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
     max_wait = 30
     logging.info(f"Rotating key on validator - verifiying reloaded wallet (max {max_wait}s)")
     start = time.time()
-    while start + max_wait >= time.time() and ethereum_new_key.upper() not in reloaded_wallet[
-        "NewWallet"].upper():
+    while start + max_wait >= time.time():
         reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
-
+        if ethereum_new_key.upper() in reloaded_wallet["NewWallet"].upper():
+            break
+        time.sleep(1)
     assert ethereum_new_key.upper() in reloaded_wallet[
         "NewWallet"].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
 
@@ -2178,7 +2178,7 @@ def confirm_eth_key_rotation_removal(
 
 
 def check_key_rotation_from_events(event_type=None,
-                                   max_wait=10,
+                                   max_wait=20,
                                    node_id=None,
                                    old_pubkey=None,
                                    new_pubkey=None,
