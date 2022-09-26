@@ -575,7 +575,7 @@ def test_order_versions_endpoint(context):
 def test_parties_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
-    parties = response.json().get("party")
+    parties = response.json().get("parties")
 
     assert response.status_code == 200, f'Response is not 200.'
     assert parties is not None, f'network_data is null'
@@ -590,7 +590,7 @@ def test_parties_endpoint(context):
 def test_party_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
-    parties = response.json().get("party")
+    parties = response.json().get("parties")
 
     for party in parties.get("edges"):
         if party.get("node").get("id") == "network":
@@ -675,7 +675,7 @@ def test_rewards_summaries_endpoint(context):
 def test_parties_stake_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
-    parties = response.json().get("party")
+    parties = response.json().get("parties")
 
     for party in parties.get("edges"):
         if party.get("node").get("id") == "network":
