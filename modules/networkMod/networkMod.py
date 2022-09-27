@@ -2256,7 +2256,8 @@ def submit_upgrade_proposal_for_nodes(nodes=None, block_height=None, version=Non
         assert not (nodes or block_height or version), "If you specify a profile, specify block_height and version args explicitly."
     else:
         profile = [{"pubkey": node.get_vega_pub_key(), "block_height": block_height, "version": version} for node in nodes]
-    utils.submit_to_pool(settings.get_context(), submit_upgrade_proposal, profile_dict=profile, send_context=False)
+    return utils.submit_to_pool(settings.get_context(), submit_upgrade_proposal, profile_dict=profile,
+                                   send_context=False)
 
 
 def submit_upgrade_proposal(pubkey, block_height, version):
@@ -2273,15 +2274,16 @@ def submit_upgrade_proposal(pubkey, block_height, version):
 
     try:
         txHash = resp['txHash']
-        evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"])
-        assert len(evts) > 0
-        # TODO: Check some details of event
-        # TODO: Check for tx_error
+        evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"],
+                                 search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{version}"')
     except (KeyError, TypeError):
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:
         txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
         logging.info(f"Post TX found tx_error---->{txerr_event}")
+
+    assert len(evts) > 0
+    assert pubkey in json.loads(evts[0])["protocolUpgradeEvent"]["approvers"]
     assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
     return resp
 

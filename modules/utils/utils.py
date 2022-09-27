@@ -749,8 +749,16 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
                         if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
+                            # If we don't
+                            if len(search_list) > 0 and not all(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
                             if row_check(row, tx_hash):
-                                add_row
+                                add_row = True
                                 lets_return = True
                     if add_row:
                         events_selected.append(row)

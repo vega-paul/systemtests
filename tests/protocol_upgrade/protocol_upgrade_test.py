@@ -1,5 +1,6 @@
 import conftest
 from google.protobuf.json_format import MessageToJson, MessageToDict
+import json
 import logging
 import pathlib
 import subprocess
@@ -46,10 +47,21 @@ def protocol_upgrade_session_set_up():
 @pytest.fixture(autouse=True)
 def protocol_upgrade_set_up_tear_down(request):
     """Resets the network after every test"""
+    nodes = network.Network.list_nodes(mode="validator")
+    start_version = nodes[0].statistics().app_version
+    if start_version == FUTURE_VERSION_TAG:
+        logging.info(f"Initial network in wrong state. Resetting.")
+        network.Network.reset_network()
+        version = nodes[0].statistics().app_version
+        assert version == start_version
     yield
     # TODO: Maybe we don't need to do this after all of them?
-    if request.node.get_closest_marker("network_infra") is not None:
-        logging.info("Resetting network after protocol upgrade test")
+    try:
+        version = nodes[0].statistics().app_version
+        assert version == start_version
+    except Exception as e:
+        import pdb; pdb.set_trace()
+        logging.info(f"Resetting network, for future tests, network has changed version, or is otherwise unusable.")
         network.Network.reset_network()
 
 
@@ -196,7 +208,7 @@ def test_protocol_downgrade_rejected():
 
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
-@pytest.mark.network_infra
+@pytest.mark.full
 def test_proposal_counted_at_block_height():
     """
     (0075-PLUP-015) Counting proposal votes to check if required majority has been reached occurs when any proposed
@@ -204,32 +216,71 @@ def test_proposal_counted_at_block_height():
     """
     # Check we're on "current" version. TODO: How do I test?
     tag = FUTURE_VERSION_TAG
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
 
-
-    # TODO: Either build new version or find it. https://github.com/vegaprotocol/devops-infra/issues/1521
-
-    # Ask VC to prep the directories for upgrade
-    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
-                                     release_tag=tag)
-
-    # Send propose transaction for all nodes for upgrade
+    # Make sure we're on the right version for the test
     nodes = network.Network.list_nodes(mode="validator")
     start_version = nodes[0].statistics().app_version
     assert start_version != tag
     assert len(nodes) == 5, "Expecting 5 nodes for this test"
+
+    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     # Initially set up all nodes to propose the upgrade.
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     # Now change the block heights for each node, so that the upgrade should not happen.
+    # Propose all at least one block above upgrade, so that we get new events, and can see the old one cancelled.
     profile = [{
         "pubkey": nodes[i].get_vega_pub_key(),
-        "block_height": upgrade_block_height + 20 + i,
+        "block_height": upgrade_block_height + i + 1,
         "version": tag,
     } for i in range(len(nodes))]
-    networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
+    results = networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
     # Check that we make it to the new block.
     utils.wait_for_block_height(upgrade_block_height + 10)
     for node in nodes:
         assert node.statistics().app_version == start_version
-    import pdb; pdb.set_trace()
-    logging.info(networkMod.get_api_statistics())
+
+    # Check each of the nodes was removed from the original proposal
+    for i in range(len(nodes)):
+        # The tx associated with the new proposal is the one that removes it, but there will be two upgrade proposals
+        # matching that tx, since it removes from the old and creates the new
+        check_node_not_in_upgrade_proposal(nodes[i], tx_hash=results[i]["txHash"],
+                                           block_height=upgrade_block_height, tag=tag)
+
+    # Check each of the new proposals was rejected
+    for i in range(len(nodes)):
+        check_proposal_rejected(upgrade_block_height + i, tag,
+                                approvers=[nodes[i].get_vega_pub_key()])
+
+
+def check_node_not_in_upgrade_proposal(node, tx_hash, block_height, tag):
+    """
+    Checks that the provided node is not in the proposal with the given hash.
+    """
+    events = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL",
+                               tx_hash=tx_hash,
+                               search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"')
+    assert len(events) == 1
+    event = json.loads(events[0])
+    assert event["protocolUpgradeEvent"]["status"] == "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING"
+    assert node.get_vega_pub_key() not in event["protocolUpgradeEvent"]["approvers"]
+
+
+def check_proposal_rejected(block_height, tag, approvers=None):
+    """
+    Checks that there was an event rejecting the given proposal.
+
+    approvers:       (optional), if provided, will assert that these approver pubkeys are in the rejected event.
+    """
+    #
+    events = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL",
+                               search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"')
+    assert len(events) == 1
+    event = json.loads(events[0])
+    assert event["protocolUpgradeEvent"]["status"] == "PROTOCOL_UPGRADE_PROPOSAL_STATUS_REJECTED"
+    if approvers is not None:
+        for approver in approvers:
+            assert approver in event["protocolUpgradeEvent"]["approvers"]
