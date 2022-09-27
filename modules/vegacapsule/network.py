@@ -1196,6 +1196,7 @@ class ERC20Bridge:
                                   already_scaled=False
                                   ):
 
+        function_start_time = time.time()
         amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         asset_id = self.get_vega_asset_id(token.address)
 
@@ -1238,7 +1239,9 @@ class ERC20Bridge:
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
-        log_dict["withdrawal_delay"] = withdraw_delay
+        log_dict["function_execution_time"] = int(time.time() - function_start_time)
+        if 'withdraw_delay' in locals():
+            log_dict["withdrawal_delay"] = withdraw_delay
 
 
         assert final_token_balance > token_balance, "Eth account token balance has not been increased due to withdrawal"

@@ -449,12 +449,14 @@ def test_proposal_name_and_code(context, proposer, traders):
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
-    #TODO: astsMod.get_asset_by_id(erc20_asset.vega_asset_id)
+
+    current_asset = astsMod.get_asset_by_id(erc20_asset.vega_asset_id)
+
     assets = erc20_asset.list_asset()
     logging.info(f'{assets=}')
-    assert len([asset.get("details").get("name") for asset in assets if asset.get("details").get("name") == test_asset_name]) > 0
-    assert len([asset.get("details").get("symbol") for asset in assets if asset.get("details").get("symbol") == test_asset_code]) > 0
-    assert len([asset.get("details").get("decimals") for asset in assets if asset.get("details").get("decimals") == test_asset_decimals]) > 0
+    assert current_asset.get("details").get("name") == test_asset_name
+    assert current_asset.get("details").get("symbol") == test_asset_code
+    assert int(current_asset.get("details").get("decimals")) == int(test_asset_decimals)
 
 
 @pytest.mark.smoke
@@ -586,9 +588,6 @@ def test_proposal_validation_occurs_voting_opens_and_before_it_closes(context, p
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
 
 
-#TODO: use the erc20_asset class to update threshold and limit
-
-
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.erc20
@@ -680,7 +679,6 @@ def test_asset_withdrawal_changed_delay_threshold(context, proposer, traders):
     erc20_asset.withdraw_threshold = as_withdraw_thresh * 2
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
-    erc20_asset.set_asset_limits()
 
     threshold = bridge.get_withdraw_threshold(erc20_asset.contract_address)
     logging.info(f'{threshold=}')
@@ -689,6 +687,6 @@ def test_asset_withdrawal_changed_delay_threshold(context, proposer, traders):
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                               amount=1001)
+                               amount=2001)
 
     assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
