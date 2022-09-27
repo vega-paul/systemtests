@@ -20,6 +20,7 @@ import vega.commands.v1.commands_pb2 as commands_protos
 import hashlib
 import random
 import base64
+from modules.utils import tendermint
 
 api = API()
 
@@ -1243,6 +1244,75 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     logging.info(f"Proposal Deails are {proposal_details}")
     assert proposal_details["data"]["proposal"]["state"] == "STATE_DECLINED"
     assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
+
+
+@pytest.mark.full
+def test_submit_transaction_to_tendermint_invalid_signature(context):
+    """
+    This is a test to submit a transaction directly to a tendermint node without using wallet
+    with an invalid signature
+    If a signature is invalid the transaction is discarded. (0022-AUTH-013)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create a random transaction ID
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+
+    # Create the input data
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+
+    # A valid public key to send through in the transaction
+    pub_key = context["valid_proposer"][0][1]
+    logging.info(f"Public Key is {pub_key}")
+
+    # Generate an invalid signature
+    hex_signature = ("ABCD1234RTGH".encode("utf-8")).hex()
+
+    # Use the invalid hex signature from above to submit transaction
+    trans = transaction_proto.Transaction(
+        input_data=input_data.SerializeToString(),
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Create the transaction to send to tendermint node
+    trans_to_send = "0x" + trans.SerializeToString().hex()
+
+    # Now send the transaction to the tendermint node
+    txn_hash = tendermint.submit_transaction_to_tendermint(trans_to_send=trans_to_send)
+    logging.info(f"Transaction Hash is: {txn_hash}")
+
+    # Find the transaction in the block
+    utils.pause_for_n_blocks(n_blocks=2)
+    txn_block = tendermint.transaction_in_block(txHash=txn_hash)
+    # Since the txn has got an invalid signature , the transaction is NOT added to the block
+    assert txn_block is False, f"Expected NOT to find transaction , but found transaction with hash {txn_hash}"
 
 
 def get_key_node_details():
