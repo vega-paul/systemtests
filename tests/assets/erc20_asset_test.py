@@ -637,3 +637,58 @@ def test_asset_withdrawal_delay_threshold(context, proposer, traders):
                                amount=1001)
 
     assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.erc20
+def test_asset_withdrawal_changed_delay_threshold(context, proposer, traders):
+    """
+    There is an asset X on vega / bridge with withdrawal delay threshold t1.
+    An asset update proposal is submitted to change these to t2;
+    it passes voting and is submitted to Ethereum bridge contract.
+    The new thresholds now apply i.e. withdrawal in asset X below t2 has no delay
+    i.e. can be finalised on Ethereum as soon as the withdrawal bundle is received.
+    A withdrawal in asset X above t2 will be rejected by the bridge before time bundle creation
+    + delay but can be finalised after delay time passes from bundle creation.
+    Here delay is the global bridge delay parameter. (0027-ASSP-020)
+    """
+
+    test_asset_name = f'Test Asset Name {str(int(time.time()))}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    bridge = network.ERC20Bridge()
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name=test_asset_name,
+                                       sym=test_asset_code,
+                                       contract_address=None,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=test_asset_decimals,
+                                       )
+
+    # Create the token in ganache
+    erc20_asset.deploy_contract()
+
+    withdrawal_delay = 10
+    withdrawal_uom = 's'  # seconds
+    bridge.set_withdraw_delay(withdrawal_delay, withdrawal_uom)
+
+    erc20_asset.withdraw_threshold = as_withdraw_thresh * 2
+    erc20_asset.propose(proposer)
+    erc20_asset.list_asset()
+    erc20_asset.set_asset_limits()
+
+    threshold = bridge.get_withdraw_threshold(erc20_asset.contract_address)
+    logging.info(f'{threshold=}')
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader_deposit = 100000
+    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+                              amount=trader_deposit)
+    withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+                               amount=1001)
+
+    assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
