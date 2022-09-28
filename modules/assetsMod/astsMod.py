@@ -310,7 +310,7 @@ def create_asset(context,
     logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
         logging.info("Create [Asset] - checking for stakeholders")
-        if "stakeholder_type_to_use" == None:
+        if stakeholder_type_to_use == None:
             stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
