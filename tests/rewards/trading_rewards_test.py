@@ -406,6 +406,24 @@ def test_transfer_to_market_insurance_account(context):
     # TODO: Now check for account balances
 
 
+def test_reward_accounts_cant_be_topped_up_with_one_off_transfers(context):
+    """
+    0056-REWA-043
+    The following account types require metric-based distribution. As a one-off transfer cannot specify how it is
+    rewarded, one-off transfers to metric-based reward pools must be rejected. A one-off transfer from a user to any of
+    the following account types is rejected. No assets are transferred:
+
+    ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES,
+    ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES,
+    ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES,
+    ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS
+    At the end of epoch 3, 10000 VEGA should be distributed split between the BTCDAI creator and the ETHUSDT creator.
+    The general account balance of the ETHUSDT creator should be 15000. The general account balance of the BTCDAI
+    creator should be 5000. The reward pool balance should be 0.
+    """
+    # todo: missing context about balances in the AC
+
+
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5537')
 @pytest.mark.full
 def test_transfer_to_market_insurance_account(context):
