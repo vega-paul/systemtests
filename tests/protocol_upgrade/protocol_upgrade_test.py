@@ -207,7 +207,7 @@ def test_protocol_downgrade_rejected():
 
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
-@pytest.mark.full
+@pytest.mark.network_infra
 def test_proposal_counted_at_block_height():
     """
     (0075-PLUP-015) Counting proposal votes to check if required majority has been reached occurs when any proposed
@@ -390,7 +390,6 @@ def test_net_param_controls_votes_required(context):
         "block_height": upgrade_block_height,
         "version": tag,
     } for node in nodes[:4]]
-
     networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
     # Check that we make it to the new block.
     utils.wait_for_block_height(upgrade_block_height + 10)
