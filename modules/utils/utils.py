@@ -442,6 +442,8 @@ def scan_events(
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
+    if not isinstance(search_list, list):
+        search_list = [search_list]
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
@@ -749,17 +751,19 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
                         if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
-                            # If we don't
-                            if len(search_list) > 0 and not all(
+                            # If we supplied search list and don't match it, skip this row.
+                            if len(search_list) != 0 and not all(
                                     [
                                         search_string in row
                                         for search_string in search_list
                                     ]
                             ):
                                 continue
-                            if row_check(row, tx_hash):
-                                add_row = True
-                                lets_return = True
+                            # Or if we don't mach the tx_hash
+                            if not row_check(row, tx_hash):
+                                continue
+                            add_row = True
+                            lets_return = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
