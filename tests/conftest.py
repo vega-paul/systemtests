@@ -96,6 +96,7 @@ def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"pubkeys": {}}
     settings.context = c
+    c.setdefault('cancel_traders', [])
     network.Network.add_validators_to_context()
     if USE_CACHE:
         c = request.config.cache.get("context", c)
