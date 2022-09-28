@@ -1,5 +1,6 @@
 import conftest
 from google.protobuf.json_format import MessageToJson, MessageToDict
+import grpc
 import json
 import logging
 import pathlib
@@ -55,12 +56,10 @@ def protocol_upgrade_set_up_tear_down(request):
         version = nodes[0].statistics().app_version
         assert version == start_version
     yield
-    # TODO: Maybe we don't need to do this after all of them?
     try:
         version = nodes[0].statistics().app_version
         assert version == start_version
     except Exception as e:
-        import pdb; pdb.set_trace()
         logging.info(f"Resetting network, for future tests, network has changed version, or is otherwise unusable.")
         network.Network.reset_network()
 
@@ -208,11 +207,12 @@ def test_protocol_downgrade_rejected():
 
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
-@pytest.mark.full
+@pytest.mark.network_infra
 def test_proposal_counted_at_block_height():
     """
     (0075-PLUP-015) Counting proposal votes to check if required majority has been reached occurs when any proposed
     target block has been reached
+    (0075-PLUP-017) Events are emitted for all proposals which fail to reach required majority when target block is reached
     """
     # Check we're on "current" version. TODO: How do I test?
     tag = FUTURE_VERSION_TAG
@@ -252,7 +252,7 @@ def test_proposal_counted_at_block_height():
 
     # Check each of the new proposals was rejected
     for i in range(len(nodes)):
-        check_proposal_rejected(upgrade_block_height + i, tag,
+        check_proposal_rejected(upgrade_block_height + i + 1, tag,
                                 approvers=[nodes[i].get_vega_pub_key()])
 
 
@@ -265,8 +265,10 @@ def check_node_not_in_upgrade_proposal(node, tx_hash, block_height, tag):
                                search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"')
     assert len(events) == 1
     event = json.loads(events[0])
+    # TODO: Update based on https://github.com/vegaprotocol/vega/issues/6307 (May expect "Rejected" for the last node)
     assert event["protocolUpgradeEvent"]["status"] == "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING"
-    assert node.get_vega_pub_key() not in event["protocolUpgradeEvent"]["approvers"]
+    if "approvers" in event["protocolUpgradeEvent"]:
+        assert node.get_vega_pub_key() not in event["protocolUpgradeEvent"]["approvers"]
 
 
 def check_proposal_rejected(block_height, tag, approvers=None):
@@ -277,10 +279,122 @@ def check_proposal_rejected(block_height, tag, approvers=None):
     """
     #
     events = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL",
-                               search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"')
+                               search_list=[f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{tag}"',
+                                            "PROTOCOL_UPGRADE_PROPOSAL_STATUS_REJECTED"])
     assert len(events) == 1
     event = json.loads(events[0])
     assert event["protocolUpgradeEvent"]["status"] == "PROTOCOL_UPGRADE_PROPOSAL_STATUS_REJECTED"
     if approvers is not None:
         for approver in approvers:
             assert approver in event["protocolUpgradeEvent"]["approvers"]
+
+
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
+@pytest.mark.network_infra
+@pytest.mark.network_infra_smoke
+def test_all_validators_upgrade_when_not_all_vote():
+    """
+    (0075-PLUP-018) When majority reached during the process of upgrading, those validators which didnt propose will
+    stop producing blocks
+    """
+    tag = FUTURE_VERSION_TAG
+    upgrade_wait_blocks = 20
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + upgrade_wait_blocks
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+    # Send propose transaction for 4 out of 5 nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    networkMod.submit_upgrade_proposal_for_nodes(nodes[:4], upgrade_block_height, tag)
+    with pytest.raises((grpc.RpcError, grpc.FutureTimeoutError)):
+        now = time.time()
+        while time.time() < now + upgrade_wait_blocks:
+            nodes[4].statistics()
+            time.sleep(0.1)
+        # TODO: Make test not use visor later, in which case, it should stop at this point. For now, visor should at
+        # least auto shut down this node, since it should flag the upgrade as being ready.
+        raise AssertionError("Node did not appear top producing blocks.")
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+
+
+# @pytest.mark.skip("https://github.com/vegaprotocol/devops-infra/issues/1521")
+@pytest.mark.network_infra
+def test_different_versions_same_block_height_no_upgrade():
+    """
+    (0075-PLUP-019) Proposals for multiple versions at same block height will be rejected if majority has not been
+    reached, network continues with the current running version
+    """
+    tag = FUTURE_VERSION_TAG
+    other_tag = "v98.99.0+dev"
+
+    # Make sure we're on the right version for the test
+    nodes = network.Network.list_nodes(mode="validator")
+    start_version = nodes[0].statistics().app_version
+    assert start_version != tag
+    assert len(nodes) == 5, "Expecting 5 nodes for this test"
+
+    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
+    # Set up a profile where 3 nodes vote for normal tag, and 2 vote for other tag.
+    profile = [{
+        "pubkey": node.get_vega_pub_key(),
+        "block_height": upgrade_block_height,
+        "version": tag,
+    } for node in nodes]
+    profile[3]["version"] = other_tag
+    profile[4]["version"] = other_tag
+    results = networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
+    # Check that we make it to the new block.
+    utils.wait_for_block_height(upgrade_block_height + 10)
+    for node in nodes:
+        assert node.statistics().app_version == start_version
+
+    # Check each of the new proposals was rejected. 3 For the first 3, 2 for the second.
+    check_proposal_rejected(upgrade_block_height, tag, approvers=[node.get_vega_pub_key() for node in nodes[:3]])
+    # Check each of the new proposals was rejected
+    check_proposal_rejected(upgrade_block_height, other_tag, approvers=[node.get_vega_pub_key() for node in nodes[3:]])
+
+
+@pytest.mark.network_infra
+def test_net_param_controls_votes_required(context):
+    """
+    (0075-PLUP-036) Changing `validators.vote.required` network parameter to a value above two thirds is respected.
+    """
+    governMod.param_change(context, keyChange="validators.vote.required", valChange="1")
+    tag = FUTURE_VERSION_TAG
+
+    # Make sure we're on the right version for the test
+    nodes = network.Network.list_nodes(mode="validator")
+    start_version = nodes[0].statistics().app_version
+    assert start_version != tag
+    assert len(nodes) == 5, "Expecting 5 nodes for this test"
+
+    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
+    # Set up a profile where 4 nodes vote for the upgrade. This upgrade should be rejected because we require 100%
+    # agreement
+    profile = [{
+        "pubkey": node.get_vega_pub_key(),
+        "block_height": upgrade_block_height,
+        "version": tag,
+    } for node in nodes[:4]]
+    networkMod.submit_upgrade_proposal_for_nodes(profile=profile)
+    # Check that we make it to the new block.
+    utils.wait_for_block_height(upgrade_block_height + 10)
+    for node in nodes:
+        assert node.statistics().app_version == start_version
+
+    # Check each of the new proposals was rejected. 3 For the first 3, 2 for the second.
+    check_proposal_rejected(upgrade_block_height, tag, approvers=[node.get_vega_pub_key() for node in nodes[:4]])
