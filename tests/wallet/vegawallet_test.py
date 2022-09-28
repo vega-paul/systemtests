@@ -1247,6 +1247,89 @@ def test_submit_transaction_to_node_invalid_party_id(context):
 
 
 @pytest.mark.full
+def test_submit_transaction_to_node_invalid_proof_of_work(context):
+    """
+    A message with a missing/wrong PoW is rejected (0072-SPPW-001)
+    """
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = get_key_node_details()
+
+    # Create a new valid proposal
+    proposal_id = create_valid_proposal(context)
+
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+
+    transaction_info = {transaction_type: transaction}
+
+    # Create the input data
+    input_data = create_transaction_input_data(block_height=block_height, transaction_info=transaction_info)
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+
+    # Public key that will be used to sign the transaction
+    pub_key = context["valid_proposer"][0][1]
+    # Generate the signature for the transaction to be sent
+    hex_signature = get_transaction_signature(context=context, input_data_serialised=input_data_serialised)
+
+    # Create transaction using invalid proof of work details
+    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    nonce = random.randint(1,10)
+
+    trans = transaction_proto.Transaction(
+        input_data=input_data.SerializeToString(),
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+
+    # Submit the transaction with the invalid proof of work details
+    resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
+    # Expect the transaction to fail stating invalid proof of work
+    assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
+    assert resp.data == "failed to verify proof of work", f"Expected response data doesn't match with received {resp.data}"
+    txn_hash = resp.tx_hash
+    # Check and assert that the transaction has NOT been added to the block
+    utils.pause_for_n_blocks(n_blocks=2)
+    txn_block = tendermint.transaction_in_block(txHash=txn_hash)
+    # Since the txn has got invalid proof of work details , the transaction is NOT added to the block
+    assert txn_block is False, f"Expected NOT to find transaction , but found transaction with hash {txn_hash}"
+
+    # Next try and send the transaction without the proof of work details
+    trans = transaction_proto.Transaction(
+        input_data=input_data.SerializeToString(),
+        signature=signature_proto.Signature(
+            value=hex_signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3
+    )
+
+    # Submit the transaction with NO proof of work details
+    resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
+    # Expect the transaction to fail stating invalid proof of work
+    assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
+    assert resp.data == "failed to verify proof of work", f"Expected response data doesn't match with received {resp.data}"
+    txn_hash = resp.tx_hash
+    # Check and assert that the transaction has NOT been added to the block
+    utils.pause_for_n_blocks(n_blocks=2)
+    txn_block = tendermint.transaction_in_block(txHash=txn_hash)
+    # Since the txn has got NO proof of work details , the transaction is NOT added to the block
+    assert txn_block is False, f"Expected NOT to find transaction , but found transaction with hash {txn_hash}"
+
+
+@pytest.mark.full
 def test_submit_transaction_to_tendermint_invalid_signature(context):
     """
     This is a test to submit a transaction directly to a tendermint node without using wallet
@@ -1347,3 +1430,28 @@ def create_vote_submission_transaction(proposal_id=None):
         proposal_id=proposal_id
     )
     return transaction_type, transaction
+
+
+def create_transaction_input_data(block_height=None, transaction_info=None):
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+    return input_data
+
+
+def get_transaction_signature(context=None, input_data_serialised=None):
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
+
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+    r = wcli.signtx(base64_input_data, pub_key)
+    logging.info(f"Signature is {r.text}")
+    hex_signature = json.loads(r.text)["hexSignature"]
+    return hex_signature
+
