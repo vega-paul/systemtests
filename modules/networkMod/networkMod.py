@@ -1503,6 +1503,7 @@ def stakeholders(
         holder_list = get_default_stakeholder_build_list(stakeholder_type, deposit_amount)
     else:
         holder_list = stakeholder_type
+    assert stakeholder_type[0], "Must provide stakeholder type."
     processing_list = []
     existing_stakeholders = []
     for stake_tuple in holder_list:
@@ -2319,3 +2320,4 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
         if upgrade_done():
             return
         time.sleep(0.2)
+    raise AssertionError(f"Upgrade did not complete in {timeout} seconds.")
