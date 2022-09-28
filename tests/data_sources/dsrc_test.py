@@ -132,10 +132,9 @@ def test_oracle_settlement_filters(
     # Settle the market:
     # fail first attempt with a price ignored by the oracle filter
     oracle.send_message({oracle.settlement_key_name: str(wrong_price)})
-    try:
+    with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
-    except:
-        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
+    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
     # second attempt with a valid price works
     oracle.send_message({oracle.settlement_key_name: str(right_price)})
     wait_for_market_settled(_market.id)
@@ -344,10 +343,9 @@ def test_oracle_update(context,
     # send the message matching the old filter and attempt settle the market
     oracle.send_message({oracle.settlement_key_name: "180"})
     # make sure no settlement happens
-    try:
+    with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
-    except:
-        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
+    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "80"})
@@ -406,10 +404,10 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
 
     # attempt to settle with a price not matching filter and get rejection
     oracle.send_message({oracle.settlement_key_name: "90"})
-    try:
+    with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
-    except:
-        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
+
+    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # update market with a different filter
     updated_market = UpdateMarket(context,
@@ -420,10 +418,9 @@ def test_oracle_updates_are_not_applied_retrospectively(context, o_proposer, o_t
                                   )
     updated_market.propose(proposer)
     # make sure no settlement happens retrospectively
-    try:
+    with pytest.raises(AssertionError):
         wait_for_market_settled(_market.id)
-    except:
-        assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
+    assert get_market(_market.id)["state"] == "STATE_TRADING_TERMINATED"
 
     # send the message matching the new filter and settle the market
     oracle.send_message({oracle.settlement_key_name: "90"})
