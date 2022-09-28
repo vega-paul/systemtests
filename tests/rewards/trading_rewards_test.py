@@ -406,6 +406,51 @@ def test_transfer_to_market_insurance_account(context):
     # TODO: Now check for account balances
 
 
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5537')
+@pytest.mark.full
+def test_transfer_to_market_insurance_account(context):
+    """
+    When a market opens for trading, there is an insurance account that is able to be used by that market for THE settlement asset of that market. (0013-ACCT-020)
+    Only transfer requests move money in or out of the insurance account. (0013-ACCT-PENDING-021)
+    """
+    # First set the networkMod params
+    # Reset networkMod param to something reasonable
+
+    transfer = transferMod.Transfers()
+
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+    utils.pause_until_new_epoch()
+
+    # Create the Market
+    governMod.market(context=context, create_new=True)
+
+    # Retrieve and check that one Insurance account is created for the  market / asset combination
+    market_insurance_accounts = accountsMod.get_market_accounts(market_id=context["MarketID"],
+                                                                acct_type="Insurance",
+                                                                asset_id=context["AssetID"])
+
+    assert market_insurance_accounts["marketId"] == context["MarketID"]
+    assert market_insurance_accounts["asset"] == context["AssetID"]
+    assert market_insurance_accounts["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    # Create the Transfer
+    insurance_account_type = "Insurance"
+    # Identify the accounts for the from and to accounts
+    transfer.transfer_from_account = context["trader"][0][0]
+    transfer.transfer_to_account = context["MarketID"]
+    transfer.transfer_to_account_type = insurance_account_type
+    # All set - perform the transfer
+    # below transfer NOt working - Defect Raised - https://github.com/vegaprotocol/vega/issues/5537
+    transfer.transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
+    transfer.transfer_asset = context["AssetID"]
+    transfer.transfer_to_reward_account()
+
+    # Wait for an epoch to pass
+    utils.pause_until_new_epoch()
+
+    # TODO: Now check for account balances
+
+
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_two_markets(context):
