@@ -1195,7 +1195,6 @@ class ERC20Asset(BaseAsset):
 
         assert status == expected_status
 
-        return assets
 
     def set_asset_limits(self):
         """
@@ -1337,9 +1336,9 @@ class ERC20Asset(BaseAsset):
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
             get_context(),
-            closeTimeOffSec=kwargs.get('closeTimeOffSec') if 'closeTimeOffSec' in kwargs else self.closeTimeOffset,
-            enactTimeOffSec=kwargs.get('enactTimeOffSec') if 'enactTimeOffSec' in kwargs else self.enactTimeOffset,
-            validTimeOffSec=kwargs.get('validTimeOffSec') if 'validTimeOffSec' in kwargs else self.valTimeOffset,
+            closeTimeOffSec=kwargs.get('closeTimeOffSec', self.closeTimeOffset),
+            enactTimeOffSec=kwargs.get('enactTimeOffSec', self.enactTimeOffset),
+            validTimeOffSec=kwargs.get('validTimeOffSec', self.valTimeOffset),
             name=self.name,
             sym=self.sym,
             ref=self.ref,
@@ -1350,7 +1349,7 @@ class ERC20Asset(BaseAsset):
             lifetime_limit=self.lifetime_limit,
             contract_address=self.contract_address,
         )
-        self.current_proposal.propose(*args, **kwargs)
+        return self.current_proposal.propose(*args, **kwargs)
 
     def update_propose(self, *args, **kwargs):
         # First set up the new proposal
