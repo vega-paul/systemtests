@@ -185,10 +185,10 @@ def test_erc20_asset_quantum_is_a_required_positive_parameter(context, proposer)
     assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
     assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
+    utils.pause_until_new_epoch()
     erc20_asset.quantum = -1
     erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
+    assert 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED' in erc20_asset.current_proposal.event.get('proposal').get('reason')
 
 
 @pytest.fixture(scope="function")
