@@ -608,8 +608,6 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     """
     validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
     """
-    # TODO: validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
-    # closeTimeOffSec when the voting stops - validTimeOffSec < closeTimeOffSec
 
     test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
@@ -617,8 +615,17 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
-    # Create the proposal in vega. Vote.
+    # Create a proposal with closeTimeOffSec>validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
+
+    # Create a proposal with closeTimeOffSec==validTimeOffSec
+    erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
+                        proposal_exception_expected=True, wallet_exception_expected=True)
+
+    # Create a proposal with closeTimeOffSec<validTimeOffSec
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
+                        proposal_exception_expected=True, wallet_exception_expected=True)
+
 
 
 @pytest.mark.full
