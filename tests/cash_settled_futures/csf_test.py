@@ -252,8 +252,8 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     # 0016-PFUT-010
     if settlement_sent == "before_termination":
         # send two consecutive messages where the SECOND one is expected to match
-        oracle.send_settlement_price(str(bad_settle_value))
-        oracle.send_settlement_price(str(good_settle_value))
+        oracle.send_settlement_data(str(bad_settle_value))
+        oracle.send_settlement_data(str(good_settle_value))
 
         oracle.send_message({oracle.termination_key_name: "True"})
         # no need to wait for termination, market will settle immediately
@@ -264,22 +264,22 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
         oracle.send_message({oracle.termination_key_name: "True"})
         wait_for_market_terminated(market_id)
         # send two consecutive messages where the FIRST one is expected to match
-        oracle.send_settlement_price(str(good_settle_value))
-        oracle.send_settlement_price(str(bad_settle_value))
+        oracle.send_settlement_data(str(good_settle_value))
+        oracle.send_settlement_data(str(bad_settle_value))
         wait_for_market_settled(market_id)
 
     # 0016-PFUT-011
-    scaled_settlement_price = astsMod.scale_to_asset_decimal_places(csf_asset, good_settle_value, 5)
-    settlement_price_broadcast = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
+    scaled_settlement_data = astsMod.scale_to_asset_decimal_places(csf_asset, good_settle_value, 5)
+    settlement_data_broadcast = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                                    marketId=market_id,
                                                    tmout=time.time() + 5,
-                                                   search_list=[f"\"{scaled_settlement_price}\""])
+                                                   search_list=[f"\"{scaled_settlement_data}\""])
 
-    for event in settlement_price_broadcast:
-        if f"\"markPrice\":\"{scaled_settlement_price}\"" in event:
+    for event in settlement_data_broadcast:
+        if f"\"markPrice\":\"{scaled_settlement_data}\"" in event:
             logging.info(f"\nEvent bus settlement price message found: {event}")
         else:
-            assert False, f"\nEvent bus doesn't contain the settlement price. Event bus: {settlement_price_broadcast}"
+            assert False, f"\nEvent bus doesn't contain the settlement price. Event bus: {settlement_data_broadcast}"
 
     buyer_balance_delta = astsMod.scale_to_asset_decimal_places(asset=csf_asset,
                                                                 amount=good_settle_value - ask + maker_fee)

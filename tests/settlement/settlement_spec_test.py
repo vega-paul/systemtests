@@ -17,7 +17,7 @@ from settings import busEventTypeDict
 
 
 # todo: move this function to some module
-def calculate_trade_outcomes_for_parties(buy_price=None, sell_price=None, settlement_price=None, size=1):
+def calculate_trade_outcomes_for_parties(buy_price=None, sell_price=None, settlement_data=None, size=1):
     """
     Calculate and return the profit and loss for parties of a trade
     Return:
@@ -25,14 +25,14 @@ def calculate_trade_outcomes_for_parties(buy_price=None, sell_price=None, settle
         sell_outcome (int): positive(for profit) or negative(for loss) value
     """
     buy_outcome = sell_outcome = 0
-    if buy_price < settlement_price:
-        buy_outcome = (settlement_price - buy_price) * size
+    if buy_price < settlement_data:
+        buy_outcome = (settlement_data - buy_price) * size
     else:
-        buy_outcome = (buy_price - settlement_price) * size
-    if sell_price < settlement_price:
-        sell_outcome = (sell_price - settlement_price) * size
+        buy_outcome = (buy_price - settlement_data) * size
+    if sell_price < settlement_data:
+        sell_outcome = (sell_price - settlement_data) * size
     else:
-        sell_outcome = (settlement_price - sell_price) * size
+        sell_outcome = (settlement_data - sell_price) * size
     return buy_outcome, sell_outcome
 
 
@@ -182,7 +182,7 @@ def test_balance_adjustment_by_market_status(
     # place matching orders that will generate a trade
     ask = 1000
     bid = 1000
-    settlement_price = 1100
+    settlement_data = 1100
 
     order1 = ordersMod.limit_order_submit(
         context,
@@ -233,12 +233,12 @@ def test_balance_adjustment_by_market_status(
     assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
 
     # Settle the market. Market requires information about a fair settlement price
-    oracle.send_settlement_price(str(settlement_price))
+    oracle.send_settlement_data(str(settlement_data))
     wait_for_market_settled(_market.id)
 
     # calculate trade outcomes, scale values and convert to int
-    buy_side_win = maker_fee + settlement_price - bid
-    sell_side_loss = taker_fee + settlement_price - ask
+    buy_side_win = maker_fee + settlement_data - bid
+    sell_side_loss = taker_fee + settlement_data - ask
     scaled_win = astsMod.scale_to_asset_decimal_places(asset=asset, amount=buy_side_win)
     scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
 
@@ -275,7 +275,7 @@ def test_settlement_before_termination(
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # send the first settlement price, valid, but to be ignored later
-    oracle.send_settlement_price('80')
+    oracle.send_settlement_data('80')
 
     # place matching orders that will generate a trade
     ask = bid = 1000
@@ -304,7 +304,7 @@ def test_settlement_before_termination(
 
     # send the final settlement price which will be used
     settle_price = 1100
-    oracle.send_settlement_price(str(settle_price))
+    oracle.send_settlement_data(str(settle_price))
 
     buyer_position = GetPartyPosition(context, traders[0])
     seller_position = GetPartyPosition(context, traders[1])
@@ -384,7 +384,7 @@ def test_settlement_before_termination(
 
 @pytest.mark.full
 @pytest.mark.settlement
-@pytest.mark.parametrize('source,settlement_price', [
+@pytest.mark.parametrize('source,settlement_data', [
     ('margin_only', 1100),
     ('margin_and_general', 1500),
     pytest.param('margin_general_and_insurance_pool', 2697, marks=pytest.mark.skip("how to make insurance pool transfers?")),
@@ -396,7 +396,7 @@ def test_collateral_taken_from(
         settlement_traders,
         asset,
         source,
-        settlement_price
+        settlement_data
 ):
     """
     0002-STTL-006
@@ -477,11 +477,11 @@ def test_collateral_taken_from(
     buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
 
     # Settle the market
-    oracle.send_settlement_price(str(settlement_price))
+    oracle.send_settlement_data(str(settlement_data))
     wait_for_market_settled(_market.id)
 
-    profit = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - bid)
-    loss = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_price - ask)
+    profit = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_data - bid)
+    loss = astsMod.scale_to_asset_decimal_places(asset, amount=settlement_data- ask)
     maker_fee = astsMod.scale_to_asset_decimal_places(asset=asset, amount=maker_fee)
     taker_fee = astsMod.scale_to_asset_decimal_places(asset=asset, amount=taker_fee)
 
