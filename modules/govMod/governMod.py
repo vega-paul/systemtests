@@ -574,7 +574,7 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementData']
         termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
         curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
         curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
@@ -1634,10 +1634,10 @@ def CreateOracleSpecForSettPrice(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+    orclSpecForSettlementData = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
     )
-    return orclSpecForSettlementPrice
+    return orclSpecForSettlementData
 
 
 class OpenOracle:
@@ -1739,10 +1739,10 @@ def create_settlement_oracle_spec(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+    orclSpecForSettlementData = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=spec_filters
     )
-    return orclSpecForSettlementPrice
+    return orclSpecForSettlementData
 
 
 class OracleInternal(Oracle):

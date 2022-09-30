@@ -77,7 +77,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                       ]
                     }
                     oracleSpecBinding: {
-                      settlementPriceProperty: "price.BTC.100"
+                      settlementDataProperty: "price.BTC.100"
                     }
                   }
                 }
