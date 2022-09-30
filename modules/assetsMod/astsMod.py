@@ -19,25 +19,30 @@ from vega.commands.v1 import commands_pb2 as cmd
 api = apiMod.API()
 
 
-def faucet_mint(key: str, asset: str, amount: str, add_precision=True):
+def faucet_mint(pub_key: str, asset: str, amount: str, add_precision=True):
     faucet_url = BASE_URL["faucetserver"]
     if add_precision:
         prec_amount = scale_to_asset_decimal_places(asset, amount)
     else:
         prec_amount = amount
-    req = {"amount": str(prec_amount), "asset": asset, "party": key}
-    logging.info(f"Minting {amount} - party {key} requesting {prec_amount} of {asset}")
+    req = {"amount": str(prec_amount), "asset": asset, "party": pub_key}
+    logging.info(f"Minting {amount} - party {pub_key} requesting {prec_amount} of {asset}")
     now = time.time()
-    response = ''
+    minted = False
     c = 0
-    while now + 30 > time.time():
+    while now + 30 >= time.time():
         response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
         logging.info(f"Faucet response {response.text}")
         if response.status_code != 200 and c % 5 == 0:
             logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
         else:
+            minted = True
             break
         c += 1
+    if minted:
+        logging.info(f"Successfully minted {pub_key=} {asset=} {amount=}")
+    else:
+        raise Exception(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
     return response
 
 

@@ -70,40 +70,23 @@ def test_invalid_oracle_fails_proposal(context,
     """
     proposer = dsrm_proposer
     traders = dsrm_traders[:2]
-    wrong_pubkey_for_proposal = traders[1]  # pick a trader that is NOT a proposer
-    oracle = governMod.Oracle(context=context,
-                              public_key=wrong_pubkey_for_proposal,
-                              settlement_key_name="oracle.test.settlement",
-                              settlement_condition="GtThanEqual",
-                              settlement_value="130",
-                              termination_key_name="oracle.test.termination",
-                              termination_value="True"
-                              )
-
-    _market = governMod.Market(context, proposer=wrong_pubkey_for_proposal, assetId=dsrm_asset, liqProv=liq_prov,
+    # set a timestamp in the past
+    timestamp = str(int(time.time())-10)
+    # create an oracle with outdated termination
+    oracle = governMod.OracleInternal(context=context,
+                                      public_key=traders[0],
+                                      settlement_key_name="oracle.test.settlement",
+                                      settlement_condition="LessThan",
+                                      settlement_value="-40",
+                                      termination_key_name="vegaprotocol.builtin.timestamp",
+                                      termination_value=timestamp,
+                                      termination_condition='LessThan'
+                                      )
+    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov,
                                oracle=oracle)
-
-    try:
-        _market.propose(wrong_pubkey_for_proposal, state="Enacted")
-    except:
-        proposals = governMod.get_proposals()
-        wrong_party_id = context["pubkeys"][wrong_pubkey_for_proposal]
-        # make sure the proposal has never been created
-        assert wrong_party_id not in [each["proposal"]["partyId"] for each in proposals["data"]]
-
-
-def test_dsrm_006():
-    """how to configure different filtering options without nesting?"""
-    # todo: figure out if this is testable atm
-
-
-def test_dsrm_7_and_12():
-    """
-    DSRM-7
-    DSRM-12
-    Barney's COINBASE work here
-    """
-    # todo: figure out if this is testable atm
+    # try to propose a market with above oracle and fail the attempt
+    with pytest.raises(AssertionError, match='oracle spec termination time before enactment'):
+        _market.propose(proposer, state="Enacted")
 
 
 @pytest.mark.full
@@ -137,22 +120,21 @@ def test_oracle_invalid_data(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # check invalid termination message
-    try:
+    with pytest.raises(AssertionError):
         oracle.send_message({oracle.termination_key_name: "invalid"})
         wait_for_market_terminated(_market.id)
-    except:
-        wait_for_market_state(_market.id, "STATE_ACTIVE")
+
+    wait_for_market_state(_market.id, "STATE_ACTIVE")
 
     # terminate the market with valid message
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
 
     # check invalid settlement message
-    try:
+    with pytest.raises(AssertionError):
         oracle.send_message({oracle.settlement_key_name: "invalid"})
         wait_for_market_settled(_market.id)
-    except:
-        wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
+    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED")
 
 
 @pytest.mark.full
@@ -396,6 +378,9 @@ def test_reject_duplicated_or_filtered_out_messages(context,
     0046-DSRM-014
     Ignore any data source tx that is not explicitly required, so this would include a tx:
         - For a data source where a filter rejects the message based on its contents
+    0047-DSRF-024
+    Filtering should cause the transaction containing the data source definition to be rejected when using filters which
+    are deemed out scope
     """
     proposer = dsrm_proposer
     oracle = governMod.Oracle(context=context,
@@ -437,11 +422,11 @@ def test_reject_duplicated_or_filtered_out_messages(context,
     ("Equals", "1660832460")
 ])
 def test_open_oracle(context,
-                         dsrm_proposer,
-                         liq_prov,
-                         dsrm_asset,
-                         condition,
-                         value):
+                     dsrm_proposer,
+                     liq_prov,
+                     dsrm_asset,
+                     condition,
+                     value):
     """
     Coinbase/open oracle group
     0046-DSRM-012
@@ -453,6 +438,7 @@ def test_open_oracle(context,
     0047-DSRF-014
     0047-DSRF-016
     0047-DSRF-018
+    0047-DSRF-023
     """
     proposer = dsrm_proposer
 
@@ -498,7 +484,7 @@ def test_open_oracle(context,
     sttl_spec_filters = [
         ("prices.BTC.value", "Integer", "GtThan", "100"),
         ("prices.BTC.timestamp", "Timestamp", condition, value)
-                         ]
+    ]
     oracle = governMod.OpenOracle(context,
                                   public_key=['coinbase', proposer],
                                   termination_value=timestamp_termination,

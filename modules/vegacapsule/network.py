@@ -2,7 +2,10 @@
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
 import json
+import os
+import pathlib
 import random
+import shutil
 import sys
 import time
 from timeit import default_timer as get_time
@@ -16,6 +19,7 @@ from web3 import exceptions
 
 import conftest
 import modules.vegacapsule.commands as vegacapsule
+import settings
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import API
 from modules.genMod.genesis import Genesis
@@ -295,6 +299,63 @@ class Network:
         """Returns the default genesis file used by vegacapsule as json."""
         current_network_genesis_path = pathlib.Path(f"{NETWORK_HOME_PATH}/tendermint/node0/config/genesis.json")
         return Genesis(genesis_path=current_network_genesis_path).genesis
+
+    @staticmethod
+    def protocol_upgrade(run_config_path, release_tag):
+        """Signals vegacapsule to prep for a protocol upgrade."""
+        vegacapsule.protocol_upgrade(run_config_path, release_tag)
+
+
+    @staticmethod
+    def reset_network():
+        """Resets the network to the state originally specified in the HCL."""
+        #TODO: https://github.com/vegaprotocol/vegacapsule/issues/268 means that we currently have to handle this
+        # manually, since vegacapsule doesn't reset visor config cases.
+        vegacapsule.stop_network()
+        # Temp relocate the logs dir and hcl used to start the network.
+        # TODO: Need to copy the logs back so that they get exported later.!
+        logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
+        tmp_logs_dir = str(pathlib.Path(NETWORK_HOME_PATH.parent, "tmp_logs"))
+
+        if os.path.exists(tmp_logs_dir):
+            shutil.rmtree(tmp_logs_dir)
+        shutil.move(logs_dir, tmp_logs_dir)
+        shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
+        # Bootstrap the new network
+        vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
+        # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
+        vegacapsule.ethereum_wait()
+        os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
+        addresses = vegacapsule.get_smart_contract_addresses()
+        with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
+            addr_file.write(addresses)
+
+        # Supposed to do something similar for validators:
+        validators = vegacapsule.list_validators(raw=True)
+        with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
+            v_file.write(validators)
+
+        # Must also init multisig
+        vegacapsule.multisig_init()
+        # Wipe context object, since nonoe of those pubkeys apply anymore
+        context = settings.get_context()
+        context.clear()
+        context["pubkeys"] = {}
+        Network.add_validators_to_context()
+        # And restart the scanners
+        conftest.restart_scanners()
+        Network.wait_for_network_ready()
+
+    @staticmethod
+    def add_validators_to_context():
+        """
+        Add validator pubkeys to a context object.
+        """
+        c = settings.get_context()
+        # Add pubkeys for the validators so that we can send validator transactions.
+        for node in Network.list_nodes(mode="validator"):
+            ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_index())
+            c['pubkeys'][ruser] = node_wallet_pk
 
 
 class Node:
@@ -1046,7 +1107,7 @@ class ERC20Bridge:
         else:
             deposit_amt = amount
         logging.info(
-            f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
+            f"ERC20 Deposit {deposit_amt=} from eth account {trader_eth=} to {pubkey=}")
 
         start = get_time()
         deposit_logs = self.erc20_deposit_workflow(
@@ -1090,8 +1151,8 @@ class ERC20Bridge:
         asset_id = self.get_vega_asset_id(token.address)
 
         # Get balance of account [0] wallet created by ganache
-        original_token_balance = token.getTokenWalletBalance(test_eth_account)
-        logging.info(f"Token balance before deposit is: {original_token_balance}")
+        pre_issue_eth_token_balance = token.getTokenWalletBalance(test_eth_account)
+        logging.info(f"ERC20 Ethereum token balance before issue {pre_issue_eth_token_balance=}")
         if no_of_tokens_to_mint_override is not None:
             tokens = no_of_tokens_to_mint_override
         else:
@@ -1102,9 +1163,9 @@ class ERC20Bridge:
 
         # possible there may be already a balance at the eth address with want to issue to
         updated_token_balance = token.getTokenWalletBalance(test_eth_account)
-        assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
+        assert updated_token_balance == pre_issue_eth_token_balance + tokens, f"Ethereum wallet balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
 
-        logging.info(f"erc20_deposit_workflow After issuing tokens the new updated balance is {updated_token_balance}")
+        logging.info(f"Ethereum wallet now has updated balance {updated_token_balance=}")
 
         # use token contract to approve the bridge to spend
         approval_receipt = token.approve_transaction(self.address,
@@ -1133,7 +1194,7 @@ class ERC20Bridge:
         log_dict["vega_wallet_balance"] = tokens
         # check final balance on token instance for from account
 
-        assert eth_token_balance < updated_token_balance, "Account token balance has not been reduced"
+        assert eth_token_balance == updated_token_balance - tokens, f"Ethereum wallet balance mismatch after deposit {eth_token_balance=} {updated_token_balance=} {tokens=}"
         logging.info(
             f"Deposit to Vega for pubkey {wallet_public_key} successful/Eth wallet balance is now {eth_token_balance}")
         return log_dict

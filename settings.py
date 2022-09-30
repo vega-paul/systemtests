@@ -24,6 +24,7 @@ NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 default_home_path = f"{ROOT_DIR}/../networkdata/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
+VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", f"{ROOT_DIR}/vegacapsule/capsule_config.hcl")
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
 MAINNET_TEST_CASE = os.getenv("DV_MAINNET", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
@@ -97,7 +98,7 @@ def get_base_urls(use_vegacapsule):
             "smart_contracts": f"http://is-it-anywhere-used???",
             "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
             "network_addr": network_addr,
-            "clef":f"http://{ganache_addr}:8550",
+            "clef":f"http://{ganache_addr}:8553",
         }
 
         # Find the data-node. Its ports move depending on how many nodes are in the network.

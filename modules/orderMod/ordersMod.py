@@ -949,6 +949,9 @@ def CheckLPOrderbookOrdersOnStream(
     expected_events=None,
     ebus_evnts=None,
 ):
+    if only_first is True and expected_events is not None and expected_events > 1:
+        raise Exception("Cannot set both only_first to True and expected_events > 1")
+
     if ebus_evnts is None:
         ebus_evnts = utils.scan_events(
             busEventTypeDict.get("Order")["Name"],
@@ -961,14 +964,23 @@ def CheckLPOrderbookOrdersOnStream(
             state=status,
         )
         if len(ebus_evnts) == 0:
-            logging.info(f"Failed to find LP orderbook orders in stream")
-            no_status_orders = CheckLPOrderbookOrdersOnStream(
-                market, trader, liq_prov_id=None, ebus_evnts=ebus_evnts
-            )
-            logging.info(
-                f"Removing status:'{status}' requirement finds these events: {no_status_orders}"
-            )
-            return False
+            if expected_events > 0:
+                logging.info(f"Failed to find LP orderbook orders in stream")
+                no_status_orders = CheckLPOrderbookOrdersOnStream(
+                    market, trader, liq_prov_id=None, ebus_evnts=ebus_evnts
+                )
+                logging.info(
+                    f"Removing status:'{status}' requirement finds these events:"
+                    f" {no_status_orders}"
+                )
+                raise Exception("No events were found when events were expected")
+            else:
+                return
+        assert (
+            len(ebus_evnts) >= expected_events
+        ), "Insufficient events found, expected {} but found {}".format(
+            expected_events, len(ebus_evnts)
+        )
         loaded_orders = (json.loads(e)["order"] for e in ebus_evnts)
         if trader is not None:
             loaded_orders = filter(lambda o: o.get("partyId") == trader, loaded_orders)
@@ -1698,7 +1710,12 @@ def reset_market(context,
         logging.info("Reset - Cancelling traders orders....")
         cancel_traders_orders(context, context['traders'])
         current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
-        # do we need to submit liq here again?
+        # TODO: There's an argument we should do this by default, otherwise the market isn't really "reset" to a
+        # known state. (It is faster not to, and the market is at least in the correct trading mode either way).
+        if submit_liquidity:
+            if not keep_orders:
+                cancel_traders_orders(context, context['liquidity_providers'])
+            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Cancelling liquidity orders....")

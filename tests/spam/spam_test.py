@@ -353,9 +353,6 @@ def test_spam_voting_exceeds_max_votes():
     assert vote_not_spam_same_block == 3, f"3 votes did not succeed in this epoch"
     assert found_failure, f"Spam vote not found in this epoch"
 
-    spam_detected_trx_hash = spam_vote['txHash']
-    vote_scan = utils.find_tx_error_event_by_hash(spam_detected_trx_hash)
-    assert len(vote_scan) > 0, f"No spam post event produced on tx_error"
 
 
 @pytest.mark.spam
@@ -364,6 +361,7 @@ def test_spam_blocked_for_4_epochs():
     """
     If 50% of a parties votes/transactions are post-block-rejected, it is blocked for 4 Epochs and unblocked afterwards again (0062-SPAM-008)
     Parties that continue spamming are blocked and eventually unblocked again (0062-SPAM-011)
+    A blocked account is unblocked after 4 epochs. (0072-SPPW-006)
     It is possible for spam transactions to fill a block (0062-SPAM-010)
     """
 

@@ -470,7 +470,7 @@ def test_InvalidAuctionDuration(context):
     proposer = context['threshold_proposer_traders'][3]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
                             valChange=context[network_params]['spam.protection.max.votes'],
-                            closeTimeOffset=20, enactTimeOffset=31536001)
+                            closeTimeOffset=20, enactTimeOffset=31536021)
     proposal.propose(proposer, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_ENACT_TIME_TOO_LATE' in proposal.rejection_reason
 

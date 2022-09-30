@@ -299,17 +299,21 @@ def GetInfraAccountBal(assetId, max_wait=5, expected_bal=None):
 
 def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, expbal=None, timeout=15):
     i = 0
+    found_bal = False
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
     now = time.time()
-    while accbal != expbal:
-        if i % 10 == 0:
-            logging.info(f"Checking party/asset balance Found actual balance to be {accbal} for {party} {assetId}")
+    while now + timeout >= time.time():
+        accbal = (GetPartyAccountBal(context, party, accType, assetId))
+        if accbal == expbal:
+            found_bal = True
+            break
+        if i % 3 == 0:
+            logging.info(f"Checking party/asset balance found actual balance to be {accbal} for {party} {assetId}")
         time.sleep(0.1)
         i += 1
-        accbal = (GetPartyAccountBal(context, party, accType, assetId))
-        if time.time() > now + timeout:
-            assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"
-
+    if not found_bal:
+        raise Exception(f"Expected balance was unverified for {accType=} acc bal: {accbal=}, Exp: {expbal=}")
+    logging.info(f"Party/asset balance found actual balance to be {accbal} for {party} {assetId}")
 
 def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:

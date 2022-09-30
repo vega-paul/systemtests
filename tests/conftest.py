@@ -95,6 +95,8 @@ def write_line(line):
 def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"pubkeys": {}}
+    settings.context = c
+    network.Network.add_validators_to_context()
     if USE_CACHE:
         c = request.config.cache.get("context", c)
     yield c
@@ -362,23 +364,23 @@ def new_node_generator():
 
     yield _add_new_node
 
+
+    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
+    # original nodes can recover and get promoted again
+    utils.reset_epoch(context, epoch_len="5s")
+    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
+
     # remove the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
         networkMod.remove_node_from_multisig_contract(node["network_node"])
-        
-        node["network_node"].stop()
-        Network.remove_node(node['network_node'])
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
         node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
         node["details"] = node_detail
 
-    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
-    # original nodes can recover and get promoted again
-    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
-    utils.reset_epoch(context, epoch_len="5s")
+
     for node in new_nodes:
         node_details = node["details"]
 
@@ -402,4 +404,11 @@ def new_node_generator():
         if node_detail is None:
             continue
         utils.wait_for_node_removal(node_detail["id"])
+
+    # we have to do this after everything since if the node we added has ALL OF THE STAKE
+    # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
+    # to continue, so we make sure it is no more before removing it from vegacapsule
+    for node in new_nodes:
+        node["network_node"].stop()
+        Network.remove_node(node['network_node'])
 

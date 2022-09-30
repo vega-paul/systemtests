@@ -4,6 +4,7 @@ Utilities for calling into vega binary
 import subprocess
 import json
 
+from modules.networkMod import networkMod
 from settings import *
 from modules.apiMod import apiMod
 
@@ -23,7 +24,7 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_
                    submitter, "--private-key", private_key]
     else:
         command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
-                   submitter, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+                   submitter, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -50,7 +51,7 @@ def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bri
     else:
         command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
                    withdrawal_delay, "--nonce", nonce, "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+                   bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -113,7 +114,6 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     else:
         command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
                    "--home", node_home,
-                   "--eth.clef-address", clef_address,
                    "--passphrase-file", wallet_passphrase,
                    "--nonce", nonce,
                    "--bridge-address", bridge_address,
@@ -143,7 +143,7 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_
     else:
         command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce,
                    "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+                   bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -169,7 +169,7 @@ def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, privat
     else:
         command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
                    "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+                   bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -200,7 +200,7 @@ def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit,
         command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
                    threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
                    "--bridge-address",bridge_address, "--token-address", token_address,
-                   "--passphrase-file", node_wallet_pass, "--eth.clef-address", clef_address]
+                   "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -345,10 +345,10 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    # wallet_name = "created-wallet"
+    clef_address = BASE_URL['clef']
+    command = [VEGA_BIN, "nodewallet", "--home", node_home, "--passphrase-file", nodewallet_passphrase, "import", "-c", "ethereum",
+               "--ethereum-clef-address", clef_address, "--ethereum-clef-account", ethereum_key, "--force", "--output", "json"]
 
-    command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "-c", "ethereum", "--clef-account-address", ethereum_key, "--force"]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -360,17 +360,17 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     return imported_wallet
 
 
-def reload_node_wallet(node_details=None, chain="vega"):
+def reload_node_wallet(node_details=None, chain="ethereum"):
     """
     Reload wallet into node
     """
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
-    # wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    # wallet_name = "created-wallet"
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    clef_address = BASE_URL['clef']
 
-    command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "-c", chain]
+    command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-c", chain, "--output", "json"]
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -465,7 +465,6 @@ def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, pri
         command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
                "--nonce", nonce,
                "--passphrase-file", node_wallet_pass, 
-               "--eth.clef-address", clef_address,
                "--old-signer", old_signer,
                "--submitter", submitter ]
 
@@ -495,7 +494,6 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, privat
         command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
                "--nonce", nonce,
                "--passphrase-file", node_wallet_pass, 
-               "--eth.clef-address", clef_address,
                "--new-signer", new_signer,
                "--submitter", submitter ]
     logging.info(" ".join(command))
