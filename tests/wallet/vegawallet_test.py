@@ -1274,8 +1274,14 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
     hex_signature = get_transaction_signature(context=context, input_data_serialised=input_data_serialised)
 
     # Create transaction using invalid proof of work details
+    # Create a random transaction ID
     tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
-    nonce = random.randint(1,10)
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
+                                            hashFunction="sha3_24_rounds")
+    # Now delibrately change the nonce value to make it invalid
+    nonce = nonce -1
 
     trans = transaction_proto.Transaction(
         input_data=input_data.SerializeToString(),
