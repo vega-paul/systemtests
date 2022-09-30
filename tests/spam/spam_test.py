@@ -369,14 +369,12 @@ def test_spam_blocked_for_4_epochs():
     # 2 will be blocked and 2 accepted
     # so party is blocked for 4 epochs
 
-    utils.reset_epoch(settings.context, '30s')
-
     proposer = settings.context['spam_np_proposer'][0]
-
     if not governMod.CheckNetworkParam('spam.protection.max.proposals', '2'):
         governMod.param_change(settings.context, 'spam.protection.max.proposals', '2')
+    # Want a 10s epoch for the test. Should give us plenty of time so that 1-2 important blocks are in the same epoch.
+    utils.reset_epoch(settings.context, '10s')
 
-    utils.pause_until_new_epoch()
     logging.info(f"Submitting multiple proposals in epoch...")
     market_profile = [
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '1_possible_spam'},
@@ -385,40 +383,39 @@ def test_spam_blocked_for_4_epochs():
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
 
 
-    block_success = False
     retries = 5
     try_count = 1
-    # keep trying to insert at least two proposals into a block
-    # whereby spam detection will reject everything else
-    while try_count <= retries and not block_success:
-        start_block = networkMod.get_api_statistics().statistics.block_height
+    # In this case, we need the following things to be true:
+    # - A party which is not currently over their max proposals per epoch
+    # - That party to submit at least one valid proposal in a block.
+    # - That party to submit at least as many proposals in the same block which are deemed invalid, due to being over
+    # that party's per-epoch limit
+    # This will cause them to be banned for 4 epochs for submitting too many proposals in a block, which is a subtly
+    # different case to the case where proposals are rejected for too many per epoch, and the party is not banned, just
+    # rejected/ignored for current epoch.
+    # We will attempt this as follows:
+    # Submit 4 proposals. We hope they will all be in the same block, but they may not. There are several ways these
+    # proposals may actually be spread, some of which will trigger the banning, and some of which will trigger the
+    # normal case where proposals are simply rejected (without a txHash) because they are over the regular per-epoch
+    # limit, for the rest of the current epoch.
+    # Valid: Block 1: All 4 proposals. Result Banned.
+    # Valid: Block 1: 1 proposal, Block 2: 3 proposals. Result: Banned.
+    # Invalid: Block 1: 3 proposals, Block 2: 1 proposal. Result: Not banned (33% props invalid in block 1).
+    # Invalid: Block 1: 2 proposals, Block 2: 2 proposals. Result: Not banned (spam rejections on proposals 3&4).
+    # Invalid: Any case with proposals spread over 3 or 4 blocks. Result: Not banned (spam rejections on proposals 3&4).
+
+    success = False
+    while try_count <= retries and not success:
         pool = utils.return_pool(workers=4)
-        target_block = start_block+5
-        utils.pause_for_n_blocks(5)
         pool_wallet_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile, pool=pool)
-        assert len(pool_wallet_response) == 4, f"Not all proposal responses where returned {pool_wallet_response}"
+        assert len(pool_wallet_response) == 4, f"Not all proposal responses were returned {pool_wallet_response}"
+        if scenario_achieved(pool_wallet_response):
+            success = True
+            break
+        try_count += 1
+        utils.pause_until_new_epoch()
 
-        confirmed_spam_found_in_tx = 0
-        confirmed_proposals_allowed = 0
-        previous_proposal_block = None
-        for w in pool_wallet_response:
-            if 'txHash' in w:
-                proposals = utils.scan_events(busEventTypeDict.get('Proposal')["Name"],
-                                              rows_reqd=1,
-                                              tx_hash=w['txHash'])
-                if len(proposals)>0:
-                    proposal_block = json.loads(proposals[0])['block']
-                    if proposal_block == previous_proposal_block or previous_proposal_block is None:
-                        confirmed_proposals_allowed += 1
-                        if confirmed_proposals_allowed == 2:
-                            block_success = True
-                            break
-                        previous_proposal_block = proposal_block
-                    else:
-                        logging.info(f"proposal is in new block - restarting inserts")
-                        break
-
-    assert confirmed_proposals_allowed == 2, f"Expected at least 2 proposals to not be spam detected by core"
+    assert success, f"Failed to get proposals in the right blocks. See logs for more details."
     utils.pause_until_new_epoch()
 
     # party should be blocked for 4 epochs
@@ -435,3 +432,46 @@ def test_spam_blocked_for_4_epochs():
     proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open')
     assert 'txHash' in proposal_response, f"Invalid proposal return for {proposer=} {proposal_response} - is party still blocked?"
 
+
+def scenario_achieved(pool_wallet_response):
+    # To work out which scenario happened, we should bear in mind:
+    # If a proposal returns a tx_hash and that hash can be found in tendermint, it was in a block.
+    # If a proposal returns a tx_hash and that hash cannot be found in tendermint, it was spam_rejected (wrong reason)
+    # Therefore, if we do not receive a tx_hash or it cannot be found in tendermint, we know it was spam rejected
+    # (wrong reason) and can infer success/failure from that. Otherwise, we can query the exact block a transction
+    # made it into, and judge which scenario we achieved.
+    # Given they may be split across multiple blocks, we need to retry over a couple seconds, since the second block
+    # may not have been created yet.
+    now = time.time()
+    while time.time() < now + 2:
+        blocks = []
+        for w in pool_wallet_response:
+            tx_hash = w['txHash']
+            if tendermint.transaction_in_block(tx_hash):
+                blocks.append(int(tendermint.return_tm_details(tx_hash)['height']))
+        if len(blocks) == 0:
+            logging.info(f"Transactions not yet in block. Waiting.")
+            time.sleep(0.2)
+            continue
+        if len(set(blocks)) > 2:
+            logging.info(f"Proposals spread over too many blocks. Did not achieve case: {blocks}")
+            # Can return immediately. We definitely failed.
+            return False
+        if len(blocks) == 2:
+            logging.info(f"Only two proposals made it into the block. Did not achieve case: {blocks}")
+            return False
+        block_1 = min(blocks)
+        block_2 = max(blocks)
+        if block_1 == block_2 and len(blocks) == 4:
+            logging.info(f"Four proposals in one block. Succeeded.")
+            return True
+        if blocks.count(block_1) == 3:
+            logging.info(f"Only 3 proposals in first block. Did not achieve case: {blocks}")
+            return False
+        if blocks.count(block_2) == 3:
+            logging.info(f"Case achieved, 3 proposals in second block: {blocks}")
+            return True
+        # Any other cases, try again for a moment, it may become clearer.
+        logging.info(f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again.")
+        time.sleep(0.2)
+    return False
