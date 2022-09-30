@@ -43,7 +43,6 @@ def get_url_selector(selector, selector_parameters):
 
 @pytest.fixture(scope="module", autouse=True)
 def rest_tests_setup(context):
-    checkpoint_file = f'{ROOT_DIR}/checkpoints/20220810120853-2598-d0cb07c1b77005707f3e5345b411073829a6c8589318a600ef82f1a1c48ab9df.cp'
     checkpoint = network.Network.restart_network_from_checkpoint()
     utils.pause_until_new_epoch()
     context["checkpoint"] = checkpoint
