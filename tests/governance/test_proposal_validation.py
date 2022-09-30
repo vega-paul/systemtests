@@ -72,7 +72,11 @@ def test_reached_threshold_proposer(context):
 @pytest.mark.full
 @pytest.mark.proposals
 def test_erc20_asset_reached_threshold_proposer(context):
-
+    """
+    As a user, I can create a new erc20 asset proposal,
+    assuming my staking balance matches or exceeds
+    minProposerBalance network param for my proposal type
+    """
     proposer = context['threshold_proposer_traders'][0]
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
@@ -221,6 +225,10 @@ def test_vote_y_under_min_tokens(
 def test_erc20_asset_vote_y_under_min_tokens(
         context
 ):
+    """
+        New erc20 asset proposal has Yes vote from party with not enough tokens
+        proposal is declined
+    """
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['less_threshold_voter_traders'][0]
     erc20_asset = governMod.ERC20Asset(name="Test Asset",
@@ -417,14 +425,14 @@ def test_vote_yn_No_funds_proposal(
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=proposal.id, max_wait=60)
 
 
-@pytest.mark.npnew
+@pytest.mark.full
+@pytest.mark.proposals
 def test_erc20_asset_InvalidEnactTime(context):
-
-    proposer = context['threshold_proposer_traders'][0]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
-                            valChange=context[network_params]['spam.protection.max.votes'],
-                            closeTimeOffset=20, enactTimeOffset=19)
-
+    """
+        Submits New erc20 asset proposal where closingTime is
+        greater than enactmentTime.
+        Proposal is not created.
+    """
     proposer = context['threshold_proposer_traders'][0]
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
@@ -438,11 +446,12 @@ def test_erc20_asset_InvalidEnactTime(context):
 
     erc20_asset.deploy_contract()
 
-    erc20_asset.propose(proposer, closeTimeOffSec=20, enactTimeOffSec=19, state='Declined', proposal_exception_expected=True, wallet_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=20, enactTimeOffSec=19, state='Declined', wallet_exception_expected=True)
     #TODO: proposal is not declined/rejected here
     # assert erc20_asset.current_proposal.event.get('proposal').get('errorDetails') == '{"errors":{"proposal_submission.terms.closing_timestamp":["cannot be after enactment time"]}}'
 
-@pytest.mark.npnew
+@pytest.mark.full
+@pytest.mark.proposals
 def test_InvalidEnactTime(context):
     """
     Submits New proposal where closingTime is
@@ -661,9 +670,13 @@ def test_NewMarketClosedProposal(
 @pytest.mark.full
 @pytest.mark.proposals
 def test_erc20_close_time_too_soon(
-        context
+    context
 ):
-
+    """
+        New erc20 asset proposal has Closed time to close to
+        governance.proposal.updateNetParam.minClose
+        The Proposal is Rejected.
+    """
     proposer = context['threshold_proposer_traders'][0]
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
@@ -678,8 +691,11 @@ def test_erc20_close_time_too_soon(
     erc20_asset.deploy_contract()
     erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=10, validTimeOffSec=12, state='Rejected', proposal_exception_expected=True, wallet_exception_expected=True)
 
-    # proposal.propose(proposer, state='Rejected', proposal_exception_expected=True)
-    # assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in erc20_asset.current_proposal.event.get('proposal').get('reason')
+    # assert expected wallet exception
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
 
 @pytest.mark.full

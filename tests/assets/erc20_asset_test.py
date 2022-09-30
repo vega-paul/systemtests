@@ -158,7 +158,12 @@ def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
     # assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
     erc20_asset.quantum = "a"
-    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True, wallet_exception_expected=True)
+    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+
+    #assert expected wallet exception
+    logging.info(f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('error') == "invalid proposal submission: invalid quantum: can't convert a to decimal"
+
 
 
 @pytest.mark.full
@@ -573,7 +578,13 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
     erc20_asset.sym = test_asset_code[::-1]
 
     # Create the proposal in vega. Vote.
-    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected", proposal_exception_expected=True, wallet_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected", wallet_exception_expected=True)
+
+    # assert expected wallet exception
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get('proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
+
     #TODO: no rejection reason
     # Wallet exception maybe expected and we found <{"errors":{"proposal_submission.terms.validation_timestamp":["cannot be after or equal to closing time","cannot be after closing time"]}}>
     # assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
@@ -620,12 +631,23 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
     # Create a proposal with closeTimeOffSec==validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
-                        proposal_exception_expected=True, wallet_exception_expected=True)
+                        wallet_exception_expected=True)
+
+    # assert expected wallet exception
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
     # Create a proposal with closeTimeOffSec<validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
-                        proposal_exception_expected=True, wallet_exception_expected=True)
+                        wallet_exception_expected=True)
 
+    # assert expected wallet exception
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
 
 @pytest.mark.full
@@ -660,7 +682,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     #withdrawal in asset X below t1
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=999)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1000)
 
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
@@ -683,6 +705,20 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
 
     assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
 
+    withdrawal_after_delay = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+                                                 amount=1001)
+    logging.info(f'Withdray after delay: {withdrawal_after_delay}')
+
+    events = utils.scan_events(
+        busEventTypeDict.get("Withdrawal")["Name"],
+        tx_hash=withdrawal_after_delay.get('txn_hash'),
+        tmout=time.time() + 30,
+        state='STATUS_FINALIZED',
+        rows_reqd=1
+    )
+
+    assert len(
+        events) == 1, f'Withdrawal with id:{withdrawal_after_delay.get("withdrawal_id")} and amount:{withdrawal_after_delay.get("amount")} and tx_hash: {withdrawal_after_delay.get("txn_hash")}'
 
 @pytest.mark.full
 @pytest.mark.erc20
@@ -719,7 +755,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     withdrawal_under_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1999)
+                                                 amount=2000)
     logging.info(f'{withdrawal_under_threshold=}')
 
     events = utils.scan_events(

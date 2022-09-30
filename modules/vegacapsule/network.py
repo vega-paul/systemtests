@@ -1275,19 +1275,28 @@ class ERC20Bridge:
         # run the withdraw asset function
 
         threshold = self.get_withdraw_threshold(token.address)
+        timeout = 2
         if amount > threshold:
             withdraw_delay = self.get_default_withdraw_delay()
+            timeout = withdraw_delay + 2
             logging.info(f"Withdrawals - amount {amount} is > threshold {threshold} so "
                          f"there will be a delay {withdraw_delay}s....")
-            time.sleep(withdraw_delay)
 
-        withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-            test_eth_account=test_eth_account,
-            address=token.address,
-            amount=response_erc20_vega.amount,
-            nonce=response_erc20_vega.nonce,
-            creation=response_erc20_vega.creation,
-            signatures=response_erc20_vega.signatures)
+        now = time.time()
+        while now + timeout > time.time():
+            withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+                test_eth_account=test_eth_account,
+                address=token.address,
+                amount=response_erc20_vega.amount,
+                nonce=response_erc20_vega.nonce,
+                creation=response_erc20_vega.creation,
+                signatures=response_erc20_vega.signatures)
+
+            logging.info(f'{withdraw_receipt=} {txn_hash=}')
+            if withdraw_receipt.status == 1:
+                break
+            time.sleep(1)
+
         assert withdraw_receipt.status == 1, f"Withdrawal failed: {withdraw_receipt}, {txn_hash}"
 
         # check final balance on token instance for from account
