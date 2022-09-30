@@ -250,7 +250,8 @@ def test_upd_mkt_price_mon_bounds(context):
 def test_upd_mkt_targetstake_timewindow(context):
     """
     Verify that an enacted market change proposal that reduces market.stake.target.timeWindow
-    leads to a reduction in target stake if recent open interest is less than historical open interest (0028-GOVE-031)
+    leads to a reduction in target stake if recent open interest is less than historical open
+     interest (0028-GOVE-031)
     """
     traders = marketsTrading.traders(context, count=2, trader_type='tm_traders', deposit=True, new_trader_set=True)
     context['tm_traders'] = traders

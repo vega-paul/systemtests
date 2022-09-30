@@ -361,6 +361,7 @@ def test_spam_blocked_for_4_epochs():
     """
     If 50% of a parties votes/transactions are post-block-rejected, it is blocked for 4 Epochs and unblocked afterwards again (0062-SPAM-008)
     Parties that continue spamming are blocked and eventually unblocked again (0062-SPAM-011)
+    A blocked account is unblocked after 4 epochs. (0072-SPPW-006)
     It is possible for spam transactions to fill a block (0062-SPAM-010)
     """
 

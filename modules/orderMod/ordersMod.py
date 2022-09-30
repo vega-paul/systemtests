@@ -1710,7 +1710,12 @@ def reset_market(context,
         logging.info("Reset - Cancelling traders orders....")
         cancel_traders_orders(context, context['traders'])
         current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
-        # do we need to submit liq here again?
+        # TODO: There's an argument we should do this by default, otherwise the market isn't really "reset" to a
+        # known state. (It is faster not to, and the market is at least in the correct trading mode either way).
+        if submit_liquidity:
+            if not keep_orders:
+                cancel_traders_orders(context, context['liquidity_providers'])
+            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Cancelling liquidity orders....")

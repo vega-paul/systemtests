@@ -89,16 +89,9 @@ def test_internal_oracle_filters(context,
         tforce="GTC"
     )
     WaitOrderFilled(order2ref, 20)
-    # make sure a market with trading intended before a time in the past is never terminated
-    if filter_condition in ["LessThan", "LessThanEqual"]:
-        try:
-            wait_for_market_terminated(_market.id)
-        except:
-            market = get_market(_market.id)
-            assert market["state"] == "STATE_ACTIVE"
-    else:
-        # trading termination happens automatically at specified time. no need for oracle message
-        wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", time_delta + 10)
+
+    # trading termination happens automatically at specified time. no need for oracle message
+    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", time_delta + 10)
 
 
 def test_oracle_updated_with_termination_trigger():

@@ -9,6 +9,10 @@ from modules.networkMod.networkMod import get_api_statistics
 from settings import *
 import logging
 import hashlib
+import vega.api.v1.core_pb2 as core_proto
+from modules.apiMod.apiMod import API
+
+api = API()
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -382,3 +386,16 @@ def count_zeros(b):
                 break
             break
     return ret
+
+
+def submit_transaction_to_vega_direct(transaction=None):
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with NO proof of work details
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    return resp
+

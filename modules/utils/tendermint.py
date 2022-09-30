@@ -52,4 +52,12 @@ def return_tm_details(txHash):
         return tm_trx['result']
     except KeyError:
         raise AssertionError(f"Tendermint API {url} does not return result object")
-    
+
+
+def submit_transaction_to_tendermint(trans_to_send):
+    url = settings.BASE_URL["tendermint_node"] + f"/broadcast_tx_sync?tx={trans_to_send}"
+    logging.info(f"Making request to: {url}")
+    response = requests.get(url)
+    txn_hash = response.json()['result']['hash']
+    return txn_hash
+

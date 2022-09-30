@@ -14,11 +14,17 @@ def add_mprec(amount, market=None, ovr=None):
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
 
-    marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True, trader_type='order_status_traders')
-    marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
-                           trader_type='order_status_traders_low')
+    o_trs = marketsTrading.traders(context, count=3, deposit=True, new_trader_set=True,
+                                   trader_type='order_status_traders')
+    low_trs = marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
+                                     trader_type='order_status_traders_low')
+    # Must cancel traders' orders between tests
+    context.setdefault('cancel_traders', []).extend(o_trs)
+    context['cancel_traders'].extend(low_trs)
     governMod.market(context, create_new=True, prefix='order_status_market', reset=True)
     marketsTrading.context = context
+    yield
+    context['cancel_traders'] = [t for t in context['cancel_traders'] if t not in o_trs and t not in low_trs]
 
 
 @pytest.mark.parametrize('filled, resulting_status', [
@@ -199,7 +205,7 @@ def test_GTC_status(context, filled, resulting_status):
     tif = 'GTC'
     ref = 'test_GTC_status_'
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], submit_liquidity=True)
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
     tr3 = context['order_status_traders'][2]
@@ -228,4 +234,4 @@ def test_GTC_status(context, filled, resulting_status):
     if 'FILLED' in resulting_status:
         _,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr3, tif, 1, ord_ref='sell_filled')
         ref = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1, ord_ref='buy_filled')[0]
-    ordersMod.CheckOrderStatus(order_ref=ref, status=resulting_status)
+    ordersMod.wait_for_order_status(order_ref=ref, status=resulting_status)
