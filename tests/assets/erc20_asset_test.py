@@ -142,14 +142,20 @@ def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
     erc20_asset.quantum = ""
-    erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
+    erc20_asset.propose(proposer, state="Rejected",  wallet_exception_expected=True)
+    # assert expected wallet exception
+    # assert expected wallet exception
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.change.new_asset.changes.quantum')[0] == "is required"
 
     erc20_asset.quantum = 0
-    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
+    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'must be positive'
 
     #TODO: https://github.com/vegaprotocol/vega/issues/6338
     # erc20_asset.quantum = -1
@@ -161,9 +167,10 @@ def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
     erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
 
     #assert expected wallet exception
-    logging.info(f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
-    assert json.loads(erc20_asset.current_proposal.wallet_response).get('error') == "invalid proposal submission: invalid quantum: can't convert a to decimal"
-
+    logging.info(
+        f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'is not a valid number'
 
 
 @pytest.mark.full
