@@ -2,7 +2,7 @@ import copy
 import json
 import logging
 import time
-from typing import List, Optional
+from typing import List, Optional, Tuple
 import uuid
 import grpc
 from google.protobuf.empty_pb2 import Empty
@@ -743,12 +743,14 @@ def create_order_request(
     side=None,
     size=None,
     tif=None,
+    ordRef=None,
     pegOrdRef=None,
     pegOrdOff=None,
     errMsg=None,
     price=None
 ) -> cmd.OrderSubmission:
     submission = cmd.OrderSubmission()
+
     if marketId:
         submission.market_id = marketId
     if ordType:
@@ -756,6 +758,8 @@ def create_order_request(
     if side:
         submission.side = sideDict.get(side)["Val"]
         # vega_pb2.Side.Buy
+    if ordRef:
+        submission.reference = ordRef
     if price:
         submission.price = price
     if tif:
@@ -1926,7 +1930,7 @@ def batch_transaction_submit(
     create_orders: Optional[List[cmd.OrderSubmission]] = None,
     amend_orders: Optional[List[cmd.OrderAmendment]] = None,
     cancel_orders: Optional[List[cmd.OrderCancellation]] = None
-    ) -> None:
+    ) -> str:
 
     submission = cmd.BatchMarketInstructions(
         cancellations=cancel_orders,
@@ -1935,7 +1939,7 @@ def batch_transaction_submit(
     )
 
     req = {
-        "orderSubmission": MessageToDict(
+        "batchMarketInstructions": MessageToDict(
             submission, including_default_value_fields=True
         )
     }
@@ -1944,4 +1948,4 @@ def batch_transaction_submit(
     if "txHash" not in wallet_response:
         return wallet_response
 
-    txHash = wallet_response["txHash"]
+    return wallet_response["txHash"]

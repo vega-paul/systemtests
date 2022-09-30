@@ -1,3 +1,4 @@
+import uuid
 import pytest
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -1393,13 +1394,15 @@ def test_batch_basic_order_cancel_amend(
                                                confirm_order=True
                                                )
 
+    ord_ref = f"{uuid.uuid4()}"
     order_sub = ordersMod.create_order_request(
                                                marketId=marketId,
-                                               price="950",
+                                               price="930",
                                                side="Buy",
                                                tif="GTC",
                                                size=1,
                                                ordType="Limit",
+                                               ordRef=ord_ref,
                                                )
 
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_a)
@@ -1413,3 +1416,125 @@ def test_batch_basic_order_cancel_amend(
         cancel_orders=[cancel_order],
         amend_orders=[amend_order]
     )
+
+    latest_order_a = ordersMod.get_latest_order_by_id(id_a)
+    latest_order_b = ordersMod.get_latest_order_by_id(id_b)
+    latest_order_c = ordersMod.Get_Order_ByRef(ord_ref)
+
+    assert latest_order_a["order"]["status"] == "STATUS_CANCELLED"
+    assert latest_order_b["order"]["price"] == 900
+    assert latest_order_c["order"]["status"] == "STATUS_ACTIVE"
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_batch_basic_order_multiple_amends(
+        context, marketId
+):
+    """
+    0074-BTCH-002
+    Any batch transaction containing more than one amend to the same order ID 
+    should attempt to execute the first as normal but all further amends 
+    should error without being executed.
+    """
+
+    ordersMod.reset_market(context, market=marketId)
+    _, id_a = ordersMod.limit_order_submit(context,
+                                               market=marketId,
+                                               price=950,
+                                               side="Buy",
+                                               trader=context["traders"][3],
+                                               tforce="GTC",
+                                               confirm_order=True
+                                               )
+
+    _, id_b = ordersMod.limit_order_submit(context,
+                                               market=marketId,
+                                               price=940,
+                                               side="Buy",
+                                               trader=context["traders"][3],
+                                               tforce="GTC",
+                                               confirm_order=True
+                                               )
+  
+    amend_order = ordersMod.amend_order_request(market=marketId, orderId=id_b, price="900")
+    amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=id_b, price="800")
+
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        amend_orders=[amend_order, amend_order_2]
+    )
+
+    latest_order_b = ordersMod.get_latest_order_by_id(id_b)
+
+    assert latest_order_b["order"]["price"] == 900
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_batch_error_doesnt_stop_later_calls(
+        context, marketId
+):
+    """
+    0074-BTCH-003
+    An error in any instruction should be logged and returned to
+     the caller but later instructions should still be attempted. 
+    """
+
+    ordersMod.reset_market(context, market=marketId)
+
+    ord_ref = f"{uuid.uuid4()}"
+    order_sub = ordersMod.create_order_request(
+                                               marketId=marketId,
+                                               price="930",
+                                               side="Buy",
+                                               tif="GTC",
+                                               size=1000000000000,
+                                               ordType="Limit",
+                                               ordRef=ord_ref,
+                                               )
+    ord_ref2 = f"{uuid.uuid4()}"
+    order_sub2 = ordersMod.create_order_request(
+                                               marketId=marketId,
+                                               price="930",
+                                               side="Buy",
+                                               tif="GTC",
+                                               size=1,
+                                               ordType="Limit",
+                                               ordRef=ord_ref2,
+                                               )
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order_sub, order_sub2]
+    )
+
+    latest_order_1 = ordersMod.Get_Order_ByRef(ord_ref)
+    latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
+
+    assert latest_order_1["status"] == "STATUS_REJECTED"
+    assert latest_order_1["reason"] == "ORDER_ERROR_MARGIN_CHECK_FAILED"
+    
+    assert latest_order_2["status"] == "STATUS_ACTIVE"
+
+    amend_order = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"], price="1000000000000")
+    amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"], price="800")
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        amend_orders=[amend_order, amend_order_2]
+    )
+
+    latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
+    assert latest_order_2["order"]["price"] == "800"
+
+    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId='notAnOrderId')
+    cancel_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"])
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        cancel_orders=[cancel_order, cancel_order_2]
+    )
+
+    latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
+    assert latest_order_2["status"] == "STATUS_CANCELLED"
