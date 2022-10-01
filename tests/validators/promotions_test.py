@@ -438,6 +438,16 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
     assert pnodes[0]['id'] == chosen_node['id']
     utils.pause_until_new_epoch()
+
+    node_detail = networkMod.get_node_details(node=chosen_node['id'])
+    if node_detail['rankingScore']['performanceScore'] == "0":
+        logging.info("performance score was 0, wait another epoch for a positive one")
+        utils.pause_until_new_epoch()
+    
     node_detail = networkMod.get_node_details(node=chosen_node['id'])
     logging.info(f"ranking {node_detail['rankingScore']}")
-    assert math.isclose(float(node_detail['rankingScore']['rankingScore']), 0.006666666667)
+    ranking_score = node_detail['rankingScore']['rankingScore']
+    stake_score = node_detail['rankingScore']['stakeScore']
+    performance_score = node_detail['rankingScore']['performanceScore']
+    assert performance_score != "0", f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    assert math.isclose(float(ranking_score), float(performance_score)*float(stake_score))
