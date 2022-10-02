@@ -50,14 +50,14 @@ def with_new_node():
 @pytest.mark.snapshot
 def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     """
-    0009-NP-SNAP-001
+    0077-SNAP-001
     A node can be started up so that it generates snapshots at given block intervals
 
-    0009-NP-SNAP-002
-    0009-NP-SNAP-003
+    0077-SNAP-002
+    0077-SNAP-003
     A node will have a maximum amount of snapshots file on the filesystem
     
-    0009-NP-SNAP-004
+    0077-SNAP-004
     The state of a node that is started from a snapshot should be identical to a node that had reached the same block height via replay.
     Note: this one is hard to verify in test and we rely on the node maintaining consensus to give us this confidence.
     """
@@ -245,7 +245,7 @@ def check_node_not_fallen_out_of_consensus(node, diff=None):
 @pytest.mark.network_infra
 def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
     """
-    0009-NP-SNAP-005
+    0077-SNAP-005
     Post a checkpoint restore we see snapshots continue to be produced as before and can be used to add a node to the network
     """
     new_node = with_new_node
