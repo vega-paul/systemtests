@@ -674,22 +674,22 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     #create the bridge
     bridge = network.ERC20Bridge()
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    # erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
-    withdrawal_delay = 10
-    withdrawal_uom = 's'  # seconds
-    bridge.set_withdraw_delay(withdrawal_delay, withdrawal_uom)
-
-    # Create the proposal in vega. Vote.
-    erc20_asset.propose(proposer)
-    erc20_asset.list_asset()
-
-    trader1_pubkey = context["pubkeys"][traders[0]]
-    trader_deposit = 100000
-    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
-                              amount=trader_deposit)
-    #withdrawal in asset X below t1
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=999)
+    # withdrawal_delay = 10
+    # withdrawal_uom = 's'  # seconds
+    # bridge.set_withdraw_delay(withdrawal_delay, withdrawal_uom)
+    #
+    # # Create the proposal in vega. Vote.
+    # erc20_asset.propose(proposer)
+    # erc20_asset.list_asset()
+    #
+    # trader1_pubkey = context["pubkeys"][traders[0]]
+    # trader_deposit = 100000
+    # erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+    #                           amount=trader_deposit)
+    # #withdrawal in asset X below t1
+    # erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=999)
 
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
@@ -708,13 +708,14 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
                               amount=trader_deposit)
     #withdrawal in asset X above t1 will be rejected
     withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1000)
+                                                 amount=999)
 
-    assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
+    # assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
 
+    logging.info(f'Starting withdraw after delay')
     withdrawal_after_delay = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1001)
-    logging.info(f'Withdray after delay: {withdrawal_after_delay}')
+                                                 amount=1000)
+    logging.info(f'Withdraw after delay: {withdrawal_after_delay}')
 
     events = utils.scan_events(
         busEventTypeDict.get("Withdrawal")["Name"],
@@ -726,6 +727,8 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
 
     assert len(
         events) == 1, f'Withdrawal with id:{withdrawal_after_delay.get("withdrawal_id")} and amount:{withdrawal_after_delay.get("amount")} and tx_hash: {withdrawal_after_delay.get("txn_hash")}'
+    assert withdrawal_after_delay.get('function_execution_time') > withdrawal_delay - 5
+    assert withdrawal_after_delay.get('function_execution_time') < withdrawal_delay + 5
 
 @pytest.mark.full
 @pytest.mark.erc20
@@ -775,7 +778,8 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     assert len(events) == 1, f'Withdrawal with id:{withdrawal_under_threshold.get("withdrawal_id")} and amount:{withdrawal_under_threshold.get("amount")} and tx_hash: {withdrawal_under_threshold.get("txn_hash")}'
 
     withdrawal_above_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                               amount=2001)
+                               amount=2000)
     logging.info(f'{withdrawal_above_threshold=}')
 
-    assert 'withdrawal_delay' in withdrawal_above_threshold, f'expected a withdraw delay of {withdrawal_delay}s.'
+    assert withdrawal_above_threshold.get('function_execution_time') > withdrawal_delay - 5
+    assert withdrawal_above_threshold.get('function_execution_time') < withdrawal_delay + 5
