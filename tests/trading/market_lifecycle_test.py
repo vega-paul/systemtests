@@ -162,5 +162,5 @@ def test_market_lifecycle(
     wait_for_market_terminated(_market.id)
 
     logging.info("Settle the market")
-    oracle.send_settlement_price('1300')
+    oracle.send_settlement_data('1300')
     wait_for_market_settled(_market.id)

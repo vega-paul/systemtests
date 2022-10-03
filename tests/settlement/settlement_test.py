@@ -89,7 +89,7 @@ def test_settlement_with_simple_oracle(
     marketsTrading.wait_for_market_terminated(_market.id)
 
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
-    oracle.send_settlement_price(500)
+    oracle.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(_market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
 
