@@ -21,7 +21,6 @@ def get_new_test_asset_symbol():
 
 @pytest.mark.full
 @pytest.mark.erc20
-
 def test_erc20_asset_propose_new_erc20_token(context, proposer, traders):
     """
     As a user I can submit a new proposal asset to be used in vega (0027-ASSP-001)
@@ -122,6 +121,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                amount=1)
 
+
 @pytest.mark.full
 @pytest.mark.erc20
 def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
@@ -143,7 +143,6 @@ def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
     erc20_asset.quantum = ""
     erc20_asset.propose(proposer, state="Rejected",  wallet_exception_expected=True)
-    # assert expected wallet exception
     # assert expected wallet exception
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
@@ -482,13 +481,6 @@ def test_modify_erc20_asset(context, proposer, traders):
         astsMod.deposit_assets_by_profile([{"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id,
                                             "amount": new_life_limit, "add_precision": False}])
 
-# Additional Cases:
-# - Withdrawal threshold : Respected, large limit. > max tokens, < 0, change contract after limit hit. Two transactions in one block.
-# - Lifetime limit : Respected, large limit. > max tokens, < 0, change contract after limit hit. Two transactions in one block.
-# - Decimals  Min/max
-# - Attempt to create market with asset that is enacted but not listed
-# - Attempt to modify an asset that has not yet been listed.
-
 
 @pytest.mark.full
 @pytest.mark.erc20
@@ -566,7 +558,6 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
     assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
 
 
-
 @pytest.mark.full
 @pytest.mark.erc20
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
@@ -595,7 +586,6 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
     #TODO: no rejection reason
     # Wallet exception maybe expected and we found <{"errors":{"proposal_submission.terms.validation_timestamp":["cannot be after or equal to closing time","cannot be after closing time"]}}>
     # assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
-
 
 
 @pytest.mark.full
@@ -674,23 +664,6 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     #create the bridge
     bridge = network.ERC20Bridge()
 
-    # erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
-
-    # withdrawal_delay = 10
-    # withdrawal_uom = 's'  # seconds
-    # bridge.set_withdraw_delay(withdrawal_delay, withdrawal_uom)
-    #
-    # # Create the proposal in vega. Vote.
-    # erc20_asset.propose(proposer)
-    # erc20_asset.list_asset()
-    #
-    # trader1_pubkey = context["pubkeys"][traders[0]]
-    # trader_deposit = 100000
-    # erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
-    #                           amount=trader_deposit)
-    # #withdrawal in asset X below t1
-    # erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=999)
-
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     withdrawal_delay = 10
@@ -701,16 +674,13 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
 
-
     trader1_pubkey = context["pubkeys"][traders[0]]
     trader_deposit = 100000
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     #withdrawal in asset X above t1 will be rejected
-    withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                                  amount=999)
-
-    # assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
 
     logging.info(f'Starting withdraw after delay')
     withdrawal_after_delay = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
@@ -729,6 +699,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
         events) == 1, f'Withdrawal with id:{withdrawal_after_delay.get("withdrawal_id")} and amount:{withdrawal_after_delay.get("amount")} and tx_hash: {withdrawal_after_delay.get("txn_hash")}'
     assert withdrawal_after_delay.get('function_execution_time') > withdrawal_delay - 5
     assert withdrawal_after_delay.get('function_execution_time') < withdrawal_delay + 5
+
 
 @pytest.mark.full
 @pytest.mark.erc20
