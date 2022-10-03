@@ -44,7 +44,7 @@ def test_Markets(context):
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
-                "oracleSpecForSettlementPrice"
+                "oracleSpecForSettlementData"
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
@@ -54,31 +54,31 @@ def test_Markets(context):
         assert (
                 "id"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementPrice"
+                    "oracleSpecForSettlementData"
                 ]
         )
         assert (
                 "pubKeys"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementPrice"
+                    "oracleSpecForSettlementData"
                 ]
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementPrice"
+                    "oracleSpecForSettlementData"
                 ]
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementPrice"
+                    "oracleSpecForSettlementData"
                 ]["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementPrice"
+                    "oracleSpecForSettlementData"
                 ]["filters"][0]
         )
 
@@ -117,7 +117,7 @@ def test_Markets(context):
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
-                "settlementPriceProperty"
+                "settlementDataProperty"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "oracleSpecBinding"
                 ]

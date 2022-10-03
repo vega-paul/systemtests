@@ -275,7 +275,7 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
 def get_termination_and_settlement_specs(market_id):
     market_params = get_market(market_id)
     future_params = market_params['tradableInstrument']['instrument']['future']
-    settlement_spec = future_params['oracleSpecForSettlementPrice']
+    settlement_spec = future_params['oracleSpecForSettlementData']
     termination_spec = future_params['oracleSpecForTradingTermination']
     # logging.info(f'\nMARKET PARAMS active:\n{market_params}')
     # logging.info(f'\ntermination status:\n{termination_spec["status"]}')

@@ -574,7 +574,7 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementPrice']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementData']
         termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
         curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
         curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
@@ -1543,7 +1543,7 @@ class Oracle:
     @property
     def spec_binding(self):
         bindings = mrkt.OracleSpecToFutureBinding()
-        bindings.settlement_price_property = self.settlement_key_name
+        bindings.settlement_data_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
@@ -1568,7 +1568,7 @@ class Oracle:
         resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
         return resp
 
-    def send_settlement_price(self, price, precision=None, already_scaled=False, pubkey=None,
+    def send_settlement_data(self, price, precision=None, already_scaled=False, pubkey=None,
                               source=OracleSource.ORACLE_SOURCE_JSON):
         if not already_scaled:
             if precision is None:
@@ -1634,10 +1634,10 @@ def CreateOracleSpecForSettPrice(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+    orclSpecForSettlementData = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=fltrs
     )
-    return orclSpecForSettlementPrice
+    return orclSpecForSettlementData
 
 
 class OpenOracle:
@@ -1692,7 +1692,7 @@ class OpenOracle:
     @property
     def spec_binding(self):
         bindings = mrkt.OracleSpecToFutureBinding()
-        bindings.settlement_price_property = self.settlement_key_name
+        bindings.settlement_data_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
@@ -1739,10 +1739,10 @@ def create_settlement_oracle_spec(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementPrice = spec.OracleSpecConfiguration(
+    orclSpecForSettlementData = spec.OracleSpecConfiguration(
         pub_keys=pubkeys, filters=spec_filters
     )
-    return orclSpecForSettlementPrice
+    return orclSpecForSettlementData
 
 
 class OracleInternal(Oracle):
@@ -1805,7 +1805,7 @@ def CreateFuture(context,
             settlement_asset=f_asset,
             quote_name=ins_quote,
             oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_settlement_data=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
@@ -1813,7 +1813,7 @@ def CreateFuture(context,
         fut = gov.FutureProduct(
             quote_name=ins_quote,
             oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_settlement_data=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
@@ -1832,7 +1832,7 @@ def UpdateFuture(context,
         fut = gov.UpdateFutureProduct(
             quote_name=ins_quote,
             oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_settlement_data=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
