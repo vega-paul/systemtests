@@ -191,14 +191,15 @@ def test_erc20_asset_quantum_is_a_required_positive_parameter(context, proposer)
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
     erc20_asset.quantum = ""
-    erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
+    wallet_error = erc20_asset.propose(proposer, state="Rejected",  wallet_exception_expected=True)
+    assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'is required'
+    # assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
+    # assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
     utils.pause_until_new_epoch()
     erc20_asset.quantum = -1
-    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED' in erc20_asset.current_proposal.event.get('proposal').get('reason')
+    wallet_error = erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'must be positive'
 
 
 @pytest.fixture(scope="function")
