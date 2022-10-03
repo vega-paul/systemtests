@@ -193,8 +193,6 @@ def test_erc20_asset_quantum_is_a_required_positive_parameter(context, proposer)
     erc20_asset.quantum = ""
     wallet_error = erc20_asset.propose(proposer, state="Rejected",  wallet_exception_expected=True)
     assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'is required'
-    # assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    # assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
 
     utils.pause_until_new_epoch()
     erc20_asset.quantum = -1
