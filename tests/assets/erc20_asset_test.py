@@ -528,10 +528,13 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     # Create the token in ganache
     erc20_asset.deploy_contract()
 
-    # Create the proposal in vega. Vote.
     wallet_error = erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert 'proposal_submission.terms.change.new_asset.changes.decimals' in json.loads(wallet_error).get('errors').keys()
+
+    wallet_error = erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert 'proposal_submission.terms.change.new_asset.changes.name' in json.loads(wallet_error).get('errors').keys()
+
+    wallet_error = erc20_asset.propose(proposer, wallet_exception_expected=True)
     assert 'proposal_submission.terms.change.new_asset.changes.symbol' in json.loads(wallet_error).get('errors').keys()
 
 

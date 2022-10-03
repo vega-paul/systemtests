@@ -1399,7 +1399,6 @@ class ERC20Bridge:
 
         withdrawal_receipt_status = 0
         withdrawal_receipt = None
-        # utils.poll(w3.eth.getTransactionReceipt(txn_hash))
         now = time.time()
         while time.time() < now + 15:
             try:
