@@ -689,7 +689,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     #withdrawal in asset X below t1
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1000)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=999)
 
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
@@ -708,7 +708,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
                               amount=trader_deposit)
     #withdrawal in asset X above t1 will be rejected
     withdrawal_logs = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1001)
+                                                 amount=1000)
 
     assert 'withdrawal_delay' in withdrawal_logs, f'expected a withdraw delay of {withdrawal_delay}s.'
 
@@ -762,7 +762,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     withdrawal_under_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=2000)
+                                                 amount=1999)
     logging.info(f'{withdrawal_under_threshold=}')
 
     events = utils.scan_events(
