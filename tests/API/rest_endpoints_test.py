@@ -43,10 +43,6 @@ def get_url_selector(selector, selector_parameters):
 
 @pytest.fixture(scope="module", autouse=True)
 def rest_tests_setup(context):
-    checkpoint_file = f'{ROOT_DIR}/checkpoints/20220810120853-2598-d0cb07c1b77005707f3e5345b411073829a6c8589318a600ef82f1a1c48ab9df.cp'
-    checkpoint = network.Network.restart_network_from_checkpoint()
-    utils.pause_until_new_epoch()
-    context["checkpoint"] = checkpoint
 
     # Create the Market
     global market_id
@@ -73,6 +69,7 @@ def rest_tests_setup(context):
 
 @timefunc
 @pytest.mark.full
+@pytest.mark.rest
 def test_assets_endpoint(context):
     assets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAssets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[assets_url])
@@ -88,6 +85,7 @@ def test_assets_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_asset_endpoint(context):
     assets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAssets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[assets_url])
@@ -108,6 +106,7 @@ def test_asset_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_accounts_endpoint(context):
     accounts_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAccounts"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[accounts_url])
@@ -137,6 +136,7 @@ def test_delegations_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_epochs_endpoint(context):
     epochs_url = selectors["datanode.api.v2.TradingDataService.GetEpoch"]
     response = api.get_rest(rest_base_url=rest_base_url, urls=[epochs_url])
@@ -151,6 +151,7 @@ def test_epochs_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_time_endpoint(context):
     time_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetVegaTime"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[time_url])
@@ -162,6 +163,7 @@ def test_time_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_markets_endpoint(context, market):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListLatestMarketData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
@@ -175,6 +177,7 @@ def test_markets_endpoint(context, market):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_balance_history_endpoint(context):
     balance_history_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetBalanceHistory"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[balance_history_url])
@@ -189,6 +192,7 @@ def test_balance_history_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_checkpoints_endpoint(context):
     checkpoints_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListCheckpoints"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[checkpoints_url])
@@ -205,6 +209,7 @@ def test_checkpoints_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_deposits_endpoint(context):
     balance_history_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListDeposits"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[balance_history_url])
@@ -218,6 +223,7 @@ def test_deposits_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_added_bundles_endpoint(context):
     bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetERC20MultiSigSignerAddedBundles"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[bundles_url])
@@ -231,6 +237,7 @@ def test_added_bundles_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_removed_bundles_endpoint(context):
     bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetERC20MultiSigSignerRemovedBundles"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[bundles_url])
@@ -246,6 +253,7 @@ def test_removed_bundles_endpoint(context):
 # TODO: key rotations
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_liquidity_provisions_endpoint(context):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
@@ -272,6 +280,7 @@ def test_liquidity_provisions_endpoint(context):
 #TODO: add more asserts
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_margin_levels_endpoint(context):
     margin_levels_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarginLevels"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[margin_levels_url])
@@ -285,6 +294,7 @@ def test_margin_levels_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_markets_data_endpoint(context):
 
     markets_data_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListLatestMarketData"])
@@ -299,6 +309,7 @@ def test_markets_data_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_markets_endpoint(context):
 
     # Get the newly created market data
@@ -321,6 +332,7 @@ def test_markets_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_market_endpoint(context):
 
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
@@ -344,6 +356,7 @@ def test_market_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_network_limits_endpoint(context):
     network_limits_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkLimits"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[network_limits_url])
@@ -366,6 +379,7 @@ def test_network_limits_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_network_parameters_endpoint(context):
     network_parameters_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListNetworkParameters"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[network_parameters_url])
@@ -381,6 +395,7 @@ def test_network_parameters_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_network_parameter_endpoint(context):
 
     network_parameters_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListNetworkParameters"])
@@ -415,6 +430,7 @@ def test_network_parameter_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_nodes_endpoint(context):
     nodes_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListNodes"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[nodes_url])
@@ -431,6 +447,7 @@ def test_nodes_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_node_endpoint(context):
     nodes_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListNodes"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[nodes_url])
@@ -449,6 +466,7 @@ def test_node_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_network_data_endpoint(context):
     network_data_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetNetworkData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[network_data_url])
@@ -462,6 +480,7 @@ def test_network_data_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_orders_endpoint(context):
 
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
@@ -493,6 +512,7 @@ def test_orders_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_order_endpoint(context):
 
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
@@ -532,6 +552,7 @@ def test_order_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_order_versions_endpoint(context):
 
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
@@ -572,6 +593,7 @@ def test_order_versions_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_parties_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
@@ -587,6 +609,7 @@ def test_parties_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_party_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
@@ -610,6 +633,7 @@ def test_party_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_governanace_endpoint(context):
     governance_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListGovernanceData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[governance_url])
@@ -625,6 +649,7 @@ def test_governanace_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_rewards_endpoint(context):
     rewards_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListRewards"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_url])
@@ -650,6 +675,7 @@ def test_rewards_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_rewards_summaries_endpoint(context):
     rewards_summaries_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListRewardSummaries"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[rewards_summaries_url])
@@ -672,6 +698,7 @@ def test_rewards_summaries_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_parties_stake_endpoint(context):
     parties_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListParties"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[parties_url])
@@ -697,6 +724,7 @@ def test_parties_stake_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_latest_trade_endpoint(context):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
@@ -735,6 +763,7 @@ def test_latest_trade_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_trades_endpoint(context):
     trades_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListTrades"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[trades_url])
@@ -749,6 +778,7 @@ def test_trades_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_candle_intervals_endpoint(context):
     candle_intervals_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListCandleIntervals"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[candle_intervals_url])
@@ -760,6 +790,7 @@ def test_candle_intervals_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_market_depth_endpoint(context):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
@@ -785,6 +816,7 @@ def test_market_depth_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_info_endpoint(context):
     info_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.Info"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[info_url])
@@ -798,6 +830,7 @@ def test_info_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_market_data_latest_endpoint(context):
 
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
@@ -849,6 +882,7 @@ def test_market_data_latest_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_market_data_latest_endpoint(context):
 
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
@@ -871,6 +905,7 @@ def test_market_data_latest_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_estimate_fee_endpoint(context):
 
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
@@ -899,6 +934,7 @@ def test_estimate_fee_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_estimate_margin_endpoint(context):
 
     orders_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListOrders"])
@@ -933,6 +969,7 @@ def test_estimate_margin_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_candle_intervals_endpoint(context):
     markets_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListMarkets"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[markets_url])
@@ -985,6 +1022,7 @@ def test_candle_intervals_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_votes_endpoint(context):
 
     network_params = 'app_state.network_parameters'
@@ -1021,6 +1059,7 @@ def test_votes_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_node_signatures_endpoint(context):
 
     all_nodes = networkMod.get_node_details()
@@ -1028,6 +1067,7 @@ def test_node_signatures_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_positions_endpoint(context):
 
     party_id = utils.trader_lookup(context["traders"][0])
@@ -1047,6 +1087,7 @@ def test_positions_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_transfers_endpoint(context):
     marketsTrading.traders(context, count=1, deposit=False, deposit_amount=0, new_trader_set=True,
                            trader_type='no_balance_trader')
@@ -1085,6 +1126,7 @@ def test_transfers_endpoint(context):
 
 
 @pytest.mark.full
+@pytest.mark.rest
 def test_withdrawals_endpoint(context, trader):
     # Set really long checkpoint time so that we know new checkpoints are due to deposit/withdrawal.
     governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10m")
