@@ -25,6 +25,24 @@ def setup(context):
     governMod.market(context, create_new=True)
 
 
+@pytest.mark.orders
+@pytest.mark.full
+# @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/630')
+@pytest.mark.parametrize('ref', ['<', '>', '&', '*', '!', '@', '#', '$', '%', '(', ')', '-', '+','/','.','`','~'])
+def test_order_reference_content(context, market, ref):
+    failure = False
+    try:
+        ref, id = ordersMod.limit_order_submit(context,
+                                     market=market,
+                                     side="Buy",
+                                     price=960,
+                                     trader=context['traders'][0],
+                                     tforce="GTC",
+                                     ord_ref=ref
+                                     )
+    except AssertionError:
+        failure = True
+    assert not failure, f"Order failed to be accepted by Core containing {ref} in the order reference"
 
 
 @pytest.mark.orders

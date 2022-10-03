@@ -1212,15 +1212,15 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     assert False, f"Unable to retrieve order_by_id {orderId}"
 
 
-def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
+def Get_Order_ById(orderId, ver=1, assert_response=True, all=False, timeout=10):
+    request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
     now = time.time()
-    while now + 10 > time.time():
+    while now + timeout > time.time():
         try:
-            request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
             response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
-            logging.info(e)
+            continue
             time.sleep(0.2)
         else:
             return jsons["order"]
