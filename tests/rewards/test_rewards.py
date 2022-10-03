@@ -22,7 +22,6 @@ from modules.vegacapsule import vega_commands, network
 from modules.acctsMod.accountsMod import list_accounts
 from modules.apiMod.apiMod import API
 
-
 api = API()
 
 @pytest.fixture(autouse=True, scope='module')
