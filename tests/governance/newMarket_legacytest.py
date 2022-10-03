@@ -1154,16 +1154,16 @@ def test_InvalidEnactTime(context):
                 [("100", "Equals"), ("150", "GtThan")],
                 [("price.value.ETH", "Empty"), ("price.value.BTC", "String")],
                 [{'errors': {
-                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_price_property': [
+                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_data_property': [
                         'is mismatching'],
-                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_price.filters.0.key.name': [
+                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_data.filters.0.key.name': [
                         'is required']}}]
             ],
             [[("100", "LessThan"), ("150", "GtThanEqual")], [("", "Timestamp")],
              {'errors': {
-                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_price_property': [
+                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_data_property': [
                      'is mismatching'],
-                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_price.filters.0.key.name': [
+                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_data.filters.0.key.name': [
                      'is required']}}
              ]
     ),

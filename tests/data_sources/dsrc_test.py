@@ -486,14 +486,14 @@ def test_oracles_available_through_api(context,
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.parametrize("trade_price, settlement_price, oracle_precision, decimals",
+@pytest.mark.parametrize("trade_price, settlement_data, oracle_precision, decimals",
                          [
                              (1000.45678, 1100.4568000, 5, 4),
                              (1000.45678, 1100.456800000000, 10, 2),
                          ])
 def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset, liq_prov,
                                     oracle_precision, decimals, trade_price,
-                                    settlement_price):
+                                    settlement_data):
     """
     0045-DSRC-017 - Conversion between market, asset and oracle implied decimals is performed correctly
     """
@@ -543,7 +543,7 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
     wait_for_market_terminated(_market.id)
 
     # attempt to settle with a price not matching filter and get rejection
-    oracle.send_settlement_price(settlement_price)
+    oracle.send_settlement_data(settlement_data)
     wait_for_market_settled(_market.id)
     buy_side_final = init_bal_buy + 104  # profit + maker fee
     sell_side_final = init_bal_sell - astsMod.scale_to_asset_decimal_places(asset=oracle_asset,
