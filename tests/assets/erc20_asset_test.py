@@ -47,7 +47,6 @@ def test_erc20_asset_propose_new_erc20_token(context, proposer, traders):
     (0040-ASSF-006)
     A user can submit the withdrawal order and receive their asset (0040-ASSF-007)
     This validation occurs according to the validationTimestamp field in the proposal (0027-ASSP-014)
-    validationTimestamp must be provided and in the future for all new ERC20 asset proposals (0027-ASSP-018)
     """
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]
@@ -554,12 +553,19 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 
     # Override name param in asset submission.
     erc20_asset.name = test_asset_name[::-1]
-    erc20_asset.sym = test_asset_code[::-1]
 
-    # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
 
+    erc20_asset.sym = test_asset_code[::-1]
+
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+    erc20_asset.decimals = 15
+
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
 
 @pytest.mark.full
 @pytest.mark.erc20
