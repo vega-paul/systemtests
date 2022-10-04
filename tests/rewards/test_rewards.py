@@ -636,11 +636,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     node_details = networkMod.get_node_details()
 
     # Get the number of signers on the multisig contract
-    node = Network.get_node(node_details[0]['pubKey'])
-    submitter = node.get_ethereum_address()
-
-    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
-    multisig_valid_signers = multisig.get_valid_signer_count()
+    node = Network.get_node(node_details[0]['id'])
 
     # Wait for an epoch for the delegations to be processed
     utils.pause_until_new_epoch()
@@ -669,13 +665,6 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
 
     utils.pause_until_new_epoch(no_epochs=1)
     utils.wait_for_node_types(n_tendermint=4, n_ersatz=1, n_pending=0)
-
-    # Once again get the number of signers after the node has been removed
-    new_multisig_valid_signers = multisig.get_valid_signer_count()
-
-    # Now there is definitely a spare key on the multisig contract
-    logging.info(
-        f"Valid signers on multisig contract is {new_multisig_valid_signers},network.validators.tendermint.number is 4")
 
     # Wait for a fresh epoch
     utils.pause_until_new_epoch()
@@ -748,11 +737,8 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
         networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
 
     # Get the number of signers on the multisig contract
-    node = Network.get_node(node_details[0]['pubKey'])
-    submitter = node.get_ethereum_address()
-
-    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
-    multisig_valid_signers = multisig.get_valid_signer_count()
+    node = Network.get_node(node_details[0]['id'])
+    multisig_valid_signers = network.MultiSigControlContract.get_valid_signer_count()
 
     # Wait for an epoch for the delegations to be processed
     utils.pause_until_new_epoch()
@@ -795,12 +781,12 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
             logging.info("Found the ersatz validator")
             ersatz_validator_pub_key = n["pubKey"]
             ersatz_validator_node_id = n["id"]
-            to_remove = Network.get_node(ersatz_validator_pub_key)
+            to_remove = Network.get_node(ersatz_validator_node_id)
             networkMod.remove_node_from_multisig_contract(to_remove)
 
 
     # Once again get the number of signers after the node has been removed
-    new_multisig_valid_signers = multisig.get_valid_signer_count()
+    new_multisig_valid_signers = network.MultiSigControlContract.get_valid_signer_count()
     assert multisig_valid_signers > new_multisig_valid_signers
 
     # Now undelegate from one of the TM validators , so that they are pushed down and the ersatz validator is promoted

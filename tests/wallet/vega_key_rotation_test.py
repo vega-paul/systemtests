@@ -1,4 +1,6 @@
 import pytest
+import secrets
+
 from google.protobuf.json_format import MessageToDict
 
 from modules import vegacapsule
@@ -8,26 +10,24 @@ from modules.vegacapsule import vega_commands
 from modules.vegacapsule import network
 from modules.utils import utils
 from modules.networkMod import networkMod
+from modules.govMod import governMod
 from modules.vegacapsule.network import MultiSigControlContract, Network
 from settings import *
 from modules.apiMod.apiMod import API
 
-
+from tests.validators.validator_utils import wait_for_signer_event
 
 api = API()
 
 
 @pytest.mark.network_infra
 @pytest.mark.key_rotation
-def test_hot_key_rotation(context):
+@pytest.mark.skip("skip until it can be run altogether")
+def test_vega_hot_key_rotation(context):
     """
     0067-KEYS-002
     Vega hot key rotation
     """
-    # This test will only work on vega capsule , else skip the test
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
     utils.reset_epoch(context,'15s')
 
     # First retrieve the node details of the validator for the key rotation
@@ -127,9 +127,10 @@ def test_hot_key_rotation(context):
                "amount"] == original_party_delegation, f"Expected the delegation {original_party_delegation} but found {new_party_delegation['delegations'][0]['amount']}"
 
 
+
 @pytest.mark.network_infra
-@pytest.mark.key_rotation
-def test_ethereum_key_rotation(context):
+@pytest.mark.ethereum_key_rotation
+def test_ethereum_key_rotation_nodewallet_to_clef(context):
     """
         Spec Ref - https://github.com/vegaprotocol/specs/blob/master/protocol/0067-KEYS-key_management.md
         Ticket Ref - https://github.com/vegaprotocol/system-tests/issues/926
@@ -163,10 +164,10 @@ def test_ethereum_key_rotation(context):
     node_to_rotate = 1
     node = Network.list_nodes(mode="validator")[node_to_rotate]
     ethereum_original_key = node.get_ethereum_address()
-    node_wallet_pk = node.get_vega_pub_key()
+    node_id = node.get_node_id()
     node_idx = node.get_index()
     logging.info(f"Rotating key on validator with ethereum_original_key={ethereum_original_key} node_idx={node_idx}")
-    node_id = [v['nodeId'] for v in networkMod.return_core_validators() if v['vegaPubKey'] == node_wallet_pk][0]
+    node_wallet_pk = [v['pubKey'] for v in networkMod.get_node_details() if v['id'] == node_id][0]
 
     logging.info(f"Rotating key node_idx {node_idx}")
     logging.info(f"Rotating key node_id {node_id}")
@@ -184,24 +185,16 @@ def test_ethereum_key_rotation(context):
     logging.info(f"Rotating key on validator - pausing for new epoch")
     utils.pause_until_new_epoch()
 
-    # calc target block to rotate in
-    blocks_to_wait = 10
-    stats = networkMod.get_api_statistics()
-    curr_block_height = int(stats.statistics.block_height)
-    target_block = curr_block_height + blocks_to_wait
-    logging.info(f"Rotating key on validator - current block {curr_block_height} target block {target_block}")
-
 
     submitter_priv_key, submitter = networkMod.eth_generate_keypair()
     submitter = w3.toChecksumAddress(submitter)
 
+    vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
+    target_block, _ = send_ethereuem_rotation_command(node, ethereum_original_key, submitter)
     logging.info(f"Rotating key on validator - submitting trx - target_block {target_block}")
-    epoch_seq, txHash = networkMod.submit_ethereum_key_rotation(
-        ethereum_original_key=w3.toChecksumAddress(ethereum_original_key),
-        ethereum_new_key=w3.toChecksumAddress(ethereum_new_key),
-        target_block=target_block,
-        node_idx=node_idx,
-        submitter=submitter)
+    vega_commands.rotate_eth_key(node, ethereum_original_key, target_block, submitter)
+    epoch_seq = networkMod.getEpochData().epoch.seq
+
     logging.info(f"Rotating key on validator - submitted trx - target_block={target_block} now waiting....")
     utils.pause_for_n_blocks(target_block=target_block)
 
@@ -210,8 +203,7 @@ def test_ethereum_key_rotation(context):
                                              node_wallet_pk,
                                              w3.toChecksumAddress(ethereum_original_key),
                                              w3.toChecksumAddress(ethereum_new_key),
-                                             target_block,
-                                             txHash)
+                                             target_block)
 
     
     # Note: We have to remove the old ethereum signature first before adding the new one
@@ -228,6 +220,7 @@ def test_ethereum_key_rotation(context):
     # and we're always over the threshold.
 
     remove_signature_response = networkMod.get_erc20_multisig_signer_removed_bundles(node_id, submitter, str(epoch_seq))
+    assert remove_signature_response is not None
     remove_signatures = remove_signature_response['bundles']['edges'][0]['node']['signatures']
     remove_signatures_nonce = remove_signature_response['bundles']['edges'][0]['node']['nonce']
     
@@ -246,7 +239,8 @@ def test_ethereum_key_rotation(context):
 
 
 
-    add_signature_response = networkMod.get_erc20_multisig_signer_added_bundles(node_id, str(epoch_seq))
+    add_signature_response = networkMod.get_erc20_multisig_signer_added_bundles(node_id, submitter, str(epoch_seq))
+    assert add_signature_response is not None
     add_signatures = add_signature_response['bundles']['edges'][0]['node']['signatures']
     add_signatures_nonce = add_signature_response['bundles']['edges'][0]['node']['nonce']
     logging.info(f"Rotating key on validator - add signature bundle {add_signatures} nonce {add_signatures_nonce}")
@@ -332,3 +326,203 @@ def test_ethereum_key_rotation(context):
     governMod.market(context, create_new=True)
 
     logging.info("Key rotation - completed checks with multisig signers")
+
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_key_rotation
+def test_rotation_require_contract_resolution(context, require_five_nodes, new_node_generator):
+    """
+    0067-KEYS-004
+    Subsequent rotations cannot be submitted until the previous rotation is resolved on the contract
+    """
+
+
+    node_generator = new_node_generator
+
+    # generate a unique submitter key pair
+    submitter_priv_key, submitter = networkMod.eth_generate_keypair()
+
+    # new node needs to be a tendermint node so make space
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
+
+    # add a new node and self delegate
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    networkMod.self_delegate(context, new_node['index'], 1, already_scaled=False)
+    utils.wait_for_node_types(6, 0, 0)
+    network_node = new_node['network_node']
+    # add it to the multisig
+    networkMod.add_node_to_multisig_contract(new_node['network_node'])
+    wait_for_signer_event(network_node.get_ethereum_address(), "TYPE_ADDED")
+
+    
+    original_key = network_node.get_ethereum_address()
+    logging.info(f"node rotation ethereum key {network_node.get_name()} vega-pk: {network_node.get_vega_pub_key()}, ethaddress: {original_key}")
+
+
+    # generate a new key, which will be what we are rotating too
+    vega_commands.generate_ethereum_node_wallet(network_node)
+    target_block, rotated_to = send_ethereuem_rotation_command(network_node, original_key, submitter)
+
+    logging.info(f"Rotating key on validator - submitted trx - target_block={target_block} now waiting....")
+    utils.pause_for_n_blocks(target_block=target_block)
+    networkMod.check_key_rotation_from_events(event_type="EthereumKeyRotation",
+                                   node_id=new_node['id'],
+                                   old_pubkey=original_key,
+                                   new_pubkey=rotated_to,
+                                   block_height=target_block)
+
+    vega_commands.reload_node_wallet(node_details=network_node, chain="ethereum")
+
+    current_key = rotated_to
+
+    # now we want to rotate again without taking original_key off the contract, this should fail
+    vega_commands.generate_ethereum_node_wallet(network_node)
+    target_block, _ = send_ethereuem_rotation_command(network_node, current_key, submitter)
+    tx_errs = utils.find_tx_errors("Ethereum Key Rotate Submission - ethereum keys from a previous rotation have not been resolved on the multisig control contract")
+    assert len(tx_errs) != 0
+    logging.info(f"found txn errors {tx_errs}")
+
+
+    logging.info("resolving multisig control contract...")
+    remove_signature_response = networkMod.get_erc20_multisig_signer_removed_bundles(new_node['id'], submitter, None)
+    assert remove_signature_response is not None
+    remove_signatures = remove_signature_response['bundles']['edges'][0]['node']['signatures']
+    remove_signatures_nonce = remove_signature_response['bundles']['edges'][0]['node']['nonce']
+
+    add_signature_response = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], submitter, None)
+    assert add_signature_response is not None
+    add_signatures = add_signature_response['bundles']['edges'][0]['node']['signatures']
+    add_signatures_nonce = add_signature_response['bundles']['edges'][0]['node']['nonce']
+    
+
+    contract = MultiSigControlContract(submitter_priv_key, submitter)
+    contract.remove_signer(original_key, remove_signatures_nonce, remove_signatures)
+    contract.add_signer(rotated_to, add_signatures_nonce, add_signatures)
+
+
+    try:
+        # wait for the event
+        wait_for_signer_event(original_key, "TYPE_REMOVED")
+
+        # now submit the transaction again and it'll work
+        logging.info("old key from first rotation has been removed, try rotating again")
+        target_block, attempted_rotation = send_ethereuem_rotation_command(network_node, current_key, submitter)
+        networkMod.check_key_rotation_from_events(event_type="EthereumKeyRotation",
+                                       node_id=new_node['id'],
+                                       old_pubkey=current_key,
+                                       new_pubkey=attempted_rotation,
+                                       block_height=target_block)
+    finally:
+        # we've added our old key to the multisig contact, regardless of whether the rotation works
+        # we *need* to make sure its removed
+        networkMod.remove_node_from_multisig_contract(new_node['network_node'], rotated_to)
+
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_key_rotation
+def test_eth_rotation_invalid_signature(context):
+    """
+    0067-KEYS-005
+    A key rotation submission with an invalid ethereum signature causes the rotation to be rejected
+    """
+
+    # generate a random ethereum key we will rotate to
+    _, new_eth_key = networkMod.eth_generate_keypair()
+
+    # pick a node
+    network_node = Network.list_nodes(mode="validator")[0]
+    original_key = network_node.get_ethereum_address()
+    logging.info(f"rotating ethereum key for node {network_node.get_name()} vega-pk: {network_node.get_vega_pub_key()}, eth-address: {original_key}")
+    
+
+    stats = networkMod.get_api_statistics()
+    curr_block_height = int(stats.statistics.block_height)
+    signature = secrets.token_hex(41)
+
+    # submit the invalid transaction
+    logging.info(f"rotating from {original_key} to {new_eth_key} with invalid signature {signature}")
+    _, txHash = networkMod.submit_ethereum_key_rotation(
+        ethereum_original_key=original_key,
+        ethereum_new_key=new_eth_key,
+        target_block=curr_block_height + 20,
+        node_idx=networkMod.get_node_idx_for_node(network_node.get_vega_pub_key()),
+        submitter=new_eth_key,
+        signature=signature)
+    
+    # check for the error
+    utils.find_tx_error_event_by_hash(txHash=txHash)
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_key_rotation
+@pytest.mark.parametrize('node_type', ["PENDING", "ERSATZ"])
+def test_no_signatures_for_non_tendermint(context, require_five_nodes, new_node_generator, node_type):
+    """
+    0067-KEYS-003 
+    Non-tendermint validators who rotate their keys do not generate signature bundles
+    """
+    node_generator = new_node_generator
+
+    # generate a unique submitter key pair
+    _, submitter = networkMod.eth_generate_keypair()
+
+
+    # add a new node and self delegate
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    networkMod.self_delegate(context, new_node['index'], 1, already_scaled=False)
+
+    if node_type == "PENDING":
+        governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")
+        _, _, non_tendermints = utils.wait_for_node_types(5, 0, 1)
+
+    if node_type == "ERSATZ":
+        governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8")
+        _, non_tendermints, _ = utils.wait_for_node_types(5, 1, 0)
+        
+    assert non_tendermints[0]['id'] == new_node['id']
+    utils.pause_until_new_epoch()
+
+
+    network_node = new_node['network_node']
+    original_key = network_node.get_ethereum_address()
+    logging.info(f"rotating ethereum key for node {network_node.get_name()} vega-pk: {network_node.get_vega_pub_key()}, eth-address: {original_key}")
+    
+
+    # generate a new key, which will be what we are rotating too
+    vega_commands.generate_ethereum_node_wallet(network_node)
+    target_block, rotated_to = send_ethereuem_rotation_command(network_node, original_key, submitter)
+
+    logging.info(f"sent rotation submission from {original_key} to {submitter} waiting for confirmation...")
+    utils.pause_for_n_blocks(target_block=target_block)
+    networkMod.check_key_rotation_from_events(event_type="EthereumKeyRotation",
+                                   node_id=new_node['id'],
+                                   old_pubkey=original_key,
+                                   new_pubkey=rotated_to,
+                                   block_height=target_block)
+    
+
+    # expect there to be no remove or add bundles
+    assert networkMod.get_erc20_multisig_signer_removed_bundles(new_node['id'], submitter, None) is None, f"expected no remove signature bundles got {r}"
+    assert networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], submitter, None) is None, f"expected no added signature bundles got {r}"
+
+
+
+def send_ethereuem_rotation_command(network_node, original_key, submitter):
+    # calc target block to rotate in
+    blocks_to_wait = 20
+    stats = networkMod.get_api_statistics()
+    curr_block_height = int(stats.statistics.block_height)
+    target_block = curr_block_height + blocks_to_wait
+    logging.info(f"Rotating key on validator - current block {curr_block_height} target block {target_block}")
+
+    rotate_output = vega_commands.rotate_eth_key(network_node, original_key, target_block, w3.toChecksumAddress(submitter))
+    logging.info(f"output: {rotate_output}")
+    return target_block, rotate_output["rotateTo"]
+
+
+
+    
