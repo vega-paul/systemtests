@@ -341,7 +341,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         return r.json()
 
 
-def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str):
+def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str, return_invalid_nonce: bool = False):
     # Function to calculate proof of work
     for nonce in range(0, 10000000):
         nonce = nonce.to_bytes(8, byteorder='big')
@@ -349,8 +349,12 @@ def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str)
         hashed = hashlib.sha3_256()
         hashed.update(new_key)
         hash_data = hashed.digest()
-        if count_zeros(hash_data) >= difficulty:
-            break
+        if return_invalid_nonce:
+            if count_zeros(hash_data) < difficulty:
+                break
+        else:
+            if count_zeros(hash_data) >= difficulty:
+                break
     nonce = int.from_bytes(nonce, byteorder="big")
     return nonce, hash_data
 
