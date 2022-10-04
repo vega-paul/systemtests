@@ -1540,88 +1540,148 @@ def test_batch_error_doesnt_stop_later_calls(
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
     assert latest_order_2["status"] == "STATUS_CANCELLED"
 
-# @pytest.mark.full
-# @pytest.mark.matching_engine
-# def test_batch_price_auction_enters_mid_batch(
-#         context, marketId
-# ):
-#     """
-#     0074-BTCH-005
-#     If an instruction causes the market to enter a Price Monitoring Auction the 
-#     market should enter the auction immediately before continuing with later 
-#     instructions.
-#     """
-#     _market = governMod.Market(context, context["valid_proposer"][0][0])
-#     _market.propose(context["valid_proposer"][0][0],
-#                     state='Enacted')
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_batch_price_auction_enters_mid_batch(
+        context, marketId
+):
+    """
+    0074-BTCH-005, 0074-BTCH-006
+    If an instruction causes the market to enter a Price Monitoring Auction the 
+    market should enter the auction immediately before continuing with later 
+    instructions.
+    """
+    _market = governMod.Market(
+        context,
+        context["valid_proposer"][0][0],
+        price_mon_triggers={"horizon": 1, "probability": '0.99', "auctionExtension": 10}
+    )
+    _market.propose(context["valid_proposer"][0][0],
+                    state='Enacted')
 
-#     expected_auction_start = _market.event['proposal']['timestamp']
-#     market_id = _market.id
-#     # Check if data node has been refreshed and the auction start time has been updated
+    expected_auction_start = _market.event['proposal']['timestamp']
+    market_id = _market.id
+    # Check if data node has been refreshed and the auction start time has been updated
 
-#     marketsTrading.wait_for_market_data_update(market_id=market_id,
-#                                                              param="auctionStart",
-#                                                              exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(market_id=market_id,
+                                                             param="auctionStart",
+                                                             exp_value=str(expected_auction_start))
 
-#     logging.info(f"Market Created is {market_id}")
+    logging.info(f"Market Created is {market_id}")
 
-#     _, order_id = ordersMod.limit_order_submit(context,
-#         market=market_id,
-#         side="Buy",
-#         price=98,
-#         trader=context['traders'][0],
-#         tforce="GTC",
-#         confirm_order=True
-#     )
+    _, order_id = ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=30,
+        size=2,
+        trader=context['traders'][0],
+        tforce="GTC",
+        confirm_order=True
+    )
 
-#     ordersMod.limit_order_submit(context,
-#         market=market_id,
-#         side="Buy",
-#         price=100,
-#         trader=context['traders'][0],
-#         tforce="GTC",
-#     )
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Buy",
+        price=100,
+        trader=context['traders'][0],
+        tforce="GTC",
+    )
 
-#     ordersMod.limit_order_submit(context,
-#         market=market_id,
-#         side="Sell",
-#         price=100,
-#         trader=context['traders'][1],
-#         tforce="GTC",
-#     )
-#     ordersMod.limit_order_submit(context,
-#         market=market_id,
-#         side="Sell",
-#         price=102,
-#         trader=context['traders'][1],
-#         tforce="GTC",
-#         confirm_order=True, 
-#         confirm_datanode=True,
-#     )
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=100,
+        trader=context['traders'][1],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(context,
+        market=market_id,
+        side="Sell",
+        price=102,
+        trader=context['traders'][1],
+        tforce="GTC",
+        confirm_order=True, 
+        confirm_datanode=True,
+    )
 
-#     order_amend = ordersMod.amend_order_request(
-#                                                market=market_id,
-#                                                orderId=order_id,
-#                                                price="30",
-#                                                )
-#     ord_ref2 = f"{uuid.uuid4()}"
-#     order_sub = ordersMod.create_order_request(
-#                                                marketId=market_id,
-#                                                price="93",
-#                                                side="Buy",
-#                                                tif="GFN",
-#                                                size=1,
-#                                                ordType="Limit",
-#                                                ordRef=ord_ref2,
-#                                                )
-#     marketsTrading.wait_for_market_state(market_id, "STATE_ACTIVE")
+    ord_ref = f"{uuid.uuid4()}"
+    order_sub = ordersMod.create_order_request(
+                                               marketId=market_id,
+                                               price=str(marketsTrading.apply_market_precision(market_id, 30)),
+                                               side="Sell",
+                                               tif="GTC",
+                                               size=1,
+                                               ordType="Limit",
+                                               ordRef=ord_ref,
+                                               )
+    ord_ref2 = f"{uuid.uuid4()}"
+    order_sub2 = ordersMod.create_order_request(
+                                               marketId=market_id,
+                                               price=str(marketsTrading.apply_market_precision(market_id, 93)),
+                                               side="Buy",
+                                               tif="GFN",
+                                               size=1,
+                                               ordType="Limit",
+                                               ordRef=ord_ref2,
+                                               )
+    marketsTrading.wait_for_market_state(market_id, "STATE_ACTIVE")
     
-#     ordersMod.batch_transaction_submit(
-#         context,
-#         trader=context['traders'][0],
-#         amend_orders=[order_amend],
-#         create_orders=[order_sub]
-#     )
-#     market_data = marketsTrading.get_market_data(market_id)
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order_sub, order_sub2]
+    )
     
-#     # assert latest_order["status"] == "STATUS_REJECTED"
+    order_state = ordersMod.Get_Order_ByRef(ord_ref2)
+    assert order_state["status"] == "STATUS_REJECTED"
+    assert order_state["reason"] == "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_batch_price_cant_use_double_margin(
+        context, marketId
+):
+    """
+    0074-BTCH-006
+    a batch consisting of two limit order placements C1 and C2 
+    where the party has enough balance to place either of them 
+    individually but not both should place C1 but reject C2
+    """
+
+    ordersMod.reset_market(context, market=marketId)
+
+    ord_ref = f"{uuid.uuid4()}"
+    order_sub = ordersMod.create_order_request(
+                                               marketId=marketId,
+                                               price="100",
+                                               side="Buy",
+                                               tif="GTC",
+                                               size=100000000000,
+                                               ordType="Limit",
+                                               ordRef=ord_ref,
+                                               )
+    ord_ref2 = f"{uuid.uuid4()}"
+    order_sub2 = ordersMod.create_order_request(
+                                               marketId=marketId,
+                                               price="100",
+                                               side="Buy",
+                                               tif="GTC",
+                                               size=100000000000,
+                                               ordType="Limit",
+                                               ordRef=ord_ref2,
+                                               )
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order_sub, order_sub2]
+    )
+
+    latest_order_1 = ordersMod.Get_Order_ByRef(ord_ref)
+    latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
+
+    assert latest_order_2["status"] == "STATUS_REJECTED"
+    assert latest_order_2["reason"] == "ORDER_ERROR_MARGIN_CHECK_FAILED"
+    
+    assert latest_order_1["status"] == "STATUS_ACTIVE"
+
