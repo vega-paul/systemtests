@@ -1160,3 +1160,11 @@ def check_wallet(wallet, party):
     return None
 
 
+def poll(func, response_property, response_condition):
+    now = time.time()
+    while time.time() < now + 15:
+        result = func()
+        if result.response_property == response_condition:
+            break
+
+        time.sleep(0.2)
