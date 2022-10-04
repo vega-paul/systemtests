@@ -522,16 +522,15 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.name')[0] == 'is required'
 
     erc20_asset.sym = ''
+    erc20_asset.name = test_asset_name
 
     wallet_error = erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.name')[0] == 'is required'
     assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.symbol')[0] == 'is required'
 
     erc20_asset.decimals = 0
+    erc20_asset.sym = test_asset_code
 
     wallet_error = erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.name')[0] == 'is required'
-    assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.symbol')[0] == 'is required'
     assert json.loads(wallet_error).get('errors').get('proposal_submission.terms.change.new_asset.changes.decimals')[0] == 'is required'
 
 
