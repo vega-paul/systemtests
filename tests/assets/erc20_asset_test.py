@@ -590,9 +590,6 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
     assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get('proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
-    #TODO: no rejection reason
-    # Wallet exception maybe expected and we found <{"errors":{"proposal_submission.terms.validation_timestamp":["cannot be after or equal to closing time","cannot be after closing time"]}}>
-
 
 @pytest.mark.full
 @pytest.mark.erc20
