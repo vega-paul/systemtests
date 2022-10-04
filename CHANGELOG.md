@@ -138,6 +138,4 @@
 - [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
 - [712](https://github.com/vegaprotocol/system-tests/pull/712) - Add test coverage and support for market updates `0028-GOVE-governance.md`
 - [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
-- [1222](https://github.com/vegaprotocol/system-tests/pull/1222) - Add tests for `0027-ASSP-asset-proposal`
 - [1202](https://github.com/vegaprotocol/system-tests/pull/1202) - Additional test for `0026-AUCT-auctions.md`
-

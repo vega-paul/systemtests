@@ -1,4 +1,3 @@
-from web3.exceptions import ContractLogicError
 """
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
@@ -1253,7 +1252,6 @@ class ERC20Bridge:
                                   already_scaled=False
                                   ):
 
-        function_start_time = time.time()
         amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         asset_id = self.get_vega_asset_id(token.address)
 
@@ -1271,46 +1269,19 @@ class ERC20Bridge:
         # run the withdraw asset function
 
         threshold = self.get_withdraw_threshold(token.address)
-        timeout = 2
-        if amount >= threshold:
+        if amount > threshold:
             withdraw_delay = self.get_default_withdraw_delay()
-            timeout = withdraw_delay + 5
             logging.info(f"Withdrawals - amount {amount} is > threshold {threshold} so "
                          f"there will be a delay {withdraw_delay}s....")
+            time.sleep(withdraw_delay)
 
-        now = time.time()
-        withdraw_receipt = None
-        while now + timeout > time.time():
-            try:
-                withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-                    test_eth_account=test_eth_account,
-                    address=token.address,
-                    amount=response_erc20_vega.amount,
-                    nonce=response_erc20_vega.nonce,
-                    creation=response_erc20_vega.creation,
-                    signatures=response_erc20_vega.signatures)
-
-                logging.info(f'{withdraw_receipt=} {txn_hash=}')
-                if withdraw_receipt.status == 1:
-                    break
-
-            except ContractLogicError as e:
-                logging.info(f'Exception raised {e} - it is expected as the withdraw is above threshold')
-                assert 'large withdraw is not old enough' in str(e)
-
-            time.sleep(0.2)
-
-
-        if withdraw_receipt is None:
-            logging.info(f'Polling for successful withdraw failed - timeout expired - trying one more time')
-            withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-                test_eth_account=test_eth_account,
-                address=token.address,
-                amount=response_erc20_vega.amount,
-                nonce=response_erc20_vega.nonce,
-                creation=response_erc20_vega.creation,
-                signatures=response_erc20_vega.signatures)
-
+        withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+            test_eth_account=test_eth_account,
+            address=token.address,
+            amount=response_erc20_vega.amount,
+            nonce=response_erc20_vega.nonce,
+            creation=response_erc20_vega.creation,
+            signatures=response_erc20_vega.signatures)
         assert withdraw_receipt.status == 1, f"Withdrawal failed: {withdraw_receipt}, {txn_hash}"
 
         # check final balance on token instance for from account
@@ -1323,11 +1294,6 @@ class ERC20Bridge:
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
-        log_dict["function_execution_time"] = int(time.time() - function_start_time)
-        logging.info(f'Function execution time: {log_dict["function_execution_time"]}')
-        if 'withdraw_delay' in locals():
-            log_dict["withdrawal_delay"] = withdraw_delay
-
 
         assert final_token_balance > token_balance, "Eth account token balance has not been increased due to withdrawal"
         logging.info("Withdrawal from pubkey %s successful" % wallet_public_key)

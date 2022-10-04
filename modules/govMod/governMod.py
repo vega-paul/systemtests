@@ -125,7 +125,7 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
-                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False, **kwargs):
+                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False):
         if vote_exception_expected is None:
             vote_exception_expected = {}
         if vote_wallet_exception is None:
@@ -174,9 +174,7 @@ class Proposal:
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
             self.rejection_reason = self.event['proposal']['reason']
-            # TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290
-            if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
-                self.error_details = self.event['proposal']['errorDetails']
+            self.error_details = self.event['proposal']['errorDetails']
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
         if self.first_state == 'STATE_DECLINED':
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
@@ -459,9 +457,7 @@ class Proposal:
         state = event['proposal']['state']
         if state == 'STATE_REJECTED':
             self.rejection_reason = event['proposal']['reason']
-            #TODO: once this gets resolved https://github.com/vegaprotocol/vega/issues/6290
-            if self.rejection_reason != 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED':
-                self.error_details = event['proposal']['errorDetails']
+            self.error_details = event['proposal']['errorDetails']
         elif state == 'STATE_DECLINED':
             self.declined_reason = event['proposal']['reason']
 
@@ -1197,7 +1193,6 @@ class ERC20Asset(BaseAsset):
 
         assert status == expected_status
 
-
     def set_asset_limits(self):
         """
         Sets the asset limits on the smart contract (i.e: Updates an asset after an update asset proposal in vega).
@@ -1324,7 +1319,7 @@ class ERC20Asset(BaseAsset):
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = network.ERC20Bridge()
-        withdrawal_logs = bridge.erc20_withdrawals(
+        bridge.erc20_withdrawals(
             get_context(),
             self.token,
             trader=trader,
@@ -1333,14 +1328,13 @@ class ERC20Asset(BaseAsset):
             already_scaled=True,
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
-        return withdrawal_logs
 
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
             get_context(),
-            closeTimeOffSec=kwargs.get('closeTimeOffSec', self.closeTimeOffset),
-            enactTimeOffSec=kwargs.get('enactTimeOffSec', self.enactTimeOffset),
-            validTimeOffSec=kwargs.get('validTimeOffSec', self.valTimeOffset),
+            closeTimeOffSec=self.closeTimeOffset,
+            enactTimeOffSec=self.enactTimeOffset,
+            validTimeOffSec=self.valTimeOffset,
             name=self.name,
             sym=self.sym,
             ref=self.ref,
@@ -1351,7 +1345,7 @@ class ERC20Asset(BaseAsset):
             lifetime_limit=self.lifetime_limit,
             contract_address=self.contract_address,
         )
-        return self.current_proposal.propose(*args, **kwargs)
+        self.current_proposal.propose(*args, **kwargs)
 
     def update_propose(self, *args, **kwargs):
         # First set up the new proposal
