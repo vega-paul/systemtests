@@ -405,7 +405,7 @@ class Proposal:
         event_thread.join()
 
         if 'txHash' in self.wallet_response:
-            if 'txHash' in tx_thread.result:  # we don't always get a tx_error event so allow for this case
+            if 'txHash' in tx_thread.result:  # we dont always get a tx_error event so allow for this case
                 self.tx_error = tx_thread.result
                 logging.info(f"self.tx_error={self.tx_error}")
         else:
