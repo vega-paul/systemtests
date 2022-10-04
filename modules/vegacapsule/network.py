@@ -1,3 +1,4 @@
+from web3.exceptions import ContractLogicError
 """
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
@@ -39,18 +40,16 @@ class Network:
     """
 
     @staticmethod
-    def get_node(vega_pub_key):
+    def get_node(node_id):
         """
-        Return a `Node` which has the given vega public-key. If not found returns None.
+        Return a `Node` which has the given vega node_id. If not found returns None.
         """
-        for payload in vegacapsule.list_validators():
-
-            if payload["Mode"] != 'validator':
-                continue
-
-            if payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"] == vega_pub_key:
-                return Node(payload)
-
+        logging.info(f"looking for capsule node with ID {node_id}")
+        network_nodes = [Node(n) for n in vegacapsule.list_validators() if n["Mode"] == "validator"]
+        for n in network_nodes:
+            master_key = vega_commands.get_node_wallet_master_key(n)
+            if node_id == master_key['id']:
+                return n
         return None
 
     @staticmethod
@@ -282,12 +281,9 @@ class Network:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_asset_limits(
-                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, private_key,
-                clef_address,
+                node_home, asset_source, lifetime_limit, threshold, str(nonce), ERC20Bridge().address, 
                 node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
@@ -439,11 +435,17 @@ class Node:
     def get_vega_passphrase_file(self):
         return self._payload["Vega"]["NodeWalletPassFilePath"]
 
+    def get_eth_nodewallet_passphrase_file(self):
+        return self._payload["Vega"]["NodeWalletInfo"]["EthereumPassFilePath"]
+
     def get_vega_wallet_recovery_phrase(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletRecoveryPhrase"]
 
     def get_vega_pub_key(self):
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"]
+
+    def get_node_id(self):
+        return vega_commands.get_node_wallet_master_key(self)['id']
 
     def get_ethereum_address(self):
         return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
@@ -1007,16 +1009,12 @@ class ERC20Bridge:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_remove_asset(
                 node_home,
                 asset_source,
                 nonce,
                 self.address,
-                private_key,
-                clef_address,
                 node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
@@ -1053,11 +1051,9 @@ class ERC20Bridge:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_global_resume(
-                node_home, str(nonce), self.address, private_key, clef_address, node_wallet_pass
+                node_home, str(nonce), self.address, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1257,6 +1253,7 @@ class ERC20Bridge:
                                   already_scaled=False
                                   ):
 
+        function_start_time = time.time()
         amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         asset_id = self.get_vega_asset_id(token.address)
 
@@ -1274,19 +1271,46 @@ class ERC20Bridge:
         # run the withdraw asset function
 
         threshold = self.get_withdraw_threshold(token.address)
-        if amount > threshold:
+        timeout = 2
+        if amount >= threshold:
             withdraw_delay = self.get_default_withdraw_delay()
+            timeout = withdraw_delay + 5
             logging.info(f"Withdrawals - amount {amount} is > threshold {threshold} so "
                          f"there will be a delay {withdraw_delay}s....")
-            time.sleep(withdraw_delay)
 
-        withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
-            test_eth_account=test_eth_account,
-            address=token.address,
-            amount=response_erc20_vega.amount,
-            nonce=response_erc20_vega.nonce,
-            creation=response_erc20_vega.creation,
-            signatures=response_erc20_vega.signatures)
+        now = time.time()
+        withdraw_receipt = None
+        while now + timeout > time.time():
+            try:
+                withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+                    test_eth_account=test_eth_account,
+                    address=token.address,
+                    amount=response_erc20_vega.amount,
+                    nonce=response_erc20_vega.nonce,
+                    creation=response_erc20_vega.creation,
+                    signatures=response_erc20_vega.signatures)
+
+                logging.info(f'{withdraw_receipt=} {txn_hash=}')
+                if withdraw_receipt.status == 1:
+                    break
+
+            except ContractLogicError as e:
+                logging.info(f'Exception raised {e} - it is expected as the withdraw is above threshold')
+                assert 'large withdraw is not old enough' in str(e)
+
+            time.sleep(0.2)
+
+
+        if withdraw_receipt is None:
+            logging.info(f'Polling for successful withdraw failed - timeout expired - trying one more time')
+            withdraw_receipt, txn_hash = self.withdraw_asset_to_ethereum(
+                test_eth_account=test_eth_account,
+                address=token.address,
+                amount=response_erc20_vega.amount,
+                nonce=response_erc20_vega.nonce,
+                creation=response_erc20_vega.creation,
+                signatures=response_erc20_vega.signatures)
+
         assert withdraw_receipt.status == 1, f"Withdrawal failed: {withdraw_receipt}, {txn_hash}"
 
         # check final balance on token instance for from account
@@ -1299,6 +1323,11 @@ class ERC20Bridge:
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
+        log_dict["function_execution_time"] = int(time.time() - function_start_time)
+        logging.info(f'Function execution time: {log_dict["function_execution_time"]}')
+        if 'withdraw_delay' in locals():
+            log_dict["withdrawal_delay"] = withdraw_delay
+
 
         assert final_token_balance > token_balance, "Eth account token balance has not been increased due to withdrawal"
         logging.info("Withdrawal from pubkey %s successful" % wallet_public_key)
@@ -1459,11 +1488,9 @@ class ERC20Bridge:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_withdraw_delay(
-                node_home, str(withdrawal_delay) + withdrawal_uom, str(nonce), self.address, private_key, clef_address,
+                node_home, str(withdrawal_delay) + withdrawal_uom, str(nonce), self.address,
                 node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
@@ -1501,11 +1528,9 @@ class ERC20Bridge:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_set_global_stop(
-                node_home, str(nonce), self.address, private_key, clef_address, node_wallet_pass
+                node_home, str(nonce), self.address, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1553,18 +1578,24 @@ class MultiSigControlContract:
     def used_nonces(self):
         return self._multisig.used_nonces().call()
 
-    def get_valid_signer_count(self):
+    @staticmethod
+    def get_valid_signer_count():
         """
         Return the number of signers on the multsig control contract
         """
-        return self._multisig.functions.get_valid_signer_count().call()
+        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'),
+                                               'MultisigControl_ABI')
+        return instance.functions.get_valid_signer_count().call()
 
-    def is_valid_signer(self, signer):
+    @staticmethod
+    def is_valid_signer(signer):
         """
         Return whether the given signer is on the multisig control contract
         """
-        signer = self.sanitise_address(signer)
-        return self._multisig.functions.is_valid_signer(signer).call()
+        instance, _ = networkMod.web3_instance(networkMod.get_ethereum_addresses('MultisigControl'),
+                                               'MultisigControl_ABI')
+        signer = MultiSigControlContract.sanitise_address(signer)
+        return instance.functions.is_valid_signer(signer).call()
 
     @staticmethod
     def sanitise_address(address):
@@ -1661,11 +1692,9 @@ class MultiSigControlContract:
         logging.info(f"Building signature bundle from validators")
         for n in nodes:
             node_home = n.get_vega_home()
-            private_key = (n.get_ethereum_private_key())[2:]  # remove 0x
-            clef_address = n.get_ethereum_clef_address()
             node_wallet_pass = n.get_vega_passphrase_file()
             signature = vega_commands.vega_bridge_erc20_burn_nonce(
-                node_home, str(nonce), submitter, private_key, clef_address, node_wallet_pass
+                node_home, str(nonce), submitter, node_wallet_pass
             )
             signature_bundle += signature[2:].strip('\n')
         signature_bundle_bytes = '0x' + signature_bundle
@@ -1723,7 +1752,7 @@ class NodeDropper:
                                valChange=self.node_count)
 
         node_detail = networkMod.get_node_details()[-1]
-        dropped_node = Network.get_node(node_detail['pubKey'])
+        dropped_node = Network.get_node(node_detail['id'])
 
         n_staked_total = int(node_detail["stakedTotal"])
         if n_staked_total > 0:

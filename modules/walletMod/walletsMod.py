@@ -9,6 +9,10 @@ from modules.networkMod.networkMod import get_api_statistics
 from settings import *
 import logging
 import hashlib
+import vega.api.v1.core_pb2 as core_proto
+from modules.apiMod.apiMod import API
+
+api = API()
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -337,7 +341,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         return r.json()
 
 
-def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str):
+def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str, return_invalid_nonce: bool = False):
     # Function to calculate proof of work
     for nonce in range(0, 10000000):
         nonce = nonce.to_bytes(8, byteorder='big')
@@ -345,8 +349,12 @@ def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str)
         hashed = hashlib.sha3_256()
         hashed.update(new_key)
         hash_data = hashed.digest()
-        if count_zeros(hash_data) >= difficulty:
-            break
+        if return_invalid_nonce:
+            if count_zeros(hash_data) < difficulty:
+                break
+        else:
+            if count_zeros(hash_data) >= difficulty:
+                break
     nonce = int.from_bytes(nonce, byteorder="big")
     return nonce, hash_data
 
@@ -382,3 +390,16 @@ def count_zeros(b):
                 break
             break
     return ret
+
+
+def submit_transaction_to_vega_direct(transaction=None):
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=transaction, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+
+    # Submit the transaction with NO proof of work details
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    return resp
+

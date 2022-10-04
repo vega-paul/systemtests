@@ -245,28 +245,25 @@ def require_five_nodes(context):
     assert len(networkMod.get_node_details()) == 5, f"test did not restore network to 5 validators, have {len(networkMod.get_node_details())}"
 
     # now make sure everyone is still on the multisig contract
-    node = Network.get_node(nodes[0]['pubKey'])
-    submitter = node.get_ethereum_address()
-    multisig = network.MultiSigControlContract(node.get_ethereum_private_key(), submitter)
-    network_nodes =  Network.list_nodes(mode='validator')
-    for n in network_nodes:
-
-        if multisig.is_valid_signer(n.get_ethereum_address()):
+    for n in networkMod.get_node_details():
+        eth_address = n['ethereumAddress']
+        if network.MultiSigControlContract.is_valid_signer(eth_address):
             continue
-        
-        logging.info(f"node {n.get_name()} left off the multisig contract -- try to recover")
+
+        network_node = Network.get_node(n['id'])
+        logging.info(f"node {network_node.get_name()} left off the multisig contract -- try to recover")
         # the test left an original node off the multisig contract, try to add it back in
-        networkMod.add_node_to_multisig_contract(n)
+        networkMod.add_node_to_multisig_contract(network_node, alt_address=eth_address)
 
     # now check we have exactly 5 on the contract (if there are more there is no way to know who get left on!)
-    assert multisig.get_valid_signer_count() == 5, f"could not restore signers on the multisig contract!!!!"
+    assert network.MultiSigControlContract.get_valid_signer_count() == 5, f"could not restore signers on the multisig contract!!!!"
 
 
 
 def drop_node(context):
 
     node_detail = networkMod.get_node_details()[-1]
-    dropped_node = Network.get_node(node_detail['pubKey'])
+    dropped_node = Network.get_node(node_detail['id'])
     logging.info(f"dropping node {node_detail['id']}: {dropped_node.get_ethereum_clef_address()}")
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
@@ -363,23 +360,23 @@ def new_node_generator():
 
     yield _add_new_node
 
+
+    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
+    # original nodes can recover and get promoted again
+    utils.reset_epoch(context, epoch_len="5s")
+    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
+
     # remove the nodes and remove them from the multisig contract if there were on it
     for node in new_nodes:
         networkMod.remove_node_from_multisig_contract(node["network_node"])
-        
-        node["network_node"].stop()
-        Network.remove_node(node['network_node'])
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
         node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
         node["details"] = node_detail
 
-    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
-    # original nodes can recover and get promoted again
-    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
-    utils.reset_epoch(context, epoch_len="5s")
+
     for node in new_nodes:
         node_details = node["details"]
 
@@ -403,4 +400,11 @@ def new_node_generator():
         if node_detail is None:
             continue
         utils.wait_for_node_removal(node_detail["id"])
+
+    # we have to do this after everything since if the node we added has ALL OF THE STAKE
+    # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
+    # to continue, so we make sure it is no more before removing it from vegacapsule
+    for node in new_nodes:
+        node["network_node"].stop()
+        Network.remove_node(node['network_node'])
 

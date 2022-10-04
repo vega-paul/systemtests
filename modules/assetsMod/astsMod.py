@@ -307,23 +307,24 @@ def create_asset(context,
                  **kwargs
 ):
     create_new = create_new and not USE_CACHE
-    logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
+    # logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
         logging.info("Create [Asset] - checking for stakeholders")
         if "stakeholder_type_to_use" == None:
             stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
-            stakeholder_type = (
+            stakeholder_type = [(
                 stakeholder_type_to_use,
-                2,
+                1,
                 int(governMod.token_threshold(type="Asset")),
-            )
+            )]
+            logging.info("Create [Asset] - creating stakeholders")
             stakeholders = networkMod.stakeholders(
                 context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
             )
         logging.info(
-            f"Create asset - {stakeholder_type_to_use} stakeholders available"
+            f"Create [Asset] - {stakeholder_type_to_use} stakeholders already available"
         )
         proposer = stakeholders[0][0]
         if not asset_name in context:
@@ -335,6 +336,8 @@ def create_asset(context,
             except AttributeError:
                 raise AssertionError(f"Asset proposal failed")
             context[asset_name] = assetId
+        else:
+            logging.info(f"Create [Asset] - Asset [{asset_name} found in context")
         found_asset = context[asset_name]
 
     else:

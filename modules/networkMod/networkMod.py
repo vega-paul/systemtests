@@ -31,6 +31,7 @@ from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, bus
 from vega.events.v1 import events_pb2
 from vega.commands.v1 import commands_pb2 as cmd
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
+import vega.commands.v1.signature_pb2 as signature_proto
 
 api = API()
 
@@ -316,21 +317,28 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     return token, tx_receipt
 
 
-def remove_node_from_multisig_contract(to_remove):
+def remove_node_from_multisig_contract(to_remove, alt_address=None):
     """
     Given a Network node, forcible remove it from the multisig contract by signing it out by
     all available signers
+
+    `alt_address` is the ethereum address we actually want to remove if different from 
+    to_remove.get_ethereum_address(). This can happen during ethereum-key rotations where
+    we may have a key that we've put on the contract, but not rotated so not on the datanode etc
+    Especially during a failure, we need to be able to specify exactly which key to remove
     """
 
     # remove it from the multisig control contract
     logging.info(f"forcing removal of node {to_remove.get_name()} from multisig contract")
     signer_to_remove = to_remove.get_ethereum_address()
+    if alt_address:
+        logging.info(f"using alternative address: {alt_address}")
+        signer_to_remove = alt_address
 
 
-    # we need to use a non-clef node to do the removing because a clef priv key cannot be used to submit to smart contracts
-    submitter_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[-1]
-    submitter = submitter_node.get_ethereum_address()
-    priv_key = submitter_node.get_ethereum_private_key()
+    # generate a key pair that can submit this transaction
+    priv_key, submitter = eth_generate_keypair()
+
 
     contract = network.MultiSigControlContract(priv_key, submitter)
     if not contract.is_valid_signer(signer_to_remove):
@@ -342,11 +350,9 @@ def remove_node_from_multisig_contract(to_remove):
     nonce = make_nonce()
     for n in Network.list_nodes(mode='validator'):
         node_home = n.get_vega_home()
-        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
-        clef_address = n.get_ethereum_clef_address()
         node_wallet_pass = n.get_vega_passphrase_file()
         signature = vega_commands.vega_bridge_erc20_remove_signer(
-            node_home, signer_to_remove, submitter, str(nonce), private_key, clef_address, node_wallet_pass
+            node_home, signer_to_remove, submitter, str(nonce), node_wallet_pass
         )
         signature_bundle += signature[2:].strip('\n')
 
@@ -355,7 +361,7 @@ def remove_node_from_multisig_contract(to_remove):
         f"eth-address {signer_to_remove} successfully removed from the multisig control contract, submitter: {submitter}, nonce: {nonce}")
 
 
-def add_node_to_multisig_contract(to_add):
+def add_node_to_multisig_contract(to_add, alt_address=None):
     """
     Given a Network node, forcible add it to the multisig contract by signing it in by
     all available signers
@@ -363,11 +369,12 @@ def add_node_to_multisig_contract(to_add):
     # add it from the multisig control contract
     logging.info(f"forcing addition of node {to_add.get_name()} to multisig contract")
     signer_to_add = to_add.get_ethereum_address()
+    if alt_address:
+        logging.info(f"using alternative address: {alt_address}")
+        signer_to_add = alt_address
 
-    # we need to use a non-clef node to do the adding because a clef priv key cannot be used to submit to smart contracts
-    submitter_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[-1]
-    submitter = submitter_node.get_ethereum_address()
-    priv_key = submitter_node.get_ethereum_private_key()
+    # generate a key pair that can submit this transaction
+    priv_key, submitter = eth_generate_keypair()
 
     contract = network.MultiSigControlContract(priv_key, submitter)
     if contract.is_valid_signer(signer_to_add):
@@ -379,11 +386,9 @@ def add_node_to_multisig_contract(to_add):
     nonce = make_nonce()
     for n in Network.list_nodes(mode='validator'):
         node_home = n.get_vega_home()
-        private_key = n.get_ethereum_private_key()[2:]  # remove 0x
-        clef_address = n.get_ethereum_clef_address()
         node_wallet_pass = n.get_vega_passphrase_file()
         signature = vega_commands.vega_bridge_erc20_add_signer(
-            node_home, signer_to_add, submitter, str(nonce), private_key, clef_address, node_wallet_pass
+            node_home, signer_to_add, submitter, str(nonce), node_wallet_pass
         )
         signature_bundle += signature[2:].strip('\n')
 
@@ -809,10 +814,10 @@ def get_api_key_rotations_for_node(node_id=None):
     raise AssertionError(f"Did not find key rotation transactions for node {node_id}")
 
 
-def get_erc20_multisig_signer_added_bundles(node_id, epoch_seq):
+def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
     now = time.time()
     while time.time() <= now + 30:
-        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, epoch_seq=epoch_seq)
+        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
         response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerAddedBundles(request)
         if response:
             jsons = json.loads(
@@ -825,7 +830,8 @@ def get_erc20_multisig_signer_added_bundles(node_id, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
-    raise AssertionError(f"Did not find signer add bundle for {node_id}")
+    logging.info(f"failed to find add bundles for {node_id} for submitter {submitter}")
+    return None
 
 
 def wait_for_validator_performance_score_update(node=None, expected_value=None):
@@ -859,7 +865,9 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
                 continue
         time.sleep(0.2)
         continue
-    raise AssertionError(f"Did not find signer remove bundle for {node_id} for submitter {submitter}")
+
+    logging.info(f"failed to find remove bundles for {node_id} for submitter {submitter}")
+    return None
 
 
 def get_oracles_by_pubkey_set(search_pubkey_set):
@@ -2061,20 +2069,26 @@ def submit_ethereum_key_rotation(
         ethereum_new_key,
         target_block,
         node_idx,
-        submitter):
+        submitter,
+        signature
+        ):
     context = get_context()
 
     ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
-        new_address=ethereum_new_key,
-        current_address=ethereum_original_key,
+        new_address=w3.toChecksumAddress(ethereum_new_key),
+        current_address=w3.toChecksumAddress(ethereum_original_key),
         target_block=target_block,
-        submitter_address=submitter
+        submitter_address=submitter,
+        ethereum_signature=signature_proto.Signature(
+            value=signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
     )
 
     req = {'ethereumKeyRotateSubmission': MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
 
     # In order to sign the above request, retrieve the node index and get the wallet keys to sign-standard functionality
-
     ruser, node_wallet_pk = wallet_return_token(node_idx)
     context['pubkeys'][ruser] = node_wallet_pk
     epoch_seq = epoch_seq = getEpochData().epoch.seq
@@ -2087,8 +2101,7 @@ def confirm_ethereum_key_rotation(node_idx,
                                   node_wallet_pk,
                                   ethereum_original_key,
                                   ethereum_new_key,
-                                  target_block,
-                                  txHash):
+                                  target_block):
     # Now the key rotation should have been applied by core
     # Check for the ethereum key rotation event from events
     # TODO: Core bug - ERC20 Multi Sig Signature event - BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT isn't emitted
@@ -2097,7 +2110,6 @@ def confirm_ethereum_key_rotation(node_idx,
 
     # Now import and reload the node wallet
     node = network.Network.list_nodes(mode="validator")[node_idx]
-    vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
     max_wait = 30
     logging.info(f"Rotating key on validator - verifiying reloaded wallet (max {max_wait}s)")
     start = time.time()
@@ -2137,8 +2149,7 @@ def confirm_ethereum_key_rotation(node_idx,
                                    node_id=node_id,
                                    old_pubkey=ethereum_original_key,
                                    new_pubkey=ethereum_new_key,
-                                   block_height=target_block,
-                                   txHash=txHash)
+                                   block_height=target_block)
 
 
 def confirm_eth_key_rotation_addition(
@@ -2182,8 +2193,7 @@ def check_key_rotation_from_events(event_type=None,
                                    node_id=None,
                                    old_pubkey=None,
                                    new_pubkey=None,
-                                   block_height=None,
-                                   txHash=None):
+                                   block_height=None):
     key_rotation_events = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
                                             tmout=time.time() + max_wait,
                                             search_list=[

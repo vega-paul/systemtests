@@ -125,6 +125,7 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
     """
     Poll the network's block height until n_blocks have passed
     """
+    logging.info(f"pausing for {n_blocks} blocks, or until {target_block}....")
     if n_blocks is not None:
         timeout = time.time() + (2 * n_blocks)  # block time is about a second, waiting twice this should do
         stats = networkMod.get_api_statistics()
@@ -140,6 +141,7 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
         if target_block is not None:
             curr_block = int(networkMod.get_api_statistics().statistics.block_height)
             while curr_block < target_block:
+                time.sleep(1)
                 curr_block = int(networkMod.get_api_statistics().statistics.block_height)
     logging.info(f"Now at block {int(networkMod.get_api_statistics().statistics.block_height)}")
 
@@ -1158,3 +1160,11 @@ def check_wallet(wallet, party):
     return None
 
 
+def poll(func, response_property, response_condition):
+    now = time.time()
+    while time.time() < now + 15:
+        result = func()
+        if result.response_property == response_condition:
+            break
+
+        time.sleep(0.2)

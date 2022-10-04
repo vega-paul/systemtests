@@ -5,6 +5,7 @@ Test set for complex validator promotions/demotions
 
 
 import pytest
+import math
 
 from modules.vegacapsule.network import Network
 from modules.networkMod import networkMod
@@ -25,7 +26,7 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     """
 
     node_generator = new_node_generator
-    chosen_nodes, nodes_to_shutdown = pick_nodes_to_shutdown()
+    chosen_nodes, nodes_to_shutdown = pick_nodes_to_shutdown(n_nodes=2)
 
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
@@ -76,7 +77,7 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
 
 
 
-def pick_nodes_to_shutdown():
+def pick_nodes_to_shutdown(n_nodes):
     """
     Pick two nodes from the set to shutdown.
     Awkwardly we need to *not* pick node0 since the test-framework always talks to that node for a core-RPC connection
@@ -92,7 +93,7 @@ def pick_nodes_to_shutdown():
 
     # we go from node_details -> network_nodes -> list of node ports -> index of the port we don't want
     node_details = networkMod.get_node_details()
-    all_network_nodes = [Network.get_node(n['pubKey']) for n in node_details]
+    all_network_nodes = [Network.get_node(n['id']) for n in node_details]
     all_network_node_ports = [_get_port(n) for n in all_network_nodes]
     logging.info(f"all ports {all_network_node_ports}")
 
@@ -102,7 +103,7 @@ def pick_nodes_to_shutdown():
     all_network_nodes.pop(bad_index)
     node_details.pop(bad_index)
 
-    return node_details[-2:], all_network_nodes[-2:]
+    return node_details[-n_nodes:], all_network_nodes[-n_nodes:]
 
 
 @pytest.mark.network_infra
@@ -376,3 +377,77 @@ def test_two_empty_spots_only_one_available_replace(context, require_five_nodes,
 
     #assert that only one node was promoted to tendermint and the other one is still pending
     utils.wait_for_node_types(6, 0, 1)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+@pytest.mark.validators_stop_swap
+def test_stop_and_swap(context, require_five_nodes, new_node_generator):
+    """
+    Swap due to better score (0069-VCBS-042):
+
+    Setup a network with 5 Tendermint validators and self-delegate 1000 tokens to each of them.
+    Announce a new node at the beginning of the epoch, self-delegate to them a total that is 10000 tokens.
+    At the beginning of the next epoch the new validator should have ranking score equal or lower to all of the Tendermint validators so it doesnt get promoted. The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
+    In the middle of the epoch, shut node 1 down.
+    Verify that at the beginning of the next epoch the announced node replaced node 1 as a Tendermint validator.
+    Restart node 1 again from a snapshot
+    Verify that node 1 is in a pending state and its ranking score is ~ 0.006666666667.
+
+    """
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=10)
+
+    # Set incumbent bonus to something high e.g. 1.1
+    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
+    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")
+    utils.reset_epoch(context, epoch_len="60s")
+
+    # choose a node that we will shut down for a bit
+    chosen_node, node_to_shutdown = pick_nodes_to_shutdown(1)
+    chosen_node = chosen_node[0]
+    node_to_shutdown = node_to_shutdown[0]
+
+    node_generator = new_node_generator
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    networkMod.self_delegate(context, new_node['index'], 100, already_scaled=False)
+
+
+
+
+    node_detail = networkMod.get_node_details(node=new_node['id'])
+    logging.info(f"ranking {node_detail['rankingScore']}")
+    utils.pause_until_new_epoch()
+    for node_detail in networkMod.get_node_details():
+        logging.info(f"node details {node_detail['rankingScore']}")
+
+    
+    # stop it
+    logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
+    node_to_shutdown.stop()
+    utils.pause_until_new_epoch()
+    node_to_shutdown.start()
+
+    for node_detail in networkMod.get_node_details():
+        logging.info(f"node details {node_detail['rankingScore']}")
+
+    # check that the stopped node got demoted
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
+    assert pnodes[0]['id'] == chosen_node['id']
+    utils.pause_until_new_epoch()
+
+    node_detail = networkMod.get_node_details(node=chosen_node['id'])
+    if node_detail['rankingScore']['performanceScore'] == "0":
+        logging.info("performance score was 0, wait another epoch for a positive one")
+        utils.pause_until_new_epoch()
+    
+    node_detail = networkMod.get_node_details(node=chosen_node['id'])
+    logging.info(f"ranking {node_detail['rankingScore']}")
+    ranking_score = node_detail['rankingScore']['rankingScore']
+    stake_score = node_detail['rankingScore']['stakeScore']
+    performance_score = node_detail['rankingScore']['performanceScore']
+    assert performance_score != "0", f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    assert math.isclose(float(ranking_score), float(performance_score)*float(stake_score))

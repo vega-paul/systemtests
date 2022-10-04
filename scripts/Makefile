@@ -15,7 +15,7 @@ VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
-VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config_network_infra.hcl"
+VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
 TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
@@ -505,7 +505,6 @@ run-tests: vegacapsule-check
 		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
-		-v "/tmp/vega-1.sock:/tmp/vega-1.sock" \
 		-w "/workspace" \
 		--network="host" \
 		-t \

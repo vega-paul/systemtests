@@ -68,7 +68,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
     tendermint, ersatz, _ = utils.wait_for_node_types(3, 2, 0)
 
     for node in ersatz:
-        capsule_node = Network.get_node(node["pubKey"])
+        capsule_node = Network.get_node(node["id"])
         networkMod.remove_node_from_multisig_contract(capsule_node)
 
     fund_global_reward_account(context=context, token_amount=1)
@@ -198,7 +198,7 @@ def test_pending_get_no_rewards(context, require_five_nodes):
 
     tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(3, 0, 2)
     for node in pending_nodes:
-        capsule_node = Network.get_node(node["pubKey"])
+        capsule_node = Network.get_node(node["id"])
         networkMod.remove_node_from_multisig_contract(capsule_node)
 
     # fund the rewards account

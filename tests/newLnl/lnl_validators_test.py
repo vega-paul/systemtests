@@ -48,7 +48,7 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
         pub_key = node['validatorUpdate']['vegaPubKey']
         voting_power = node['rankingScore']['votingPower']
         logging.info(f"voting power from checkpoint for node_id {node_id}: {voting_power}")
-        node_powers.append((pub_key, voting_power))
+        node_powers.append((pub_key, voting_power, node_id))
 
     # get the three with the least voting power
     node_powers.sort(key=lambda x : x[1])
@@ -61,7 +61,7 @@ def test_restart_from_checkpoint_equal_power(context, recover_network):
     total = sum(n[1] for n in node_powers)
     assert chosen/total < 0.7, f"test setup requires nodes with < 70% of total power, got {chosen}/{total} = {chosen/total}" 
 
-    network_nodes = [network.Network.get_node(x[0]) for x in the_chosen_nodes]
+    network_nodes = [network.Network.get_node(x[2]) for x in the_chosen_nodes]
 
     # start the networkMod and check that it never comes back up
     network.Network.start_network_from_checkpoint(checkpoint_file, check_ready=False, network_nodes=network_nodes)
@@ -97,7 +97,7 @@ def test_restart_from_checkpoint_unequal_power(context, recover_network):
     # now restart with the powerful nodes
     logging.info("0069-VCBS-048 start the networkMod with the nodes with sufficient voting power")
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore(False)
-    network_nodes = [network.Network.get_node(x["pubKey"]) for x in the_chosen_nodes] + network.Network.list_nodes("full")
+    network_nodes = [network.Network.get_node(x["id"]) for x in the_chosen_nodes] + network.Network.list_nodes("full")
 
     network.Network.start_network_from_checkpoint(checkpoint_file, timeout=120, check_ready=True, network_nodes=network_nodes)
     utils.pause_until_new_epoch()

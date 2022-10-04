@@ -1383,13 +1383,13 @@ def check_buy_sell_fees(context, market, test_trade):
                    'liquidityFee']) == adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
-def calc_balance_diffs(assetId, trade, settlement_price=0):
+def calc_balance_diffs(assetId, trade, settlement_data=0):
     """
     This function calculates the expected balance changes for buyer and seller depending on
     aggressor, fees, trade value and settlement price if supplied
 
     Trade should be the trade object from the event row
-    settlement_price should be supplied scaled (market precision) if applicable to test
+    settlement_data should be supplied scaled (market precision) if applicable to test
     """
     buyer_change = seller_change = 0
     aggressor = trade['aggressor']
@@ -1397,7 +1397,7 @@ def calc_balance_diffs(assetId, trade, settlement_price=0):
     trade_size = int(trade['size'])
     trade_buyer_fees = trade['buyerFee']
     trade_seller_fees = trade['sellerFee']
-    amount_to_scale = abs(trade_price - settlement_price) * trade_size
+    amount_to_scale = abs(trade_price - settlement_data) * trade_size
     market_details = get_market(marketId=trade['marketId'])
     market_precision = int(market_details['decimalPlaces'])
     position_precision = int(market_details['positionDecimalPlaces'])
@@ -1410,9 +1410,9 @@ def calc_balance_diffs(assetId, trade, settlement_price=0):
         trade_maker_fee = int(trade_seller_fees['makerFee'])
         trade_infra_fee = int(trade_seller_fees['infrastructureFee'])
         trade_liq_fee = int(trade_seller_fees['liquidityFee'])
-        buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_price))
+        buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_data))
         seller_change = Decimal(
-            scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_price))
+            scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_data))
     else:
         trade_maker_fee = int(trade_buyer_fees['makerFee'])
         trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])

@@ -133,9 +133,11 @@
 - [629](https://github.com/vegaprotocol/system-tests/pull/629) - Add test coverage for `0002-STTL-settlement.md`
 - [618](https://github.com/vegaprotocol/system-tests/pull/618) - Add test coverage for `0022-AUTH-auth.md`
 - [607](https://github.com/vegaprotocol/system-tests/pull/607) - Add test coverage for `0006-POSI_core.md`
-- [342](https://github.com/vegaprotocol/system-tests/issues/342) - Add test coverage for `0009-NP-SNAP-snapshots.md`
+- [342](https://github.com/vegaprotocol/system-tests/issues/342) - Add test coverage for `0077-SNAP-snapshots.md`
 - [683](https://github.com/vegaprotocol/system-tests/pull/683) - Add test coverage for `0055-TREA-on_chain_treasury.md`
 - [721](https://github.com/vegaprotocol/system-tests/issues/721) - Add test coverage for `0045-DSRC-data_sourcing.md`, `0046-DSRM-data_source_signed_message.md`, `0047-DSRF-data_source_filter.md`, `0048-DSRI-data_source_internal.md`
 - [712](https://github.com/vegaprotocol/system-tests/pull/712) - Add test coverage and support for market updates `0028-GOVE-governance.md`
 - [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
+- [1222](https://github.com/vegaprotocol/system-tests/pull/1222) - Add tests for `0027-ASSP-asset-proposal`
 - [1202](https://github.com/vegaprotocol/system-tests/pull/1202) - Additional test for `0026-AUCT-auctions.md`
+

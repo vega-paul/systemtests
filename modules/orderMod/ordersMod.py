@@ -1212,15 +1212,15 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     assert False, f"Unable to retrieve order_by_id {orderId}"
 
 
-def Get_Order_ById(orderId, ver=1, assert_response=True, all=False):
+def Get_Order_ById(orderId, ver=1, assert_response=True, all=False, timeout=10):
+    request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
     now = time.time()
-    while now + 10 > time.time():
+    while now + timeout > time.time():
         try:
-            request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
             response = api.grpc_stub_trd_data_v2.GetOrder(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
-            logging.info(e)
+            continue
             time.sleep(0.2)
         else:
             return jsons["order"]
@@ -1710,7 +1710,12 @@ def reset_market(context,
         logging.info("Reset - Cancelling traders orders....")
         cancel_traders_orders(context, context['traders'])
         current_state = marketsTrading.get_market_data(marketId=market, marketData='marketTradingMode')
-        # do we need to submit liq here again?
+        # TODO: There's an argument we should do this by default, otherwise the market isn't really "reset" to a
+        # known state. (It is faster not to, and the market is at least in the correct trading mode either way).
+        if submit_liquidity:
+            if not keep_orders:
+                cancel_traders_orders(context, context['liquidity_providers'])
+            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk, asset_to_use)
 
     if "AUCTION" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Cancelling liquidity orders....")
