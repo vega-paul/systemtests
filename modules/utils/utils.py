@@ -1105,12 +1105,34 @@ def kwarg_map(f, *arg):
     return f(args, **kwargs)
 
 class ThreadWithResult(threading.Thread):
-    def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
-        self.result = None
 
-        def function():
-            self.result = target(*args, **kwargs)
-        super().__init__(group=group, target=function, name=name, daemon=daemon)
+    def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
+
+        super(ThreadWithResult, self).__init__(group=group, target=target, name=name, daemon=daemon, args=args,
+                                               kwargs=kwargs)
+        self.result = None
+        self.exception = None
+
+    def run(self):
+        """Override default thread implementation to return function values."""
+        try:
+            if self._target:
+                self.result = self._target(*self._args, **self._kwargs)
+        except Exception as e:
+            logging.exception(f"Exception on child thread.")
+            self.exception = e
+            # Raising does nothing. Exception is discarded, but we can re-raise in join
+            raise
+        finally:
+            # Avoid a refcycle if the thread is running a function with
+            # an argument that has a member that points to the thread.
+            del self._target, self._args, self._kwargs
+
+    def join(self, **kwargs):
+        super(ThreadWithResult, self).join(**kwargs)
+        if self.exception:
+            raise self.exception
+        return self.result
 
 
 def create_generic_wallet():
