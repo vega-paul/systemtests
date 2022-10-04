@@ -315,11 +315,19 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
     # Check and assert the voting power
     check_validator_tendermint_voting_power()
 
-
+@pytest.fixture
+def redelegate(context):
+    """
+    The test leaves the network in a state where all the nodes have nothing delegated so we need to
+    give everyone some again so we return to the orignal state
+    """
+    yield
+    logging.info("restoring networks delegations")
+    networkMod.all_nodes_self_delegate(context)
 
 @pytest.mark.votingpower
 @pytest.mark.network_infra
-def test_validator_voting_power_zero_delegations_all_nodes(context):
+def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
     """
     Sanity check if everyone unstakes and undelegates (0066-VALW-005)
     set up a network with 5 validators

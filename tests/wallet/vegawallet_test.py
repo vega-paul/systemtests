@@ -1279,9 +1279,7 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                            hashFunction="sha3_24_rounds")
-    # Now delibrately change the nonce value to make it invalid
-    nonce = nonce -1
+                                            hashFunction="sha3_24_rounds", return_invalid_nonce=True)
 
     trans = transaction_proto.Transaction(
         input_data=input_data.SerializeToString(),

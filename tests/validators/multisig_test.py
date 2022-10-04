@@ -87,7 +87,7 @@ def test_multisig_forced_remove(context, require_five_nodes):
     """
     # pick any node it doesn't matter
     node_detail = networkMod.get_node_details()[-1]
-    node = Network.get_node(node_detail["pubKey"])
+    node = Network.get_node(node_detail["id"])
     try:
         logging.info(f"removing nodeID {node_detail['id']} from smart contract")
         networkMod.remove_node_from_multisig_contract(node)
@@ -170,10 +170,10 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
 
     # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
-    to_remove = Network.get_node(node_to_demote['pubKey'])
+    to_remove = Network.get_node(node_to_demote['id'])
     for node_details in tm_nodes:
 
-        submitter = Network.get_node(node_details['pubKey'])
+        submitter = Network.get_node(node_details['id'])
         if submitter.get_ethereum_clef_address() != "":
             # generate a key pair for the clef node to use
             eth_priv_key, eth_address = networkMod.eth_generate_keypair()
@@ -185,6 +185,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
         # ask the data-node for the sig bundle
         resp = networkMod.get_erc20_multisig_signer_removed_bundles(node_to_demote['id'], eth_address, demoted_epoch_seq)
+        assert resp is not None
         logging.info(f"resp: {resp}")
         edges = resp['bundles']['edges']
         assert len(edges) == 1
@@ -208,7 +209,8 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
     networkMod.issues_signatures_submission(context, new_node['id'], "NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED", eth_address, new_node['pubKey'])
 
-    resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], demoted_epoch_seq)
+    resp = networkMod.get_erc20_multisig_signer_added_bundles(new_node['id'], eth_address, demoted_epoch_seq)
+    assert resp is not None
     edges = resp['bundles']['edges']
     assert len(edges) == 1
     logging.info(f"edged {edges}")
