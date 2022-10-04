@@ -443,6 +443,8 @@ class Proposal:
                     f"Exception is not expected but occurred anyway...\n\n"
                     f"rejection_reason={self.rejection_reason} "
                     f"error_details={self.error_details} "
+                    f"tx_error={self.tx_error} "
+                    f"event_thread.result={len(event_thread.result)} "
                     f"declined_reason={self.declined_reason}")
             else:
                 logging.info(f"Exception is possibly expected and we found \n\n"

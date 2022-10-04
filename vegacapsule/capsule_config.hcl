@@ -221,7 +221,7 @@ EOT
       vega = <<-EOT
 [Admin]
     [Admin.Server]
-      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      SocketPath = "{{.NodeHomeDir}}/vega.sock"
       Enabled = true
 
 [API]
@@ -410,7 +410,7 @@ EOT
       vega = <<-EOT
 [Admin]
     [Admin.Server]
-      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      SocketPath = "{{.NodeHomeDir}}/vega.sock"
       Enabled = true
 
 [API]

@@ -505,7 +505,6 @@ run-tests: vegacapsule-check
 		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
-		-v "/tmp/vega-1.sock:/tmp/vega-1.sock" \
 		-w "/workspace" \
 		--network="host" \
 		-t \
