@@ -155,12 +155,6 @@ def test_erc20_asset_quantum_is_a_required_parameter(context, proposer):
     assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
         'proposal_submission.terms.change.new_asset.changes.quantum')[0] == 'must be positive'
 
-    #TODO: https://github.com/vegaprotocol/vega/issues/6338
-    # erc20_asset.quantum = -1
-    # erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
-    # assert 'PROPOSAL_ERROR_INVALID_ASSET_DETAILS' in erc20_asset.current_proposal.rejection_reason
-    # assert 'invalid asset, quantum must not be zero' in erc20_asset.current_proposal.error_details
-
     erc20_asset.quantum = "a"
     erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
 
@@ -598,7 +592,6 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
 
     #TODO: no rejection reason
     # Wallet exception maybe expected and we found <{"errors":{"proposal_submission.terms.validation_timestamp":["cannot be after or equal to closing time","cannot be after closing time"]}}>
-    # assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
 
 
 @pytest.mark.full
@@ -658,6 +651,11 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
     assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
         'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
+
+    # Create a proposal with validTimeOffSec=-1
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=-1, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
 
 
 @pytest.mark.full
