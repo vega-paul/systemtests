@@ -1759,6 +1759,8 @@ def undelegate_Submission(context,
             raise AssertionError(f"Wallet did not return a hash and tx error found {resp=}")
         else:
             raise AssertionError(f"Wallet did not return a hash and no tx error found? {resp=}")
+    except TypeError as e:
+        raise AssertionError(f"Wallet did not return a hash: {resp}")
     else:
 
         pubkey = context['pubkeys'][trader]
@@ -1835,10 +1837,10 @@ def wait_for_delegation(context,
     assert found, f"Did not find expected delegation trader={pubkey}, node={node_id}, epoch={epoch_seq}, {amount} in {timeout}s"
 
 
-def undelegate_all_for_party(party):
+def undelegate_all_for_trader(trader):
     """Undelegates all stake for a party."""
     # from modules.data_generator import Prep_Data
-    pubkey = get_context()["pubkeys"][party]
+    pubkey = get_context()["pubkeys"][trader]
     logging.info(f"Undelegating stake for party: {pubkey}")
     nodes = get_node_details()
     for node in nodes:
@@ -1846,7 +1848,7 @@ def undelegate_all_for_party(party):
                                     epoch_seq=getEpochData().epoch.seq + 1)['delegations']
         if len(deles) > 0:
             dele = deles[0]
-            undelegate_Submission(get_context(), node['id'], party, dele['amount'])
+            undelegate_Submission(get_context(), node['id'], trader, dele['amount'])
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
