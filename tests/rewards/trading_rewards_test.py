@@ -1906,29 +1906,29 @@ def test_transfer_rejected(context):
     """
     invalid_account_number = 'INVALID_ACCOUNT_NUMBER' # set this to non 0x64 value and make sure transfer doesn't happen
     astsMod.create_asset(context=context, asset_name="Rewards_AssetID", quantum=10 ** 18)
-    market_threshold = calculate_market_threshold_value(market_id=context['MarketID'])
     marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader",
                            update_balance=True,
                            asset_to_deposit="Rewards_AssetID", new_trader_set=True)
-    governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="Rewards_AssetID")
+    governMod.market(context=context, prefix="rejectMarketID", create_new=True, asset_to_use="Rewards_AssetID")
     governMod.param_change(context, keyChange='rewards.marketCreationQuantumMultiple', valChange="1000000")
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+    market_threshold = calculate_market_threshold_value(market_id=context['rejectMarketID'])
 
     logging.info('EPOCH 1')
     # start trading in the market such that trading volume in USDT is more than 10^6
     order_profile_dict = [
-        {"market": context["MarketID"], 'size': 1205, 'price': 1000, 'side': 'Buy',
+        {"market": context["rejectMarketID"], 'size': 1205, 'price': 1000, 'side': 'Buy',
          'trader': context["rewards_trader"][0],
          'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 1205, 'price': 1000, 'side': 'Sell',
+        {"market": context["rejectMarketID"], 'size': 1205, 'price': 1000, 'side': 'Sell',
          'trader': context["rewards_trader"][1],
          'tforce': 'GTC'},
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.market_check(context["MarketID"])
+    marketsTrading.market_check(context["rejectMarketID"])
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
-    marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
+    marketsTrading.wait_for_trade(context["rejectMarketID"], passive_id, aggressive_id, wait_time=60)
     # wait for epoch 1 to end
     utils.pause_until_new_epoch()
     market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['MarketID'])
@@ -1940,24 +1940,24 @@ def test_transfer_rejected(context):
     transfer = transferMod.Transfers(
         recurring=True,
         transfer_to_account=invalid_account_number,
-        transfer_market=context['MarketID'],
+        transfer_market=context['rejectMarketID'],
         transfer_amount=recurring_transfer_amnt,
         transfer_asset=context["AssetID"]
     )
     transfer.transfer_to_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
     transfer_amount_scaled = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"],
                                                                    amount=recurring_transfer_amnt)
-    transfer.transfer_to_reward_account(reward_market_list=[context['MarketID']])
+    transfer.transfer_to_reward_account(reward_market_list=[context['rejectMarketID']])
 
     # check no events emitted for a proposer reward
     transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
-                                              market_id=context['MarketID'], asset_id=context["AssetID"],
+                                              market_id=context['rejectMarketID'], asset_id=context["AssetID"],
                                               percentage_reward=str(recurring_transfer_amnt),
                                               expected_events=0)
     # check reward balance is 0
-    transfer.check_account_balance_from_events(event_type="Account", market_id=context['MarketID'],
+    transfer.check_account_balance_from_events(event_type="Account", market_id=context['rejectMarketID'],
                                                account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
                                                balance="0",
                                                asset_id=context["AssetID"])
