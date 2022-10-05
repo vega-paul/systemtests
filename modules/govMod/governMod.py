@@ -1545,7 +1545,7 @@ class Oracle:
     @property
     def spec_binding(self):
         bindings = mrkt.OracleSpecToFutureBinding()
-        bindings.settlement_price_property = self.settlement_key_name
+        bindings.settlement_data_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
@@ -1807,7 +1807,7 @@ def CreateFuture(context,
             settlement_asset=f_asset,
             quote_name=ins_quote,
             oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_price=oracle.settlement_spec,
+            oracle_spec_for_settlement_data=oracle.settlement_spec,
             oracle_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )

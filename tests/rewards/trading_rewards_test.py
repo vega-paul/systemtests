@@ -1850,10 +1850,10 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
     # Make another trade so that the marker cumulative trade value is twice the market threshold value
     order_profile_dict = [
         {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Buy',
-         'trader': context["late_rewards_trader"][0],
+         'trader': context["rewards_trader"][0],
          'tforce': 'GTC'},
         {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Sell',
-         'trader': context["late_rewards_trader"][1],
+         'trader': context["rewards_trader"][1],
          'tforce': 'GTC'},
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
@@ -1881,6 +1881,8 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
                                                balance="0",
                                                asset_id=context["AssetID"])
     utils.pause_until_new_epoch()
+    logging.info('EPOCH 4')
+
     # Ensure there are no new rewards payout events
     transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
@@ -1889,6 +1891,73 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
                                               percentage_reward="100",
                                               expected_events=1)
 
+    transfer.check_account_balance_from_events(event_type="Account", market_id=context['MarketID'],
+                                               account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
+                                               balance="0",
+                                               asset_id=context["AssetID"])
+
+@pytest.mark.full
+@pytest.mark.trading_rewards
+@pytest.mark.transfers
+def test_transfer_rejected(context):
+    """
+    0057-TRAN-058
+    A recurring transfer to a non-000000000...0, and an account type that a party cannot have, must be rejected
+    """
+    invalid_account_number = 'INVALID_ACCOUNT_NUMBER' # set this to non 0x64 value and make sure transfer doesn't happen
+    astsMod.create_asset(context=context, asset_name="Rewards_AssetID", quantum=10 ** 18)
+    market_threshold = calculate_market_threshold_value(market_id=context['MarketID'])
+    marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader",
+                           update_balance=True,
+                           asset_to_deposit="Rewards_AssetID", new_trader_set=True)
+    governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="Rewards_AssetID")
+    governMod.param_change(context, keyChange='rewards.marketCreationQuantumMultiple', valChange="1000000")
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+
+    logging.info('EPOCH 1')
+    # start trading in the market such that trading volume in USDT is less than 10^6
+    order_profile_dict = [
+        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Buy',
+         'trader': context["rewards_trader"][0],
+         'tforce': 'GTC'},
+        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Sell',
+         'trader': context["rewards_trader"][1],
+         'tforce': 'GTC'},
+    ]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.market_check(context["MarketID"])
+    passive_id = order_list[0][1]
+    aggressive_id = order_list[1][1]
+    marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
+    # wait for epoch 1 to end
+    utils.pause_until_new_epoch()
+    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['MarketID'])
+    assert market_cumulative_trade_volume > market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
+
+    logging.info('EPOCH 2')
+
+    # setup recurring transfer to happen after epoch 2
+    recurring_transfer_amnt = 100
+    transfer = transferMod.Transfers(
+        recurring=True,
+        transfer_to_account=invalid_account_number,
+        transfer_market=context['MarketID'],
+        transfer_amount=recurring_transfer_amnt,
+        transfer_asset=context["AssetID"]
+    )
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
+    transfer_amount_scaled = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"],
+                                                                   amount=recurring_transfer_amnt)
+    transfer.transfer_to_reward_account(reward_market_list=[context['MarketID']])
+
+    # check no events emitted for a proposer reward
+    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                              amount=str(transfer_amount_scaled),
+                                              reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                              market_id=context['MarketID'], asset_id=context["AssetID"],
+                                              percentage_reward=str(recurring_transfer_amnt),
+                                              expected_events=0)
+    # check reward balance is 0
     transfer.check_account_balance_from_events(event_type="Account", market_id=context['MarketID'],
                                                account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
                                                balance="0",
