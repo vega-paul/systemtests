@@ -403,7 +403,7 @@ class Proposal:
         event_thread.join()
 
         if 'txHash' in self.wallet_response:
-            if 'txHash' in tx_thread.result:  # we dont always get a tx_error event so allow for this case
+            if 'txHash' in tx_thread.result:  # we don't always get a tx_error event so allow for this case
                 self.tx_error = tx_thread.result
                 logging.info(f"self.tx_error={self.tx_error}")
         else:
@@ -443,6 +443,8 @@ class Proposal:
                     f"Exception is not expected but occurred anyway...\n\n"
                     f"rejection_reason={self.rejection_reason} "
                     f"error_details={self.error_details} "
+                    f"tx_error={self.tx_error} "
+                    f"event_thread.result={len(event_thread.result)} "
                     f"declined_reason={self.declined_reason}")
             else:
                 logging.info(f"Exception is possibly expected and we found \n\n"

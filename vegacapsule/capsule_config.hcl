@@ -30,7 +30,7 @@ EOT
 
     template = <<-EOT
 Name = "DV"
-Level = "debug"
+Level = "Info"
 TokenExpiry = "168h0m0s"
 Port = 1789
 Host = "0.0.0.0"
@@ -221,134 +221,134 @@ EOT
       vega = <<-EOT
 [Admin]
     [Admin.Server]
-      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      SocketPath = "{{.NodeHomeDir}}/vega.sock"
       Enabled = true
 
 [API]
-  	Level = "Debug"
+  	Level = "Info"
 	Port = 30{{.NodeNumber}}2
 	[API.REST]
 			Port = 30{{.NodeNumber}}3
 
 [Blockchain]
-  	Level = "Debug"
+  	Level = "Info"
 	[Blockchain.Tendermint]
     	Level = "Info"
 		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
-    	Level = "Debug"
+    	Level = "Info"
 		Port = 31{{.NodeNumber}}1
 
 [Collateral]
-    Level = "Debug"
+    Level = "Info"
 
 [CoreAPI]
-    LogLevel = "Debug"
+    LogLevel = "Info"
 
 [Execution]
-    Level = "Debug"
+    Level = "Info"
     [Execution.Matching]
-        Level = "Debug"
+        Level = "Info"
 	[Execution.Risk]
-        Level = "Debug"
+        Level = "Info"
     [Execution.Position]
-        Level = "Debug"
+        Level = "Info"
     [Execution.Settlement]
-        Level = "Debug"
+        Level = "Info"
     [Execution.Fee]
-        Level = "Debug"
+        Level = "Info"
     [Execution.Liquidity]
-        Level = "Debug"
+        Level = "Info"
 
 [Oracles]
-    Level = "Debug"
+    Level = "Info"
 
 [Time]
-    Level = "Debug"
+    Level = "Info"
 
 [Epoch]
-    Level = "Debug"
+    Level = "Info"
 
 [Monitoring]
-    Level = "Debug"
+    Level = "Info"
 
 [Metrics]
-    Level = "Debug"
+    Level = "Info"
 
 [Governance]
-    Level = "Debug"
+    Level = "Info"
 
 [Assets]
-    Level = "Debug"
+    Level = "Info"
 
 [Notary]
-    Level = "Debug"
+    Level = "Info"
 
 [EvtForward]
-    Level = "Debug"
+    Level = "Info"
 	RetryRate = "1s"
 	{{if .FaucetPublicKey}}
 	BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
 	{{end}}
     [EvtForward.Ethereum]
-        Level = "Debug"
+        Level = "Info"
 [Genesis]
-    Level = "Debug"
+    Level = "Info"
 
 [Validators]
-    Level = "Debug"
+    Level = "Info"
 
 [Banking]
-    Level = "Debug"
+    Level = "Info"
 
 [Stats]
-    Level = "Debug"
+    Level = "Info"
 
 [NetworkParameters]
-    Level = "Debug"
+    Level = "Info"
 
 [Limits]
-    Level = "Debug"
+    Level = "Info"
 
 [Checkpoint]
-    Level = "Debug"
+    Level = "Info"
 
 [Staking]
-    Level = "Debug"
+    Level = "Info"
 
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
 
 [NodeWallet]
-    Level = "Debug"
+    Level = "Info"
     [NodeWallet.ETH]
-        Level = "Debug"
+        Level = "Info"
 
 [Processor]
-    Level = "Debug"
+    Level = "Info"
 	[Processor.Ratelimit]
 		Requests = 10000
 		PerNBlocks = 1
 
 [Broker]
-    Level = "Debug"
+    Level = "Info"
 
 [Rewards]
-    Level = "Debug"
+    Level = "Info"
 
 [Delegation]
-    Level = "Debug"
+    Level = "Info"
 
 [Spam]
-    Level = "Debug"
+    Level = "Info"
 
 [Snapshot]
-    Level = "Debug"
+    Level = "Info"
     KeepRecent = 10
 
 
 [StateVar]
-    Level = "Debug"
+    Level = "Info"
 EOT
 
 // ============================
@@ -410,114 +410,114 @@ EOT
       vega = <<-EOT
 [Admin]
     [Admin.Server]
-      SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+      SocketPath = "{{.NodeHomeDir}}/vega.sock"
       Enabled = true
 
 [API]
-	Level = "Debug"
+	Level = "Info"
 	Port = 30{{.NodeNumber}}2
 	[API.REST]
 			Port = 30{{.NodeNumber}}3
 
 [Blockchain]
-	Level = "Debug"
+	Level = "Info"
 	[Blockchain.Tendermint]
 		Level = "Info"
 		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
 	[Blockchain.Null]
-		Level = "Debug"
+		Level = "Info"
 		Port = 31{{.NodeNumber}}1
 
 [Collateral]
-		Level = "Debug"
+		Level = "Info"
 
 [CoreAPI]
-	LogLevel = "Debug"
+	LogLevel = "Info"
 
 [Execution]
-	Level = "Debug"
+	Level = "Info"
 	[Execution.Matching]
-		Level = "Debug"
+		Level = "Info"
 	[Execution.Risk]
-		Level = "Debug"
+		Level = "Info"
 	[Execution.Position]
-		Level = "Debug"
+		Level = "Info"
 		LogPositionUpdate = true
 	[Execution.Settlement]
-		Level = "Debug"
+		Level = "Info"
 	[Execution.Fee]
-		Level = "Debug"
+		Level = "Info"
 	[Execution.Liquidity]
-		Level = "Debug"
+		Level = "Info"
 
 [EvtForward]
-	Level = "Debug"
+	Level = "Info"
 	RetryRate = "1s"
 	[EvtForward.Ethereum]
-		Level = "Debug"
+		Level = "Info"
 [Ethereum]
   RPCEndpoint = "{{.ETHEndpoint}}"
 
 [NodeWallet]
-		Level = "Debug"
+		Level = "Info"
 	[NodeWallet.ETH]
-		Level = "Debug"
+		Level = "Info"
 
 [Processor]
-	Level = "Debug"
+	Level = "Info"
 	[Processor.Ratelimit]
 		Requests = 10000
 		PerNBlocks = 1
 
 [Oracles]
-	Level = "Debug"
+	Level = "Info"
 
 [Time]
-	Level = "Debug"
+	Level = "Info"
 
 [Epoch]
-	Level = "Debug"
+	Level = "Info"
 
 [Monitoring]
-	Level = "Debug"
+	Level = "Info"
 
 [Metrics]
-	Level = "Debug"
+	Level = "Info"
 
 [Governance]
-	Level = "Debug"
+	Level = "Info"
 [Assets]
-	Level = "Debug"
+	Level = "Info"
 
 [Notary]
-	Level = "Debug"
+	Level = "Info"
 
 [Genesis]
-	Level = "Debug"
+	Level = "Info"
 
 [Validators]
-	Level = "Debug"
+	Level = "Info"
 
 [Banking]
-	Level = "Debug"
+	Level = "Info"
 
 [Stats]
-	Level = "Debug"
+	Level = "Info"
 
 [NetworkParameters]
-	Level = "Debug"
+	Level = "Info"
 
 [Limits]
-	Level = "Debug"
+	Level = "Info"
 
 [Checkpoint]
-	Level = "Debug"
+	Level = "Info"
 
 [Staking]
-	Level = "Debug"
+	Level = "Info"
 
 [Broker]
-	Level = "Debug"
+	Level = "Info"
 	[Broker.Socket]
 		Port = 30{{.NodeNumber}}5
 		Enabled = true
@@ -526,23 +526,23 @@ EOT
 		File = "{{.NodeHomeDir}}/eventlog.evt"
 
 [Rewards]
-	Level = "Debug"
+	Level = "Info"
 
 [Delegation]
-	Level = "Debug"
+	Level = "Info"
 
 [Spam]
-	Level = "Debug"
+	Level = "Info"
 
 [Snapshot]
-	Level = "Debug"
+	Level = "Info"
 	KeepRecent = 10
 
 [StateVar]
-	Level = "Debug"
+	Level = "Info"
 
 [Pprof]
-	Level = "Debug"
+	Level = "Info"
 EOT
 
 // ============================

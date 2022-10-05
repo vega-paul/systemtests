@@ -93,7 +93,7 @@ def pick_nodes_to_shutdown(n_nodes):
 
     # we go from node_details -> network_nodes -> list of node ports -> index of the port we don't want
     node_details = networkMod.get_node_details()
-    all_network_nodes = [Network.get_node(n['pubKey']) for n in node_details]
+    all_network_nodes = [Network.get_node(n['id']) for n in node_details]
     all_network_node_ports = [_get_port(n) for n in all_network_nodes]
     logging.info(f"all ports {all_network_node_ports}")
 

@@ -157,7 +157,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
             node_rewards_perf_score = float(validator["rewardScore"]["performanceScore"])
 
     # Then stop Node
-    node_detail = Network.get_node(node_pk_to_remove)
+    node_detail = Network.get_node(node_id_to_remove)
     node_detail.stop()
 
     # Now calculate the amount of time we need to wait for the score to reach 0
