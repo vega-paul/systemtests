@@ -401,7 +401,7 @@ def test_spam_blocked_for_4_epochs():
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
 
 
-    retries = 5
+    retries = 10
     try_count = 1
     # In this case, we need the following things to be true:
     # - A party which is not currently over their max proposals per epoch
