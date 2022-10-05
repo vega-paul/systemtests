@@ -24,6 +24,7 @@ from modules.networkMod import networkMod
 from modules.govMod import governMod
 from multiprocessing.pool import Pool
 from modules.vegacapsule.vega_commands import announce_node, list_wallet_keys
+import random
 
 logger = logging.getLogger()
 queue_listener = None
@@ -1182,3 +1183,5 @@ def check_wallet(wallet, party):
     return None
 
 
+def get_new_transaction_identifier():
+    return bytes(hex(random.getrandbits(256))[2:], 'utf-8')
