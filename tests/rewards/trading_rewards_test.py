@@ -361,114 +361,6 @@ def test_distribute_market_proposer_rewards_one_market(context):
                                               expected_events=0)
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5537')
-@pytest.mark.full
-def test_transfer_to_market_insurance_account(context):
-    """
-    When a market opens for trading, there is an insurance account that is able to be used by that market for THE settlement asset of that market. (0013-ACCT-020)
-    Only transfer requests move money in or out of the insurance account. (0013-ACCT-PENDING-021)
-    """
-    # First set the networkMod params
-    # Reset networkMod param to something reasonable
-
-    transfer = transferMod.Transfers()
-
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
-    utils.pause_until_new_epoch()
-
-    # Create the Market
-    governMod.market(context=context, create_new=True)
-
-    # Retrieve and check that one Insurance account is created for the  market / asset combination
-    market_insurance_accounts = accountsMod.get_market_accounts(market_id=context["MarketID"],
-                                                                acct_type="Insurance",
-                                                                asset_id=context["AssetID"])
-
-    assert market_insurance_accounts["marketId"] == context["MarketID"]
-    assert market_insurance_accounts["asset"] == context["AssetID"]
-    assert market_insurance_accounts["type"] == "ACCOUNT_TYPE_INSURANCE"
-
-    # Create the Transfer
-    insurance_account_type = "Insurance"
-    # Identify the accounts for the from and to accounts
-    transfer.transfer_from_account = context["trader"][0][0]
-    transfer.transfer_to_account = context["MarketID"]
-    transfer.transfer_to_account_type = insurance_account_type
-    # All set - perform the transfer
-    # below transfer NOt working - Defect Raised - https://github.com/vegaprotocol/vega/issues/5537
-    transfer.transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
-    transfer.transfer_asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
-
-    # Wait for an epoch to pass
-    utils.pause_until_new_epoch()
-
-    # TODO: Now check for account balances
-
-
-def test_reward_accounts_cant_be_topped_up_with_one_off_transfers(context):
-    """
-    0056-REWA-043
-    The following account types require metric-based distribution. As a one-off transfer cannot specify how it is
-    rewarded, one-off transfers to metric-based reward pools must be rejected. A one-off transfer from a user to any of
-    the following account types is rejected. No assets are transferred:
-
-    ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES,
-    ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES,
-    ACCOUNT_TYPE_REWARD_TAKER_PAID_FEES,
-    ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS
-    At the end of epoch 3, 10000 VEGA should be distributed split between the BTCDAI creator and the ETHUSDT creator.
-    The general account balance of the ETHUSDT creator should be 15000. The general account balance of the BTCDAI
-    creator should be 5000. The reward pool balance should be 0.
-    """
-    # todo: missing context about balances in the AC
-
-
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5537')
-@pytest.mark.full
-def test_transfer_to_market_insurance_account(context):
-    """
-    When a market opens for trading, there is an insurance account that is able to be used by that market for THE settlement asset of that market. (0013-ACCT-020)
-    Only transfer requests move money in or out of the insurance account. (0013-ACCT-PENDING-021)
-    """
-    # First set the networkMod params
-    # Reset networkMod param to something reasonable
-
-    transfer = transferMod.Transfers()
-
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
-    utils.pause_until_new_epoch()
-
-    # Create the Market
-    governMod.market(context=context, create_new=True)
-
-    # Retrieve and check that one Insurance account is created for the  market / asset combination
-    market_insurance_accounts = accountsMod.get_market_accounts(market_id=context["MarketID"],
-                                                                acct_type="Insurance",
-                                                                asset_id=context["AssetID"])
-
-    assert market_insurance_accounts["marketId"] == context["MarketID"]
-    assert market_insurance_accounts["asset"] == context["AssetID"]
-    assert market_insurance_accounts["type"] == "ACCOUNT_TYPE_INSURANCE"
-
-    # Create the Transfer
-    insurance_account_type = "Insurance"
-    # Identify the accounts for the from and to accounts
-    transfer.transfer_from_account = context["trader"][0][0]
-    transfer.transfer_to_account = context["MarketID"]
-    transfer.transfer_to_account_type = insurance_account_type
-    # All set - perform the transfer
-    # below transfer NOt working - Defect Raised - https://github.com/vegaprotocol/vega/issues/5537
-    transfer.transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1432)
-    transfer.transfer_asset = context["AssetID"]
-    transfer.transfer_to_reward_account()
-
-    # Wait for an epoch to pass
-    utils.pause_until_new_epoch()
-
-    # TODO: Now check for account balances
-
-
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_distribute_market_proposer_rewards_two_markets(context):
@@ -1111,7 +1003,6 @@ def calculate_market_threshold_value(market_id):
     return market_threshold
 
 
-@pytest.mark.rew
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context):
@@ -1231,7 +1122,6 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
                                                 asset_id=context["AssetID"])
 
 
-@pytest.mark.rew
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_reward_accounts_can_be_funded_at_a_later_epoch(context):
@@ -1363,7 +1253,6 @@ def test_reward_accounts_can_be_funded_at_a_later_epoch(context):
                                                 asset_id=context["AssetID"])
 
 
-@pytest.mark.rew
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_markets(context):
@@ -1490,7 +1379,6 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
     # todo: how to add a different party?
 
 
-@pytest.mark.rew
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_simultaneous_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context):
@@ -1795,7 +1683,6 @@ def test_market_ineligible_through_metric_asset(context, proposer):
                                                expected_events=0)
 
 
-@pytest.mark.rew
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_reward_accounts_cannot_be_topped_up_with_one_off_transfers(context):
@@ -1888,3 +1775,121 @@ def test_reward_accounts_cannot_be_topped_up_with_one_off_transfers(context):
                                                market_id=market_id, asset_id=context["AssetID"],
                                                percentage_reward="100",
                                                expected_events=0)
+
+
+@pytest.mark.full
+@pytest.mark.trading_rewards
+def test_rewards_are_not_paid_if_no_eligible_party(context):
+    """
+    0057-TRAN-057
+    A user's recurring transfer to a reward account does not occur if there are no parties eligible for a reward in the
+    current epoch
+
+    I set up a market ETHUSDT settling in USDT.
+    The value of marketCreationQuantumMultiple is 10^6 and quantum for USDT is 1.
+    I specify a start and no end epoch, and a factor of 1 to a reward account ETHUSDT | market creation | $VEGA
+
+    In the first epoch no trading occurs and nothing is transferred to the reward account at the end of the epoch
+
+    In the second epoch, 2 * 10^6 trading occurs, and at the end of the epoch the transfer to the reward account occurs
+
+    At the end of the third epoch, no transfer occurs
+    """
+    astsMod.create_asset(context=context, asset_name="Rewards_AssetID", quantum=10 ** 18)
+
+    marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader",
+                           update_balance=True,
+                           asset_to_deposit="Rewards_AssetID", new_trader_set=True)
+    governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="Rewards_AssetID")
+    governMod.param_change(context, keyChange='rewards.marketCreationQuantumMultiple', valChange="1000000")
+    market_threshold = calculate_market_threshold_value(market_id=context['MarketID'])
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+
+    # setup recurring transfer to happen after epoch 2
+    recurring_transfer_amnt = 100
+    transfer = transferMod.Transfers(
+        recurring=True,
+        transfer_to_account=context["AssetID"],
+        transfer_market=context['MarketID'],
+        transfer_amount=recurring_transfer_amnt,
+        transfer_asset=context["AssetID"]
+    )
+    transfer.transfer_to_account_type = accTypeDict.get("Reward_MarketProposer")["Name"]
+    transfer_amount_scaled = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"],
+                                                                   amount=recurring_transfer_amnt)
+    transfer.transfer_to_reward_account(reward_market_list=[context['MarketID']])
+    logging.info('EPOCH 1')
+    # start trading in the market such that trading volume in USDT is less than 10^6
+    order_profile_dict = [
+        {"market": context["MarketID"], 'size': 995, 'price': 1000, 'side': 'Buy',
+         'trader': context["rewards_trader"][0],
+         'tforce': 'GTC'},
+        {"market": context["MarketID"], 'size': 995, 'price': 1000, 'side': 'Sell',
+         'trader': context["rewards_trader"][1],
+         'tforce': 'GTC'},
+    ]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.market_check(context["MarketID"])
+    passive_id = order_list[0][1]
+    aggressive_id = order_list[1][1]
+    marketsTrading.wait_for_trade(context["MarketID"], passive_id, aggressive_id, wait_time=60)
+    # wait for epoch 1 to end
+    utils.pause_until_new_epoch()
+    logging.info('EPOCH 2')
+    # Ensure there are no rewards payout
+    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                              amount=str(transfer_amount_scaled),
+                                              reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                              market_id=context['MarketID'], asset_id=context["AssetID"],
+                                              percentage_reward="100",
+                                              expected_events=0)
+    # Calculate cumulative volume of the market
+    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
+    assert market_cumulative_trade_volume < market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} < market threshold {market_threshold}"
+    # During the epoch 2 let the traded value be greater than 10^6
+    # Make another trade so that the marker cumulative trade value is twice the market threshold value
+    order_profile_dict = [
+        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Buy',
+         'trader': context["late_rewards_trader"][0],
+         'tforce': 'GTC'},
+        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Sell',
+         'trader': context["late_rewards_trader"][1],
+         'tforce': 'GTC'},
+    ]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.market_check(context["MarketID"])
+    passive_id2 = order_list[0][1]
+    aggressive_id2 = order_list[1][1]
+    marketsTrading.wait_for_trade(context["MarketID"], passive_id2, aggressive_id2, wait_time=60)
+    utils.pause_until_new_epoch()
+    logging.info('EPOCH 3')
+
+    # Calculate cumulative volume of the market and make sure it is above threshold
+    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['MarketID'])
+    assert market_cumulative_trade_volume > market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
+
+    # Ensure there are rewards payout
+    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                              amount=str(transfer_amount_scaled),
+                                              reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                              market_id=context['MarketID'], asset_id=context["AssetID"],
+                                              percentage_reward="100",
+                                              expected_events=1)
+
+    transfer.check_account_balance_from_events(event_type="Account", market_id=context['MarketID'],
+                                               account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
+                                               balance="0",
+                                               asset_id=context["AssetID"])
+    utils.pause_until_new_epoch()
+    # Ensure there are no new rewards payout events
+    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+                                              amount=str(transfer_amount_scaled),
+                                              reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                                              market_id=context['MarketID'], asset_id=context["AssetID"],
+                                              percentage_reward="100",
+                                              expected_events=1)
+
+    transfer.check_account_balance_from_events(event_type="Account", market_id=context['MarketID'],
+                                               account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
+                                               balance="0",
+                                               asset_id=context["AssetID"])
