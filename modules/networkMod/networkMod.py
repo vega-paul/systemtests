@@ -2317,3 +2317,15 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
             return
         time.sleep(0.2)
     raise AssertionError(f"Upgrade did not complete in {timeout} seconds.")
+
+
+def get_key_node_details():
+    # Retrieve and store key data that's required for the proof of work calculation
+    node_statistics = get_api_statistics()
+
+    # Store the values to be used in proof of work calculations
+    block_height = node_statistics.statistics.block_height
+    block_hash = node_statistics.statistics.block_hash
+    chain_id = node_statistics.statistics.chain_id
+    return block_height, block_hash, chain_id
+
