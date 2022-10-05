@@ -1917,10 +1917,10 @@ def test_transfer_rejected(context):
     logging.info('EPOCH 1')
     # start trading in the market such that trading volume in USDT is more than 10^6
     order_profile_dict = [
-        {"market": context["rejectMarketID"], 'size': 1205, 'price': 1000, 'side': 'Buy',
+        {"market": context["rejectMarketID"], 'size': 1005, 'price': 1000, 'side': 'Buy',
          'trader': context["rewards_trader"][0],
          'tforce': 'GTC'},
-        {"market": context["rejectMarketID"], 'size': 1205, 'price': 1000, 'side': 'Sell',
+        {"market": context["rejectMarketID"], 'size': 1005, 'price': 1000, 'side': 'Sell',
          'trader': context["rewards_trader"][1],
          'tforce': 'GTC'},
     ]
@@ -1931,7 +1931,7 @@ def test_transfer_rejected(context):
     marketsTrading.wait_for_trade(context["rejectMarketID"], passive_id, aggressive_id, wait_time=60)
     # wait for epoch 1 to end
     utils.pause_until_new_epoch()
-    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['MarketID'])
+    market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['rejectMarketID'])
     assert market_cumulative_trade_volume > market_threshold
     logging.info('EPOCH 2')
 
