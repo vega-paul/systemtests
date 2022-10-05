@@ -1915,12 +1915,12 @@ def test_transfer_rejected(context):
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
 
     logging.info('EPOCH 1')
-    # start trading in the market such that trading volume in USDT is less than 10^6
+    # start trading in the market such that trading volume in USDT is more than 10^6
     order_profile_dict = [
-        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Buy',
+        {"market": context["MarketID"], 'size': 1205, 'price': 1000, 'side': 'Buy',
          'trader': context["rewards_trader"][0],
          'tforce': 'GTC'},
-        {"market": context["MarketID"], 'size': 1005, 'price': 1000, 'side': 'Sell',
+        {"market": context["MarketID"], 'size': 1205, 'price': 1000, 'side': 'Sell',
          'trader': context["rewards_trader"][1],
          'tforce': 'GTC'},
     ]
@@ -1932,8 +1932,7 @@ def test_transfer_rejected(context):
     # wait for epoch 1 to end
     utils.pause_until_new_epoch()
     market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context['MarketID'])
-    assert market_cumulative_trade_volume > market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
-
+    assert market_cumulative_trade_volume > market_threshold
     logging.info('EPOCH 2')
 
     # setup recurring transfer to happen after epoch 2
