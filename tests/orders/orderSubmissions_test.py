@@ -27,7 +27,7 @@ def setup(context):
 
 @pytest.mark.orders
 @pytest.mark.full
-# @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/630')
+@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/6305')
 @pytest.mark.parametrize('ref', ['<', '>', '&', '*', '!', '@', '#', '$', '%', '(', ')', '-', '+','/','.','`','~'])
 def test_order_reference_content(context, market, ref):
     failure = False

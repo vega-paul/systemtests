@@ -12,6 +12,13 @@ import hashlib
 import vega.api.v1.core_pb2 as core_proto
 from modules.apiMod.apiMod import API
 
+import vega.commands.v1.transaction_pb2 as transaction_proto
+import vega.commands.v1.signature_pb2 as signature_proto
+import vega.commands.v1.commands_pb2 as commands_protos
+import random
+import base64
+import json
+
 api = API()
 
 
@@ -341,17 +348,36 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         return r.json()
 
 
-def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str):
+def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str, return_invalid_nonce: bool = False,
+                  multiple_nonce: bool = False):
     # Function to calculate proof of work
+    i = 0
+    nonce_list = []
+    logging.info(f"Started calculating PoW nonce for transaction identifier {txID} with difficulty {difficulty}")
     for nonce in range(0, 10000000):
         nonce = nonce.to_bytes(8, byteorder='big')
         new_key = b"Vega_SPAM_PoW" + bytes(blockHash, "utf-8") + txID + nonce
         hashed = hashlib.sha3_256()
         hashed.update(new_key)
         hash_data = hashed.digest()
-        if count_zeros(hash_data) >= difficulty:
-            break
+        if return_invalid_nonce:
+            if count_zeros(hash_data) < difficulty:
+                break
+        else:
+            if count_zeros(hash_data) >= difficulty:
+                if multiple_nonce:
+                    if i == 10:
+                        logging.info(
+                            f"Finished calculating PoW nonce - {nonce_list} for transaction identifier {txID} with difficulty {difficulty}")
+                        return nonce_list, hash_data
+                    else:
+                        i += 1
+                        nonce_list.append(int.from_bytes(nonce, byteorder="big"))
+                else:
+                    break
     nonce = int.from_bytes(nonce, byteorder="big")
+    logging.info(
+        f"Finished calculating PoW nonce - {nonce_list} for transaction identifier {txID} with difficulty {difficulty}")
     return nonce, hash_data
 
 
@@ -398,4 +424,80 @@ def submit_transaction_to_vega_direct(transaction=None):
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
     logging.info(f"Resp is {resp}")
     return resp
+
+
+def prepare_transaction_to_submit(proposal_id=None, block_height=None, chain_id=None):
+    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_info = {transaction_type: transaction}
+
+    # Create the input data
+    input_data = create_transaction_input_data(block_height=block_height, transaction_info=transaction_info)
+    chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
+    input_data_serialised = chain_id_bytes + input_data.SerializeToString()
+    return input_data, input_data_serialised
+
+
+def create_vote_submission_transaction(proposal_id=None):
+    # Create a simple transaction to be submitted to core
+    # Creating a vote submission transaction for testing purposes
+    transaction_type = "vote_submission"
+    transaction = commands_protos.VoteSubmission(
+        value=proposalVoteDict.get("Yes")["Val"],
+        proposal_id=proposal_id
+    )
+    return transaction_type, transaction
+
+
+def submit_transaction(input_data=None, signature=None, pub_key=None, tx_id=None, nonce=None):
+    trans = create_transaction(input_data=input_data, signature=signature, pub_key=pub_key, tx_id=tx_id,
+                               nonce=nonce)
+
+    # Create the SubmitTransaction request
+    request = core_proto.SubmitTransactionRequest(
+        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
+    )
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    return resp
+
+
+def create_transaction_input_data(block_height=None, transaction_info=None):
+    input_data = transaction_proto.InputData(
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
+        block_height=block_height,
+        **transaction_info
+    )
+    return input_data
+
+
+def get_transaction_signature(context=None, input_data_serialised=None):
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
+
+    # Generate the signature for the input data
+    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    wcli = WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+    r = wcli.signtx(base64_input_data, pub_key)
+    logging.info(f"Signature is {r.text}")
+    hex_signature = json.loads(r.text)["hexSignature"]
+    return hex_signature
+
+
+def create_transaction(input_data=None, signature=None, pub_key=None, tx_id=None, nonce=None):
+    trans = transaction_proto.Transaction(
+        input_data=input_data.SerializeToString(),
+        signature=signature_proto.Signature(
+            value=signature,
+            algo="vega/ed25519",
+            version=1,
+        ),
+        pub_key=pub_key,
+        version=3,
+        pow=transaction_proto.ProofOfWork(
+            tid=tx_id.decode(),
+            nonce=nonce
+        ),
+    )
+    return trans
 

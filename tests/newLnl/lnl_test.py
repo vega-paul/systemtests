@@ -488,7 +488,7 @@ def test_pending_delegations(context):
     assert len(deles) == 1
 
     # now undelegate again to not upset downstream tests
-    networkMod.undelegate_all_for_party(proposers[0])
+    networkMod.undelegate_all_for_trader(proposers[0])
 
 
 def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
@@ -627,7 +627,7 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
 def ensure_available_stake_and_undelegated(context, proposers):
     amounts = []
     for proposer in proposers:
-        networkMod.undelegate_all_for_party(proposer)
+        networkMod.undelegate_all_for_trader(proposer)
         pub_key = context["pubkeys"][proposer]
         amount = int(networkMod.get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
         assert amount > 0, f"Party reports no stake available for delegation."

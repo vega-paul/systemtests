@@ -8,11 +8,16 @@ import settings
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
+from modules.walletMod import walletsMod as Wallet
+from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from settings import *
 import logging
 from decorators import timefunc
+import random
+import base64
 
 
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
@@ -26,6 +31,15 @@ def delegator_more_than_spam():
     more_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.delegation.min.tokens']) * 5
     stakeholder_type = ("delegator_more_than_spam", 1, more_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
+    try:
+        networkMod.undelegate_all_for_trader(responses[0][0])
+    except Exception as e:
+        # This is the case where we're re-running test cases
+        if "party has already proposed the maximum number of delegation requests per epoch" in str(e):
+            utils.pause_until_new_epoch()
+            networkMod.undelegate_all_for_trader(responses[0][0])
+        else:
+            raise
     settings.context['delegator_more_than_spam'] = responses[0]
     logging.info("%s %s setup-end %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
 
@@ -96,7 +110,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
      submitted in same epoch
 
      We cant guarantee 4 hashes back (via the wallet) from 3+1 trx as sometimes the first 3 make it into the same block.
-    So we should gather all possible hashs for the 4 delegations, if we get 4 then make sure 1 hash is not in a block (via TM API),
+    So we should gather all possible hashes for the 4 delegations, if we get 4 then make sure 1 hash is not in a block (via TM API),
      if we get three then all ok.
     """
 
@@ -113,29 +127,38 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     hashs_collected = []
 
-    threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission, args=(settings.context,
-                                                                                   node_id,
-                                                                                   delegator,
-                                                                                   tokens_to_delegate,
-                                                                                   None,
-                                                                                   None,
-                                                                                   True)) for i in range(3)]
+    success=False
+    now = time.time()
+    timeout = 5*60
+    while not success and time.time() < now + timeout:
+        threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission,
+                                          args=(settings.context,
+                                                node_id,
+                                                delegator,
+                                                tokens_to_delegate,
+                                                None,
+                                                None,
+                                                False)) # Do not confirm del in parallel threads
+                   for i in range(3)]
 
-    utils.pause_until_new_epoch()  # start trx in new epoch
-    start_epoch = networkMod.getEpochData().epoch.seq
-    utils.wait_next_block()
+        utils.pause_until_new_epoch()  # start trx in new epoch
+        start_epoch = networkMod.getEpochData().epoch.seq
 
-    start_threads = [t.start() for t in threads]
-    join_threads = [t.join() for t in threads]
-    result_threads = [t.result for t in threads]
-    utils.wait_next_block(no_of_blocks=1) # need to wait a bit to ensure TM can response ok to hash requests
-    block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
-    logging.info(f"Block data for threads {block_heights}")
-    assert all(x == block_heights[0] for x in
-               block_heights), f"Cannot continue test - 3x delegations were not included in same block {block_heights}"
+        start_threads = [t.start() for t in threads]
+        join_threads = [t.join() for t in threads]
+        result_threads = [t.result for t in threads]
+        # Wait once in the parent, for all three to be present.
+        networkMod.wait_for_delegation(context, node_id, utils.trader_lookup(delegator), 3 * int(tokens_to_delegate))
+        block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
+        logging.info(f"Block data for threads {block_heights}")
+        success = all(x == block_heights[0] for x in block_heights)
+        if not success:
+            logging.info(f"Failed attempt at setting up spam test. Wait for new epoch to try again. Block heights were: {block_heights}")
+            networkMod.undelegate_all_for_trader(utils.trader_lookup(delegator))
+            utils.pause_until_new_epoch()
 
-    # wait for next block but same epoch
-    utils.wait_next_block()
+    assert success, f"Cannot continue test - Unable to produce 3x delegations in same block. Last attempt was: {block_heights}"
+
     curr_epoch = networkMod.getEpochData().epoch.seq
     assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
     response = networkMod.Delegate_Submission(settings.context, node_id,
@@ -383,7 +406,7 @@ def test_spam_blocked_for_4_epochs():
         {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
 
 
-    retries = 5
+    retries = 10
     try_count = 1
     # In this case, we need the following things to be true:
     # - A party which is not currently over their max proposals per epoch
@@ -433,6 +456,348 @@ def test_spam_blocked_for_4_epochs():
     assert 'txHash' in proposal_response, f"Invalid proposal return for {proposer=} {proposal_response} - is party still blocked?"
 
 
+@pytest.mark.spam
+@pytest.mark.full
+@pytest.mark.pow
+def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(context, market):
+    """
+    Linking too many transactions to the same block is detected and leads to a blocking of that account
+    (if the increasing difficulty is turned off) (0072-SPPW-003)
+    """
+    # Create a trader to pump in the orders
+    marketsTrading.traders(context, count=1, deposit=False, trader_type='spam_trader_1')
+
+    # Update the required network params for the test
+    spam_pow_transaction_per_block = 3
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
+                           valChange=str(spam_pow_transaction_per_block))
+
+    governMod.param_change(context=context, keyChange="validators.epoch.length",
+                           valChange="10s")
+
+    pow_difficulty_param_value = 0
+    governMod.param_change(context=context, keyChange="spam.pow.increaseDifficulty",
+                           valChange=str(pow_difficulty_param_value))
+
+    # Wait for a fresh epoch to start the tests
+    utils.pause_until_new_epoch()
+
+    # Pump in the orders
+    order_profile_dict = [
+        {"market": context["MarketID"], 'size': 1, 'price': 995, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 2, 'price': 996, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 3, 'price': 997, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 4, 'price': 998, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+    ]
+    order_list = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    # Iterate and count the number of valid orders that have made to the block
+    valid_orders_count = 0
+    for i in range(0, len(order_list)):
+        order = ordersMod.Get_Order_ByRef(ref_id=order_list[i][0], timeout=3, assert_response=False)
+        logging.info(f"Order details are {order}")
+        if order != {}:
+            valid_orders_count += 1
+
+    # Assert if the total number of transactions is equal to the network param
+    assert valid_orders_count == spam_pow_transaction_per_block, f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
+    utils.pause_until_new_epoch()
+
+    # Check and ensure the party is banned for 4 epochs
+    for i in range(0, 4):
+        wallet_exception = ordersMod.limit_order_submit(context,
+                                                        market=context["MarketID"],
+                                                        size=6,
+                                                        price=1000,
+                                                        side="Sell",
+                                                        trader=context["spam_trader_1"][0],
+                                                        tforce="GTC",
+                                                        confirm_order=False
+                                                        )
+        assert wallet_exception == '{"error":"party is banned from sending transactions"}'
+        utils.pause_until_new_epoch()
+
+    # Now that 4 epochs are over, check and ensure the party can successfully place transactions
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=context["MarketID"],
+                                                           size=7,
+                                                           price=1000,
+                                                           side="Sell",
+                                                           trader=context["spam_trader_1"][0],
+                                                           tforce="GTC",
+                                                           confirm_order=True
+                                                           )
+
+
+@pytest.mark.spam
+@pytest.mark.pow
+def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(context, market):
+    """
+    Linking too many transactions with a low difficulty level to a block is detected and leads to blocking of the account
+    (if increasing difficulty is turned on) (0072-TODO-SPPW-004)
+    This test needs a bit more changes , to be done in the next PR, hence not claiming this AC in this PR
+    Issue Ref: https://github.com/vegaprotocol/vega/issues/6382
+    """
+    # Create a trader to pump in the orders
+    marketsTrading.traders(context, count=1, deposit=False, trader_type='spam_trader_1')
+
+    # Update the required network params for the test
+    spam_pow_transaction_per_block = 3
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
+                           valChange=str(spam_pow_transaction_per_block))
+
+    governMod.param_change(context=context, keyChange="validators.epoch.length",
+                           valChange="10s")
+
+    pow_difficulty_param_value = 1
+    governMod.param_change(context=context, keyChange="spam.pow.increaseDifficulty",
+                           valChange=str(pow_difficulty_param_value))
+
+    # Wait for a fresh epoch to start the tests
+    utils.pause_until_new_epoch()
+
+    # Pump in the orders
+    order_profile_dict = [
+        {"market": context["MarketID"], 'size': 1, 'price': 995, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 2, 'price': 996, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 3, 'price': 997, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+        {"market": context["MarketID"], 'size': 4, 'price': 998, 'side': 'Sell',
+         'trader': context["spam_trader_1"][0],
+         'tforce': 'GTC', 'confirm_order': False, 'confirm_status': False},
+    ]
+    order_list = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    # Iterate and count the number of valid orders that have made to the block
+    valid_orders_count = 0
+    for i in range(0, len(order_list)):
+        order = ordersMod.Get_Order_ByRef(ref_id=order_list[i][0], timeout=3, assert_response=False)
+        logging.info(f"Order details are {order}")
+        if order != {}:
+            valid_orders_count += 1
+
+    # Assert if the total number of transactions is equal to the network param
+    assert valid_orders_count == spam_pow_transaction_per_block, f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
+    utils.pause_until_new_epoch()
+
+    # Check and ensure the party is banned for 4 epochs
+    for i in range(0, 4):
+        wallet_exception = ordersMod.limit_order_submit(context,
+                                                        market=context["MarketID"],
+                                                        size=6,
+                                                        price=1000,
+                                                        side="Sell",
+                                                        trader=context["spam_trader_1"][0],
+                                                        tforce="GTC",
+                                                        confirm_order=False
+                                                        )
+        assert wallet_exception == '{"error":"party is banned from sending transactions"}'
+        utils.pause_until_new_epoch()
+
+    # Now that 4 epochs are over, check and ensure the party can successfully place transactions
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=context["MarketID"],
+                                                           size=7,
+                                                           price=1000,
+                                                           side="Sell",
+                                                           trader=context["spam_trader_1"][0],
+                                                           tforce="GTC",
+                                                           confirm_order=True
+                                                           )
+
+
+@pytest.mark.spam
+@pytest.mark.pow
+@pytest.mark.full
+def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(context):
+    """
+    Reusing the same PoW for several messages is detected and leads to a blocking of the account (0072-SPPW-002)
+    """
+    # Param Change
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
+                           valChange="2")
+
+    spam_pow_transactions_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
+    assert spam_pow_transactions_per_block == 2
+
+    utils.pause_until_new_epoch()
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
+
+    # Create a random transaction ID and calculate nonce to reuse
+    tx_id = utils.get_new_transaction_identifier()
+    logging.info(f"Transaction ID is {tx_id}")
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
+                                            hashFunction="sha3_24_rounds")
+
+    # Log in to wallet ready to sign transactions
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+
+    transaction_hash = []
+
+    # Try and submit 2 transaction with the same transaction id and nonce i.e. reuse the proof of work data
+    for i in range(0, 2):
+        rand_number = str(random.randint(10, 99))
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+                                                                          block_height=block_height, chain_id=chain_id)
+
+        # Generate the signature for the input data
+        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        r = wcli.signtx(base64_input_data, pub_key)
+        hex_signature = json.loads(r.text)["hexSignature"]
+
+        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
+                                  nonce=nonce)
+        logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
+        transaction_hash.append(str(resp.tx_hash))
+
+    utils.pause_until_new_epoch()
+
+    # Check if the transactions are in some block by calling TM
+    for i in range(0, 2):
+        txn_block = tendermint.transaction_in_block(transaction_hash[i])
+        logging.info(f"Txn no {i} Txn block of transaction {transaction_hash[i]} is {txn_block}")
+        assert txn_block, f"Expected transaction with hash {transaction_hash[i]} to be added by block, but hasn't been."
+
+    # Try and submit 2 more transaction with the same transaction id and nonce i.e. reuse the proof of work data
+    # None of the transactions will be added to the block as the proof of work transaction id has already been used
+    transaction_hash = []
+    for i in range(0, 2):
+        rand_number = str(random.randint(10, 99))
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+                                                                          block_height=block_height, chain_id=chain_id)
+
+        # Generate the signature for the input data
+        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        r = wcli.signtx(base64_input_data, pub_key)
+        hex_signature = json.loads(r.text)["hexSignature"]
+
+        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
+                                  nonce=nonce)
+
+        logging.info(f"Second Round - Tran No {i} Resp code is {resp.code} Resp is {resp}")
+        transaction_hash.append(str(resp.tx_hash))
+
+    utils.pause_until_new_epoch()
+
+    # Check and assert that the above transactions are NOT added to any block
+    for i in range(0, 2):
+        txn_block = tendermint.transaction_in_block(transaction_hash[i])
+        logging.info(f"Second Round - Txn no {i} Txn block of transaction {transaction_hash[i]} is {txn_block}")
+        assert txn_block is False, f"Transaction hash {transaction_hash[i]} not expected in block,but found {txn_block}"
+
+    # TODO: New logic to be implemented for banning users - Spec to be updated and implemented.
+
+
+@pytest.mark.spam
+@pytest.mark.pow
+@pytest.mark.full
+def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_rejected(context):
+    """
+    Reusing a transaction identifier in a way that several transactions with the same ID end up in the same block
+    is detected and leads to a blocking of the account (0072-SPPW-005)
+    """
+    # Param Change
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
+                           valChange="2")
+
+    spam_pow_transactions_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
+    assert spam_pow_transactions_per_block == 2
+
+    utils.pause_until_new_epoch()
+    # Retrieve and store key data that's required for the proof of work calculation
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
+
+    # Create a random transaction ID and calculate nonce to reuse
+    tx_id = utils.get_new_transaction_identifier()
+    logging.info(f"Transaction ID is {tx_id}")
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    # Perform proof of work calculations to get the nonce value
+    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
+                                                hashFunction="sha3_24_rounds", multiple_nonce=True)
+
+    # Log in to wallet ready to sign transactions
+    wallet_name = context["valid_proposer"][0][0]
+    pub_key = context["valid_proposer"][0][1]
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(wallet_name, good_pass)
+    assert r.status_code == 200
+
+    transaction_hash = []
+
+    # Try and submit 2 transaction with the same transaction id and nonce i.e. reuse the proof of work data
+    for i in range(0, 2):
+        rand_number = str(random.randint(10, 99))
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+                                                                          block_height=block_height, chain_id=chain_id)
+
+        # Generate the signature for the input data
+        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        r = wcli.signtx(base64_input_data, pub_key)
+        hex_signature = json.loads(r.text)["hexSignature"]
+
+        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
+                                  nonce=nonce[i])
+        logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
+        transaction_hash.append(str(resp.tx_hash))
+
+    utils.pause_until_new_epoch()
+
+    # Check if the transactions are in some block by calling TM
+    for i in range(0, 2):
+        txn_block = tendermint.transaction_in_block(transaction_hash[i])
+        logging.info(f"Txn no {i} Txn block of transaction {transaction_hash[i]} is {txn_block}")
+        assert txn_block, f"Expected transaction with hash {transaction_hash[i]} to be added by block, but hasn't."
+
+    # Try and submit 10 more transaction with the same transaction id and nonce i.e. reuse the proof of work data
+    # None of the transactions will be added to the block as the proof of work transaction id has already been used
+    transaction_hash = []
+    for i in range(0, 10):
+        rand_number = str(random.randint(10, 99))
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+                                                                          block_height=block_height, chain_id=chain_id)
+
+        # Generate the signature for the input data
+        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        r = wcli.signtx(base64_input_data, pub_key)
+        hex_signature = json.loads(r.text)["hexSignature"]
+
+        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
+                                  nonce=nonce[i])
+
+        logging.info(f"Second Round - Tran No {i} Resp code is {resp.code} Resp is {resp}")
+        transaction_hash.append(str(resp.tx_hash))
+
+    utils.pause_until_new_epoch()
+
+    # Check and assert that the above transactions are NOT added to any block
+    for i in range(0, 2):
+        txn_block = tendermint.transaction_in_block(transaction_hash[i])
+        logging.info(f"Second Round - Txn no {i} Txn block of transaction {transaction_hash[i]} is {txn_block}")
+        assert txn_block is False, f"Transaction hash {transaction_hash[i]} not expected in block,but found {txn_block}"
+
+    # TODO: New logic to be implemented for banning users - Spec to be updated and implemented.
+
+
 def scenario_achieved(pool_wallet_response):
     # To work out which scenario happened, we should bear in mind:
     # If a proposal returns a tx_hash and that hash can be found in tendermint, it was in a block.
@@ -475,3 +840,6 @@ def scenario_achieved(pool_wallet_response):
         logging.info(f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again.")
         time.sleep(0.2)
     return False
+
+
+

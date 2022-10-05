@@ -19,12 +19,9 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_
     submitter = eth address of submitter
     private_key = eth_wallet_address
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
-                   submitter, "--private-key", private_key]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
-                   submitter, "--passphrase-file", node_wallet_pass]
+
+    command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
+                submitter, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -36,7 +33,7 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_
     return trx_sig
 
 
-def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bridge_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
 
@@ -44,14 +41,10 @@ def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bri
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
-                   withdrawal_delay, "--nonce", nonce, "--bridge-address",
-                   bridge_address, "--private-key", private_key]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
-                   withdrawal_delay, "--nonce", nonce, "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass]
+
+    command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
+                withdrawal_delay, "--nonce", nonce, "--bridge-address",
+                bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -94,7 +87,7 @@ def vega_bridge_erc20_list_asset(node_home, token_address, vega_asset_id, bridge
     return trx_sig
 
 
-def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to remove asset listed on bridge
 
@@ -103,21 +96,12 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     nonce = Vega-assigned single-use number that provides replay attack protection
     """
     wallet_passphrase = node_wallet_pass
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
-                   "--home", node_home,
-                   "--private-key", private_key,
-                   "--passphrase-file", wallet_passphrase,
-                   "--nonce", nonce,
-                   "--bridge-address", bridge_address,
-                   "--token-address", token_address]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
-                   "--home", node_home,
-                   "--passphrase-file", wallet_passphrase,
-                   "--nonce", nonce,
-                   "--bridge-address", bridge_address,
-                   "--token-address", token_address]
+    command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
+                "--home", node_home,
+                "--passphrase-file", wallet_passphrase,
+                "--nonce", nonce,
+                "--bridge-address", bridge_address,
+                "--token-address", token_address]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -129,7 +113,7 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     return trx_sig
 
 
-def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to trigger the global bridge stop
     that halts all withdrawals and deposits until it is resumed
@@ -137,13 +121,10 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce, "--bridge-address",
-                   bridge_address, "--private-key", private_key]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce,
-                   "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass]
+
+    command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce,
+                "--bridge-address",
+                bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -155,21 +136,17 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, private_
     return trx_sig
 
 
-def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to resume bridge operations from the stopped state
 
     bridge_address = erc20 bridge address
     private_key = eth_wallet_address
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
-                   "--bridge-address",
-                   bridge_address, "--private-key", private_key]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
-                   "--bridge-address",
-                   bridge_address, "--passphrase-file", node_wallet_pass]
+
+    command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
+                "--bridge-address",
+                bridge_address, "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -182,7 +159,7 @@ def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, privat
 
 
 def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit, threshold, nonce, bridge_address,
-                                       private_key, clef_address, node_wallet_pass):
+                                       node_wallet_pass):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
 
@@ -191,16 +168,11 @@ def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit,
     token_address = asset token address
     private_key = eth_wallet_address
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
-                   threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
-                   "--bridge-address",
-                   bridge_address, "--token-address", token_address, "--private-key", private_key]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
-                   threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
-                   "--bridge-address",bridge_address, "--token-address", token_address,
-                   "--passphrase-file", node_wallet_pass]
+
+    command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
+                threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
+                "--bridge-address",bridge_address, "--token-address", token_address,
+                "--passphrase-file", node_wallet_pass]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -360,6 +332,37 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     return imported_wallet
 
 
+
+def generate_ethereum_node_wallet(network_node):
+    """
+    Import a wallet into the node
+    """
+    nodewallet_passphrase = network_node.get_vega_passphrase_file()
+    nodewallet_eth_passphrase = network_node.get_eth_nodewallet_passphrase_file()
+    node_home = network_node.get_vega_home()
+    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
+    # wallet_name = "created-wallet"
+
+    command = [
+        VEGA_BIN, 
+        "nodewallet", "generate", 
+        "--home", node_home, 
+        "--chain", "ethereum",
+        "--passphrase-file", nodewallet_passphrase,
+        "--wallet-passphrase-file", nodewallet_eth_passphrase,
+        "--output", "json", 
+        "--force"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error generate new ethereum wallet for the node {output.stderr}"
+    generated_wallet = json.loads(output.stdout)
+    return generated_wallet
+
+
 def reload_node_wallet(node_details=None, chain="ethereum"):
     """
     Reload wallet into node
@@ -376,7 +379,8 @@ def reload_node_wallet(node_details=None, chain="ethereum"):
                             capture_output=True,
                             universal_newlines=True,
                             encoding='UTF-8')
-
+    logging.info(output.stdout)
+    logging.info(output.stderr)
     assert output.stderr == "", f"Error reloading wallet for the node {output.stderr}"
     wallet_keys = json.loads(output.stdout)
     return wallet_keys
@@ -450,23 +454,46 @@ def announce_node(node, from_epoch):
    return output.returncode, output.stdout, output.stderr
 
 
+def rotate_eth_key(node, old_address, target_block, submitter):
+   """
+   Call the vega binary after importing a new ethereum key to send a signed rotation command to core
+   """
 
-def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, private_key, clef_address, node_wallet_pass):
+   # if we're inside the container we need the address of the outside so change the config
+   cfg = node.read_vega_config()
+   network_addr = BASE_URL["network_addr"] 
+   port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
+   cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
+   cfg["API"]["IP"] = network_addr
+   node.write_vega_config(cfg)
+
+   command = [ VEGA_BIN, "rotate_eth_key", 
+      "--home", node.get_vega_home(),
+      "--passphrase-file", node.get_vega_passphrase_file(),
+      "--output", "json",
+      "--target-block", str(target_block),
+      "--rotate-from", old_address,
+      "--submitter-address", submitter,
+   ]
+
+   logging.info(" ".join(command))
+   output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
+   logging.info(output.stdout)
+   logging.info(output.stderr)
+   assert output.returncode == 0
+   return json.loads(output.stdout)
+
+
+def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, node_wallet_pass):
     """
     Return the signatures required to remove old_signer from the multisig contract when submitted by submitter
     """
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
-               "--nonce", nonce,
-               "--private-key", private_key,
-               "--old-signer", old_signer,
-               "--submitter", submitter ]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
-               "--nonce", nonce,
-               "--passphrase-file", node_wallet_pass, 
-               "--old-signer", old_signer,
-               "--submitter", submitter ]
+
+    command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
+            "--nonce", nonce,
+            "--passphrase-file", node_wallet_pass, 
+            "--old-signer", old_signer,
+            "--submitter", submitter ]
 
     logging.info(" ".join(command))
     output = subprocess.run(command,
@@ -479,23 +506,16 @@ def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, pri
     return trx_sig
 
 
-def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, private_key, clef_address, node_wallet_pass):
+def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_wallet_pass):
     """
     Return the signatures required to add new_signer from the multisig contract when submitted by submitter
     """
     
-    if clef_address == "":
-        command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
-               "--nonce", nonce,
-               "--private-key", private_key,
-               "--new-signer", new_signer,
-               "--submitter", submitter ]
-    else:
-        command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
-               "--nonce", nonce,
-               "--passphrase-file", node_wallet_pass, 
-               "--new-signer", new_signer,
-               "--submitter", submitter ]
+    command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
+            "--nonce", nonce,
+            "--passphrase-file", node_wallet_pass, 
+            "--new-signer", new_signer,
+            "--submitter", submitter ]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

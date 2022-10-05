@@ -919,7 +919,7 @@ def test_estimate_fee_endpoint(context):
         selector = get_url_selector(selector=selectors["datanode.api.v2.TradingDataService.EstimateFee"],
                                     selector_parameters={'market_id': market_id})
         estimate_fee_url = urllib.parse.urljoin(api_v2_url, selector)
-        filtered_estimate_fee_url = estimate_fee_url + f'?order.market_id={market_id}&order.price={price}&order.size={size}'
+        filtered_estimate_fee_url = estimate_fee_url + f'?market_id={market_id}&price={price}&size={size}'
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_fee_url])
         estimated_fee = response.json().get("fee")
 
@@ -949,7 +949,7 @@ def test_estimate_margin_endpoint(context):
         selector = get_url_selector(selector=selectors["datanode.api.v2.TradingDataService.EstimateMargin"],
                                     selector_parameters={'market_id': market_id})
         estimate_margin_url = urllib.parse.urljoin(api_v2_url, selector)
-        filtered_estimate_margin_url = estimate_margin_url + f'?order.market_id={market_id}&order.price={price}&order.size={size}&order.side={side}'
+        filtered_estimate_margin_url = estimate_margin_url + f'?market_id={market_id}&price={price}&size={size}&side={side}'
         response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_estimate_margin_url])
         estimated_margin = response.json().get("marginLevels")
 
