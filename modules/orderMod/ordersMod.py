@@ -40,7 +40,8 @@ def limit_order_submit(context,
                        already_scaled=False,
                        confirm_status=True,
                        reason=None,
-                       tx_err=None
+                       tx_err=None,
+                       return_request_command=False
                        ):
 
     # check and convert price and size in case set to exponential
@@ -79,6 +80,8 @@ def limit_order_submit(context,
             "reference": ord_ref,
         }
     }
+    if return_request_command:
+        return req
     logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     if "txHash" not in wallet_response:
@@ -1230,7 +1233,7 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False, timeout=10):
         return None
 
 
-def Get_Order_ByRef(ref_id, timeout=15):
+def Get_Order_ByRef(ref_id, timeout=15, assert_response=True):
     order = {}
     now = time.time()
     while time.time() <= now + timeout:
@@ -1246,7 +1249,8 @@ def Get_Order_ByRef(ref_id, timeout=15):
             time.sleep(0.2)
         else:
             break
-    assert order, f"Unable to retrieve OrderByReference within {timeout} seconds {ref_id}"
+    if assert_response:
+        assert order, f"Unable to retrieve ListOrdersRequest within {timeout} seconds {ref_id}"
     return order
 
 

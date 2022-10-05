@@ -1,12 +1,14 @@
 import binascii
 import json
 import logging
+import time
 
 import pytest
 
 from modules.apiMod.apiMod import API
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
 from modules.govMod import governMod
 from modules.utils import utils
@@ -834,7 +836,7 @@ def test_submit_transaction_to_node(context):
     Checked the logs and looks like the txn isn't reaching core - not sure why
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
@@ -848,7 +850,7 @@ def test_submit_transaction_to_node(context):
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -936,19 +938,19 @@ def test_submit_transaction_to_node_invalid_signature(context):
     If a signature is invalid, the transaction is not sent to the chain, an error is returned (0022-AUTH-011)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
 
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -1016,19 +1018,19 @@ def test_submit_transaction_to_node_with_blank_signature(context):
     A transaction with no signature is rejected (0022-AUTH-014)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
 
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -1096,18 +1098,18 @@ def test_submit_transaction_to_node_with_no_signature(context):
     A transaction with no signature is rejected (0022-AUTH-014)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -1166,19 +1168,19 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     A partyId that is not a valid public key is inherently invalid, and should be rejected (0022-AUTH-015)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
 
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -1246,36 +1248,38 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     assert proposal_details["data"]["proposal"]["reason"] == "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"
 
 
+@pytest.mark.spam
+@pytest.mark.pow
 @pytest.mark.full
 def test_submit_transaction_to_node_invalid_proof_of_work(context):
     """
     A message with a missing/wrong PoW is rejected (0072-SPPW-001)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
 
     transaction_info = {transaction_type: transaction}
 
     # Create the input data
-    input_data = create_transaction_input_data(block_height=block_height, transaction_info=transaction_info)
+    input_data = Wallet.create_transaction_input_data(block_height=block_height, transaction_info=transaction_info)
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
     input_data_serialised = chain_id_bytes + input_data.SerializeToString()
 
     # Public key that will be used to sign the transaction
     pub_key = context["valid_proposer"][0][1]
     # Generate the signature for the transaction to be sent
-    hex_signature = get_transaction_signature(context=context, input_data_serialised=input_data_serialised)
+    hex_signature = Wallet.get_transaction_signature(context=context, input_data_serialised=input_data_serialised)
 
     # Create transaction using invalid proof of work details
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
@@ -1341,19 +1345,19 @@ def test_submit_transaction_to_tendermint_invalid_signature(context):
     If a signature is invalid the transaction is discarded. (0022-AUTH-013)
     """
     # Retrieve and store key data that's required for the proof of work calculation
-    block_height, block_hash, chain_id = get_key_node_details()
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
     # Create a new valid proposal
     proposal_id = create_valid_proposal(context)
 
     # Create a simple transaction to be submitted to core
     # Creating a vote submission transaction for testing purposes
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    transaction_type, transaction = Wallet.create_vote_submission_transaction(proposal_id=proposal_id)
 
     transaction_info = {transaction_type: transaction}
 
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
     nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
@@ -1402,17 +1406,6 @@ def test_submit_transaction_to_tendermint_invalid_signature(context):
     assert txn_block is False, f"Expected NOT to find transaction , but found transaction with hash {txn_hash}"
 
 
-def get_key_node_details():
-    # Retrieve and store key data that's required for the proof of work calculation
-    node_statistics = networkMod.get_api_statistics()
-
-    # Store the values to be used in proof of work calculations
-    block_height = node_statistics.statistics.block_height
-    block_hash = node_statistics.statistics.block_hash
-    chain_id = node_statistics.statistics.chain_id
-    return block_height, block_hash, chain_id
-
-
 def create_valid_proposal(context):
     # Create a new valid proposal
     proposer = context['valid_proposer'][0][0]
@@ -1425,37 +1418,6 @@ def create_valid_proposal(context):
     return proposal.id
 
 
-def create_vote_submission_transaction(proposal_id=None):
-    # Create a simple transaction to be submitted to core
-    # Creating a vote submission transaction for testing purposes
-    transaction_type = "vote_submission"
-    transaction = commands_protos.VoteSubmission(
-        value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id=proposal_id
-    )
-    return transaction_type, transaction
 
 
-def create_transaction_input_data(block_height=None, transaction_info=None):
-    input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
-        block_height=block_height,
-        **transaction_info
-    )
-    return input_data
-
-
-def get_transaction_signature(context=None, input_data_serialised=None):
-    wallet_name = context["valid_proposer"][0][0]
-    pub_key = context["valid_proposer"][0][1]
-
-    # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
-    assert r.status_code == 200
-    r = wcli.signtx(base64_input_data, pub_key)
-    logging.info(f"Signature is {r.text}")
-    hex_signature = json.loads(r.text)["hexSignature"]
-    return hex_signature
 
