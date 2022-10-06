@@ -36,8 +36,7 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     # given we are stopping 2 nodes out of 5 we need the remaining 3 to have >70% of the delegations otherwise the network stops
     # so we undelegate some from the shutdown ones
     for n in chosen_nodes:
-        idx = networkMod.get_node_idx_for_node(n['pubKey'])
-        networkMod.self_undelegate(context, idx, 400, already_scaled=False)
+        networkMod.self_undelegate(context, n['id'], 400, already_scaled=False)
 
     utils.reset_epoch(context, epoch_len="50s")
 
@@ -45,7 +44,7 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     # announce a new node that will be promoted
     new_node = node_generator()
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['index'], 200, already_scaled=False)
+    networkMod.self_delegate(context, new_node['id'], 200, already_scaled=False)
     _,ez_nodes,_ = utils.wait_for_node_types(5, 1, 0)
     utils.pause_until_new_epoch()
 
@@ -148,7 +147,7 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
 
     # demote the node again
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
-    networkMod.self_undelegate(context, new_node['index'], tokens=new_node_stake, already_scaled=True)
+    networkMod.self_undelegate(context, new_node['id'], tokens=new_node_stake, already_scaled=True)
     utils.pause_until_new_epoch()
     _, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
     assert new_node['id'] in [n['id'] for n in ez_nodes], f"{new_node['id']} was not demoted to ersatz"
@@ -207,7 +206,7 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
     # self-delegate to the pending validator
-    networkMod.self_delegate(context, new_node['index'], 10)
+    networkMod.self_delegate(context, new_node['id'], 10)
     utils.pause_until_new_epoch()
 
     # verify that at the end of the epoch they are promoted to tendermint validator
@@ -243,7 +242,7 @@ def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
     for i in range(1,3):
         new_node_details = node_generator()
         new_node_details['id'] = utils.announce_node_to_pending(new_node_details["network_node"], new_node_details['pubKey'], new_node_details['index'])
-        networkMod.self_delegate(context, new_node_details["index"], 1000)
+        networkMod.self_delegate(context, new_node_details["id"], 1000)
         _, _, pnodes = utils.wait_for_node_types(3, 2, i)
 
         assert new_node_details['id'] in {n['id'] for n in pnodes}, f"expected {new_node_details['id']} to be a pending node but it is not"
@@ -287,7 +286,7 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     # now undelegate from one of the 4 tendermint nodes
     chosen_node = networkMod.get_node_details()[-1]
     logging.info(f"chosen node: {chosen_node}")
-    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(chosen_node['pubKey']), 145, already_scaled=False)
+    networkMod.self_undelegate(context, chosen_node['id'], 145, already_scaled=False)
 
     # wait until the announced nodes will appear
     while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
@@ -371,7 +370,7 @@ def test_two_empty_spots_only_one_available_replace(context, require_five_nodes,
     utils.announce_nodes_to_pending([new_node1, new_node2])
 
     #self-delegate to only one of the nodes
-    networkMod.self_delegate(context, new_node1["index"], 10, already_scaled=False)
+    networkMod.self_delegate(context, new_node1["network_node"].get_node_id(), 10, already_scaled=False)
 
     utils.pause_until_new_epoch(no_epochs=1)
 
@@ -413,7 +412,7 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     node_generator = new_node_generator
     new_node = node_generator()
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['index'], 100, already_scaled=False)
+    networkMod.self_delegate(context, new_node['id'], 100, already_scaled=False)
 
 
 

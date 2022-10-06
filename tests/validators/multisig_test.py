@@ -25,7 +25,7 @@ def test_multisig_scores(context, with_dropped_node):
     validator_index = new_node.get_index()
     new_node_id = utils.announce_node_to_pending(new_node, node_wallet_pk, validator_index)
     
-    networkMod.self_delegate(context, validator_index, 100000)
+    networkMod.self_delegate(context, new_node_id, 100000)
 
     utils.wait_for_node_types(5, 0, 0)
     utils.pause_until_new_epoch() # we need to pause for another epoch because we look at the previous and the promoted node may still be pending in that epoch
@@ -63,8 +63,7 @@ def test_multisig_scores(context, with_dropped_node):
     node_detail = networkMod.get_node_details(node=new_node_id)
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
-        node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-        networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        networkMod.self_undelegate(context, node_detail['id'], n_staked_total, already_scaled=True)
     
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
@@ -129,7 +128,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
 
 
     # change network parameters and delegations such that out node to demote is under the necessary threshold
-    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(node_to_demote['pubKey']), 5, already_scaled=False)
+    networkMod.self_undelegate(context, node_to_demote['id'], 5, already_scaled=False)
     governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "7000000000000000000")
     utils.pause_until_new_epoch()
 

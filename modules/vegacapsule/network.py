@@ -349,7 +349,7 @@ class Network:
         c = settings.get_context()
         # Add pubkeys for the validators so that we can send validator transactions.
         for node in Network.list_nodes(mode="validator"):
-            ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_index())
+            ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
             c['pubkeys'][ruser] = node_wallet_pk
 
 
@@ -1722,8 +1722,7 @@ class NodeDropper:
 
         n_staked_total = int(node_detail["stakedTotal"])
         if n_staked_total > 0:
-            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-            networkMod.self_undelegate(self._context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(self._context, node_detail['id'], n_staked_total, already_scaled=True)
             networkMod.remove_self_stake(self._context, node_detail)
 
         utils.wait_for_node_removal(node_detail['id'])
@@ -1747,4 +1746,4 @@ class NodeDropper:
 
                 context = get_context()
                 # delegate again so we've back to before
-                networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node[1]), 2)
+                networkMod.self_delegate(context, dropped_node[1].get_node_id(), 2)

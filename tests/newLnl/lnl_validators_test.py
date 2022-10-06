@@ -120,7 +120,7 @@ def test_restart_from_checkpoint_extra_ersatz(context, require_five_nodes, new_n
     for _ in range(0,2):
         new_node_details = node_generator()
         new_node_details['id'] = utils.announce_node_to_pending(new_node_details["network_node"], new_node_details['pubKey'], new_node_details['index'])
-        networkMod.self_delegate(context, new_node_details["index"], 1)
+        networkMod.self_delegate(context, new_node_details['id'], 1)
 
     # wait until we have the configuration we expect
     utils.pause_until_new_epoch() 
@@ -147,13 +147,11 @@ def set_delegation(context, node_details, target):
             continue
 
         if to_stake > 0:
-            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-            networkMod.self_delegate(context, node_idx, to_stake, already_scaled=True)
+            networkMod.self_delegate(context, node_detail['id'], to_stake, already_scaled=True)
             continue
 
         if to_stake < 0:
-            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-            networkMod.self_undelegate(context, node_idx, abs(to_stake), already_scaled=True)
+            networkMod.self_undelegate(context, node_detail['id'], abs(to_stake), already_scaled=True)
             continue
 
 
