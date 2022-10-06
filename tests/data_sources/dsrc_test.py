@@ -451,7 +451,7 @@ def test_oracles_available_through_api(context,
     datasource_trader = o_traders[2]
     randomstring = utils.stringRand(5)
 
-    datasource__pubkey = context['pubkeys'][datasource_trader]
+    datasource_pubkey = context['pubkeys'][datasource_trader]
     oracle = governMod.Oracle(context=context,
                               public_key=datasource_trader,
                               settlement_key_name="oracle.test.settlement" + randomstring,
@@ -464,24 +464,19 @@ def test_oracles_available_through_api(context,
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource_pubkey)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # terminate trading and recheck oracle status
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
-
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource__pubkey)
-
-    assert termination_oracle["status"] == "STATUS_ACTIVE"
-    assert settlement_oracle["status"] == "STATUS_ACTIVE"
-
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey)
     # settle and check status again
     oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
-    marketsTrading.wait_for_oracle_spec_deactivation(datasource__pubkey)
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey, including_settlement=True)
 
 
 @pytest.mark.full
