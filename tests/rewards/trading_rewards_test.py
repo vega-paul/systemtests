@@ -1026,12 +1026,12 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     At the end of epoch 3, the 20000 USDC rewards should be distributed again to the market creator's general balance.
     The reward pool balance should be 0.
     """
-    astsMod.create_asset(context=context, asset_name="paced_Rewards_AssetID", quantum=10 ** 18)
+    astsMod.create_asset(context=context, asset_name="AssetID", quantum=10 ** 18)
 
     marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader45",
                            update_balance=True,
-                           asset_to_deposit="paced_Rewards_AssetID", new_trader_set=True)
-    governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="paced_Rewards_AssetID")
+                           asset_to_deposit="AssetID", new_trader_set=True)
+    governMod.market(context=context, prefix="MarketID", create_new=True, asset_to_use="AssetID")
     governMod.param_change(context, keyChange='rewards.marketCreationQuantumMultiple', valChange="1000000")
     market_threshold = calculate_market_threshold_value(market_id=context['MarketID'])
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
