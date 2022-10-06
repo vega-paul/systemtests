@@ -457,6 +457,7 @@ def test_spam_blocked_for_4_epochs():
 @pytest.mark.spam
 @pytest.mark.full
 @pytest.mark.pow
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/specs/issues/1291")
 def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(context, market):
     """
     Linking too many transactions to the same block is detected and leads to a blocking of that account
@@ -537,6 +538,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(co
 
 @pytest.mark.spam
 @pytest.mark.pow
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/specs/issues/1291")
 def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(context, market):
     """
     Linking too many transactions with a low difficulty level to a block is detected and leads to blocking of the account
@@ -620,6 +622,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
 @pytest.mark.spam
 @pytest.mark.pow
 @pytest.mark.full
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/specs/issues/1291")
 def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(context):
     """
     Reusing the same PoW for several messages is detected and leads to a blocking of the account (0072-SPPW-002)
@@ -709,6 +712,7 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
 @pytest.mark.spam
 @pytest.mark.pow
 @pytest.mark.full
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/specs/issues/1291")
 def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_rejected(context):
     """
     Reusing a transaction identifier in a way that several transactions with the same ID end up in the same block
