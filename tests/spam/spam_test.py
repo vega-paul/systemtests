@@ -119,8 +119,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
     delegator = settings.context['delegator_more_than_spam'][0]
     tokens_to_delegate = settings.context[network_params]['spam.protection.delegation.min.tokens']
     max_delegations = int(settings.context[network_params]['spam.protection.max.delegations'])
-    ruser, node_wallet_pk = networkMod.wallet_return_token(1)
-    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    node_id = node_details[0]['id']
     token = network.Token()
 
     utils.reset_epoch(settings.context, epoch_len='30s')
@@ -154,7 +153,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
         success = all(x == block_heights[0] for x in block_heights)
         if not success:
             logging.info(f"Failed attempt at setting up spam test. Wait for new epoch to try again. Block heights were: {block_heights}")
-            networkMod.undelegate_all_for_trader(utils.trader_lookup(delegator))
+            networkMod.undelegate_all_for_trader(delegator)
             utils.pause_until_new_epoch()
 
     assert success, f"Cannot continue test - Unable to produce 3x delegations in same block. Last attempt was: {block_heights}"
@@ -180,8 +179,7 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
     staking_bridge = network.StakingBridge()
     tokens_staked = staking_bridge.stakingBridgeBalance(delegator_less_than_one_token[2],
                                                         delegator_less_than_one_token[1])
-    ruser, node_wallet_pk = networkMod.wallet_return_token(1)
-    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    node_id = node_details[0]['id']
     delegate_resp = networkMod.Delegate_Submission(
         context=settings.context,
         node_id=node_id,

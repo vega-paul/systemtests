@@ -114,12 +114,10 @@ def test_ersatz_reward_split(context, require_five_nodes):
 
     logging.info("069-VCBS-022 uneven delegations between the nodes, then check the maths")
     for i, node in enumerate(tendermint):
-        node_idx = networkMod.get_node_idx_for_node(node['pubKey'])
-        networkMod.self_undelegate(context, node_idx, (1 + i) * 100, already_scaled=False)
+        networkMod.self_undelegate(context, node['id'], (1 + i) * 100, already_scaled=False)
 
     for i, node in enumerate(ersatz):
-        node_idx = networkMod.get_node_idx_for_node(node['pubKey'])
-        networkMod.self_undelegate(context, node_idx, (1 + i) * 100, already_scaled=False)
+        networkMod.self_undelegate(context, node['id'], (1 + i) * 100, already_scaled=False)
     utils.pause_until_new_epoch()
 
     fund_global_reward_account(context=context, token_amount=1)
@@ -231,13 +229,11 @@ def set_delegation(context, node_details, target):
             continue
 
         if to_stake > 0:
-            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-            networkMod.self_delegate(context, node_idx, to_stake, already_scaled=True)
+            networkMod.self_delegate(context, node_detail['id'], to_stake, already_scaled=True)
             continue
 
         if to_stake < 0:
-            node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-            networkMod.self_undelegate(context, node_idx, abs(to_stake), already_scaled=True)
+            networkMod.self_undelegate(context, node_detail['id'], abs(to_stake), already_scaled=True)
             continue
 
 

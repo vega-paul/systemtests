@@ -84,8 +84,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) delegate an equal stake to all nodes")
     for node_detail in node_details:
-        node_idx =  networkMod.get_node_idx_for_node(node_detail["pubKey"])
-        networkMod.self_delegate(context, node_idx, 1000)
+        networkMod.self_delegate(context, node_detail['id'], 1000)
 
     utils.pause_until_new_epoch()
 
@@ -99,7 +98,7 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
     undelegated = node_details[0]["pubKey"]
-    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(undelegated), 1000)
+    networkMod.self_undelegate(context, node_details[0]['id'], 1000)
 
     utils.pause_until_new_epoch()
 
@@ -120,9 +119,8 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
     node_id_to_delegated = dict()
     for i, node_detail in enumerate(node_details):
         amount = 1000 + (100 * (i+1)) # each node has 100 more than the previous
-        node_idx = networkMod.get_node_idx_for_node(node_detail["pubKey"])
         node_id_to_delegated[node_detail["id"]] = amount
-        networkMod.self_delegate(context, node_idx, amount)
+        networkMod.self_delegate(context, node_detail['id'], amount)
         total_delegated += amount
 
     utils.pause_until_new_epoch()

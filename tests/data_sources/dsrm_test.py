@@ -259,69 +259,13 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     # terminate trading using one oracle key form the set and recheck oracle status
     oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_1)
     wait_for_market_terminated(_market1.id)
-
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
-
-    assert termination_oracle["status"] == "STATUS_ACTIVE"
-    assert settlement_oracle["status"] == "STATUS_ACTIVE"
+    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)
 
     # settle using another oracle key from the set and wait until oracle deactivates
     oracle.send_message({oracle.settlement_key_name: "90"}, trader_good_2)
     wait_for_market_settled(_market1.id)
 
-    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)
-
-
-def get_termination_and_settlement_specs(market_id):
-    market_params = get_market(market_id)
-    future_params = market_params['tradableInstrument']['instrument']['future']
-    settlement_spec = future_params['oracleSpecForSettlementData']
-    termination_spec = future_params['oracleSpecForTradingTermination']
-    # logging.info(f'\nMARKET PARAMS active:\n{market_params}')
-    # logging.info(f'\ntermination status:\n{termination_spec["status"]}')
-    # logging.info(f'\ntermination id:\n{termination_spec["id"]}')
-    # logging.info(f'\nsettlement status:\n{settlement_spec["status"]}')
-    # logging.info(f'\nsettlement id:\n{settlement_spec["id"]}')
-    return termination_spec, settlement_spec
-
-
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/5697")
-def test_oracle_status_change_via_market_details(context,
-                                                 dsrm_proposer,
-                                                 liq_prov,
-                                                 dsrm_traders,
-                                                 dsrm_asset):
-    """
-    Oracle spec id and status are updated in market details API response
-    """
-    proposer = dsrm_proposer
-    oracle1 = governMod.Oracle(context=context,
-                               public_key=proposer,
-                               settlement_key_name="oracle.test.settlement",
-                               settlement_condition="GtThanEqual",
-                               settlement_value="130",
-                               termination_key_name="oracle.test.termination",
-                               termination_value="True"
-                               )
-    # propose, terminate and settle first market
-    _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle1)
-    _market.propose(proposer, state="Enacted")
-    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
-    assert termination_spec["status"] == 'STATUS_ACTIVE'
-    assert settlement_spec["status"] == 'STATUS_ACTIVE'
-
-    oracle1.send_message({oracle1.termination_key_name: "True"})
-    wait_for_market_terminated(_market.id)
-    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
-    assert termination_spec["status"] == 'STATUS_ACTIVE'
-    assert settlement_spec["status"] == 'STATUS_ACTIVE'
-
-    oracle1.send_message({oracle1.settlement_key_name: "130"})
-    wait_for_market_settled(_market.id)
-
-    termination_spec, settlement_spec = get_termination_and_settlement_specs(_market.id)
-    assert termination_spec["status"] == 'STATUS_DEACTIVATED'
-    assert settlement_spec["status"] == 'STATUS_DEACTIVATED'
+    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set, including_settlement=True)
 
 
 @pytest.mark.full

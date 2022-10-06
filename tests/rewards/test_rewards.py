@@ -354,12 +354,11 @@ def test_rewards_minimum_validator_stake(context):
     for n in node_details:
         # undelegate the self delegated
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch
     # for the delegations to be updated
@@ -450,12 +449,11 @@ def test_rewards_validator_delegation_share(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Make sure there are delegations from users
     tokens_to_delegate = str(1500000000000000000)
@@ -729,12 +727,11 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Get the number of signers on the multisig contract
     node = Network.get_node(node_details[0]['id'])
@@ -796,10 +793,9 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
             validator_to_be_demoted_pk = n["pubKey"]
             validator_to_be_demoted_node_id = n["id"]
             n_staked_total = int(n["stakedByOperator"])
-            node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
             if n_staked_total > 0:
                 # Un delegate some the tokens from the node
-                networkMod.self_undelegate(context, node_idx, int(n_staked_total - 3000000000000000000),
+                networkMod.self_undelegate(context, n['id'], int(n_staked_total - 3000000000000000000),
                                             already_scaled=True)
                 break
 
@@ -1237,10 +1233,9 @@ def undelegate_all_validator_self_delegations(context=None, amount=None):
     # Iterate through the node details and undelegate
     for n in node_details:
         n_staked_by_operator = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_by_operator > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, amount, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], amount, already_scaled=True)
 
 
 def undelegate_all_delegator_delegations(context=None, amount=None):

@@ -88,7 +88,7 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
     assert_node_status(new_node['pubKey'], 'VALIDATOR_NODE_STATUS_PENDING', 'VALIDATOR_NODE_STATUS_PENDING')
 
     # self delegate to get the positive performance score and wait for some heartbeats to be sent
-    networkMod.self_delegate(context, new_node['index'], 1)
+    networkMod.self_delegate(context, new_node['id'], 1)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 1, 0)
 
