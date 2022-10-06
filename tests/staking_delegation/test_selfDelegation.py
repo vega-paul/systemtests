@@ -1,6 +1,7 @@
 import pytest
 from modules.networkMod import networkMod
 from decorators import timefunc
+from modules.vegacapsule import network
 
 
 @timefunc
@@ -25,8 +26,8 @@ def test_b_node_undelegate(context):
     """
     validator node self un-delegates back to staking bridge
     """
-    node_idx = 1
     tokens = 1
-    updated_stakedByOperator, start_stake, str_tokens, remaining_node_stake = networkMod.self_undelegate(context, node_idx, tokens)
+    node_details = networkMod.get_node_details()
+    updated_stakedByOperator, start_stake, str_tokens, remaining_node_stake = networkMod.self_undelegate(context, node_details[0]['id'], tokens)
     assert int(start_stake) - int(str_tokens) == int(remaining_node_stake)
 

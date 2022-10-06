@@ -2,7 +2,7 @@ import logging
 import pytest
 import settings
 from modules.networkMod import networkMod
-from modules.networkMod.networkMod import get_node_idx_for_node, get_network_param
+from modules.networkMod.networkMod import get_network_param
 from modules.utils import utils
 
 epoch_len = '20s'
@@ -28,17 +28,16 @@ def test_validators_delegating_to_other_validators(context):
 
     # First get Node details
     node_details = networkMod.get_node_details()
-    last_node_pubkey = node_details[4]['pubKey']
+    first_node_id = node_details[0]['id']
     node_count = len(node_details)
     pool = utils.return_pool(workers=node_count)
 
     for idx, node_detail in enumerate(node_details):
-        node_idx = get_node_idx_for_node(node_detail['pubKey'])
         if idx == 4:
-            pool.apply_async(networkMod.self_delegate, (context, idx, 1000, False, None, 0))
+            pool.apply_async(networkMod.self_delegate, (context, node_detail['id'], 1000, False, None, first_node_id))
         else:
             pool.apply_async(networkMod.self_delegate,
-                                            (context, idx, 1000, False))
+                                            (context, node_detail['id'], 1000, False))
 
     pool.close()
     pool.join()
@@ -122,8 +121,7 @@ def test_last_validator_late_self_stake(context):
             continue
         else:
             pool.apply_async(networkMod.self_delegate,
-                                            (context, idx, 1000, False))
-    last_idx = len(node_details) - 1
+                                            (context, node_detail['id'], 1000, False))
     pool.close()
     pool.join()
 
@@ -131,7 +129,7 @@ def test_last_validator_late_self_stake(context):
     utils.pause_until_new_epoch()
     # Check and assert the voting power
     check_validator_tendermint_voting_power()
-    networkMod.self_delegate(context=context, node_idx=last_idx, tokens_to_stake=500)
+    networkMod.self_delegate(context=context, node_id=node_details[-1]['id'], tokens_to_stake=500)
     utils.pause_until_new_epoch()
     check_validator_tendermint_voting_power()
 
@@ -163,7 +161,7 @@ def test_validator_with_stake_but_not_all_delegated(context):
     #self delegate the first n nodes
 
     for idx, node_detail in enumerate(node_details):
-        pool.apply_async(networkMod.self_delegate,(context, idx, 1000, False, 500))
+        pool.apply_async(networkMod.self_delegate,(context, node_detail['id'], 1000, False, 500))
 
     pool.close()
     pool.join()
@@ -263,14 +261,13 @@ def test_validator_non_uniform_delegation(context):
 
     pool = utils.return_pool(workers=len(node_details))
 
-    for n in node_details:
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
+    for node_idx, n in enumerate(node_details):
         if node_idx == 0:
             async_result = pool.apply_async(networkMod.self_delegate,
-                                            (context, node_idx, 500, False))
+                                            (context, n['id'], 500, False))
         else:
             async_result = pool.apply_async(networkMod.self_delegate,
-                                            (context, node_idx, 1000, False))
+                                            (context, n['id'], 1000, False))
 
     pool.close()
     pool.join()
@@ -304,11 +301,10 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
 
     # Iterate through the node details and perform delegations to nodes
     tokens_to_delegate = 1000
-    for n in node_details:
+    for node_idx, n in enumerate(node_details):
         networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if node_idx != 0:
-            pool.apply_async(networkMod.self_delegate, (context, node_idx, int(tokens_to_delegate), False))
+            pool.apply_async(networkMod.self_delegate, (context, n['id'], int(tokens_to_delegate), False))
 
     pool.close()
     pool.join()
@@ -353,8 +349,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
     # Iterate through the node details and un delegate all tokens from all nodes
     for n in node_details:
         networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-        pool.apply_async(networkMod.self_delegate, (context, node_idx, 2000, False))
+        pool.apply_async(networkMod.self_delegate, (context, n['id'], 2000, False))
     pool.close()
     pool.join()
 
@@ -368,8 +363,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
 
     pool = utils.return_pool(workers=len(node_details))
     for n in node_details:
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
-        pool.apply_async(networkMod.self_undelegate, (context, node_idx, 2000, False))
+        pool.apply_async(networkMod.self_undelegate, (context, n['id'], 2000, False))
     pool.close()
     pool.join()
 

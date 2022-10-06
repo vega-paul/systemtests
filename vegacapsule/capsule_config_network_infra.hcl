@@ -26,8 +26,6 @@ EOT
   }
 
   wallet "wallet-1" {
-    binary = "./vegawallet"
-
     template = <<-EOT
 Name = "DV"
 Level = "Info"
@@ -130,8 +128,8 @@ EOT
     count = 1
     mode = "full"
     visor_binary = "./visor"
-      data_node_binary = "./data-node"
-
+    use_data_node = true
+    
     config_templates {
       vega_file = "./vega_full.tmpl"
       data_node_file = "./data_node_full.tmpl"
