@@ -194,7 +194,6 @@ def get_node_wallet_master_key(node_details=None):
 
     command = [VEGA_BIN, "wallet", "info", "-w", wallet_name, "--home", node_home, "create", "--output", "json",
                "--passphrase-file", wallet_passphrase]
-    logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
@@ -367,11 +366,8 @@ def reload_node_wallet(node_details=None, chain="ethereum"):
     """
     Reload wallet into node
     """
-    nodewallet_passphrase = node_details.get_vega_passphrase_file()
+    logging.info(f"reloading node wallet into running node for chain {chain}")
     node_home = node_details.get_vega_home()
-    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    clef_address = BASE_URL['clef']
-
     command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-c", chain, "--output", "json"]
 
     logging.info(" ".join(command))

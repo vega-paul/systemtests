@@ -44,16 +44,15 @@ def test_validator_performance_score(context):
     for n in node_details:
         number_of_validators += 1
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node with tokens more than minimumValidatorStake
         # For the last node , delegate tokens less than minimumValidatorStake
         if number_of_validators == len(node_details):
-            networkMod.self_delegate(context, node_idx, tokens_below_min_validator_stake)
+            networkMod.self_delegate(context, n['id'], tokens_below_min_validator_stake)
         else:
-            networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+            networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power and performance scores of the nodes
@@ -93,12 +92,11 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
@@ -204,12 +202,11 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
     # Iterate through the node details and ensure same number of tokens are delegated to all nodes
     for n in node_details:
         n_staked_total = int(n["stakedByOperator"])
-        node_idx = networkMod.get_node_idx_for_node(node_pubkey=n["pubKey"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, node_idx, n_staked_total,  already_scaled=True)
+            networkMod.self_undelegate(context, n['id'], n_staked_total,  already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, node_idx, tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes

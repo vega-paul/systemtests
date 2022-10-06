@@ -1,9 +1,6 @@
 import pytest
 import secrets
 
-from google.protobuf.json_format import MessageToDict
-
-from modules import vegacapsule
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.vegacapsule import vega_commands
@@ -14,117 +11,51 @@ from modules.govMod import governMod
 from modules.vegacapsule.network import MultiSigControlContract, Network
 from settings import *
 from modules.apiMod.apiMod import API
+from modules.walletMod import walletsMod
 
-from tests.validators.validator_utils import wait_for_signer_event
+from tests.validators.validator_utils import get_previous_epoch, wait_for_signer_event
 
 api = API()
 
 
 @pytest.mark.network_infra
 @pytest.mark.key_rotation
-@pytest.mark.skip("skip until it can be run altogether")
-def test_vega_hot_key_rotation(context):
+def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
     """
     0067-KEYS-002
     Vega hot key rotation
     """
-    utils.reset_epoch(context,'15s')
 
-    # First retrieve the node details of the validator for the key rotation
-    node = network.Network.list_nodes(mode="validator")[1]
+    # rotate with a fresh node
+    node_generator = new_node_generator
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
 
-    # Next retrieve the master key for the node which will be the same as the node ID
-    node_master_key = vega_commands.get_node_wallet_master_key(node)
-    node_master_key = node_master_key["id"]
+    # add a new node and self delegate
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    networkMod.self_delegate(context, new_node['id'], 1, already_scaled=False)
+    utils.wait_for_node_types(6, 0, 0)
+    node = new_node['network_node']
+    node_id = node.get_node_id()
 
-    # For the retrieved node ID identify and store the validator's current public key
-    # This will be the public key that will be rotated
-    api_node_details = networkMod.get_node_details()
-    for n in api_node_details:
-        if n["id"] == node_master_key:
-            wallet_current_key = n["pubKey"]
+    key_rotation = walletsMod.VegaKeyRotator(node)
+    key_rotation.rotate_to_new_key()
+    key_rotation.confirm_rotation_events()
 
-    # For the current validator public key , retrieve and store the stake
-    original_party_stake = networkMod.get_parties_stake(partyId=wallet_current_key)
-    original_party_stake = original_party_stake["currentStakeAvailable"]
-    assert int(original_party_stake) > 0, f"No stake available for the validator public key {wallet_current_key}"
 
-    # For the current validator public key , retrieve and store the delegations
-    epoch_seq = networkMod.getEpochData().epoch.seq
-    original_party_delegation = networkMod.get_api_delegations(party=wallet_current_key, epoch_seq=epoch_seq,
-                                                               node_id=node_master_key)
-    original_party_delegation = original_party_delegation["delegations"][0]["amount"]
-    assert int(
-        original_party_delegation) > 0, f"No delegations available for the validator public key {wallet_current_key}"
+    logging.info("checking stakedByOperator is now 0 given the node's key has changed")
+    node_detail = networkMod.get_node_details(node=node_id)
+    assert node_detail['stakedByOperator'] == "0", f"expected stake-by-operator to be 0, got {node_detail['stakedByOperator']}"
 
-    # Next generate a new public key to replace i.e. a new key to rotate with the old key
-    wallet_keys = vega_commands.generate_node_wallet_key(node)
-    wallet_new_key = wallet_keys["publicKey"]
+    # resolve delegations by undelgating/unstaking from the old key and delegating and staking to the new key
+    key_rotation.resolve_delegations()
 
-    # Next isolate the key to a separate wallet - standard security practice
-    isolated_wallet = vega_commands.isolate_node_wallet_key(node, wallet_new_key)
-    isolated_wallet = isolated_wallet["filePath"]
 
-    # Then import the isolated wallet into the node
-    vega_commands.import_node_wallet(node, isolated_wallet)
+    before_staked_operator = key_rotation.previous_node_details["stakedByOperator"]
+    logging.info(f"checking stakedByOperator is now {before_staked_operator} given the transfer of delegations")
+    node_detail = networkMod.get_node_details(node=node_id)
+    assert node_detail['stakedByOperator'] == before_staked_operator, f"expected stake-by-operator to be {before_staked_operator}, got {node_detail['stakedByOperator']}"
 
-    # Reload the imported wallet i.e. the new public key into validator memory
-    vega_commands.reload_node_wallet(node, chain="vega")
-
-    # Get the block height to set the key rotation transaction target block height
-    stats = networkMod.get_api_statistics()
-    curr_block_height = int(stats.statistics.block_height)
-    target_block = curr_block_height + 5
-
-    # Retrieve and store the chain id as this will need to be passed in the key rotation transaction
-    chain_id = stats.statistics.chain_id
-
-    # All set - now generate the key rotation transaction and submit
-    vega_commands.rotate_node_wallet_key(node, old_pubkey=wallet_current_key, new_pubkey=wallet_new_key,
-                                         target_height=target_block, tx_height=curr_block_height, chain_id=chain_id)
-
-    # Wait for an epoch for the key rotation transaction to be processed
-    utils.pause_until_new_epoch()
-
-    # Check events for the key rotation transaction
-    networkMod.check_key_rotation_from_events(event_type="KeyRotation", node_id=node_master_key,
-                                              old_pubkey=wallet_current_key,
-                                              new_pubkey=wallet_new_key, block_height=target_block)
-
-    # Check the Key rotation transactions from the data node
-    networkMod.check_key_rotation_from_datanode(node_id=node_master_key, old_pubkey=wallet_current_key,
-                                                new_pubkey=wallet_new_key,
-                                                block_height=target_block)
-
-    # Check the node details and ensure that the pubkey of the node has been changed to the new key
-    api_node_details = networkMod.get_node_details(node=node_master_key)
-    assert api_node_details["id"] == node_master_key
-    assert api_node_details["pubKey"] == wallet_new_key
-
-    # Check that the stake and delegations of the old key have been moved over to the new key
-    # Checking the old key first
-    # Wait for an epoch for the stake and delegations of the rotated key to be processed
-    utils.pause_until_new_epoch()
-    epoch_seq = networkMod.getEpochData().epoch.seq
-
-    old_party_stake = networkMod.get_parties_stake(partyId=wallet_current_key)
-    assert old_party_stake[
-               "currentStakeAvailable"] == "0", f"Expected the stake to be 0 but found {old_party_stake['currentStakeAvailable']}"
-
-    old_party_delegation = networkMod.get_api_delegations(party=wallet_current_key, epoch_seq=epoch_seq,
-                                                          node_id=node_master_key)
-    assert old_party_delegation[
-               "delegations"] == [], f"Expected the delegation to be empty but found {old_party_delegation}"
-
-    # Checking the stake and delegations for the new key
-    new_party_stake = networkMod.get_parties_stake(partyId=wallet_new_key)
-    assert new_party_stake[
-               "currentStakeAvailable"] == original_party_stake, f"Expected the stake to be {original_party_stake} but found {new_party_stake['currentStakeAvailable']}"
-
-    new_party_delegation = networkMod.get_api_delegations(party=wallet_new_key, epoch_seq=epoch_seq,
-                                                          node_id=node_master_key)
-    assert new_party_delegation["delegations"][0][
-               "amount"] == original_party_delegation, f"Expected the delegation {original_party_delegation} but found {new_party_delegation['delegations'][0]['amount']}"
 
 
 
@@ -349,7 +280,7 @@ def test_rotation_require_contract_resolution(context, require_five_nodes, new_n
     # add a new node and self delegate
     new_node = node_generator()
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['index'], 1, already_scaled=False)
+    networkMod.self_delegate(context, new_node['id'], 1, already_scaled=False)
     utils.wait_for_node_types(6, 0, 0)
     network_node = new_node['network_node']
     # add it to the multisig
@@ -433,9 +364,10 @@ def test_eth_rotation_invalid_signature(context):
     _, new_eth_key = networkMod.eth_generate_keypair()
 
     # pick a node
-    network_node = Network.list_nodes(mode="validator")[0]
-    original_key = network_node.get_ethereum_address()
-    logging.info(f"rotating ethereum key for node {network_node.get_name()} vega-pk: {network_node.get_vega_pub_key()}, eth-address: {original_key}")
+    node_detail = networkMod.get_node_details()[0]
+    original_key = node_detail["ethereumAddress"]
+    vega_pubkey = node_detail["pubKey"]
+    logging.info(f"rotating ethereum key for node pubkey vega-pk: {vega_pubkey}, eth-address: {original_key}")
     
 
     stats = networkMod.get_api_statistics()
@@ -448,7 +380,7 @@ def test_eth_rotation_invalid_signature(context):
         ethereum_original_key=original_key,
         ethereum_new_key=new_eth_key,
         target_block=curr_block_height + 20,
-        node_idx=networkMod.get_node_idx_for_node(network_node.get_vega_pub_key()),
+        pubkey=vega_pubkey,
         submitter=new_eth_key,
         signature=signature)
     
@@ -473,7 +405,7 @@ def test_no_signatures_for_non_tendermint(context, require_five_nodes, new_node_
     # add a new node and self delegate
     new_node = node_generator()
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['index'], 1, already_scaled=False)
+    networkMod.self_delegate(context, new_node['id'], 1, already_scaled=False)
 
     if node_type == "PENDING":
         governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")

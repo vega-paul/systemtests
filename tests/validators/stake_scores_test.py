@@ -48,7 +48,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
-    networkMod.self_delegate(context, new_node['index'], 5, already_scaled=False)
+    networkMod.self_delegate(context, new_node['id'], 5, already_scaled=False)
     utils.wait_for_node_types(5, 1, 0)
     utils.pause_until_new_epoch() 
 
@@ -64,7 +64,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     chosen_node = tm_nodes[0]
 
     logging.info(f"making the whale {chosen_node['id']}")
-    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(chosen_node["pubKey"]), 5)
+    networkMod.self_delegate(context, chosen_node["id"], 5)
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.1818181818181818, {chosen_node["id"]: 0.2})
@@ -73,7 +73,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
 
 
     logging.info("0069-VCBS-009 tendermint FULL anti-whaling")
-    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(chosen_node["pubKey"]), 95)
+    networkMod.self_delegate(context, chosen_node["id"], 95)
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {})
@@ -112,7 +112,7 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     logging.info("0069-VCBS-007 No antiwhaling for ersatz stake score")
     _, ez_nodes, _ = utils.wait_for_node_types(3, 2, 0)
     the_chosen_node = ez_nodes[0]
-    networkMod.self_undelegate(context, networkMod.get_node_idx_for_node(the_chosen_node['pubKey']), 40, already_scaled=False)
+    networkMod.self_undelegate(context, the_chosen_node['id'], 40, already_scaled=False)
     utils.pause_until_new_epoch()
     
     epoch_data = get_previous_epoch()
@@ -153,7 +153,7 @@ def test_validators_node_joining(context,  require_five_nodes, new_node_generato
     utils.wait_for_node_types(4, 0, 1)
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
-    networkMod.self_delegate(context, dropped_node.get_index(), 10, already_scaled=False)
+    networkMod.self_delegate(context, dropped_node.get_node_id(), 10, already_scaled=False)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 0, 0)
 

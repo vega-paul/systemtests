@@ -1145,38 +1145,18 @@ def get_validator_details_from_nodewallet():
     return validator_pub_key, validator_node_id
 
 
-def get_wallet_token_dv(node_idx):
+def wallet_return_token(node_id):
     wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
     ruser = utils.stringRand(10)
-    file_path = f"{NETWORK_HOME_PATH}/vega/node-eth-keys/wallet-mnemonics.json"
-    with open(file_path, 'r') as mn_data:
-        ganache_mnemonic = json.load(mn_data)[str(node_idx)]
-        node_mnemonic = ganache_mnemonic['mnemonic']
-        r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
-        assert r.status_code == 200
-        key_pairs = wcli.generatekey(good_pass, metadata=[]).text
-        pubkey = json.loads(key_pairs)['key']['pub']
-        return ruser, pubkey
+    network_node = Network.get_node(node_id)
+    assert network_node is not None, f"could not find {node_id} in capsule network, cannot import wallet"
 
-
-def get_wallet_token_capsule(node_idx):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    ruser = utils.stringRand(10)
-    nodes_data = Network.list_nodes(mode="validator")
-    node_data = nodes_data[node_idx]
-    node_mnemonic = node_data.get_vega_wallet_recovery_phrase()
+    node_mnemonic = network_node.get_vega_wallet_recovery_phrase()
     r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
     assert r.status_code == 200
     key_pairs = wcli.generatekey(good_pass, metadata=[]).text
     pubkey = json.loads(key_pairs)['key']['pub']
     return ruser, pubkey
-
-
-def wallet_return_token(node_idx):
-    if (USE_VEGACAPSULE):
-        return get_wallet_token_capsule(node_idx)
-
-    return get_wallet_token_dv(node_idx)
 
 
 def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_scaled=False):
@@ -1201,8 +1181,7 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
     already_scaled = True
 
     for node_detail in node_details:
-        node_idx = get_node_idx_for_node(node_detail['pubKey'])
-        pool.apply_async(self_delegate, (context, node_idx, tokens, True))
+        pool.apply_async(self_delegate, (context, node_detail['id'], tokens, True))
 
     results = []
     for r in func_calls:
@@ -1224,10 +1203,9 @@ def all_nodes_undelegate():
     for node_detail in get_node_details():
         n_staked_total = int(node_detail["stakedByOperator"])
         if n_staked_total > 0:
-            node_idx = get_node_idx_for_node(node_detail['pubKey'])
             profiles.append(
                 {
-                    "node_idx": node_idx,
+                    "node_id": node_detail['id'],
                     "tokens": n_staked_total,
                     "already_scaled": True
                 }
@@ -1242,7 +1220,7 @@ def all_nodes_undelegate():
 def remove_self_stake(context, node_detail):
     staking_bridge = network.StakingBridge()
     node_wallet_pk = node_detail["pubKey"]
-    node_idx = get_node_idx_for_node(node_detail['pubKey'])
+    node_idx = get_node_idx_for_node(node_detail['id'])
     account = get_eth_accounts()[node_idx]
 
     current_balance = staking_bridge.stakingBridgeBalance(account, node_wallet_pk)
@@ -1307,7 +1285,7 @@ def all_nodes_remove_self_stake():
 
 
 @timefunc
-def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, tokens_to_delegate=None, target_node_idx=None):
+def self_delegate(context, node_id, tokens_to_stake, already_scaled=False, tokens_to_delegate=None, target_node_id=None):
     node_details = get_node_details()
     if not already_scaled:
         token = network.Token()
@@ -1317,17 +1295,16 @@ def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, toke
     else:
         scaled_staking_tokens = tokens_to_stake
         scaled_delegation_tokens = tokens_to_delegate if tokens_to_delegate is not None else None
-    ruser, node_wallet_pk = wallet_return_token(node_idx)
-    context['pubkeys'][ruser] = node_wallet_pk
+
+    node_wallet_pk = get_node_details(node=node_id)['pubKey']
+    ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
     node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
     assert node_id is not None
     start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
-    #
-
 
     set_stake_holder(context,
                      int(scaled_staking_tokens),
-                     eth_account=node_idx,
+                     eth_account=get_node_idx_for_node(node_id),
                      pub_wallet=node_wallet_pk,
                      already_scaled=already_scaled)
     """
@@ -1352,13 +1329,11 @@ def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, toke
 
     # what is the target delegation node?
     delegators_node = node_id
-    target_delegation_node_idx = target_node_idx if target_node_idx != None else node_idx
-    node_wallet_user, target_delegation_pub_key = wallet_return_token(node_idx=target_delegation_node_idx)
-    target_delegation_node_id = [n['id'] for n in node_details if n['pubKey'] == target_delegation_pub_key][0]
+    if target_node_id is None:
+        target_node_id = node_id
 
     # what % of staked is currently delegated?
-
-    nodes_current_delegation = [n['stakedTotal'] for n in node_details if n['id'] == target_delegation_node_id][0]
+    nodes_current_delegation = [n['stakedTotal'] for n in node_details if n['id'] == target_node_id][0]
     if nodes_association > 0:
         delegation_percentage_of_association = int(nodes_current_delegation) / int(nodes_association) * 100
     else:
@@ -1372,7 +1347,7 @@ def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, toke
     delegate_amount = scaled_delegation_tokens if scaled_delegation_tokens is not None else scaled_staking_tokens
     if not auto_delegation_trigger:
         logging.info(f"{delegators_node=} delegates {delegate_amount=} from vega wallet {node_wallet_pk=} to {node_id=}")
-        Delegate_Submission(context, target_delegation_node_id, ruser, str(delegate_amount))
+        Delegate_Submission(context, target_node_id, ruser, str(delegate_amount))
     else:
         logging.info(
             f"Node will self-delegate as {delegation_percentage_of_association=}%")
@@ -1394,12 +1369,12 @@ def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, toke
     # do we confirm stakedByDelegates in the case of validator to another validator delegation
     # or stakedByOperator which is self delegation
 
-    stakedBy = 'stakedByDelegates' if delegators_node != target_delegation_node_id else 'stakedByOperator'
+    stakedBy = 'stakedByDelegates' if delegators_node != target_node_id else 'stakedByOperator'
 
     while now + timeout > time.time():
-        updated_stakedBy = get_node_details(node=target_delegation_node_id)[stakedBy]
+        updated_stakedBy = get_node_details(node=target_node_id)[stakedBy]
         if int(updated_stakedBy) == start_stake + int(delegate_amount):
-            logging.info(f"Node {target_delegation_node_id=} {updated_stakedBy=} == {start_stake=} + {int(delegate_amount)=}")
+            logging.info(f"Node {target_node_id=} {updated_stakedBy=} == {start_stake=} + {int(delegate_amount)=}")
             break
         time.sleep(0.1)
 
@@ -1408,15 +1383,14 @@ def self_delegate(context, node_idx, tokens_to_stake, already_scaled=False, toke
     return int(updated_stakedBy), start_stake, int(delegate_amount)
 
 
-def self_undelegate(context, node_idx, tokens, already_scaled=False):
-    node_details = get_node_details()
+def self_undelegate(context, node_id, tokens, already_scaled=False):
     if not already_scaled:
         str_tokens = str(network.Token().erc20_token_formatter(tokens))
     else:
         str_tokens = str(tokens)
-    ruser, node_wallet_pk = wallet_return_token(node_idx)
-    context['pubkeys'][ruser] = node_wallet_pk
-    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    node_wallet_pk = get_node_details(node=node_id)['pubKey']
+    ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
+    
     assert node_id is not None
     start_stake = int(get_node_details(node=node_id)['stakedByOperator'])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
@@ -1480,14 +1454,14 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     return account
 
 
-def get_node_idx_for_node(node_pubkey=None):
+def get_node_idx_for_node(node_id):
     # Determine the correct Node ID
-    node_count = len(Network.list_nodes())
-    for node_idx in range(0, node_count):
-        _, node_pub_key = wallet_return_token(node_idx=node_idx)
-        if node_pub_key == node_pubkey:
-            return node_idx
-
+    logging.info(f"looking for {node_id}")
+    for idx, n in enumerate(Network.list_nodes(mode="validator")):
+        logging.info(f"found {n.get_node_id()}")
+        if n.get_node_id() == node_id:
+            return idx
+    assert False, f"could not find not with id {node_id} in capsule list"
 
 def stakeholders(
         context,
@@ -1740,11 +1714,22 @@ def undelegate_all_existing_parties(context, node_id=None):
 def undelegate_Submission(context,
                           node_id,
                           trader,
-                          amount):
+                          amount,
+                          pubKey=None,
+                          ):
+    """
+    Send an undelegate submission into the network to remove `amount` from `node_id` sent in from `trader` which is the wallet-name
+    Setting `pubKey` is a way to choose which pubkey in the wallet to use to perform the transaction (there could be multiple)
+    """
     submission = cmd.UndelegateSubmission(node_id=node_id, amount=amount, method='METHOD_NOW')
     req = {
         'undelegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
+
+    if pubKey is None:
+        pubKey = context['pubkeys'][trader]
+
+    req['pubKey'] = pubKey
     logging.info("UnDelegate Submission %s" % req)
 
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -1759,15 +1744,15 @@ def undelegate_Submission(context,
             raise AssertionError(f"Wallet did not return a hash and tx error found {resp=}")
         else:
             raise AssertionError(f"Wallet did not return a hash and no tx error found? {resp=}")
+    except TypeError as e:
+        raise AssertionError(f"Wallet did not return a hash: {resp}")
     else:
-
-        pubkey = context['pubkeys'][trader]
         delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         assert len(delegation_event) > 0, f"Unable to confirm undelegation trx {txHash}"
         json_del = json.loads(delegation_event[0])['delegationBalance']
         # epoch determines when the core actually received the delegation and we use this for datanode request
         epoch_seq = json_del['epochSeq']
-        wait_for_delegation(context, node_id, pubkey, json_del['amount'], epoch_seq)
+        wait_for_delegation(context, node_id, pubKey, json_del['amount'], epoch_seq)
     return resp
 
 
@@ -1820,7 +1805,7 @@ def wait_for_delegation(context,
     now = time.time()
     if type(amount) == bytes:
         amount = amount.decode("utf-8")
-    logging.info("Waiting for delegation trx to appear on datanode...")
+    logging.info(f"expecting delegation API response for party: {pubkey} to {node_id}, amount: {amount}")
     while not found and time.time() <= now + timeout:
         deles = get_api_delegations(pubkey, node_id=node_id, epoch_seq=epoch_seq)[
             "delegations"]
@@ -1835,10 +1820,10 @@ def wait_for_delegation(context,
     assert found, f"Did not find expected delegation trader={pubkey}, node={node_id}, epoch={epoch_seq}, {amount} in {timeout}s"
 
 
-def undelegate_all_for_party(party):
+def undelegate_all_for_trader(trader):
     """Undelegates all stake for a party."""
     # from modules.data_generator import Prep_Data
-    pubkey = get_context()["pubkeys"][party]
+    pubkey = get_context()["pubkeys"][trader]
     logging.info(f"Undelegating stake for party: {pubkey}")
     nodes = get_node_details()
     for node in nodes:
@@ -1846,7 +1831,7 @@ def undelegate_all_for_party(party):
                                     epoch_seq=getEpochData().epoch.seq + 1)['delegations']
         if len(deles) > 0:
             dele = deles[0]
-            undelegate_Submission(get_context(), node['id'], party, dele['amount'])
+            undelegate_Submission(get_context(), node['id'], trader, dele['amount'])
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
@@ -2069,7 +2054,7 @@ def submit_ethereum_key_rotation(
         ethereum_original_key,
         ethereum_new_key,
         target_block,
-        node_idx,
+        pubkey,
         submitter,
         signature
         ):
@@ -2090,8 +2075,7 @@ def submit_ethereum_key_rotation(
     req = {'ethereumKeyRotateSubmission': MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
 
     # In order to sign the above request, retrieve the node index and get the wallet keys to sign-standard functionality
-    ruser, node_wallet_pk = wallet_return_token(node_idx)
-    context['pubkeys'][ruser] = node_wallet_pk
+    ruser = utils.inverse_trader_lookup(context, pubkey)
     epoch_seq = epoch_seq = getEpochData().epoch.seq
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
     assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
@@ -2206,21 +2190,19 @@ def check_key_rotation_from_events(event_type=None,
                                             )
 
     # Assert the data
-    assert len(
-        key_rotation_events) > 0, f"No ethereum rotation event found containing {node_id} {old_pubkey} {new_pubkey} {block_height}"
+    assert len(key_rotation_events) > 0, f"No ethereum rotation event found containing {node_id} {old_pubkey} {new_pubkey} {block_height}"
 
 
 def check_key_rotation_from_datanode(node_id=None, old_pubkey=None, new_pubkey=None, block_height=None):
     key_rotations = get_api_key_rotations_for_node(node_id=node_id)
-    if key_rotations:
-        for i in range(len(key_rotations["rotations"])):
-            if key_rotations["rotations"][i]["oldPubKey"] == old_pubkey and \
-                    key_rotations["rotations"][i]["newPubKey"] == new_pubkey and \
-                    key_rotations["rotations"][i]["blockHeight"] == str(block_height):
-                logging.info(
-                    f"Key Rotation match found Old pubkey {old_pubkey} New pubkey {new_pubkey} Block Height {block_height}")
-                return
-    assert False
+    for rotation in key_rotations["rotations"]:
+        if rotation["oldPubKey"] == old_pubkey and \
+                rotation["newPubKey"] == new_pubkey and \
+                rotation["blockHeight"] == str(block_height):
+            logging.info(
+                f"Key Rotation match found Old pubkey {old_pubkey} New pubkey {new_pubkey} Block Height {block_height}")
+            return
+    assert False, f"failed to find Vega key rotation on the datanode for nodeid {node_id} old_key {old_pubkey} new_pubkey{new_pubkey}"
 
 
 def return_node_id(ethereumAddress):

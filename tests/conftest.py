@@ -36,6 +36,14 @@ def test_run_setup(request, context):
     settings.context = context
     # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
     if not MAINNET_TEST_CASE:
+
+        for n in networkMod.get_node_details():
+
+            # import each nodes wallet into the running wallet service so 
+            # that we can send transactions to the network as if it were from a node
+            ruser, node_wallet_pk = networkMod.wallet_return_token(n['id'])
+            context['pubkeys'][ruser] = node_wallet_pk
+
         networkMod.all_nodes_self_delegate(context, initial_only=True)
 
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
@@ -267,8 +275,7 @@ def drop_node(context):
     logging.info(f"dropping node {node_detail['id']}: {dropped_node.get_ethereum_clef_address()}")
     n_staked_total = int(node_detail["stakedTotal"])
     if n_staked_total > 0:
-        node_idx = networkMod.get_node_idx_for_node(node_detail['pubKey'])
-        networkMod.self_undelegate(context, node_idx, n_staked_total, already_scaled=True)
+        networkMod.self_undelegate(context, node_detail['id'], n_staked_total, already_scaled=True)
         networkMod.remove_self_stake(context, node_detail)
 
     utils.wait_for_node_removal(node_detail['id'])
@@ -294,7 +301,7 @@ def with_dropped_node(context, require_five_nodes):
     networkMod.add_node_to_multisig_contract(dropped_node)
 
     # delegate again so we've back to before
-    networkMod.self_delegate(context, networkMod.get_node_idx_for_node(dropped_node_pk), 2)
+    networkMod.self_delegate(context, dropped_node.get_node_id(), 2)
 
 @pytest.fixture
 def with_dropped_nodes(context, require_five_nodes):
@@ -346,7 +353,7 @@ def new_node_generator():
         new_node.start(snapshot="statesync")
 
         validator_index = new_node.get_index() - 1 
-        ruser, node_wallet_pk = networkMod.wallet_return_token(validator_index)
+        ruser, node_wallet_pk = networkMod.wallet_return_token(new_node.get_node_id())
         context['pubkeys'][ruser] = node_wallet_pk
 
         new_node_details = {
@@ -373,7 +380,8 @@ def new_node_generator():
 
     all_nodes = networkMod.get_node_details()
     for node in new_nodes:
-        node_detail = next((item for item in all_nodes if item["pubKey"] == node["pubKey"]), None)
+        network_node = node['network_node']
+        node_detail = next((item for item in all_nodes if item["id"] == network_node.get_node_id()), None)
         node["details"] = node_detail
 
 
@@ -392,7 +400,7 @@ def new_node_generator():
             # this can result in the post-undelegate checks in `self_undelegate()` failing because when it
             # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
             # to check it
-            ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
+            ruser = utils.inverse_trader_lookup(context, pubkey=node_details['pubKey'])
             networkMod.undelegate_Submission(context, node_details['id'], ruser, str(n_staked_total))
 
     for node in new_nodes:
