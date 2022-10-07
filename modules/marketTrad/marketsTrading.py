@@ -663,15 +663,16 @@ def wait_for_oracle_spec_deactivation(pubkeys, including_settlement=False, timeo
 
     while time.time() < now + timeout:
         oracles = networkMod.get_oracles_by_pubkey_set(pubkeys)
-        termination_oracle, settlement_oracle = oracles
+        status_list = [oracle['status'] for oracle in oracles]
+        logging.info('Waiting for oracle deactivation...')
         if including_settlement:
-            if all([oracle['status'] == 'STATUS_DEACTIVATED' for oracle in oracles]):
+            if status_list.count('STATUS_DEACTIVATED') == 2:
                 logging.info(f'All oracle specs succesfully deactivated')
                 return
             else:
                 time.sleep(1)
         else:
-            if termination_oracle['status'] == 'STATUS_DEACTIVATED':
+            if status_list.count('STATUS_DEACTIVATED') == 1:
                 logging.info(f'Termination oracle spec succesfully deactivated')
                 return
             else:
