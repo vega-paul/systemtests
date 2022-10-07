@@ -2124,9 +2124,9 @@ def CheckNetworkParam(key, val, wait=20):
             break
         else:
             time.sleep(0.2)
+    logging.info(f"Found networkMod param set to: {paramVal[0]}, expected={val}")
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    logging.info(f"Found networkMod param set to: {paramVal[0]}, matched expected={matched}")
-    return matched
+    assert matched, f"Param not set as expected in {wait} seconds. Found: {paramVal[0]}, expected={val}"
 
 
 def check_network_limits(key, val, wait=0):
@@ -2309,8 +2309,7 @@ def param_change(context,
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    assert CheckNetworkParam(keyChange, valChange,
-                             wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
+    CheckNetworkParam(keyChange, valChange, wait=30)
     return proposal
 
 
