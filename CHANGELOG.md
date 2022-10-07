@@ -141,3 +141,4 @@
 - [712](https://github.com/vegaprotocol/system-tests/pull/712) - Add test coverage and support for market updates `0028-GOVE-governance.md`
 - [987](https://github.com/vegaprotocol/system-tests/pull/987) - Additional test for `0069-VCBS-validators_chosen_by_stake`
 - [1202](https://github.com/vegaprotocol/system-tests/pull/1202) - Additional test for `0026-AUCT-auctions.md`
+- [1292](https://github.com/vegaprotocol/system-tests/pull/1292) - Additional tests for `0021-MDAT-market_data_spec.md`
