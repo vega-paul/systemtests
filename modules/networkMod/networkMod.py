@@ -2255,6 +2255,7 @@ def submit_upgrade_proposal_for_nodes(nodes=None, block_height=None, version=Non
 
 def submit_upgrade_proposal(pubkey, block_height, version):
     """Submit a transaction proposing an upgrade to the given version, at the given block height."""
+    logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
     submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=int(block_height), vega_release_tag=version)
     req = {
         'protocolUpgradeProposal': MessageToDict(submission, including_default_value_fields=True)

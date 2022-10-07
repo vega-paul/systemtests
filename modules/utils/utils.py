@@ -1115,7 +1115,7 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_
 def kwarg_map(f, kwargs, send_context=True):
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
     if send_context:
-        return f(context, **kwargs)
+        return f(settings.get_context(), **kwargs)
     else:
         return f(**kwargs)
 
