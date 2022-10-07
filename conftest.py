@@ -71,7 +71,7 @@ def clean_eventscanner_dir():
         os.remove(f)
 
 
-def start_scanners():
+def start_scanners(clean=True):
     python_command = sys.executable
     scanners_list = get_scanners()
     global event_scanner_list
@@ -80,7 +80,8 @@ def start_scanners():
         working_dir.as_posix(),
         (working_dir / "vegaapiclient" / "generated").as_posix(),
     ])
-    event_scanner_list = [subprocess.Popen([python_command, s],
+    start_args = [[python_command, s] if clean else [python_command, s, "--append"] for s in scanners_list]
+    event_scanner_list = [subprocess.Popen(args,
                                            start_new_session=True,
                                            stdout=subprocess.PIPE,
                                            stderr=subprocess.STDOUT,
@@ -88,7 +89,7 @@ def start_scanners():
                                            cwd=working_dir.as_posix(),
                                            env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath)
                                            )
-                          for s in scanners_list]
+                          for args in start_args]
     pids = [popen.pid for popen in event_scanner_list]
     logging.info(f"Scanners starting {pids}")
     check_scanners_for_errors(event_scanner_list)
@@ -177,11 +178,12 @@ def kill_scanners():
     event_scanner_list = []
 
 
-def restart_scanners():
+def restart_scanners(clean=True):
     kill_scanners()
     kill_vegatools()
-    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    start_scanners()
+    if clean:
+        clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+    start_scanners(clean=clean)
 
 
 def get_caller_doc():
@@ -229,10 +231,6 @@ def set_up(request, context):
     # Use the same python binary we're using to run the tests.
     start_scanners()
 
-    # store all network params from datanode ListNetworkParameters which are our network startup values
-    logging.info(f"Storing startup genesis network params")
-    context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
-    context['pubkey:eth_address'] = []
     yield
     kill_scanners()
     flush_logging()
@@ -351,10 +349,3 @@ def save_logs(request, last_lines=None):
                 os.remove(new_file_path)
             with open(new_file_path, 'w') as new_file:
                 new_file.writelines(lines[start_copy_from:])
-
-
-
-
-
-
-

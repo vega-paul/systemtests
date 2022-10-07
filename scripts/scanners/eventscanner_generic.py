@@ -17,8 +17,12 @@ url = BASE_URL["local_vegatools"]
 
 
 def launch_event_scanner(events_to_filter):
-    with open(F"{ROOT_DIR}/eventscanner/{events_to_filter}.txt", 'wb') as output:
-
+    append = args.append
+    open_mode = 'ab' if append else 'wb'
+    with open(F"{ROOT_DIR}/eventscanner/{events_to_filter}.txt", open_mode) as output:
+        if append:
+            # Can't guarantee last use of file was clean. In fact, killing the scanner ends with error and no linebreak.
+            output.writelines([b"\nSCANNERS WERE RESET AT THIS POINT\n"])
         p = subprocess.Popen(
             [
                 VEGA_BIN,
@@ -36,10 +40,16 @@ def launch_event_scanner(events_to_filter):
         if error is not None:
             logging.error(error)
 
-
+parser = argparse.ArgumentParser(description="Redirect local vegatools events to a log file, named for the event.")
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Redirect local vegatools events to a log file, named for the event.")
+    # If running this file manually, must specify event to filter
     parser.add_argument("event_to_filter", type=str, help="A single event you wish to filter for. (Multiple events " +
                                                           "currently not supported). i.e: BUS_EVENT_TYPE_TIME_UPDATE")
-    args = parser.parse_args()
+
+# Can optionally run in "append" mode.
+parser.add_argument("--append", dest="append", default=False, required=False, action="store_true",
+                        help="Specify if you wish to append to existing log files rather than overwrite")
+args = parser.parse_args()
+
+if __name__ == "__main__":
     launch_event_scanner(args.event_to_filter.strip())

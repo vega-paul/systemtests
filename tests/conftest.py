@@ -102,12 +102,11 @@ def write_line(line):
 @pytest.fixture(scope='session')
 def context(request):
     logging.info(f"use_cache is set to: {USE_CACHE}")
-    c = {"pubkeys": {}}
-    settings.context = c
-    c.setdefault('cancel_traders', [])
-    network.Network.add_validators_to_context()
+    c = {}
     if USE_CACHE:
         c = request.config.cache.get("context", c)
+    settings.context = c
+    network.Network.context_setup(c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)
@@ -416,4 +415,3 @@ def new_node_generator():
     for node in new_nodes:
         node["network_node"].stop()
         Network.remove_node(node['network_node'])
-

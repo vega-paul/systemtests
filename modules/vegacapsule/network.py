@@ -149,7 +149,7 @@ class Network:
             Network.start_network()
 
         if check_ready:
-            conftest.restart_scanners()
+            conftest.restart_scanners(clean=False)
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
 
         return lnlMod.convert_to_json(checkpoint_file)
@@ -335,11 +335,22 @@ class Network:
         # Wipe context object, since nonoe of those pubkeys apply anymore
         context = settings.get_context()
         context.clear()
-        context["pubkeys"] = {}
-        Network.add_validators_to_context()
-        # And restart the scanners
-        conftest.restart_scanners()
+        Network.context_setup(context)
+        # And restart the scanners, preserving old events from before the restart, for later viewing.
         Network.wait_for_network_ready()
+        conftest.restart_scanners(clean=False)
+
+    @staticmethod
+    def context_setup(context):
+        """Do this setup in a non-fixture function, so that it can be called again by test code if we need to reset context,
+        such as when the network is reset."""
+        context.setdefault('cancel_traders', [])
+        context.setdefault('pubkeys', {})
+        # store all network params from datanode ListNetworkParameters which are our network startup values
+        logging.info(f"Storing startup genesis network params")
+        context[network_params] = {d['key']: d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
+        context['pubkey:eth_address'] = []
+        Network.add_validators_to_context()
 
     @staticmethod
     def add_validators_to_context():
