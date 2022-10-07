@@ -2,6 +2,7 @@ import inspect
 import sys
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
+from typing import List
 
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
@@ -24,6 +25,8 @@ from modules.networkMod import networkMod
 from modules.govMod import governMod
 from multiprocessing.pool import Pool
 from modules.vegacapsule.vega_commands import announce_node, list_wallet_keys
+from modules.transferMod.transferMod import Transfers
+
 import random
 
 logger = logging.getLogger()
@@ -57,7 +60,6 @@ def wait_for_epoch(target_epoch, max_wait=30):
     now = time.time()
     wait_time = max(epoch_expiry, now) + max_wait
 
-
     logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
 
@@ -86,6 +88,7 @@ def wait_for_epoch(target_epoch, max_wait=30):
     assert (
             new_epoch == target_epoch
     ), f"Did not reach epoch {target_epoch}."
+
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
@@ -1090,6 +1093,15 @@ def announce_nodes_to_pending(node_list: list):
     for t in threads:
         t.join()
 
+
+def submit_transfers(transfers: List[Transfers],
+                     reward_market_lists: List[List[str]]):
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor() as executor:
+        for transfer, market_list in zip(transfers, reward_market_lists):
+            executor.submit(transfer.transfer_to_reward_account, market_list)
+
+
 def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_context=True, **kwargs):
     profile_dict = profile_dict * duplicate
     logging.info(f"Start - {profile_dict}")
@@ -1118,6 +1130,7 @@ def kwarg_map(f, kwargs, send_context=True):
         return f(settings.get_context(), **kwargs)
     else:
         return f(**kwargs)
+
 
 class ThreadWithResult(threading.Thread):
 
@@ -1156,20 +1169,23 @@ def create_generic_wallet():
     wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
     r = wcli.importMnemonic("test_wallets_for_all", BASE_URL['walletpass'], recovery_phrase)
     assert r.status_code == 200
-    
+
+
 def new_trader():
     # generatr randome traderId
     wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
     ruser = stringRand(10)
     pubkey = wcli.generatekey(passphrase=good_pass, metadata=[{'name':ruser}])
     return ruser, pubkey
-    
+
+
 def trader_from_pubkey(pubkey):
     wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
     keys = wcli.listkeys()['keys']
     for k in keys:
         if k['key'] == pubkey:
             return k['name']
+
 
 @timefunc
 def find_wallet(party):
@@ -1178,9 +1194,9 @@ def find_wallet(party):
     results = []
     pool = return_pool()
     for wallet in cmd_wallets_list:
-        results.append(pool.apply_async(check_wallet,(wallet, party)))
+        results.append(pool.apply_async(check_wallet, (wallet, party)))
     result = [p.get() for p in results]
-    wallet  = next(item for item in result if item is not None)
+    wallet = next(item for item in result if item is not None)
     assert wallet is not None, f"Cant find wallet using vegawallet list searched for {party}"
     return wallet
 

@@ -109,7 +109,8 @@ def context(request):
     network.Network.context_setup(c)
     yield c
     # No matter what, mark the context to be cached at the end of the test.
-    request.config.cache.set("context", c)
+    if USE_CACHE:
+        request.config.cache.set("context", c)
 
 
 @pytest.fixture

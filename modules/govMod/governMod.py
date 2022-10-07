@@ -125,7 +125,7 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False,
                 no_vote=False, wallet_exception_expected=False, proposal_exception_expected=False,
-                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False):
+                vote_wallet_exception=None, vote_exception_expected=None, submit_only=False, **kwargs):
         if vote_exception_expected is None:
             vote_exception_expected = {}
         if vote_wallet_exception is None:
@@ -151,7 +151,8 @@ class Proposal:
             self.submit_only = True
             return
         self.check_wallet_exception(wallet_exception_expected)
-        if self.wallet_exception is not None: return self.wallet_exception
+        if self.wallet_exception is not None:
+            return self.wallet_exception
 
         enactment_time = self.proposal_submit_time + self.enactTimeOffset
         vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
@@ -173,8 +174,8 @@ class Proposal:
 
         # if we require a rejected market then return with id and reason
         if self.first_state == 'STATE_REJECTED':
-            self.rejection_reason = self.event['proposal']['reason']
-            self.error_details = self.event['proposal']['errorDetails']
+            self.rejection_reason = self.event.get('proposal').get('reason')
+            self.error_details = self.event.get('proposal').get('errorDetails')
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
         if self.first_state == 'STATE_DECLINED':
             self.success = True if self.first_state == utils.propstate(reqd_state) else False
@@ -456,8 +457,8 @@ class Proposal:
     def grab_error_event_details(self, event):
         state = event['proposal']['state']
         if state == 'STATE_REJECTED':
-            self.rejection_reason = event['proposal']['reason']
-            self.error_details = event['proposal']['errorDetails']
+            self.rejection_reason = event.get('proposal').get('reason')
+            self.error_details = event.get('proposal').get('errorDetails')
         elif state == 'STATE_DECLINED':
             self.declined_reason = event['proposal']['reason']
 
@@ -1301,6 +1302,7 @@ class ERC20Asset(BaseAsset):
                        amount,
                        to_eth_acc=None,
                        add_precision=True,
+                       withdraw_retry=False,
                        ):
         """
         Makes an ERC20 withdrawal via the asset bridge, from the supplied vega wallet, to the supplied eth account (or
@@ -1319,22 +1321,24 @@ class ERC20Asset(BaseAsset):
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = network.ERC20Bridge()
-        bridge.erc20_withdrawals(
+        withdrawal_logs = bridge.erc20_withdrawals(
             get_context(),
             self.token,
             trader=trader,
             trader_eth=to_eth_acc,
             amount=amount,
             already_scaled=True,
+            withdraw_retry=withdraw_retry,
         )
         accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
+        return withdrawal_logs
 
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
             get_context(),
-            closeTimeOffSec=self.closeTimeOffset,
-            enactTimeOffSec=self.enactTimeOffset,
-            validTimeOffSec=self.valTimeOffset,
+            closeTimeOffSec=kwargs.get('closeTimeOffSec', self.closeTimeOffset),
+            enactTimeOffSec=kwargs.get('enactTimeOffSec', self.enactTimeOffset),
+            validTimeOffSec=kwargs.get('validTimeOffSec', self.valTimeOffset),
             name=self.name,
             sym=self.sym,
             ref=self.ref,
