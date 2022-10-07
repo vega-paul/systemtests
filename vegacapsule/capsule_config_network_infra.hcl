@@ -137,7 +137,12 @@ EOT
       visor_run_conf_file = "./visor_run.tmpl"
       visor_conf_file = "./visor_config.tmpl"
     }
-    pre_start_probe = "PGPASSWORD=vega psql -h127.0.0.1 -p5232 -Uvega -dvega{{ .NodeNumber }} -c 'select 10 + 10'"
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega password=vega port=5532 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
   }
 
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
