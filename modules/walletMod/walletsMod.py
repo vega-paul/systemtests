@@ -1,6 +1,7 @@
 import requests
 import sys
 import random
+import uuid
 import string
 from typing import Any, Dict, List
 
@@ -8,6 +9,8 @@ from modules.utils import utils
 from modules.vegacapsule import vega_commands
 from modules.networkMod import networkMod
 from modules.vegacapsule import network
+from modules.orderMod import ordersMod
+from modules.marketTrad import marketsTrading
 from settings import *
 import logging
 import hashlib
@@ -468,10 +471,11 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
 
 
 def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str, return_invalid_nonce: bool = False,
-                  multiple_nonce: bool = False):
+                  multiple_nonce: bool = False, exact_nonce: bool = False):
     # Function to calculate proof of work
     i = 0
     nonce_list = []
+    match_found = False
     logging.info(f"Started calculating PoW nonce for transaction identifier {txID} with difficulty {difficulty}")
     for nonce in range(0, 10000000):
         nonce = nonce.to_bytes(8, byteorder='big')
@@ -483,7 +487,14 @@ def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str,
             if count_zeros(hash_data) < difficulty:
                 break
         else:
-            if count_zeros(hash_data) >= difficulty:
+            if exact_nonce:
+                if count_zeros(hash_data) == difficulty:
+                    match_found = True
+            else:
+                if count_zeros(hash_data) >= difficulty:
+                    match_found = True
+
+            if match_found:
                 if multiple_nonce:
                     if i == 10:
                         logging.info(
@@ -491,6 +502,7 @@ def proof_of_work(blockHash: str, txID: str, difficulty: int, hashFunction: str,
                         return nonce_list, hash_data
                     else:
                         i += 1
+                        match_found = False
                         nonce_list.append(int.from_bytes(nonce, byteorder="big"))
                 else:
                     break
@@ -545,8 +557,12 @@ def submit_transaction_to_vega_direct(transaction=None):
     return resp
 
 
-def prepare_transaction_to_submit(proposal_id=None, block_height=None, chain_id=None):
-    transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+def prepare_transaction_to_submit(context=None, proposal_id=None, block_height=None, chain_id=None, txn_type_to_prepare="VOTE", order_ref=None):
+    if txn_type_to_prepare == "VOTE":
+        transaction_type, transaction = create_vote_submission_transaction(proposal_id=proposal_id)
+    elif txn_type_to_prepare == "ORDER":
+        transaction_type, transaction = create_order_submission_transaction(context=context, order_ref=order_ref)
+
     transaction_info = {transaction_type: transaction}
 
     # Create the input data
@@ -564,6 +580,28 @@ def create_vote_submission_transaction(proposal_id=None):
         value=proposalVoteDict.get("Yes")["Val"],
         proposal_id=proposal_id
     )
+    return transaction_type, transaction
+
+
+def create_order_submission_transaction(context=None, order_ref=None):
+    # Create a simple transaction to be submitted to core
+    # Creating an order submission transaction for testing purposes
+    market = context["MarketID"]
+    precision_size = marketsTrading.apply_position_precision(market, 1)
+    precision_price = marketsTrading.apply_market_precision(market, 995)
+
+    transaction_type = "order_submission"
+    transaction = {
+        "market_id": market,
+        "price": bytes(str(precision_price), "utf-8"),
+        "size": precision_size,
+        "side": sideDict.get("Sell")["Val"],
+        "time_in_force": tifDict.get("GTC")["Val"],
+        "expires_at": 0,
+        "type": orderTypeDict.get("Limit")["Val"],
+        "reference": order_ref,
+    }
+
     return transaction_type, transaction
 
 
