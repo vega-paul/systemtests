@@ -727,3 +727,101 @@ def scale_up(context, amount):
     """
     diff_precision = context['precisions']['asset'] - (context['precisions']['market'] + context['precisions']['position'])
     return amount * (10 ** diff_precision)
+
+
+def check_order_in_market_trades(context, order_id, market_id, maker_fee=None, liquidity_fee=None, infrastructure_fee=None):
+    #order types: buyOrder, sellOrder
+
+
+    timeout = 10
+    now = time.time()
+    while time.time() - now <= timeout:
+
+        # get trades from market - some trades come with a delay
+        market_trades = marketsTrading.GetTradesForMarket(marketId=market_id)
+
+        for market_trade in market_trades:
+            logging.info(f'Checking aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
+            if market_trade.get('aggressor') == 'SIDE_SELL' and market_trade.get('sellOrder') == order_id:
+                logging.info(f'Found {market_trade.get("aggressor")} order: {market_trade.get("sellOrder")}')
+
+                if maker_fee:
+                    assert market_trade.get('sellerFee').get('makerFee') == maker_fee
+                if liquidity_fee:
+                    assert market_trade.get('sellerFee').get('liquidityFee') == liquidity_fee
+                if infrastructure_fee:
+                    assert market_trade.get('sellerFee').get('infrastructureFee') == infrastructure_fee
+
+                logging.info(
+                    f'Successful check on aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
+                return True
+
+            if market_trade.get('aggressor') == 'SIDE_BUY' and market_trade.get('buyOrder') ==order_id:
+                logging.info(f'Found {market_trade.get("aggressor")} order: {market_trade.get("buyOrder")}')
+
+                if maker_fee:
+                    assert market_trade.get('buyerFee').get('makerFee') == maker_fee
+                if liquidity_fee:
+                    assert market_trade.get('buyerFee').get('liquidityFee') == liquidity_fee
+                if infrastructure_fee:
+                    assert market_trade.get('buyerFee').get('infrastructureFee') == infrastructure_fee
+
+                logging.info(
+                    f'Successful check on aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
+                return True
+        time.sleep(0.5)
+    return False
+
+
+@pytest.mark.full
+@pytest.mark.fees
+@pytest.mark.fee_factors
+def test_fees_exposed_through_api(context, market, traders):
+    """
+    A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
+    (after the trade definitely happened)(0029-FEES-010)
+    """
+
+    buy_price = 950
+    sell_price = 949
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=buy_price,
+                                 side="Buy",
+                                 trader=context["traders"][0],
+                                 tforce="GTC",
+                                 )
+
+    sell_order = ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=sell_price,
+                                 side="Sell",
+                                 trader=context["traders"][1],
+                                 tforce="GTC",
+                                 )
+
+    assert check_order_in_market_trades(context=context,  order_id=sell_order[1], market_id=market,
+                                 maker_fee='3800000000000000000', liquidity_fee='285000000000000000000', infrastructure_fee='950000000000000000' )
+
+    utils.pause_until_new_epoch()
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=sell_price,
+                                 side="Sell",
+                                 trader=context["traders"][1],
+                                 tforce="GTC",
+                                 )
+
+    buy_order = ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=buy_price,
+                                 side="Buy",
+                                 trader=context["traders"][0],
+                                 tforce="GTC",
+                                 )
+
+    assert check_order_in_market_trades(context=context, order_id=buy_order[1], market_id=market,
+                                 maker_fee='3796000000000000000', liquidity_fee='284700000000000000000', infrastructure_fee='949000000000000000')
+
