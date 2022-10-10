@@ -2348,7 +2348,8 @@ def market(context,
            continuous=True,
            reset=False,
            price_monitoring_triggers: dict | list = None,
-           proposal_exception_expected=None):
+           proposal_exception_expected=None,
+           oracle=None):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")
@@ -2372,7 +2373,8 @@ def market(context,
                          proposer=proposer,
                          assetId=context[asset_to_use],
                          rmodp_sgm=sgm,
-                         price_mon_triggers=price_mon_triggers)
+                         price_mon_triggers=price_mon_triggers,
+                         oracle=oracle)
         _market.propose(proposer=proposer, state=state, proposal_exception_expected=proposal_exception_expected)
         assert _market.success is True, f"Market proposal fails to reach state required {state} - check logs for event found"
         context[marketKey] = _market.id

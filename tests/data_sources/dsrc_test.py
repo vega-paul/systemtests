@@ -551,7 +551,8 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
 def test_reject_data_source_without_active_references(context,
                                                       o_proposer,
                                                       liq_prov,
-                                                      oracle_asset):
+                                                      oracle_asset,
+                                                      o_traders):
     """
     0045-DSRC-002
     When no reference to a data source remains in any active part of the system (for instance a non-cancelled/settled
@@ -569,8 +570,11 @@ def test_reject_data_source_without_active_references(context,
     the enactment date of the market proposal
     """
     proposer = o_proposer
+    datasource_trader = o_traders[1]
+
+    datasource_pubkey = context['pubkeys'][datasource_trader]
     oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
+                              public_key=datasource_trader,
                               settlement_key_name="oracle.test.settlement",
                               settlement_condition="GtThanEqual",
                               settlement_value="100",
@@ -584,15 +588,16 @@ def test_reject_data_source_without_active_references(context,
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True)
     # terminate and settle market
-    termination_message = {oracle.termination_key_name: "True"}
-    settlement_message = {oracle.settlement_key_name: "130"}
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
-
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey)
+    # make sure repeated attempts to use the oracle termination spec are rejected
+    error = oracle.send_message({oracle.termination_key_name: "True"})
+    assert '"error":"there are no subscribes to the oracle data"' in error
+    # marketsTrading.wait_for_oracle_spec_deactivation(proposer)
     oracle.send_message({oracle.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
-    marketsTrading.wait_for_oracle_spec_deactivation(proposer)
+    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey, including_settlement=True)
 
 
 @pytest.mark.full

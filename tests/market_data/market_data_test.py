@@ -1,16 +1,48 @@
 """
 Test set for market data
 """
+import logging
+
 import pytest
+from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
+from modules.marketTrad.marketsTrading import wait_for_market_settled, wait_for_market_terminated
 
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import cancel_order, limit_order_submit, cancel_all_market_orders
 from modules.utils import utils
 
 api = apiMod.API()
+
+
+
+
+@pytest.fixture(scope='module')
+def dsrm_asset(context):
+    new_asset = astsMod.create_asset(context)
+    return new_asset
+
+
+@pytest.fixture(scope='module')
+def dsrm_available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture(scope='module')
+def dsrm_proposer(context,
+                  dsrm_available_stakeholders,
+                  dsrm_asset,
+                  ):
+    prop = dsrm_available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(dsrm_asset)]
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
+
 
 @pytest.mark.full
 @pytest.mark.market_data
@@ -305,7 +337,136 @@ def test_market_data_pegged_and_dynamic_orders(context, traders):
     assert int(current_market_data['staticMidPrice']) == (int(current_market_data['bestStaticBidPrice']) + int(current_market_data['bestStaticOfferPrice'])) / 2
 
 
-#TODO """ MDAT-007 - The mark price calculation uses the methodology specified in the market framework. """
+pytest.mark.full
+@pytest.mark.market_data
+def test_mark_price_calculation(context, dsrm_proposer, traders):
+    """
+    The mark price, if it has been set in the market, is available on APIs returning market data.
+    The returned object makes clear if the mark price has not yet been set
+    (for example market in opening auction that's not seen any trades yet). (0021-MDAT-007)
+    """
+
+    proposer = dsrm_proposer
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    # Create the Market
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=False, oracle=oracle)
+
+    # Get the newly created market data
+    current_market_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Current market data: {current_market_data}')
+
+    # The returned object makes clear if the mark price has not yet been set
+    assert current_market_data.get('markPrice') == '0'
+
+    market_id = governMod.market(context, create_new=True, reset=True, continuous=True, oracle=oracle)
+
+    # Get the newly created market data
+    current_market_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Current market data: {current_market_data}')
+
+    # The mark price, if it has been set in the market, is available on APIs returning market data.
+    assert int(current_market_data.get('markPrice')) > 0
+
+    #termination test
+
+    buy_price = 950
+    sell_price = 949
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=buy_price,
+                                 side="Buy",
+                                 trader=context["traders"][0],
+                                 tforce="GTC",
+                                 )
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=sell_price,
+                                 side="Sell",
+                                 trader=context["traders"][1],
+                                 tforce="GTC",
+                                 )
+    utils.pause_until_new_epoch()
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(market_id)
+
+    current_market_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Current market data: {current_market_data}')
+    assert current_market_data.get('markPrice') == '95000000'
+
+
+    oracle.send_message({oracle.settlement_key_name: 1100})
+
+    # send the final settlement price which will be used
+    settle_price = 1100
+    oracle.send_settlement_data(str(settle_price))
+
+    wait_for_market_settled(market_id)
+
+    current_market_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Current market data: {current_market_data}')
+
+    assert current_market_data.get('markPrice') == '110000000'
+
+
+@pytest.mark.full
+@pytest.mark.market_data
+def test_auction_uncrossing_price_calculation(context, traders):
+    """
+    The auction uncrossing price, if it has been set in the market,
+    is available on APIs returning market data.
+    The returned object makes clear if the auction uncrossing price has not been set
+    (for example in continuous trading or auction with no bids / offers). (0021-MDAT-012)
+    """
+
+    # Create the Market
+    market_id = governMod.market(context, create_new=True, continuous=False)
+
+    # Get the newly created market data
+    current_market_data = marketsTrading.get_market_data(market_id)
+
+    logging.info(f'Current market data: {current_market_data}')
+
+    # The returned object makes clear if the mark price has not yet been set
+    assert current_market_data.get('indicativePrice') == '0'
+
+    buy_price = 950
+    sell_price = 949
+    indicative_price = (buy_price + sell_price)/2 * 100000
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=buy_price,
+                                 side="Buy",
+                                 trader=context["traders"][0],
+                                 tforce="GTC",
+                                 )
+
+    ordersMod.limit_order_submit(context,
+                                 market=context["MarketID"],
+                                 price=sell_price,
+                                 side="Sell",
+                                 trader=context["traders"][1],
+                                 tforce="GTC",
+                                 )
+    utils.pause_until_new_epoch()
+
+
+    current_market_data = marketsTrading.get_market_data(market_id)
+
+    logging.info(f'Current market data: {current_market_data}')
+
+    assert int(current_market_data.get('indicativePrice')) == indicative_price
 
 
 
