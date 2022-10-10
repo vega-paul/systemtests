@@ -14,15 +14,18 @@ except ModuleNotFoundError:
 
 
 url = BASE_URL["local_vegatools"]
+logging.getLogger().setLevel(logging.INFO)
 
 
 def launch_event_scanner(events_to_filter):
     append = args.append
+    logging.info(f"Launching {events_to_filter} scanner. Append mode: {append}")
     open_mode = 'ab' if append else 'wb'
     with open(F"{ROOT_DIR}/eventscanner/{events_to_filter}.txt", open_mode) as output:
         if append:
             # Can't guarantee last use of file was clean. In fact, killing the scanner ends with error and no linebreak.
             output.writelines([b"\nSCANNERS WERE RESET AT THIS POINT\n"])
+            output.flush()  # Make sure this beats the stdout.
         p = subprocess.Popen(
             [
                 VEGA_BIN,

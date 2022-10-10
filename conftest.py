@@ -106,14 +106,27 @@ def get_scanners():
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
     #  owner. That way we don't risk blowing away any other vega streams in use on the machine.
-    for p in psutil.process_iter(['name']):
-        try:
+    def get_stream_processes():
+        processes = []
+        for p in psutil.process_iter(['name']):
             if "vega" in p.name() and "stream" in p.cmdline():
-                logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
-                p.kill()
+                processes.append(p)
+        return processes
+
+    for p in get_stream_processes():
+        try:
+            logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
+            p.kill()
         except psutil.NoSuchProcess as e:
             logging.debug(f"Unable to kill vega streaming process which is already dead: {p}")
 
+    now = time.time()
+    timeout = 5
+    while len(get_stream_processes()) > 0 and time.time() < now + timeout:
+        logging.info(f"Waiting for killed processes to die.")
+        time.sleep(0.2)
+    assert time.time() < now + timeout, f"Old stream processes did not die within timeout."
+    logging.info(f"No outstanding vega stream processes.")
 
 def check_scanners_for_errors(popens):
     timeout = 60
@@ -179,6 +192,7 @@ def kill_scanners():
 
 
 def restart_scanners(clean=True):
+    logging.info(f"Restarting scanners in clean mode: {clean}")
     kill_scanners()
     kill_vegatools()
     if clean:
