@@ -89,6 +89,78 @@ def test_propose_new_erc20_token(context, proposer, traders):
 
 @pytest.mark.full
 @pytest.mark.erc20
+def test_propose_new_erc20_token_twice(proposer):
+    """
+    Test that trying to propose a new ERC20 asset when one already exists at that contract address
+    causes the proposal to be rejected
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+
+    # just so we can always be sure they are identical
+    def make_erc20_asset(contract_address=None):
+        return governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=contract_address,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+
+    # make one asset
+    erc20_asset = make_erc20_asset()
+    erc20_asset.deploy_contract()
+    erc20_asset.propose(proposer)
+
+    # try to propose an identical asset
+    identical_asset = make_erc20_asset(contract_address=erc20_asset.contract_address)
+    identical_asset.propose(proposer, proposal_exception_expected=True)
+    assert identical_asset.current_proposal.rejection_reason == "PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"
+
+    # list the first asset
+    erc20_asset.list_asset()
+
+    # propose again
+    identical_asset.propose(proposer, proposal_exception_expected=True)
+    assert identical_asset.current_proposal.rejection_reason == "PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_propose_new_erc20_after_first_rejected(proposer):
+    """
+    Test that after a rejected proposal of an ERC20 asset, that another proposal for the same asset can be made
+    and can become enacted
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+
+    # just so we can always be sure they are identical
+    def make_erc20_asset(contract_address=None):
+        return governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=contract_address,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+
+    # make one asset
+    erc20_asset = make_erc20_asset()
+    erc20_asset.deploy_contract()
+    erc20_asset.propose(proposer, state="Open")
+    wait_until = erc20_asset.current_proposal.closeTimeOffset
+    governMod.wait_for_proposal_state(erc20_asset.current_proposal.id, state="STATE_DECLINED", wait=wait_until)
+
+    # try to propose an identical asset, it should work
+    identical_asset = make_erc20_asset(contract_address=erc20_asset.contract_address)
+    identical_asset.propose(proposer)
+    identical_asset.list_asset()
+
+
+
+@pytest.mark.full
+@pytest.mark.erc20
 def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]

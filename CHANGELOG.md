@@ -14,6 +14,7 @@
 - [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
 - [1013](https://github.com/vegaprotocol/system-tests/pull/1013) - Tests for modifying assets.
+- [1311](https://github.com/vegaprotocol/system-tests/pull/1311) - Handle empty signature bundles represented by empty string instead of `'0x'`
 - [1104](https://github.com/vegaprotocol/system-tests/pull/1104) - Additional oracle tests
 - [1046](https://github.com/vegaprotocol/system-tests/pull/1046) - Upgraded tests to use datanode v2 api
 - [1012](https://github.com/vegaprotocol/system-tests/pull/1012) - Add test coverage for `0032-PRIM-price_monitoring.md`
@@ -143,3 +144,4 @@
 - [1202](https://github.com/vegaprotocol/system-tests/pull/1202) - Additional test for `0026-AUCT-auctions.md`
 - [1292](https://github.com/vegaprotocol/system-tests/pull/1292) - Additional tests for `0021-MDAT-market_data_spec.md`
 - [1305](https://github.com/vegaprotocol/system-tests/pull/1305) - Add test for `0029-FEES-010`
+- [1303](https://github.com/vegaprotocol/system-tests/pull/1303) - Additional tests for `0069-VCBS-validators_chosen_by_stake.md`
