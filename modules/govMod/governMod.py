@@ -1250,7 +1250,10 @@ class ERC20Asset(BaseAsset):
         while time.time() <= now + timeout:
             result = sig_call(self.current_proposal.id)
             assert "signatures" in result
-            sigs_returned = (len(result['signatures']) - 2) / 130
+            if len(result['signatures']) == 0:
+                sigs_returned = 0
+            else:
+                sigs_returned = (len(result['signatures']) - 2) / 130
             assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
             if len(result["signatures"]) <= 2:
                 logging.info(f"Waiting for valid signature bundle in data node.")
