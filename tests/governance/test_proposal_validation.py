@@ -15,7 +15,7 @@ from settings import *
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.utils import utils
 from decorators import *
-from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state
+from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state, UpdateMarket
 
 api = API()
 
@@ -1266,49 +1266,13 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
     0028-GOVE-039
     All proposals with a title field that is empty, or not between 1 and 100 characters, will be rejected
     """
-    from vega import (
-        governance_pb2 as gov,
-        markets_pb2 as mrkt
-    )
-    from vega.commands.v1 import commands_pb2 as cmd
-    from modules.govMod.governMod import UpdateMarket
-
-    class UpdateMarketFail(UpdateMarket):
-        def __init__(self, context, marketId, proposer, wrong_title=None):
-            super().__init__(context, marketId, proposer)
-            self.wrong_title = wrong_title
-
-        def generate_submission(self):
-            return cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    update_market=gov.UpdateMarket(
-                        market_id=self.marketId,
-                        changes=gov.UpdateMarketConfiguration(
-                            instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=self.fut),
-                            log_normal=mrkt.LogNormalRiskModel(
-                                risk_aversion_parameter=self.rmod_ravp,
-                                tau=self.rmod_tau,
-                                params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm,
-                                                                 mu=self.rmodp_mu),
-                            ),
-                            metadata=self.tags,
-                            liquidity_monitoring_parameters=self.lmParams,
-                            price_monitoring_parameters=self.pmParams
-                        ),
-                    ),
-                ),
-                rationale=gov.ProposalRationale(
-                    title=self.wrong_title,
-                    description="Update market",
-                )
-            )
     # create and propose a new market
     proposer = proposer
     market = governMod.Market(context,
                               proposer=proposer)
     market.propose(proposer)
     # update market with bad proposal title
-    updated_market = UpdateMarketFail(context, market.id, proposer, bad_title)
+    updated_market = UpdateMarket(context, market.id, proposer, proposal_title=bad_title)
     with pytest.raises(AssertionError, match=error_text):
         updated_market.propose(proposer)
 
