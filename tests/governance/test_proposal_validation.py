@@ -1214,16 +1214,15 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
     from vega.commands.v1 import commands_pb2 as cmd
     from modules.govMod.governMod import Proposal
 
-    class NetworkParam(Proposal):
+    class NetworkParamLocal(Proposal):
         _needs_validation_timestamp = False
 
-        def __init__(self, context, closeTimeOffset=12, enactTimeOffset=13, keyChange1=None,
-                     valChange1=None, keyChange2=None,
+        def __init__(self, context,
+                     keyChange1=None,
+                     valChange1=None,
+                     keyChange2=None,
                      valChange2=None):
             super().__init__()
-            self.context = context
-            self.closeTimeOffset = closeTimeOffset
-            self.enactTimeOffset = enactTimeOffset
             self.keyChange1 = keyChange1
             self.valChange1 = valChange1
             self.keyChange2 = keyChange2
@@ -1244,8 +1243,11 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
                 )
             )
 
-    proposal = NetworkParam(context, keyChange1="snapshot.interval.length", valChange1='8',
-                            keyChange2='spam.protection.max.proposals', valChange2='0')
+    proposal = NetworkParamLocal(context=context,
+                                 keyChange1="snapshot.interval.length",
+                                 valChange1='8',
+                                 keyChange2='spam.protection.max.proposals',
+                                 valChange2='0')
     # capture the type error when attempting the submission
     with pytest.raises(TypeError):
         proposal.propose(proposer)
@@ -1264,7 +1266,7 @@ def test_participation_rate_and_majority_success_can_be_queried_separately_via_a
 @pytest.mark.proposals
 @pytest.mark.parametrize('bad_title, error_text', [
     ("", "required"),
-    (101*"a", "must be less than 100 characters")])
+    (101 * "a", "must be less than 100 characters")])
 def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, error_text):
     """
     0028-GOVE-039
