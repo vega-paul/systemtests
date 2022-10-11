@@ -359,7 +359,7 @@ def remove_node_from_multisig_contract(to_remove, alt_address=None):
     contract.remove_signer(signer_to_remove, nonce, signature_bundle)
     logging.info(
         f"eth-address {signer_to_remove} successfully removed from the multisig control contract, submitter: {submitter}, nonce: {nonce}")
-
+    return nonce
 
 def add_node_to_multisig_contract(to_add, alt_address=None):
     """
@@ -394,6 +394,7 @@ def add_node_to_multisig_contract(to_add, alt_address=None):
 
     contract.add_signer(signer_to_add, nonce, signature_bundle)
     logging.info(f"eth-address {signer_to_add} successfully added to the multisig control contract, nonce: {nonce}")
+    return nonce
 
 
 def pool_erc20_deposit_workflows(context, profile, traders, traders_eth, a_sync=False):
@@ -815,6 +816,7 @@ def get_api_key_rotations_for_node(node_id=None):
 
 
 def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
+    logging.info(f"looking for multisig add bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 30:
         request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
@@ -850,6 +852,7 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
 
 
 def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
+    logging.info(f"looking for multisig remove bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 10:
         request = api.trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
@@ -2190,7 +2193,7 @@ def check_key_rotation_from_events(event_type=None,
                                             )
 
     # Assert the data
-    assert len(key_rotation_events) > 0, f"No ethereum rotation event found containing {node_id} {old_pubkey} {new_pubkey} {block_height}"
+    assert len(key_rotation_events) > 0, f"No rotation event found containing {node_id} {old_pubkey} {new_pubkey} {block_height}"
 
 
 def check_key_rotation_from_datanode(node_id=None, old_pubkey=None, new_pubkey=None, block_height=None):

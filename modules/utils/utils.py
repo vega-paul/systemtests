@@ -629,6 +629,13 @@ def scan_events(
                             add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
+                            if len(search_list) > 0 and not all(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
                             add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
@@ -1046,7 +1053,28 @@ def wait_for_block_height(target_height):
     logging.info(f"Block height now {height}")
 
 
-def wait_for_validator_update(node_wallet_pk, from_epoch):
+def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
+    """
+    Find any validator updates that happen
+    """
+    eth_address = w3.toChecksumAddress(eth_address)
+    logging.info(f"looking for event type {event_type} for address {eth_address}")
+
+    signer_events = scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"],
+                                            tmout=time.time() + max_wait,
+                                            search_list=[
+                                                eth_address,
+                                                event_type,
+                                                nonce,
+                                            ], rows_reqd=1
+                                            )
+    signer_events = [json.loads(e) for e in signer_events]
+    for e in signer_events:
+        logging.info(e)
+    assert len(signer_events) > 0
+
+
+def wait_for_validator_update(node_wallet_pk, from_epoch, assert_results=True):
     """
     Find any validator updates that happen
     """
@@ -1059,20 +1087,23 @@ def wait_for_validator_update(node_wallet_pk, from_epoch):
     evts = [e for e in update_events if
             e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(
                 from_epoch)]
-    assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
-    return evts[-1]
+    if assert_results:
+        assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
+        return evts[-1]
+    else:
+        return evt
 
 
-def announce_node_to_pending(network_node, pubkey, index):
+def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
     tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
     networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
     network_node.wait_until_ready()
 
-    from_epoch = int(networkMod.getEpochData().epoch.seq) + 3
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
     announce_node(network_node, from_epoch)
-    validator_update = wait_for_validator_update(pubkey, from_epoch)
+    validator_update = wait_for_validator_update(pubkey, from_epoch, assert_results=assert_results)
     logging.info(f"found update event: {validator_update}")
     node_id = validator_update['validatorUpdate']['nodeId']
 

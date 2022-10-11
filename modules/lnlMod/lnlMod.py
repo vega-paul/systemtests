@@ -13,6 +13,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
 from modules.utils import utils
+from modules.vegacapsule import network, commands
 
 input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', pathlib.Path(f'{ROOT_DIR}/tests/LNL/system_state'))
@@ -624,3 +625,28 @@ def store_genesis(genesis_json):
     with open(new_gen_file, 'w+') as json_file:
         json.dump(genesis_json, json_file, indent=4)
     return new_gen_file
+
+
+def sync_with_genesis(node_id):
+    """
+    Sync the genesis file for the network with the current information for the given node ready for a checkpoint restore
+    This can happen if a node rotates its vega or ethereum keys, and the genesis file needs to contain the new keys
+    for the network to start
+    """
+    node_detail = networkMod.get_node_details(node=node_id)
+    tm_key = networkMod.get_node_details(node_id)['tmPubKey']
+    logging.info(f"updating genesis file with key-change details for node_id {node_id} with tmkey {tm_key}")
+
+    genesis = network.Network.current_network_genesis_as_json()
+    details = genesis["app_state"]["validators"].get(tm_key)
+    assert details is not None, f"trying to update {node_id} in genesis file but it does not exist"
+
+    # update it
+    details['ethereum_address'] = w3.toChecksumAddress(node_detail['ethereumAddress'])
+    details['vega_pub_key'] = node_detail['pubKey']
+
+    # save it
+    genesis["app_state"]["validators"][tm_key] = details
+    genesis_file = store_genesis(genesis)
+    commands.update_network_with_genesis(genesis_file)
+    logging.info("genesis file is now in sync with validator keys")

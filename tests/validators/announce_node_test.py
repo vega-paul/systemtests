@@ -1,6 +1,7 @@
 '''
 Test set for announcing nodes
 '''
+import logging
 
 import pytest
 import math
@@ -140,3 +141,35 @@ def test_validator_announce_and_kicked(require_five_nodes, new_node_generator):
     
     # now wait for it to be kicked out
     utils.wait_for_node_removal(new_node['id'])
+
+
+@pytest.mark.duplicate_validators
+@pytest.mark.network_infra
+def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_node_generator):
+    """
+    Node announces using same keys as existing node via announce node command
+    Should be rejected (0069-VCBS-052)
+    """
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
+
+    node_generator = new_node_generator
+
+    # add new node and announce it
+    new_node = node_generator()
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    utils.wait_for_node_types(5, 0, 1)
+
+    # Then once again announce the same node
+    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'],
+                                                    assert_results=False)
+
+    # Error event should be generated
+    tx_error_event = utils.find_tx_errors(new_node['id'])
+    logging.info(f"Duplicate node announce error event is {tx_error_event}")
+    assert "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event[0], \
+        f"Expected error event not found, instead found {tx_error_event}"
+
+
+
+
+

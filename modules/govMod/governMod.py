@@ -139,7 +139,6 @@ class Proposal:
         self.submission.reference = self.ref
         logging.info(
             f"[{type(self).__name__.upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
-        self.log_balance(proposer)
         self.save_param_change()
 
         # Set the expected closure times etc as late before the proposal as possible.
@@ -207,6 +206,15 @@ class Proposal:
             else:
                 logging.info(
                     f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
+                # Log info about balances, etc, since something went wrong.
+                logging.info(f"Logging diagnostics about proposer:")
+                self.log_balance(proposer)
+                logging.info(f"Logging diagnostics about voter(s):")
+                if voter_profile is None: voter_profile = [proposer]
+                voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
+                for voter in voter_profile:
+                    self.log_balance(voter)
+
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
 
@@ -255,7 +263,6 @@ class Proposal:
 
             voter = voter_profile[idx]
             pubkey = self.context['pubkeys'][voter]
-            self.log_balance(voter)
 
             submission = cmd.VoteSubmission(value=vote_num, proposal_id=self.id)
             req = {
@@ -1211,15 +1218,16 @@ class ERC20Asset(BaseAsset):
         # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
         # TODO: When fixed, revert to single API call. Will clean up test code.
         # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        expected_status = "STATUS_ENABLED"
         assets = astsMod.get_api_assets()["assets"]
         def asset_correct(asset):
             logging.info(f"Expecting lifetimelimit {self.lifetime_limit} and withdrawThreshold {self.withdraw_threshold}. Found: {asset['details']['erc20']}")
             return asset['details']['erc20']['lifetimeLimit'] == str(self.lifetime_limit) and \
-                   asset['details']['erc20']['withdrawThreshold'] == str(self.withdraw_threshold)
+                   asset['details']['erc20']['withdrawThreshold'] == str(self.withdraw_threshold) and \
+                   asset["status"] == expected_status
 
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
             updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
-        expected_status = "STATUS_ENABLED"
         now = time.time()
         while time.time() <= now + 40 and not updated:
             time.sleep(0.2)
@@ -1249,7 +1257,10 @@ class ERC20Asset(BaseAsset):
         while time.time() <= now + timeout:
             result = sig_call(self.current_proposal.id)
             assert "signatures" in result
-            sigs_returned = (len(result['signatures']) - 2) / 130
+            if len(result['signatures']) == 0:
+                sigs_returned = 0
+            else:
+                sigs_returned = (len(result['signatures']) - 2) / 130
             assert int(sigs_returned) == sigs_returned, f"Weird data returned for signature: {result}"
             if len(result["signatures"]) <= 2:
                 logging.info(f"Waiting for valid signature bundle in data node.")
