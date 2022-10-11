@@ -1204,8 +1204,8 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
     0028-GOVE-013
     Network parameter change proposals can only propose a change to a single parameter
     """
-    # these local imports and class will not be used outside the purpose of this test. proto is handling the matter, but
-    # for illustration purposes a simulation is performed down below
+    # these local imports and class will not be used outside the purpose of this test.
+    # proto is handling the matter, but for illustration purposes a simulation is performed down below
     from vega import (
         vega_pb2 as vega
     )
@@ -1231,6 +1231,7 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
             return cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     update_network_parameter=gov.UpdateNetworkParameter(
+                        # force a couple of changes instead of a single one
                         changes=[vega.NetworkParameter(key=self.keyChange1, value=self.valChange1),
                                  vega.NetworkParameter(key=self.keyChange2, value=self.valChange2)]
                     ),
@@ -1241,11 +1242,11 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
                 )
             )
 
-    proposal = NetworkParam(context, keyChange1="snapshot.interval.length", valChange1='8', keyChange2='spam.protection.max.proposals', valChange2='0')
+    proposal = NetworkParam(context, keyChange1="snapshot.interval.length", valChange1='8',
+                            keyChange2='spam.protection.max.proposals', valChange2='0')
     # capture the type error when attempting the submission
     with pytest.raises(TypeError):
         proposal.propose(proposer)
-
 
 
 def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context):
@@ -1257,11 +1258,59 @@ def test_participation_rate_and_majority_success_can_be_queried_separately_via_a
     """
 
 
-def test_proposal_with_invalid_title_is_rejected(context):
+@pytest.mark.parametrize('bad_title, error_text', [
+    ("", "required"),
+    (101*"a", "must be less than 100 characters")])
+def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, error_text):
     """
     0028-GOVE-039
     All proposals with a title field that is empty, or not between 1 and 100 characters, will be rejected
     """
+    from vega import (
+        governance_pb2 as gov,
+        markets_pb2 as mrkt
+    )
+    from vega.commands.v1 import commands_pb2 as cmd
+    from modules.govMod.governMod import UpdateMarket
+
+    class UpdateMarketFail(UpdateMarket):
+        def __init__(self, context, marketId, proposer, wrong_title=None):
+            super().__init__(context, marketId, proposer)
+            self.wrong_title = wrong_title
+
+        def generate_submission(self):
+            return cmd.ProposalSubmission(
+                terms=gov.ProposalTerms(
+                    update_market=gov.UpdateMarket(
+                        market_id=self.marketId,
+                        changes=gov.UpdateMarketConfiguration(
+                            instrument=gov.UpdateInstrumentConfiguration(code=self.ins_code, future=self.fut),
+                            log_normal=mrkt.LogNormalRiskModel(
+                                risk_aversion_parameter=self.rmod_ravp,
+                                tau=self.rmod_tau,
+                                params=mrkt.LogNormalModelParams(r=self.rmodp_r, sigma=self.rmodp_sgm,
+                                                                 mu=self.rmodp_mu),
+                            ),
+                            metadata=self.tags,
+                            liquidity_monitoring_parameters=self.lmParams,
+                            price_monitoring_parameters=self.pmParams
+                        ),
+                    ),
+                ),
+                rationale=gov.ProposalRationale(
+                    title=self.wrong_title,
+                    description="Update market",
+                )
+            )
+    # create and propose a new market
+    proposer = proposer
+    market = governMod.Market(context,
+                              proposer=proposer)
+    market.propose(proposer)
+    # update market with bad proposal title
+    updated_market = UpdateMarketFail(context, market.id, proposer, bad_title)
+    with pytest.raises(AssertionError, match=error_text):
+        updated_market.propose(proposer)
 
 
 def test_market_proposal_rejected_when_updating_imutable_params(context, proposer):
@@ -1276,8 +1325,7 @@ def test_market_proposal_rejected_when_updating_imutable_params(context, propose
     -settlementAsset
     -name
     """
-    # network_params = networkMod.GetNetworkParams()
-    # logging.info(f'NETWORK PARAMS\n{network_params}')
+
     proposer = proposer
     market = governMod.Market(context,
                               proposer=proposer)
