@@ -624,6 +624,25 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
 @pytest.mark.full
 @pytest.mark.erc20
+def test_contract_address_validated(context, proposer):
+    """
+    The contract address in the ERC20 proposal must be validated as an ERC20 asset(0027-ASSP-009)
+    """
+
+    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset.contract_address = 'bogus-0x7D88CD817227D599815d407D929af18Bb8D57176'
+
+    # Create a proposal with invalid contract address
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+@pytest.mark.full
+@pytest.mark.erc20
 def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestamp(context, proposer, traders):
     """
     This validation occurs according to the validationTimestamp field in the proposal (0027-ASSP-014)
