@@ -1209,9 +1209,9 @@ def test_proposal_can_change_only_a_single_network_parameter(context):
 def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context):
     """
     0028-GOVE-036
-    If a new proposal is successfully submitted to the network (passing initial validation) the required participation rate
-    and majority for success are defined and copied to the proposal and can be queried via APIs separately from the general
-    network parameters.
+    If a new proposal is successfully submitted to the network (passing initial validation) the required participation
+    rate and majority for success are defined and copied to the proposal and can be queried via APIs separately from the
+    general network parameters.
     """
 
 
@@ -1222,20 +1222,26 @@ def test_proposal_with_invalid_title_is_rejected(context):
     """
 
 
-def test_proposal_rejected_when_updating_imutable_params(context):
+def test_market_proposal_rejected_when_updating_imutable_params(context, proposer):
     """
     0028-GOVE-058
     Attempts to update immutable market parameter(s) cause the market change proposal to be rejected with an appropriate
     rejection message
-
-    marketID
-    market decimal places
-    position decimal places
-    settlementAsset
-    name
+    immutable fields:
+    -marketID
+    -market decimal places
+    -position decimal places
+    -settlementAsset
+    -name
     """
-    network_params = networkMod.GetNetworkParams()
-    logging.info(f'NETWORK PARAMS\n{network_params}')
+    # network_params = networkMod.GetNetworkParams()
+    # logging.info(f'NETWORK PARAMS\n{network_params}')
+    proposer = proposer
+    market = governMod.Market(context,
+                              proposer=proposer)
+    market.propose(proposer)
+    market.id = 'invalid'
+    market.propose(proposer)
 
 
 @pytest.mark.parametrize('asset_decimals, error_type', [
@@ -1276,10 +1282,9 @@ def test_reject_market_proposals_with_negative_or_float_values_for_precision_dec
     gets rejected.
     """
     proposer = proposer
-
-    market = governMod.Market(context,
-                              proposer=proposer,
-                              dec=market_decimals,
-                              pos_dec=position_decimals)
     with pytest.raises(error_type):
+        market = governMod.Market(context,
+                                  proposer=proposer,
+                                  dec=market_decimals,
+                                  pos_dec=position_decimals)
         market.propose(proposer)
