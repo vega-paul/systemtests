@@ -139,7 +139,6 @@ class Proposal:
         self.submission.reference = self.ref
         logging.info(
             f"[{type(self).__name__.upper()}] proposal initiated ref={self.ref} proposer={proposer} reqd_state={utils.propstate(reqd_state)}")
-        self.log_balance(proposer)
         self.save_param_change()
 
         # Set the expected closure times etc as late before the proposal as possible.
@@ -207,6 +206,15 @@ class Proposal:
             else:
                 logging.info(
                     f"Proposal end state {self.state} is not the required state {self.reqd_event_state}- proposal failure")
+                # Log info about balances, etc, since something went wrong.
+                logging.info(f"Logging diagnostics about proposer:")
+                self.log_balance(proposer)
+                logging.info(f"Logging diagnostics about voter(s):")
+                if voter_profile is None: voter_profile = [proposer]
+                voter_profile = [voter_profile] if type(voter_profile) != list else voter_profile
+                for voter in voter_profile:
+                    self.log_balance(voter)
+
         else:
             raise AssertionError(f"Unknown required proposal state supplied {state}")
 
@@ -255,7 +263,6 @@ class Proposal:
 
             voter = voter_profile[idx]
             pubkey = self.context['pubkeys'][voter]
-            self.log_balance(voter)
 
             submission = cmd.VoteSubmission(value=vote_num, proposal_id=self.id)
             req = {
