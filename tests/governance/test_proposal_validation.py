@@ -1199,6 +1199,8 @@ def test_erc20_close_time_too_soon(
         'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
     """
     0028-GOVE-013
@@ -1258,6 +1260,8 @@ def test_participation_rate_and_majority_success_can_be_queried_separately_via_a
     """
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 @pytest.mark.parametrize('bad_title, error_text', [
     ("", "required"),
     (101*"a", "must be less than 100 characters")])
@@ -1298,6 +1302,8 @@ def test_market_proposal_rejected_when_updating_imutable_params(context, propose
     market.propose(proposer)
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 @pytest.mark.parametrize('asset_decimals, error_type', [
     (-10, ValueError),
     (2.34, ValueError),
@@ -1317,6 +1323,8 @@ def test_reject_asset_proposals_with_negative_or_float_values_for_asset_decimals
         asset.propose(proposer)
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 @pytest.mark.parametrize('market_decimals, position_decimals, error_type', [
     (-1, 5, ValueError),
     (1, '5', TypeError),
