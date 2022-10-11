@@ -230,6 +230,20 @@ def test_quantum_is_a_required_parameter(context, proposer):
     assert '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["is required"]}}'\
            in erc20_asset.current_proposal.wallet_exception
 
+    # Override quantum param in asset submission. Setting to empty string is the same as not including.
+    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
+    erc20_asset.quantum = 0
+    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}' \
+           in erc20_asset.current_proposal.wallet_exception
+
+    # Override quantum param in asset submission. Setting to empty string is the same as not including.
+    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
+    erc20_asset.quantum = -1
+    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}' \
+           in erc20_asset.current_proposal.wallet_exception
+
 
 @pytest.fixture(scope="function")
 def deployed_unlisted_asset(context):
@@ -670,6 +684,7 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
         'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
     # Create a proposal with validTimeOffSec=-1
+    """ validationTimestamp must be provided and in the future for all new ERC20 asset proposals (0027-ASSP-018) """
     erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=-1, state="Rejected", proposal_exception_expected=True)
 
     assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
@@ -677,6 +692,45 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
     # Create a proposal with closeTimeOffSec>validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11)
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_contract_address_validated(context, proposer):
+    """
+    The contract address in the ERC20 proposal must be validated as an ERC20 asset(0027-ASSP-009)
+    """
+
+    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset.contract_address = 'bogus-0x7D88CD817227D599815d407D929af18Bb8D57176'
+
+    # Create a proposal with invalid contract address
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestamp(context, proposer, traders):
+    """
+    This validation occurs according to the validationTimestamp field in the proposal (0027-ASSP-014)
+    """
+
+    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+
+    # Create a proposal with closeTimeOffSec==validTimeOffSec
+    erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=2, validTimeOffSec=0, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON' in erc20_asset.current_proposal.rejection_reason
+    assert 'proposal closing time too soon' in erc20_asset.current_proposal.error_details
 
 
 @pytest.mark.full
