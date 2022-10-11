@@ -1211,15 +1211,16 @@ class ERC20Asset(BaseAsset):
         # Use non-caching API call to all assets due to https://github.com/vegaprotocol/data-node/issues/768
         # TODO: When fixed, revert to single API call. Will clean up test code.
         # status = astsMod.get_asset_by_id(self.vega_asset_id)["status"]
+        expected_status = "STATUS_ENABLED"
         assets = astsMod.get_api_assets()["assets"]
         def asset_correct(asset):
             logging.info(f"Expecting lifetimelimit {self.lifetime_limit} and withdrawThreshold {self.withdraw_threshold}. Found: {asset['details']['erc20']}")
             return asset['details']['erc20']['lifetimeLimit'] == str(self.lifetime_limit) and \
-                   asset['details']['erc20']['withdrawThreshold'] == str(self.withdraw_threshold)
+                   asset['details']['erc20']['withdrawThreshold'] == str(self.withdraw_threshold) and \
+                   asset["status"] == expected_status
 
         if len([a for a in assets if a["id"] == self.vega_asset_id]) > 0:
             updated = asset_correct([a for a in assets if a["id"] == self.vega_asset_id][0])
-        expected_status = "STATUS_ENABLED"
         now = time.time()
         while time.time() <= now + 40 and not updated:
             time.sleep(0.2)
