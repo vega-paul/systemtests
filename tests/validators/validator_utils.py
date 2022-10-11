@@ -6,23 +6,6 @@ from modules.utils import utils
 from settings import *
 
 
-
-def wait_for_signer_event(eth_address, event_type, expected_events=1):
-    """
-    Find any validator updates that happen
-    """
-    eth_address = w3.toChecksumAddress(eth_address)
-    logging.info(f"looking for event type {event_type} for address {eth_address}")
-    update_events = utils.scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"], tmout=time.time()+90)
-    update_events = [json.loads(e) for e in update_events]
-    for e in update_events:
-        logging.info(e)
-    evts = [e for e in update_events if e['erc20MultisigSignerEvent']['type'] == event_type and e['erc20MultisigSignerEvent']['signer'] == eth_address]
-    assert len(evts) > 0
-    return None
-
-
-
 def assert_node_status(pubkey, current, previous, voting_power=None):
     """
     Assert that the rankingScore node status for the node with the given pubkey are as expected

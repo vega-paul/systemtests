@@ -6,7 +6,7 @@ from modules.govMod import governMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
-from .validator_utils import wait_for_signer_event, get_previous_epoch, get_epoch
+from .validator_utils import get_previous_epoch, get_epoch
 
 
 @pytest.mark.validators
@@ -89,10 +89,10 @@ def test_multisig_forced_remove(context, require_five_nodes):
     node = Network.get_node(node_detail["id"])
     try:
         logging.info(f"removing nodeID {node_detail['id']} from smart contract")
-        networkMod.remove_node_from_multisig_contract(node)
+        nonce = networkMod.remove_node_from_multisig_contract(node)
 
         # wait for event from core
-        wait_for_signer_event(node.get_ethereum_address(), "TYPE_REMOVED")
+        utils.wait_for_signer_event(node.get_ethereum_address(), "TYPE_REMOVED", nonce)
 
         # wait for it to be process and appear in the previous epoch
         utils.pause_until_new_epoch()
