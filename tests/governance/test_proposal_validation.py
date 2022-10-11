@@ -1199,11 +1199,53 @@ def test_erc20_close_time_too_soon(
         'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
 
-def test_proposal_can_change_only_a_single_network_parameter(context):
+def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
     """
     0028-GOVE-013
     Network parameter change proposals can only propose a change to a single parameter
     """
+    # these local imports and class will not be used outside the purpose of this test. proto is handling the matter, but
+    # for illustration purposes a simulation is performed down below
+    from vega import (
+        vega_pb2 as vega
+    )
+    from vega.commands.v1 import commands_pb2 as cmd
+    from modules.govMod.governMod import Proposal
+
+    class NetworkParam(Proposal):
+        _needs_validation_timestamp = False
+
+        def __init__(self, context, closeTimeOffset=12, enactTimeOffset=13, keyChange1=None,
+                     valChange1=None, keyChange2=None,
+                     valChange2=None):
+            super().__init__()
+            self.context = context
+            self.closeTimeOffset = closeTimeOffset
+            self.enactTimeOffset = enactTimeOffset
+            self.keyChange1 = keyChange1
+            self.valChange1 = valChange1
+            self.keyChange2 = keyChange2
+            self.valChange2 = valChange2
+
+        def generate_submission(self):
+            return cmd.ProposalSubmission(
+                terms=gov.ProposalTerms(
+                    update_network_parameter=gov.UpdateNetworkParameter(
+                        changes=[vega.NetworkParameter(key=self.keyChange1, value=self.valChange1),
+                                 vega.NetworkParameter(key=self.keyChange2, value=self.valChange2)]
+                    ),
+                ),
+                rationale=gov.ProposalRationale(
+                    title=f"Network Param Update: {self.keyChange}",
+                    description="Update network parameter"
+                )
+            )
+
+    proposal = NetworkParam(context, keyChange1="snapshot.interval.length", valChange1='8', keyChange2='spam.protection.max.proposals', valChange2='0')
+    # capture the type error when attempting the submission
+    with pytest.raises(TypeError):
+        proposal.propose(proposer)
+
 
 
 def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context):
