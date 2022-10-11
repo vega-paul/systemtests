@@ -4,6 +4,7 @@ import time
 from web3.exceptions import ContractLogicError
 
 import pytest
+from modules.walletMod import walletsMod
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -15,6 +16,8 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule import network
+
+from settings import w3
 
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
@@ -819,3 +822,53 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
     raise AssertionError(
         f"This test isn't supposed to run, shouldn't reach here if it does, and we need to add a way to check for"
         f" panics!")
+
+
+
+def test_checkpoint_after_key_rotations(context):
+    """
+    0067-KEYS-008
+    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these 
+    can successfully be used for node restarts and network restoring respectively
+    """
+
+    # node to rotate
+    network_node = network.Network.list_nodes(mode="validator", wallet_type="nodewallet")[1]
+    node_id = network_node.get_node_id()
+
+    # rotate vega key
+    vega_rotator = walletsMod.VegaKeyRotator(network_node)
+    vega_rotator.rotate_to_new_key()
+    vega_rotator.confirm_rotation_events()
+    vega_rotator.resolve_delegations()
+
+    # rotate ethereum key
+    ethereum_rotator = walletsMod.EthereumKeyRotator(network_node)
+    ethereum_rotator.rotate_to_new_key()
+    ethereum_rotator.confirm_rotation_events()
+    ethereum_rotator.resolve_signatures()
+
+
+    lnlMod.sync_with_genesis(node_id)
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    network.Network.start_network_from_checkpoint(checkpoint_file)
+    utils.pause_until_new_epoch()
+
+
+    # check datanode still has new key data
+    node_detail = networkMod.get_node_details(node_id)
+    assert node_detail['pubKey'] == vega_rotator.rotate_to, f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
+    assert w3.toChecksumAddress(node_detail['ethereumAddress']) == w3.toChecksumAddress(ethereum_rotator.rotate_to), \
+        f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
+
+
+    # now try a snapshot restore
+    network_node.stop()
+    network_node.start("local")
+
+    # wait a snapshot interval to pass so we know replay worked until the *next* snapshot
+    pause_blocks = networkMod.return_network_param("snapshot.interval.length")
+    utils.pause_for_n_blocks(n_blocks=int(pause_blocks))
+
+    network_node.wait_until_ready()
+
