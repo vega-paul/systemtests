@@ -1253,6 +1253,8 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
         proposal.propose(proposer)
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context, proposer):
     """
     0028-GOVE-036
@@ -1284,8 +1286,7 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
     """
     # create and propose a new market
     proposer = proposer
-    market = governMod.Market(context,
-                              proposer=proposer)
+    market = governMod.Market(context, proposer=proposer)
     market.propose(proposer)
     # update market with bad proposal title
     updated_market = UpdateMarket(context, market.id, proposer, proposal_title=bad_title)
@@ -1293,6 +1294,8 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
         updated_market.propose(proposer)
 
 
+@pytest.mark.full
+@pytest.mark.proposals
 @pytest.mark.parametrize('imutable_field', [
     'market_id',
     'decimalPlaces',
