@@ -1,0 +1,94 @@
+vega_binary_path         = "vega"
+vega_capsule_binary_path = "vegacapsule"
+prefix                   = "st-local"
+node_dir_prefix          = "node"
+tendermint_node_prefix   = "tendermint"
+vega_node_prefix         = "vega"
+data_node_prefix         = "data"
+wallet_prefix            = "wallet"
+faucet_prefix            = "faucet"
+
+network "testnet" {
+  ethereum {
+    chain_id   = "1"
+    network_id = "1"
+    endpoint   = "https://mainnet.infura.io/v3/63f0f9cb9e6d4c67aeb84d3a2134e719"
+  }
+
+  faucet "faucet-1" {
+      wallet_pass = "f4uc3tw4ll3t-v3g4-p4ssphr4e3"
+
+      template = <<-EOT
+[Node]
+  Port = 3002
+  IP = "127.0.0.1"
+EOT
+  }
+
+  wallet "wallet-1" {
+
+    template = <<-EOT
+Name = "DV"
+Level = "debug"
+TokenExpiry = "168h0m0s"
+Port = 1789
+Host = "0.0.0.0"
+
+[API]
+  [API.GRPC]
+    Hosts = ["127.0.0.1:3002"]
+    Retries = 5
+EOT
+  }
+
+  pre_start {
+    docker_service "postgres-1" {
+      image = "timescale/timescaledb:2.7.1-pg14"
+      cmd = "postgres"
+      args = []
+      env = {
+        POSTGRES_USER="vega"
+        POSTGRES_PASSWORD="vega"
+        POSTGRES_DB="vega"
+      }
+      static_port {
+        value = 5432
+        to = 5432
+      }
+      resources {
+        cpu = 1000
+        memory = 2048
+      }
+      auth_soft_fail = true
+    }
+  }
+
+  genesis_template_file = "./net_configs/mainnet/genesis.json"
+
+  node_set "validators" {
+    count = 13
+    mode = "validator"
+    node_wallet_pass = "n0d3w4ll3t-p4ssphr4e3"
+    vega_wallet_pass = "w4ll3t-p4ssphr4e3"
+    ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
+
+    config_templates {
+      vega_file = "./net_configs/mainnet/vega.tmpl"
+      tendermint_file = "./net_configs/mainnet/tendermint.tmpl"
+    }
+  }
+
+  node_set "full" {
+    count = 1
+    mode = "full"
+    use_data_node = true
+
+    config_templates {
+      vega_file = "./net_configs/mainnet/vega.tmpl"
+      data_node_file = "./net_configs/mainnet/data-node.tmpl"
+      tendermint_file = "./net_configs/mainnet/tendermint.tmpl"
+    }
+  }
+
+  smart_contracts_addresses_file = "./net_configs/mainnet/smart_contracts_addresses.json"
+}

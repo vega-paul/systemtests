@@ -60,6 +60,7 @@
 - [898](https://github.com/vegaprotocol/system-tests/pull/898) - Add support for parameter resets at module level to catch all differences
 - [975](https://github.com/vegaprotocol/system-tests/pull/975) - Add support for Tendermint built-in application
 - [1185](https://github.com/vegaprotocol/system-tests/issues/1185) - Generate fresh `ethereum` keys for `clef` nodes
+- [1191](https://github.com/vegaprotocol/system-tests/pull/1191) - Run LNL pipeline in vegacapsule
 
 
 ### 🔨 Chores

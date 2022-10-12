@@ -56,7 +56,7 @@ else
 endif
 TEST_FUNCTION ?= ""
 
-ifeq ($(DV_MAINNET),true)
+ifeq ($(MAINNET_TEST_CASE),true)
 	smartcontractsmount=
 endif
 
@@ -131,7 +131,7 @@ check:
 	@echo "TESTS_DIR=${TESTS_DIR}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
-	@echo "DV_MAINNET=${DV_MAINNET}"
+	@echo "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -483,7 +483,7 @@ stop-dockerised-vega:
 run-tests: vegacapsule-check
 	@touch "${VEGACAPSULE_BIN}"
 	@echo "Run tests: Start"
-	@docker run --rm -t \
+	docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
@@ -495,7 +495,7 @@ run-tests: vegacapsule-check
 		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
 		-e "USE_VEGACAPSULE=${USE_VEGACAPSULE}" \
 		-e "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}" \
-		-e "DV_MAINNET=${DV_MAINNET}" \
+		-e "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}" \
 		-e "USE_CACHE=${USE_CACHE}" \
 		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
@@ -509,7 +509,7 @@ run-tests: vegacapsule-check
 		--network="host" \
 		-t \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "poetry run pytest -v \
+			bash -c "set -x; poetry run pytest -v \
 				-rs \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \

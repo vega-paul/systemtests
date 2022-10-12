@@ -106,5 +106,6 @@ vegacapsule-bin*
 vegacapsule/**/*lock.json
 !modules/vegacapsule
 vegacapsule/**
+!vegacapsule/**/*.hcl
+!vegacapsule/net_configs
 checkpoints/
-
