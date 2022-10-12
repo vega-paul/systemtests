@@ -1283,25 +1283,33 @@ def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, e
         updated_market.propose(proposer)
 
 
-def test_market_proposal_rejected_when_updating_imutable_params(context, proposer):
+@pytest.mark.parametrize('imutable_field', [
+    'market_id',
+    'decimalPlaces',
+    'positionDecimalPlaces',
+    'settlementAsset'
+])
+@pytest.mark.parametrize('proto_object', [
+    gov.UpdateFutureProduct(),
+    gov.UpdateMarketConfiguration(),
+    gov.UpdateInstrumentConfiguration()
+])
+def test_market_proposal_rejected_when_updating_imutable_params(context,
+                                                                proposer,
+                                                                imutable_field,
+                                                                proto_object):
     """
     0028-GOVE-058
     Attempts to update immutable market parameter(s) cause the market change proposal to be rejected with an appropriate
-    rejection message
+    rejection message.
     immutable fields:
     -marketID
     -market decimal places
     -position decimal places
     -settlementAsset
-    -name
     """
-
-    proposer = proposer
-    market = governMod.Market(context,
-                              proposer=proposer)
-    market.propose(proposer)
-    market.id = 'invalid'
-    market.propose(proposer)
+    with pytest.raises(AttributeError):
+        getattr(proto_object, imutable_field)
 
 
 @pytest.mark.full
