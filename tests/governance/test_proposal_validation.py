@@ -1253,13 +1253,23 @@ def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
         proposal.propose(proposer)
 
 
-def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context):
+def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context, proposer):
     """
     0028-GOVE-036
     If a new proposal is successfully submitted to the network (passing initial validation) the required participation
     rate and majority for success are defined and copied to the proposal and can be queried via APIs separately from the
     general network parameters.
     """
+    proposer = proposer
+    market = governMod.Market(context, proposer=proposer)
+    market.propose(proposer)
+    proposal_details = governMod.get_proposal_by_id(market.id)
+    # get the data values from proposal API
+    participation = proposal_details["requiredParticipation"]
+    majority = proposal_details["requiredMajority"]
+    # compare to the values from general network parameters
+    governMod.CheckNetworkParam("governance.proposal.asset.requiredMajority", majority)
+    governMod.CheckNetworkParam("governance.proposal.asset.requiredParticipation", participation)
 
 
 @pytest.mark.full
@@ -1308,6 +1318,7 @@ def test_market_proposal_rejected_when_updating_imutable_params(context,
     -position decimal places
     -settlementAsset
     """
+    # make sure none of the proto interfaces contain any of the immutable fields
     with pytest.raises(AttributeError):
         getattr(proto_object, imutable_field)
 

@@ -2354,6 +2354,15 @@ def get_proposals():
     return {"data": data}
 
 
+def get_proposal_by_id(proposal_id):
+    all_proposals = get_proposals()['data']
+    found_proposal = None
+    for p in all_proposals:
+        if p["proposal"]['id'] == proposal_id:
+            found_proposal = p["proposal"]
+    return found_proposal
+
+
 def market(context,
            state="Enacted",
            prefix="MarketID",
