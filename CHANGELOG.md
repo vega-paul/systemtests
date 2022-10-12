@@ -9,7 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
-
+- [1299](https://github.com/vegaprotocol/system-tests/pull/1299) - Additional tests for proposals
 - [1243](https://github.com/vegaprotocol/system-tests/pull/1243) - Tests for rewards
 - [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
