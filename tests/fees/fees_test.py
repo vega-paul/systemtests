@@ -770,7 +770,7 @@ def check_order_in_market_trades(context, order_id, market_id, maker_fee=None, l
                     f'Successful check on aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
                 return
         time.sleep(0.5)
-    pytest.fail(f"Test failed - Unsuccessful check of trades for {order_id=}")
+    raise AssertionError(f"Test failed - Unsuccessful check of trades for {order_id=}")
 
 
 @pytest.mark.full
