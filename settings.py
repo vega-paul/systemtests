@@ -16,13 +16,12 @@ import logging
 from web3 import Web3
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
-USE_VEGACAPSULE = os.getenv("USE_VEGACAPSULE", True)
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-default_home_path = f"{ROOT_DIR}/../networkdata/testnet" if USE_VEGACAPSULE else f"{pathlib.Path.home()}/dockerised-st-local";
+default_home_path = f"{ROOT_DIR}/../networkdata/testnet"
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", f"{ROOT_DIR}/vegacapsule/capsule_config.hcl")
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
@@ -30,7 +29,7 @@ MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
-checkpoint_path = "/vega/node0/%sstate/%snode/checkpoints/" % ("", "") if USE_VEGACAPSULE else (".local/", "vega/")
+checkpoint_path = "/vega/node0/%sstate/%snode/checkpoints/" % ("", "")
 CHECKPOINT_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}{checkpoint_path}")
 # Need to save checkpoints somewhere between resets, since all network data is deleted.
 CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")

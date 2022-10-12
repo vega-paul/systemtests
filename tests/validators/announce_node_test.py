@@ -24,9 +24,6 @@ def test_non_validator_announces():
     Sending an announce node command from a non validator node should fail
     """
 
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
-
     # find a non-validator node
     nodes = Network.list_nodes(mode="full")
     if len(nodes) == 0:
