@@ -1,4 +1,6 @@
 import json
+import logging
+
 from modules.assetsMod import astsMod
 import pytest
 import requests
@@ -13,7 +15,7 @@ from settings import *
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.utils import utils
 from decorators import *
-from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state
+from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state, UpdateMarket
 
 api = API()
 
@@ -21,12 +23,6 @@ api = API()
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def proposals_setup(context):
-    """
-    When calculating the participation rate of an auction,
-    the participation rate of the votes takes in to account
-    the total supply of the governance asset
-    0028-GOVE-018
-    """
     marketsTrading.traders(context, 3, trader_type='no_tokens')
     min_proposal_token = governMod.token_threshold(type='NetworkParam')
     min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
@@ -67,6 +63,7 @@ def test_reached_threshold_proposer(context):
     proposal.propose(low_proposer, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in proposal.rejection_reason
     assert 'proposer have insufficient governance token' in proposal.error_details
+
 
 @pytest.mark.full
 @pytest.mark.proposals
@@ -308,10 +305,14 @@ def test_vote_add_stake_before_vote_close(
         context
 ):
     """
+    0028-GOVE-007
     New proposal has 2 Yes Votes from small VEGA token
     holders. Voter stake balances are are topped up
     before voting closes. proposal should be Enacted.
-    0028-GOVE-007
+    0028-GOVE-018
+    When calculating the participation rate of an auction,
+    the participation rate of the votes takes in to account
+    the total supply of the governance asset
     """
     under_threshold = governMod.token_threshold(type='NetworkParam') - (1 * (10 ** 18))
     voter_stake_profiles = [
@@ -491,7 +492,8 @@ def test_ProposeMarketWithdrawTokens(
 
     staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance was {staked_bal}")
-    receipt, txh_hash =  fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, proposer_pubkey, proposer_ethkey)
+    receipt, txh_hash = fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, proposer_pubkey,
+                                                                                 proposer_ethkey)
     assert receipt.status == 1
     staked_tokens = fix_staking_bridge_instance.stakingBridgeBalance(proposer_ethkey, proposer_pubkey)
     logging.info(f"Proposer {proposer_pubkey} stake balance now {staked_tokens}")
@@ -885,11 +887,6 @@ def test_network_proposals_minClose_minEnact_param_change_impact(context):
                             valChange=context[network_params]["spam.pow.difficulty"],
                             closeTimeOffset=closing_offset, enactTimeOffset=enactment_offset)
 
-
-
-
-
-
     proposal_open = time.time()
     proposal.propose(proposer, state='Open')
     proposal_open_elapsed = time.time() - proposal_open
@@ -940,7 +937,8 @@ def test_network_proposals_minClose_minEnact_param_change_impact(context):
 @pytest.mark.full
 def test_network_proposals_maxClose_maxEnact_param_change_impact(context):
     """
-    Change of the network parameter governance.proposal.*.maxEnact will immediately change the maximum enactment time for all future proposals. Proposals that have already been submitted are not affected. (0028-GOVE-052)
+    Change of the network parameter governance.proposal.*.maxEnact will immediately change the maximum enactment time
+    for all future proposals. Proposals that have already been submitted are not affected. (0028-GOVE-052)
     Change of the network parameter governance.proposal.*.maxClose will immediately change the maximum vote closing time for all future proposals. Proposals that have already been submitted are not affected. (0028-GOVE-053)
 
     """
@@ -1075,7 +1073,8 @@ def test_network_proposals_minProposerBalance_param_change_impact(context):
         context['above_threshold_proposer'] = [x[0] for x in context['above_threshold_proposer']]
         governMod.param_change(context, keyChange='governance.proposal.updateNetParam.minProposerBalance',
                                valChange=str(minProposerBalance),
-                               proposer=context['above_threshold_proposer'][0], voter=context['above_threshold_proposer'][0])
+                               proposer=context['above_threshold_proposer'][0],
+                               voter=context['above_threshold_proposer'][0])
     return
 
 
@@ -1116,7 +1115,8 @@ def test_erc20_asset_reached_threshold_proposer(context):
                         proposal_exception_expected=True)
     assert erc20_asset.current_proposal.event.get('proposal').get('state') == 'STATE_REJECTED'
     assert erc20_asset.current_proposal.event.get('proposal').get('reason') == 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS'
-    assert 'proposer have insufficient governance token' in erc20_asset.current_proposal.event.get('proposal').get('errorDetails')
+    assert 'proposer have insufficient governance token' in erc20_asset.current_proposal.event.get('proposal').get(
+        'errorDetails')
 
 
 @pytest.mark.full
@@ -1135,7 +1135,7 @@ def test_erc20_asset_vote_y_under_min_tokens(
                                        sym="TEST")
     erc20_asset.deploy_contract()
     erc20_asset.propose(proposer, state='Declined', voter_profile=[voter1],
-                     vote_profile=['Y'], proposal_exception_expected=True, wallet_exception_expected=True)
+                        vote_profile=['Y'], proposal_exception_expected=True, wallet_exception_expected=True)
 
 
 @pytest.mark.full
@@ -1160,7 +1160,8 @@ def test_erc20_asset_InvalidEnactTime(context):
 
     erc20_asset.deploy_contract()
 
-    erc20_asset.propose(proposer, closeTimeOffSec=20, enactTimeOffSec=19, state='Declined', wallet_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=20, enactTimeOffSec=19, state='Declined',
+                        wallet_exception_expected=True)
     assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
         'proposal_submission.terms.closing_timestamp')[0] == 'cannot be after enactment time'
 
@@ -1169,7 +1170,7 @@ def test_erc20_asset_InvalidEnactTime(context):
 @pytest.mark.erc20
 @pytest.mark.proposals
 def test_erc20_close_time_too_soon(
-    context
+        context
 ):
     """
         New erc20 asset proposal has Closed time to close to
@@ -1188,10 +1189,188 @@ def test_erc20_close_time_too_soon(
                                        decimals=18,
                                        )
     erc20_asset.deploy_contract()
-    erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=10, validTimeOffSec=12, state='Rejected', proposal_exception_expected=True, wallet_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=10, validTimeOffSec=12, state='Rejected',
+                        proposal_exception_expected=True, wallet_exception_expected=True)
 
     # assert expected wallet exception
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
     assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
         'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+def test_proposal_can_change_only_a_single_network_parameter(context, proposer):
+    """
+    0028-GOVE-013
+    Network parameter change proposals can only propose a change to a single parameter
+    """
+    # these local imports and class will not be used outside the purpose of this test.
+    # proto is handling the matter, but for illustration purposes a simulation is performed down below
+    from vega import (
+        vega_pb2 as vega
+    )
+    from vega.commands.v1 import commands_pb2 as cmd
+    from modules.govMod.governMod import Proposal
+
+    class NetworkParamLocal(Proposal):
+        _needs_validation_timestamp = False
+
+        def __init__(self, context,
+                     keyChange1=None,
+                     valChange1=None,
+                     keyChange2=None,
+                     valChange2=None):
+            super().__init__()
+            self.keyChange1 = keyChange1
+            self.valChange1 = valChange1
+            self.keyChange2 = keyChange2
+            self.valChange2 = valChange2
+
+        def generate_submission(self):
+            return cmd.ProposalSubmission(
+                terms=gov.ProposalTerms(
+                    update_network_parameter=gov.UpdateNetworkParameter(
+                        # force a couple of changes instead of a single one
+                        changes=[vega.NetworkParameter(key=self.keyChange1, value=self.valChange1),
+                                 vega.NetworkParameter(key=self.keyChange2, value=self.valChange2)]
+                    ),
+                ),
+                rationale=gov.ProposalRationale(
+                    title=f"Network Param Update: {self.keyChange}",
+                    description="Update network parameter"
+                )
+            )
+
+    proposal = NetworkParamLocal(context=context,
+                                 keyChange1="snapshot.interval.length",
+                                 valChange1='8',
+                                 keyChange2='spam.protection.max.proposals',
+                                 valChange2='0')
+    # capture the type error when attempting the submission
+    with pytest.raises(TypeError):
+        proposal.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+def test_participation_rate_and_majority_success_can_be_queried_separately_via_api(context, proposer):
+    """
+    0028-GOVE-036
+    If a new proposal is successfully submitted to the network (passing initial validation) the required participation
+    rate and majority for success are defined and copied to the proposal and can be queried via APIs separately from the
+    general network parameters.
+    """
+    proposer = proposer
+    market = governMod.Market(context, proposer=proposer)
+    market.propose(proposer)
+    proposal_details = governMod.GetProposalByID(propID=market.id)['data']['proposal']
+    # get the data values from proposal API
+    participation = proposal_details["requiredParticipation"]
+    majority = proposal_details["requiredMajority"]
+    # compare to the values from general network parameters
+    governMod.CheckNetworkParam("governance.proposal.asset.requiredMajority", majority)
+    governMod.CheckNetworkParam("governance.proposal.asset.requiredParticipation", participation)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+@pytest.mark.parametrize('bad_title, error_text', [
+    ("", "required"),
+    (101 * "a", "must be less than 100 characters")])
+def test_proposal_with_invalid_title_is_rejected(context, proposer, bad_title, error_text):
+    """
+    0028-GOVE-039
+    All proposals with a title field that is empty, or not between 1 and 100 characters, will be rejected
+    """
+    # create and propose a new market
+    proposer = proposer
+    market = governMod.Market(context, proposer=proposer)
+    market.propose(proposer)
+    # update market with bad proposal title
+    updated_market = UpdateMarket(context, market.id, proposer, proposal_title=bad_title)
+    with pytest.raises(AssertionError, match=error_text):
+        updated_market.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+@pytest.mark.parametrize('imutable_field', [
+    'market_id',
+    'decimalPlaces',
+    'positionDecimalPlaces',
+    'settlementAsset'
+])
+@pytest.mark.parametrize('proto_object', [
+    gov.UpdateFutureProduct(),
+    gov.UpdateMarketConfiguration(),
+    gov.UpdateInstrumentConfiguration()
+])
+def test_market_proposal_rejected_when_updating_imutable_params(context,
+                                                                proposer,
+                                                                imutable_field,
+                                                                proto_object):
+    """
+    0028-GOVE-058
+    Attempts to update immutable market parameter(s) cause the market change proposal to be rejected with an appropriate
+    rejection message.
+    immutable fields:
+    -marketID
+    -market decimal places
+    -position decimal places
+    -settlementAsset
+    """
+    # make sure none of the proto interfaces contain any of the immutable fields
+    with pytest.raises(AttributeError):
+        getattr(proto_object, imutable_field)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+@pytest.mark.parametrize('asset_decimals, error_type', [
+    (-10, ValueError),
+    (2.34, ValueError),
+    (-20.134, ValueError),
+    ('10', TypeError)
+])
+def test_reject_asset_proposals_with_negative_or_float_values_for_asset_decimals(context,
+                                                                                 proposer,
+                                                                                 asset_decimals,
+                                                                                 error_type):
+    """
+    0028-GOVE-059
+    An asset proposal with a negative or non-integer value supplied for asset decimal places gets rejected.
+    """
+    asset = governMod.Asset(context, decimals=asset_decimals)
+    with pytest.raises(error_type):
+        asset.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+@pytest.mark.parametrize('market_decimals, position_decimals, error_type', [
+    (-1, 5, ValueError),
+    (1, '5', TypeError),
+    ('1', 5, TypeError),
+    (5, -10, ValueError),
+    (0.14, 5, TypeError),
+    (5, 34.99, TypeError)
+])
+def test_reject_market_proposals_with_negative_or_float_values_for_precision_decimals(context,
+                                                                                      proposer,
+                                                                                      market_decimals,
+                                                                                      position_decimals,
+                                                                                      error_type):
+    """
+    0028-GOVE-060
+    A market proposal with a negative or non-integer value supplied for market decimal places or position decimal places
+    gets rejected.
+    """
+    proposer = proposer
+    with pytest.raises(error_type):
+        market = governMod.Market(context,
+                                  proposer=proposer,
+                                  dec=market_decimals,
+                                  pos_dec=position_decimals)
+        market.propose(proposer)

@@ -1178,10 +1178,6 @@ def test_withdrawals_endpoint(context, trader):
 
 @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6247")
 def test_key_rotation_endpoint(context):
-    USE_VEGACAPSULE = os.getenv("USE_VEGACAPSULE", True)
-    # This test will only work on vega capsule , else skip the test
-    if not USE_VEGACAPSULE:
-        pytest.skip("skipping test, requires vegacapsule")
 
     # First retrieve the node details of the validator for the key rotation
     node = network.Network.list_nodes(mode="validator")[1]

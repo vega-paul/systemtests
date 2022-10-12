@@ -25,7 +25,7 @@ from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
-from settings import get_context, BASE_URL, USE_VEGACAPSULE, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
+from settings import get_context, BASE_URL, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
     NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
 
 from vega.events.v1 import events_pb2

@@ -528,7 +528,8 @@ class UpdateMarket(Proposal):
                  triggering_ratio=0,
                  auction_extension=0,
                  ins_code="CRYPTO:VEGA CORE SYS TEST",
-                 closeTimeOffset=12, enactTimeOffset=13, valTimeOffset=0):
+                 closeTimeOffset=12, enactTimeOffset=13, valTimeOffset=0,
+                 proposal_title=None):
         super().__init__()
         self.marketId = marketId
 
@@ -542,6 +543,7 @@ class UpdateMarket(Proposal):
         self.enactTimeOffset = enactTimeOffset
         self.proposer = proposer
         self.assetId = curr_market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+        self.proposal_title = f"Market Update Proposal: {self.assetId}" if proposal_title is None else proposal_title
 
         # The following are immutable and cannot be changed:
         # marketID
@@ -691,7 +693,7 @@ class UpdateMarket(Proposal):
                 ),
             ),
             rationale=gov.ProposalRationale(
-                title=f"Market Update Proposal: {self.assetId}",
+                title=self.proposal_title,
                 description="Update market",
             )
         )

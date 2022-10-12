@@ -20,7 +20,6 @@ TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
 TEST_EXTRA_PYTEST_ARGS ?= ""
-USE_VEGACAPSULE ?= true
 
 # patch for wsl2. If the WSL2_DETECTED variable is not
 # empty export hostname as VEGACAPSULE_NET_ADDR
@@ -56,7 +55,7 @@ else
 endif
 TEST_FUNCTION ?= ""
 
-ifeq ($(DV_MAINNET),true)
+ifeq ($(MAINNET_TEST_CASE),true)
 	smartcontractsmount=
 endif
 
@@ -75,12 +74,7 @@ VEGA_WALLET_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 TESTNET_NAME ?= "testnet"
 
-DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
-ifeq ($(USE_VEGACAPSULE),true)
-	NETWORK_HOME_PATH ?= "${TESTS_DIR}/${TESTNET_NAME}"
-else
-	NETWORK_HOME_PATH ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
-endif
+NETWORK_HOME_PATH ?= "${TESTS_DIR}/${TESTNET_NAME}"
 
 
 # In the mainnet case, we have no smartcontracts file to mount.
@@ -114,7 +108,6 @@ check:
 	@echo "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
-	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
 	@echo "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}"
 	@echo "SYSTEM_TESTS_DOCKER_IMAGE_TAG=${SYSTEM_TESTS_DOCKER_IMAGE_TAG}"
 	@echo "VEGA_CORE_IMAGE_TAG=${VEGA_CORE_IMAGE_TAG}"
@@ -126,12 +119,11 @@ check:
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
-	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
 	@echo "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}"
 	@echo "TESTS_DIR=${TESTS_DIR}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
 	@echo "smartcontractsmount=${smartcontractsmount}"
-	@echo "DV_MAINNET=${DV_MAINNET}"
+	@echo "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -153,15 +145,10 @@ check:
 vegacapsule-check: check
 	@echo "Additional check steps for vegacapsule: Start"
 	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
-	@echo "USE_VEGACAPSULE=${USE_VEGACAPSULE}"
 	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
 	@echo "GOBIN=${GOBIN}"
 	@if [ ! -d "${VEGACAPSULE_DIR}" ]; then \
 		echo -e "\n\tError: missing vegacapsule directory. \n\tPlease checkout vegacapsule into ${VEGACAPSULE_DIR}.\n"; \
-		exit 1; \
-	fi;
-	@if [ "${USE_VEGACAPSULE}" == "" ]; then \
-		echo -e "\n\tError: the USE_VEGACAPSULE environment variable is not set.\n\tPlease set it to 'true'.\n"; \
 		exit 1; \
 	fi;
 	@if [ ! -e "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl" ]; then \
@@ -318,7 +305,6 @@ prepare-docker-pull:
 		echo ">> Pulling $$pkg" ; \
 		docker pull "$$pkg" || exit 1 ; \
 	done
-	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" pull
 	@echo "Pull docker images: End"
 
 
@@ -431,59 +417,11 @@ rebuild: check \
 		 build-data-node-docker-image
 
 
-.PHONY: start-dockerised-vega
-start-dockerised-vega:
-	@echo "Start dockerised-vega: Start"
-	@echo "validators count: ${VALIDATOR_NODE_COUNT}"
-	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
-	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
-		--vega-loglevel "${VEGA_LOG_LEVEL}" \
-		--prefix "${DOCKERISED_VEGA_NAME}" \
-		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
-		--vegawallet-version "${VEGA_WALLET_IMAGE_TAG}" \
-		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
-		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
-		--portbase "${SYSTEM_TESTS_PORTBASE}" \
-		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
-		--validators "${VALIDATOR_NODE_COUNT}" \
-		start
-	@echo "Start dockerised-vega: End"
-
-
-.PHONY: resume-restart-dockerised-vega
-resume-restart-dockerised-vega:
-	@echo "Resume-Retart dockerised-vega: Start"
-	@echo "validators count: ${VALIDATOR_NODE_COUNT}"
-	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
-	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
-		--vega-loglevel "${VEGA_LOG_LEVEL}" \
-		--prefix "${DOCKERISED_VEGA_NAME}" \
-		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
-		--vegawallet-version "${VEGA_WALLET_IMAGE_TAG}" \
-		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
-		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
-		--portbase "${SYSTEM_TESTS_PORTBASE}" \
-		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
-		--validators "${VALIDATOR_NODE_COUNT}" \
-		--resume \
-		restart
-	@echo "Resume-Restart dockerised-vega: End"
-
-
-.PHONY: stop-dockerised-vega
-stop-dockerised-vega:
-	@echo "Stop dockerised-vega: Start"
-	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
-		--prefix "${DOCKERISED_VEGA_NAME}" \
-		stop
-	@echo "Stop dockerised-vega: End"
-
-
 .PHONY: run-tests
 run-tests: vegacapsule-check
 	@touch "${VEGACAPSULE_BIN}"
 	@echo "Run tests: Start"
-	@docker run --rm -t \
+	docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
@@ -491,11 +429,9 @@ run-tests: vegacapsule-check
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-e "SYSTEM_TESTS_LNL_LOAD_TIMEOUT=${SYSTEM_TESTS_LNL_LOAD_TIMEOUT}" \
 		-e "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}" \
-		-e "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}" \
 		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
-		-e "USE_VEGACAPSULE=${USE_VEGACAPSULE}" \
 		-e "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}" \
-		-e "DV_MAINNET=${DV_MAINNET}" \
+		-e "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}" \
 		-e "USE_CACHE=${USE_CACHE}" \
 		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
@@ -509,7 +445,7 @@ run-tests: vegacapsule-check
 		--network="host" \
 		-t \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "poetry run pytest -v \
+			bash -c "set -x; poetry run pytest -v \
 				-rs \
 				--instafail \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
@@ -525,7 +461,6 @@ run-tests: vegacapsule-check
 print-docker-containers-logs:
 	@echo "Print Docker Container Logs: Start"
 	@docker ps -a \
-		--filter "name=${DOCKERISED_VEGA_NAME}" \
 		--format "{{.Names}}" \
 		| while read -r cid ; do \
 			echo "==== DOCKER INSPECT '$$cid' ====" ; \
@@ -537,14 +472,11 @@ print-docker-containers-logs:
 	@echo "Print Docker Container Logs: End"
 
 
-resume-restart: resume-restart-dockerised-vega
-start: start-dockerised-vega
 test: run-tests
 tests: test
 vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
-stop: stop-dockerised-vega
 cleanup: vegacapsule-cleanup
 start-network: vegacapsule-start-network
 stop-network: vegacapsule-stop-network
