@@ -1265,7 +1265,7 @@ def test_participation_rate_and_majority_success_can_be_queried_separately_via_a
     proposer = proposer
     market = governMod.Market(context, proposer=proposer)
     market.propose(proposer)
-    proposal_details = governMod.get_proposal_by_id(market.id)
+    proposal_details = governMod.GetProposalByID(propID=market.id)['data']['proposal']
     # get the data values from proposal API
     participation = proposal_details["requiredParticipation"]
     majority = proposal_details["requiredMajority"]
