@@ -1,0 +1,45 @@
+### Default ports
+# proxy: 26658
+# p2p: 26656
+# rpc: 26657
+
+### Custom ports (assumption: max 300 nodes)
+# proxy: 26600 + $nodeIndex
+# p2p: 26300 + $nodeIndex
+# rpc: 26000 + $nodeIndex
+
+
+log_level = "debug"
+
+proxy_app = "tcp://127.0.0.1:{{- add .NodeNumber 26600 -}}"
+moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
+
+[rpc]
+  laddr = "tcp://0.0.0.0:{{- add .NodeNumber 26000 -}}"
+  unsafe = true
+
+[p2p]
+  laddr = "tcp://0.0.0.0:{{- add .NodeNumber 26300 -}}"
+  addr_book_strict = false
+  max_packet_msg_payload_size = 4096
+  pex = false
+  allow_duplicate_ip = true
+  persistent_peers = "{{- range $i, $peer := .NodePeers -}}
+    {{- if ne $i 0 }},{{end -}}
+    {{- $peer.ID}}@127.0.0.1:{{- add $peer.Index 26300 -}}
+  {{- end -}}"
+
+[mempool]
+  size = 10000
+  cache_size = 20000
+
+[consensus]
+  skip_timeout_commit = true
+
+[statesync]
+  enable = false
+  discovery_time = "5s"
+  rpc_servers = "{{- range $i, $peer := .NodePeers -}}
+    {{- if ne $i 0 }},{{end -}}
+    127.0.0.1:{{- add $peer.Index 26000 -}}
+  {{- end -}}"

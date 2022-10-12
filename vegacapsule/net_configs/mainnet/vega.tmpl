@@ -1,0 +1,160 @@
+### Default ports
+# rpc: 3002
+# rest: 3003
+# null blockchain: 3101
+# broker: 3005
+
+### Custom ports (assumption: max 300 nodes)
+# rpc: 3000 + $nodeIndex
+# rest: 3300 + $nodeIndex
+# null: 3600 + $nodeIndex
+# broker: 5000 + $nodeIndex
+
+{{ $isDataNode := eq .NodeMode "full" }}
+
+[Admin]
+  [Admin.Server]
+    SocketPath = "/tmp/vega-{{.NodeNumber}}.sock"
+    Enabled = true
+
+[API]
+  Level = "Debug"
+  Port = {{ add .NodeNumber 3000 }}
+  [API.REST]
+    Port = {{ add .NodeNumber 3300 }}
+
+[Blockchain]
+  Level = "Debug"
+  [Blockchain.Tendermint]
+    Level = "Debug"
+    RPCAddr = "tcp://127.0.0.1:{{- add .NodeNumber 26000 -}}"
+  [Blockchain.Null]
+    Level = "Debug"
+    Port = {{ add .NodeNumber 3600 }}
+
+[Collateral]
+  Level = "Debug"
+
+[CoreAPI]
+  LogLevel = "Debug"
+
+[Execution]
+  Level = "Debug"
+  [Execution.Matching]
+    Level = "Debug"
+  [Execution.Risk]
+    Level = "Debug"
+  [Execution.Position]
+    Level = "Debug"
+{{ if $isDataNode }}
+    LogPositionUpdate = true
+{{ end }}
+  [Execution.Settlement]
+    Level = "Debug"
+  [Execution.Fee]
+    Level = "Debug"
+  [Execution.Liquidity]
+    Level = "Debug"
+
+[EvtForward]
+  Level = "Debug"
+  RetryRate = "1s"
+{{ if not $isDataNode }}
+  {{ if .FaucetPublicKey }}
+  BlockchainQueueAllowlist = ["{{ .FaucetPublicKey }}"]
+  {{ end }}
+{{ end }}
+  [EvtForward.Ethereum]
+    Level = "Debug"
+
+[Ethereum]
+  RPCEndpoint = "{{.ETHEndpoint}}"
+
+[NodeWallet]
+  Level = "Debug"
+  [NodeWallet.ETH]
+    Level = "Debug"
+
+[Processor]
+  Level = "Debug"
+  [Processor.Ratelimit]
+    Requests = 10000
+    PerNBlocks = 1
+
+[Oracles]
+  Level = "Debug"
+
+[Time]
+  Level = "Debug"
+
+[Epoch]
+  Level = "Debug"
+
+[Monitoring]
+  Level = "Debug"
+
+[Metrics]
+  Level = "Debug"
+
+[Governance]
+  Level = "Debug"
+
+[Assets]
+  Level = "Debug"
+
+[Notary]
+  Level = "Debug"
+
+[Genesis]
+  Level = "Debug"
+
+[Validators]
+  Level = "Debug"
+
+[Banking]
+  Level = "Debug"
+
+[Stats]
+  Level = "Debug"
+
+[NetworkParameters]
+  Level = "Debug"
+
+[Limits]
+  Level = "Debug"
+
+[Checkpoint]
+  Level = "Debug"
+
+[Staking]
+  Level = "Debug"
+
+[Broker]
+  Level = "Debug"
+{{ if $isDataNode }}
+  [Broker.Socket]
+    Port = {{ add .NodeNumber 5000 }}
+    Enabled = true
+  [Broker.File]
+    Enabled = true
+    File = "{{.NodeHomeDir}}/eventlog.evt"
+{{ end }}
+
+[Rewards]
+  Level = "Debug"
+
+[Delegation]
+  Level = "Debug"
+
+[Spam]
+  Level = "Debug"
+
+[Snapshot]
+  Level = "Debug"
+  KeepRecent = 10
+
+[StateVar]
+  Level = "Debug"
+
+[Pprof]
+  Level = "Debug"

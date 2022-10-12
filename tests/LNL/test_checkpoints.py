@@ -210,7 +210,7 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
                 pending["epochSeq"] = str(int(current_epoch) + 1)
     # Now compare the lists.
     if "pending" in delegates:
-        assert json_compare(delegates["pending"], after_checkpoint_load_json["delegation"]["pending"])
+        assert not json_compare(delegates["pending"], after_checkpoint_load_json["delegate"]["pending"])
     difference = set(delegates["autoDelegation"]).difference(set(after_checkpoint_load_json["delegate"]["autoDelegation"]))
     logging.info(f"Found differences in expected/resultant autodelegation.")
     while len(difference) > 0:
@@ -242,6 +242,9 @@ def check_new_checkpoint(balances, delegates, broken_party_totals):
     # Also, for belt and braces, we can check that in the new checkpoint file everything matches exactly.
     with open(new_checkpoint_path, 'r') as checkpoint_file:
         after_checkpoint_load_json = json.load(checkpoint_file)
+
+    logging.info(balances)
+    logging.info(after_checkpoint_load_json["collateral"]["balances"])
     assert balances == after_checkpoint_load_json["collateral"]["balances"]
 
 def check_stake_linkings(stake_linkings):
