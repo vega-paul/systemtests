@@ -754,7 +754,7 @@ def check_order_in_market_trades(context, order_id, market_id, maker_fee=None, l
 
                 logging.info(
                     f'Successful check on aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
-                return True
+                return
 
             if market_trade.get('aggressor') == 'SIDE_BUY' and market_trade.get('buyOrder') ==order_id:
                 logging.info(f'Found {market_trade.get("aggressor")} order: {market_trade.get("buyOrder")}')
@@ -768,9 +768,9 @@ def check_order_in_market_trades(context, order_id, market_id, maker_fee=None, l
 
                 logging.info(
                     f'Successful check on aggressor order type {market_trade.get("aggressor")} with id {order_id} with timeout {time.time() - now <= timeout} market trade {market_trade=}')
-                return True
+                return
         time.sleep(0.5)
-    return False
+    pytest.fail(f"Test failed - Unsuccessful check of trades for {order_id=}")
 
 
 @pytest.mark.full
@@ -801,10 +801,8 @@ def test_fees_exposed_through_api(context, market, traders):
                                  tforce="GTC",
                                  )
 
-    assert check_order_in_market_trades(context=context,  order_id=sell_order[1], market_id=market,
+    check_order_in_market_trades(context=context,  order_id=sell_order[1], market_id=market,
                                  maker_fee='3800000000000000000', liquidity_fee='285000000000000000000', infrastructure_fee='950000000000000000' )
-
-    utils.pause_until_new_epoch()
 
     ordersMod.limit_order_submit(context,
                                  market=context["MarketID"],
@@ -822,6 +820,6 @@ def test_fees_exposed_through_api(context, market, traders):
                                  tforce="GTC",
                                  )
 
-    assert check_order_in_market_trades(context=context, order_id=buy_order[1], market_id=market,
+    check_order_in_market_trades(context=context, order_id=buy_order[1], market_id=market,
                                  maker_fee='3796000000000000000', liquidity_fee='284700000000000000000', infrastructure_fee='949000000000000000')
 
