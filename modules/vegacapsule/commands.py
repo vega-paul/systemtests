@@ -57,6 +57,7 @@ def add_validator(mode, start_node=True):
 
     logging.info(output.stdout)
     logging.info(output.stderr)
+    assert output.stdout != "", f"Error adding node. Stderr is: \n{output.stderr}"
     return json.loads(output.stdout)
 
 
@@ -68,7 +69,13 @@ def remove_validator(to_remove):
     """
     command = [VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    subprocess.check_call(command)
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    logging.info(output.stdout)
+    logging.info(output.stderr)
 
 
 def start_node(to_start):

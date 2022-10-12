@@ -199,18 +199,21 @@ class Network:
         epoch_expiry = None
         while time.time() <= start + timeout:
             try:
-                timestamps = networkMod.get_api_epoch_data()["timestamps"]
+                logging.info(f"Starting calls to data node to see if ready.")
+                epoch = networkMod.get_api_epoch_data()
+                timestamps = epoch["timestamps"]
                 now = int(time.time() * 1000000000)
                 epoch_start = int(timestamps['startTime'])
                 epoch_expiry = int(timestamps['expiryTime'])
                 if now > epoch_start and now < epoch_expiry:
+                    logging.info(f"Data node is ready. Epoch details: {epoch}")
                     break
-                time.sleep(0.2)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.UNAVAILABLE:
-                    logging.info(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
+                    logging.exception(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
                 else:
                     logging.exception(f"Network not ready due to Data node RPC error.")
+            time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
@@ -236,6 +239,8 @@ class Network:
                 logging.info(f"{network_node.get_name()} Node not ready: RPC 'UNAVAILABLE' error.")
             else:
                 logging.exception(f"{network_node.get_name()} Node not ready due to RPC error.")
+        except grpc.FutureTimeoutError as e:
+            logging.info(f"{network_node.get_name()} Node not ready: FutureTimeoutError.")
         except KeyError:
             logging.info(f"{network_node.get_name()} Node not ready: No block height returned from statistics API.")
         except Exception as e:
@@ -351,18 +356,21 @@ class Network:
         logging.info(f"Storing startup genesis network params")
         context[network_params] = {d['key']: d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
         context['pubkey:eth_address'] = []
-        Network.add_validators_to_context()
+        Network.add_nodes_to_context()
 
     @staticmethod
-    def add_validators_to_context():
+    def add_nodes_to_context():
         """
-        Add validator pubkeys to a context object.
+        Add node pubkeys to a context object.
         """
         c = settings.get_context()
         # Add pubkeys for the validators so that we can send validator transactions.
         for node in Network.list_nodes(mode="validator"):
             ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
             c['pubkeys'][ruser] = node_wallet_pk
+        # for node in Network.list_nodes(mode="full"):
+        #     ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
+        #     c['pubkeys'][ruser] = node_wallet_pk
 
 
 class Node:

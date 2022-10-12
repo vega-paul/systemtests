@@ -2256,7 +2256,7 @@ def submit_upgrade_proposal_for_nodes(nodes=None, block_height=None, version=Non
                                    send_context=False)
 
 
-def submit_upgrade_proposal(pubkey, block_height, version):
+def submit_upgrade_proposal(pubkey, block_height, version, confirm_proposal=True):
     """Submit a transaction proposing an upgrade to the given version, at the given block height."""
     logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
     submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=int(block_height), vega_release_tag=version)
@@ -2271,18 +2271,27 @@ def submit_upgrade_proposal(pubkey, block_height, version):
 
     try:
         txHash = resp['txHash']
-        evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"],
-                                 search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{version}"')
+        if confirm_proposal:
+            evts = find_protocol_upgrade_events(resp["txHash"], block_height, version)
+            assert len(evts) > 0
+            assert pubkey in json.loads(evts[0])["protocolUpgradeEvent"]["approvers"]
     except (KeyError, TypeError):
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
-        logging.info(f"Post TX found tx_error---->{txerr_event}")
+        if confirm_proposal:
+            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+            logging.info(f"Post TX found tx_error---->{txerr_event}")
+            assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
 
-    assert len(evts) > 0
-    assert pubkey in json.loads(evts[0])["protocolUpgradeEvent"]["approvers"]
-    assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
+
     return resp
+
+
+def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
+    evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=tx_hash,
+                             search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{version}"',
+                             tmout=None)
+    return evts
 
 
 def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):

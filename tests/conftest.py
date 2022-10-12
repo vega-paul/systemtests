@@ -368,51 +368,52 @@ def new_node_generator():
 
     yield _add_new_node
 
+    try:
+        # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
+        # original nodes can recover and get promoted again
+        utils.reset_epoch(context, epoch_len="5s")
+        governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
+        governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
 
-    # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
-    # original nodes can recover and get promoted again
-    utils.reset_epoch(context, epoch_len="5s")
-    governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
+        # remove the nodes and remove them from the multisig contract if there were on it
+        for node in new_nodes:
+            networkMod.remove_node_from_multisig_contract(node["network_node"])
 
-    # remove the nodes and remove them from the multisig contract if there were on it
-    for node in new_nodes:
-        networkMod.remove_node_from_multisig_contract(node["network_node"])
+        all_nodes = networkMod.get_node_details()
+        for node in new_nodes:
+            network_node = node['network_node']
+            node_detail = next((item for item in all_nodes if item["id"] == network_node.get_node_id()), None)
+            node["details"] = node_detail
 
-    all_nodes = networkMod.get_node_details()
-    for node in new_nodes:
-        network_node = node['network_node']
-        node_detail = next((item for item in all_nodes if item["id"] == network_node.get_node_id()), None)
-        node["details"] = node_detail
+        for node in new_nodes:
+            node_details = node["details"]
 
+            if node_details is None:
+                continue
 
-    for node in new_nodes:
-        node_details = node["details"]
+            n_staked_total = int(node_details["stakedByOperator"])
+            if n_staked_total > 0:
+                logging.info(f"undelegating stake from {node['network_node'].get_name()}")
 
-        if node_details is None:
-            continue
+                # we can't use `self_undelegate()` because in the case where the node we are removing has
+                # already been inactive for a while, the moment we undelegate it will get removed completely.
+                # this can result in the post-undelegate checks in `self_undelegate()` failing because when it
+                # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
+                # to check it
+                ruser = utils.inverse_trader_lookup(context, pubkey=node_details['pubKey'])
+                networkMod.undelegate_Submission(context, node_details['id'], ruser, str(n_staked_total))
 
-        n_staked_total = int(node_details["stakedByOperator"])
-        if n_staked_total > 0:
-            logging.info(f"undelegating stake from {node['network_node'].get_name()}")
-
-            # we can't use `self_undelegate()` because in the case where the node we are removing has
-            # already been inactive for a while, the moment we undelegate it will get removed completely.
-            # this can result in the post-undelegate checks in `self_undelegate()` failing because when it
-            # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
-            # to check it
-            ruser = utils.inverse_trader_lookup(context, pubkey=node_details['pubKey'])
-            networkMod.undelegate_Submission(context, node_details['id'], ruser, str(n_staked_total))
-
-    for node in new_nodes:
-        node_detail = node["details"]
-        if node_detail is None:
-            continue
-        utils.wait_for_node_removal(node_detail["id"])
-
-    # we have to do this after everything since if the node we added has ALL OF THE STAKE
-    # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
-    # to continue, so we make sure it is no more before removing it from vegacapsule
-    for node in new_nodes:
-        node["network_node"].stop()
-        Network.remove_node(node['network_node'])
+        for node in new_nodes:
+            node_detail = node["details"]
+            if node_detail is None:
+                continue
+            utils.wait_for_node_removal(node_detail["id"])
+    finally:
+        # Do this even in the case of error, to try to leave the network in a clean state.
+        # we have to do this after everything since if the node we added has ALL OF THE STAKE
+        # then when it stops there isn't enough tm voting power between the rest of the nodes for the network
+        # to continue, so we make sure it is no more before removing it from vegacapsule
+        for node in new_nodes:
+            node["network_node"].stop()
+            Network.remove_node(node['network_node'])
+        import pdb; pdb.set_trace()
