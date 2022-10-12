@@ -26,7 +26,7 @@ default_home_path = f"{ROOT_DIR}/../networkdata/testnet" if USE_VEGACAPSULE else
 NETWORK_HOME_PATH = pathlib.Path(os.getenv("NETWORK_HOME_PATH", default_home_path))
 VEGACAPSULE_CONFIG_FILENAME = os.getenv("VEGACAPSULE_CONFIG_FILENAME", f"{ROOT_DIR}/vegacapsule/capsule_config.hcl")
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{NETWORK_HOME_PATH}/smartcontracts/addresses.json")
-MAINNET_TEST_CASE = os.getenv("DV_MAINNET", "").lower() == "true"
+MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
@@ -65,43 +65,40 @@ def check_network(net_host, port=3003):
     except:
         return False
 
-
-def get_base_urls(use_vegacapsule):
-    # Mostly for linux and macos local testing
-    if (use_vegacapsule):
+def get_base_urls():
+    ports_definition = {}
+    network_addr = '127.0.0.1'
+    ganache_addr = '127.0.0.1'
+    if (len(VEGACAPSULE_NET_ADDR) > 0):
+        print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
+        network_addr = VEGACAPSULE_NET_ADDR.strip()
+        # Patch for WSL2. This is required because ganache is working in different
+        # network than rest of the vega network because of docker.
+        ganache_addr = '127.0.0.1' if check_network('127.0.0.1', 8545) else network_addr
+    elif check_network('127.0.0.1'):
+        print("INFO: Detected network running on address 127.0.0.1")
         network_addr = '127.0.0.1'
-        ganache_addr = '127.0.0.1'
-        if (len(VEGACAPSULE_NET_ADDR) > 0):
-            print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
-            network_addr = VEGACAPSULE_NET_ADDR.strip()
-            # Patch for WSL2. This is required because ganache is working in different
-            # network than rest of the vega network because of docker.
-            ganache_addr = '127.0.0.1' if check_network('127.0.0.1', 8545) else network_addr
+        ganache_addr = network_addr
+    elif check_network('host.docker.internal'):
+        print("INFO: Detected network running on address host.docker.internal")
+        network_addr = 'host.docker.internal'
+        ganache_addr = network_addr
 
-        elif check_network('127.0.0.1'):
-            print("INFO: Detected network running on address 127.0.0.1")
-            network_addr = '127.0.0.1'
-            ganache_addr = network_addr
-        elif check_network('host.docker.internal'):
-            print("INFO: Detected network running on address host.docker.internal")
-            network_addr = 'host.docker.internal'
-            ganache_addr = network_addr
 
-        base_urls = {
-
-            "core_grpc_node": f"{network_addr}:3002",
-            "core_rest_url": f"http://{network_addr}:3003",
-            "core_gql_node": f"http://{network_addr}:3028/query",
-            "tendermint_node": f"http://{network_addr}:26607",
-            "walletserver": f"http://{network_addr}:1789",
-            "faucetserver": f"http://{network_addr}:1790",
-            "ganache_url": f"http://{ganache_addr}:8545",
-            "smart_contracts": f"http://is-it-anywhere-used???",
-            "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "network_addr": network_addr,
-            "clef":f"http://{ganache_addr}:8553",
+    if MAINNET_TEST_CASE:
+        # The mainnet port definition. To see more details read the documentation in the
+        # vegacapsule/readme.md file.
+        ports_definition = {
+            "data_grpc_node": 6313,
+            "data_gql_node": 6613,
+            "data_rest_url": 7313,
+            "core_grpc_node": 3000,
+            "core_rest_url": 3300,
+            "tendermint_node": 26000,
+            "walletserver": 1789,
+            "faucetserver": 1790,
         }
-
+    else:
         # Find the data-node. Its ports move depending on how many nodes are in the network.
         # Ideally we should just ask vegacapsule what the data-nodes ports are but settings.py is
         # imported everywhere as a bottom layer, and trying to call vegacapsule here just  creates
@@ -109,41 +106,46 @@ def get_base_urls(use_vegacapsule):
         offset = 0
         for i in range(1, 10):
             if check_network(network_addr, str(3008 + (i * 10))):
-                offset = str(i)
+                offset = int(i)
                 break
-
         assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
-        base_urls['data_grpc_node'] = f"{network_addr}:30" + offset + "7"
-        base_urls['data_gql_node'] = f"http://{network_addr}:30" + offset + "8/query"
-        base_urls['data_rest_url'] = f"http://{network_addr}:30" + offset + "9"
-        base_urls['local_vegatools'] = f"{network_addr}:30" + offset + "7"
 
-        return base_urls
-    else:
-        return {
-            "data_grpc_node": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}",
-            "data_gql_node": f"http://{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 8}/query",
-            "data_rest_url": f"http://{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 9}",
-            "core_grpc_node": f"{ENV}:{PORT_BASE + 2}",
-            "core_rest_url": f"http://{ENV}:{PORT_BASE + 3}",
-            "core_gql_node": f"http://{ENV}:{PORT_BASE + 4}/query",
-            "tendermint_node": f"http://{ENV}:{PORT_BASE + 1}",
-            "walletserver": f"http://{ENV}:{PORT_BASE + 789}",
-            "faucetserver": f"http://{ENV}:{PORT_BASE + 790}",
-            "ganache_url": f"http://{ENV}:{PORT_BASE + 545}",
-            "smart_contracts": f"http://{ENV}:{PORT_BASE + 80}",
-            "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-            "local_vegatools": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}"
+        ports_definition = {
+            "data_grpc_node": 3000 + (offset * 10) + 7,
+            "data_gql_node": 3000 + (offset * 10) + 8,
+            "data_rest_url":  3000 + (offset * 10) + 9,
+            "core_grpc_node": 3002,
+            "core_rest_url": 3003,
+            "tendermint_node": 26607,
+            "walletserver": 1789,
+            "faucetserver": 1790,
         }
 
+    return {
+        "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
+        "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "data_rest_url": f"http://{network_addr}:{ports_definition['data_rest_url']}",
+        "core_grpc_node": f"{network_addr}:{ports_definition['core_grpc_node']}",
+        "core_rest_url": f"http://{network_addr}:{ports_definition['core_rest_url']}",
+        "core_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "tendermint_node": f"http://{network_addr}:{ports_definition['tendermint_node']}",
+        "walletserver": f"http://{network_addr}:{ports_definition['walletserver']}",
+        "faucetserver": f"http://{network_addr}:{ports_definition['faucetserver']}",
+        "ganache_url": f"http://{ganache_addr}:8545",
+        "smart_contracts": f"http://is-it-anywhere-used???",
+        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+        "local_vegatools": f"{network_addr}:{ports_definition['data_grpc_node']}",
+        "clef":f"http://{ganache_addr}:8553",
+        "network_addr": network_addr,
+    }
 
-BASE_URL = get_base_urls(USE_VEGACAPSULE)
+BASE_URL = get_base_urls()
 
 api_v2_url = "/api/v2"
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
 # Unless we're testing mainnet case, we should find addresses.json
-logging.warning(f"Checking for DV_MAINNET: {os.getenv('DV_MAINNET')}")
+logging.warning(f"Checking for MAINNET_TEST_CASE: {os.getenv('MAINNET_TEST_CASE')}")
 if not MAINNET_TEST_CASE:
     assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 

@@ -76,7 +76,7 @@ EOT
     }
   }
 
-  genesis_template_file = "./genesis.tmpl"
+  genesis_template_file = "./net_configs/genesis.tmpl"
 
   node_set "validators" {
     count = 3
@@ -86,8 +86,8 @@ EOT
     ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
 
     config_templates {
-      vega_file = "./vega_validator.tmpl"
-  	  tendermint_file = "./tendermint_validator.tmpl"
+      vega_file = "./net_configs/vega_validator.tmpl"
+  	  tendermint_file = "./net_configs/tendermint_validator.tmpl"
     }
   }
 
@@ -97,7 +97,7 @@ EOT
     
     pre_generate {
       nomad_job "clef" {
-        job_template_file = "./clef.tmpl"
+        job_template_file = "./net_configs/clef.tmpl"
       }
     }
 
@@ -112,8 +112,8 @@ EOT
     ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
 
     config_templates {
-      vega_file = "./vega_validator_clef.tmpl"
-  	  tendermint_file = "./tendermint_validator.tmpl"
+      vega_file = "./net_configs/vega_validator_clef.tmpl"
+  	  tendermint_file = "./net_configs/tendermint_validator.tmpl"
     }
   }
 
@@ -123,9 +123,9 @@ EOT
     use_data_node = true
     
     config_templates {
-      vega_file = "./vega_full.tmpl"
-      data_node_file = "./data_node_full.tmpl"
-	    tendermint_file = "./tendermint_full.tmpl"
+      vega_file = "./net_configs/vega_full.tmpl"
+      data_node_file = "./net_configs/data_node_full.tmpl"
+	    tendermint_file = "./net_configs/tendermint_full.tmpl"
     }
   }
 

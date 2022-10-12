@@ -1,0 +1,57 @@
+### Default ports
+# webui: 3006
+# grpc: 3007
+# gql: 3008
+# rest: 3009
+# metrics: 2112
+# pprof: 6060
+
+### Custom ports
+# webui: 6000 + $nodeIndex
+# grpc: 6300 + $nodeIndex
+# gql: 6600 + $nodeIndex
+# rest: 7300 + $nodeIndex
+# metrics: 2100 + $nodeIndex
+# pprof: 7600 + $nodeIndex
+
+GatewayEnabled = true
+[SQLStore]
+  Enabled = true
+  [SQLStore.ConnectionConfig]
+    Port = 5432 # todo: fix it later
+    UseTransactions = true
+
+[API]
+  Level = "Info"
+  Port = {{ add .NodeNumber 6300}}
+  CoreNodeGRPCPort = {{ add .NodeNumber 3000 }}
+  WebUIEnabled = true
+  WebUIPort = {{ add .NodeNumber 6000 }}
+  Reflection = true
+
+[Pprof]
+  Level = "Info"
+  Enabled = true
+  Port = {{ add .NodeNumber 7600 }}
+  ProfilesDir = "{{.NodeHomeDir}}"
+
+[Gateway]
+  Level = "Info"
+  [Gateway.Node]
+    Port = {{ add .NodeNumber 6300 }}
+  [Gateway.GraphQL]
+    Port = {{ add .NodeNumber 6600 }}
+  [Gateway.REST]
+    Port = {{ add .NodeNumber 7300 }}
+
+[Metrics]
+  Level = "Info"
+  Timeout = "5s"
+  Port = {{ add .NodeNumber 2100 }}
+  Enabled = false
+[Broker]
+  Level = "Info"
+  UseEventFile = false
+  PanicOnError = false
+  [Broker.SocketConfig]
+    Port = {{ add .NodeNumber 5000 }}
