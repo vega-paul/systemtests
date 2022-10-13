@@ -147,4 +147,4 @@
 - [1305](https://github.com/vegaprotocol/system-tests/pull/1305) - Add test for `0029-FEES-010`
 - [1308](https://github.com/vegaprotocol/system-tests/pull/1308) - Additional tests for `0027-ASSP-asset_proposal.md`
 - [1303](https://github.com/vegaprotocol/system-tests/pull/1303) - Additional tests for `0069-VCBS-validators_chosen_by_stake.md`
-- [1313](https://github.com/vegaprotocol/system-tests/pull/1313) - Tests for `0020-APIS-core_api.md`
+- [1323](https://github.com/vegaprotocol/system-tests/pull/1323) - Tests for `0020-APIS-core_api.md`
