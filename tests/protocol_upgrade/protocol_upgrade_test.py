@@ -40,8 +40,7 @@ def protocol_upgrade_session_set_up():
     # Later, we may make a more intelligent decision about which builds should be available, i.e: based on env vars.
     global FUTURE_VERSION_TAG
     FUTURE_VERSION_TAG = "v99.99.0+dev"
-    goenv = str(subprocess.check_output(["go", "env", "GOARCH"]).decode("utf8").strip())
-    assert pathlib.Path(settings.NETWORK_HOME_PATH.parent, "vega-v99.99.0+dev-" + goenv).exists(), \
+    assert pathlib.Path(settings.NETWORK_HOME_PATH.parent, "vega-v99.99.0+dev").exists(), \
         f"Need {FUTURE_VERSION_TAG} available to run these tests."
 
 
