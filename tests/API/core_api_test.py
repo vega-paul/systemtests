@@ -1,32 +1,3 @@
-
-Skip to content
-Pull requests
-Issues
-Marketplace
-Explore
-@C0deMunk33
-vegaprotocol /
-system-tests
-Private
-
-Code
-Issues 137
-Pull requests 19
-Actions
-Projects 2
-Wiki
-Security
-Insights
-
-    Settings
-
-system-tests/tests/API/core_api_test.py /
-@C0deMunk33
-C0deMunk33 Update core_api_test.py
-Latest commit fd4fee9 yesterday
-History
-1 contributor
-883 lines (729 sloc) 41.3 KB
 import pytest
 from web3.exceptions import ContractLogicError
 
@@ -910,20 +881,3 @@ def test_submit_transaction_rest(context, traders, proposer):
     assert len([vote for vote in core_rest_votes if vote["proposalId"] == proposal.id]) == 1
 
     assert core_rest_votes[0]["value"] == "VALUE_YES"
-Footer
-© 2022 GitHub, Inc.
-Footer navigation
-
-    Terms
-    Privacy
-    Security
-    Status
-    Docs
-    Contact GitHub
-    Pricing
-    API
-    Training
-    Blog
-    About
-
-system-tests/core_api_test.py at c390ff4db184fae3b27b51fdb193bf7ee256bcd1 · vegaprotocol/system-tests
