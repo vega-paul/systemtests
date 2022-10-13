@@ -434,6 +434,7 @@ run-tests: vegacapsule-check
 		-e "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}" \
 		-e "USE_CACHE=${USE_CACHE}" \
 		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
+		-e "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/usr/local/bin/vegatools" \
