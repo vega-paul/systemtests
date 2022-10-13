@@ -48,7 +48,7 @@ def auction_trading_setup(context):
     (
             ["IOC", "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"],
             ["FOK", "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"],
-            ["GFN", "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"],
+            ["GFN", "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION"],
     ),
     indirect=True,
 )
@@ -661,7 +661,7 @@ def test_update_cancelled_orders_rejected_auction(
                                                                ordRef=limit_cancelled,
                                                                tforce='GFN',
                                                                ordtype="Limit",
-                                                               reason='ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION'
+                                                               reason='ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION'
                                                                )
 
     limit_expired, limit_expired_id = ordersMod.limit_order_submit(context,
@@ -907,7 +907,7 @@ def test_opening_auction_opens(context):
         price=1200,
         trader=trader1,
         tforce="GTC",
-        confirm_order=True, 
+        confirm_order=True,
         confirm_datanode=True,
     )
     check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
@@ -918,7 +918,7 @@ def test_opening_auction_opens(context):
 def test_opening_auction_opens_after_enactment(context):
     """
     0026-AUCT-009
-    A market which has been validated, has sufficient orders/liquidity but is not eyst past it's enactment time does 
+    A market which has been validated, has sufficient orders/liquidity but is not eyst past it's enactment time does
     not open.
     """
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
