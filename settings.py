@@ -675,15 +675,15 @@ orderErrorDict = {
         "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_INVALID_TIME_IN_FORCE),
     },
     "GFNDuringAuction": {
-        "Val": vega_pb2.OrderError.ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION,
+        "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION,
         "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION
+            vega_pb2.ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION
         ),
     },
     "GFADuringContinuous": {
-        "Val": vega_pb2.OrderError.ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING,
+        "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING,
         "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING
+            vega_pb2.ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING
         ),
     },
     "NoAmendGFAorGFN": {
