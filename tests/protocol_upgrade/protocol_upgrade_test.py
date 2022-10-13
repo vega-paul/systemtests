@@ -71,7 +71,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
     """
     (0075-PLUP-011) Visor automatically upgrades validators to proposed version if required majority has been reached
     """
-    # Check we're on "current" version. TODO: How do I test?
     tag = FUTURE_VERSION_TAG
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
 
@@ -102,7 +101,6 @@ def test_protocol_upgrade_in_same_epoch(context):
     utils.reset_epoch(context, "2m")  # Longer epoch easier to work with for rewards.
     start_epoch = networkMod.getEpochData().epoch.seq
 
-    # Check we're on "current" version. TODO: How do I test?
     tag = FUTURE_VERSION_TAG
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
 
