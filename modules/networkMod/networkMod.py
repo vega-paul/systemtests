@@ -819,8 +819,8 @@ def get_erc20_multisig_signer_added_bundles(node_id, submitter, epoch_seq):
     logging.info(f"looking for multisig add bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 30:
-        request = api.trd_v2.GetERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
-        response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerAddedBundles(request)
+        request = api.trd_v2.ListERC20MultiSigSignerAddedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
+        response = api.grpc_stub_trd_data_v2.ListERC20MultiSigSignerAddedBundles(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
@@ -855,8 +855,8 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
     logging.info(f"looking for multisig remove bundles for nodeid {node_id} submitter {submitter} epoch_seq {epoch_seq}")
     now = time.time()
     while time.time() <= now + 10:
-        request = api.trd_v2.GetERC20MultiSigSignerRemovedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
-        response = api.grpc_stub_trd_data_v2.GetERC20MultiSigSignerRemovedBundles(request)
+        request = api.trd_v2.ListERC20MultiSigSignerRemovedBundlesRequest(node_id=node_id, submitter=submitter, epoch_seq=epoch_seq)
+        response = api.grpc_stub_trd_data_v2.ListERC20MultiSigSignerRemovedBundles(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)

@@ -7,7 +7,7 @@ import json
 from modules.networkMod import networkMod
 from settings import *
 from modules.apiMod import apiMod
-
+from modules.utils import utils
 
 def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_address, node_wallet_pass):
     """
@@ -273,8 +273,14 @@ def isolate_node_wallet_key(node_details=None, pubkey=None):
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
+    isolated_passphrase_file = os.path.join(node_home, "isolated-wallet-pass-" + utils.stringRand(10))
+    assert not os.path.exists(isolated_passphrase_file), f"{isolated_passphrase_file} already exists, how?"
+    with open(isolated_passphrase_file, "w") as pfile:
+        pfile.write(utils.stringRand(10))
+
     command = [VEGA_BIN, "wallet", "key", "isolate", "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name, "-k", pubkey]
+               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name, "-k", pubkey,
+               "--isolated-wallet-passphrase-file", isolated_passphrase_file]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -283,17 +289,18 @@ def isolate_node_wallet_key(node_details=None, pubkey=None):
 
     assert output.stderr == "", f"Error isolating ne pub key for the node {output.stderr}"
     isolated_wallet = json.loads(output.stdout)
-    return isolated_wallet
+    return isolated_wallet, isolated_passphrase_file
 
 
-def import_node_wallet(node_details=None, wallet_path=None):
+def import_node_wallet(node_details=None, wallet_path=None, wallet_passphrase=None):
     """
     Import a wallet into the node
     """
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
-    wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    # wallet_name = "created-wallet"
+
+    if wallet_passphrase is None:
+        wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
 
     command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
                "--output", "json", "--wallet-passphrase-file", wallet_passphrase, "--wallet-path", wallet_path, "-c",

@@ -242,11 +242,11 @@ class VegaKeyRotator:
         logging.info(f"generated new vega key in wallet {self.rotate_to}")
 
         # Next isolate the key to a separate wallet - standard security practice
-        isolated_wallet = vega_commands.isolate_node_wallet_key(self.network_node, self.rotate_to)
+        isolated_wallet, pp_file = vega_commands.isolate_node_wallet_key(self.network_node, self.rotate_to)
 
         # Then import the isolated wallet into the node
         logging.info(f"importing isolated wallet with new key into nodewallet: {isolated_wallet['filePath']}")
-        vega_commands.import_node_wallet(self.network_node, isolated_wallet["filePath"])
+        vega_commands.import_node_wallet(self.network_node, isolated_wallet["filePath"], pp_file)
 
         # Get the block height to set the key rotation transaction target block height
         stats = networkMod.get_api_statistics()
