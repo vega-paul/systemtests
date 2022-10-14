@@ -88,12 +88,12 @@ def setup_spam_proposer():
                             deposit=True)
 
     utils.reset_epoch(settings.context, epoch_len='5s')
-    if not governMod.CheckNetworkParam('spam.protection.proposal.min.tokens',
-                                       settings.context[network_params]['spam.protection.proposal.min.tokens']):
+    if not governMod.network_param_equals('spam.protection.proposal.min.tokens',
+                                         settings.context[network_params]['spam.protection.proposal.min.tokens']):
         governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
                                settings.context[network_params]['spam.protection.proposal.min.tokens'])
-    if not governMod.CheckNetworkParam('spam.protection.voting.min.tokens',
-                                       settings.context[network_params]['spam.protection.voting.min.tokens']):
+    if not governMod.network_param_equals('spam.protection.voting.min.tokens',
+                                         settings.context[network_params]['spam.protection.voting.min.tokens']):
         governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
                                settings.context[network_params]['spam.protection.voting.min.tokens'])
 
@@ -212,7 +212,7 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     """
     np_proposer = settings.context['spam_np_proposer'][0]
     proposer_less_than_spam = settings.context['proposer_less_than_spam'][0]
-    if not governMod.CheckNetworkParam('validators.epoch.length', '20s'):
+    if not governMod.network_param_equals('validators.epoch.length', '20s'):
         param_response = governMod.param_change(settings.context, 'validators.epoch.length', '20s')
         assert param_response.event["proposal"]["state"] == 'STATE_ENACTED'
 
@@ -262,7 +262,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
     """
     Making more than 3 proposals in one epoch (spam.protection.max.proposals) (0062-SPAM-004)
     """
-    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '3'):
+    if not governMod.network_param_equals('spam.protection.max.proposals', '3'):
         governMod.param_change(settings.context, 'spam.protection.max.proposals', '3')
     utils.reset_epoch(settings.context, '30s')
 
@@ -310,7 +310,7 @@ def test_spam_voting_exceeds_max_votes():
     Any rejection due to spam protection is reported to the user upon transaction submission detailing which criteria the key exceeded / not met (0062-SPAM-013)
     """
     settings.context = settings.context
-    if not governMod.CheckNetworkParam('spam.protection.max.votes', '3'):
+    if not governMod.network_param_equals('spam.protection.max.votes', '3'):
         governMod.param_change(settings.context, 'spam.protection.max.votes', '3')
     utils.reset_epoch(settings.context, '20s')
     max_votes = networkMod.return_network_param('spam.protection.max.votes')
@@ -392,7 +392,7 @@ def test_spam_blocked_for_4_epochs():
     # so party is blocked for 4 epochs
 
     proposer = settings.context['spam_np_proposer'][0]
-    if not governMod.CheckNetworkParam('spam.protection.max.proposals', '2'):
+    if not governMod.network_param_equals('spam.protection.max.proposals', '2'):
         governMod.param_change(settings.context, 'spam.protection.max.proposals', '2')
     # Want a 10s epoch for the test. Should give us plenty of time so that 1-2 important blocks are in the same epoch.
     utils.reset_epoch(settings.context, '10s')

@@ -40,7 +40,7 @@ def test_network_endoflifedate_networkparam(context):
             keyChange="validators.epoch.length",
             valChange="5s",
         )
-        assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
+        governMod.check_network_param('validators.epoch.length', '5s')
 
     network_endoflife_date = \
         [x["value"] for x in nps if
@@ -67,7 +67,7 @@ def test_network_endoflifedate_networkparam(context):
         keyChange="networkMod.checkpoint.networkEndOfLifeDate",
         valChange=future_date_time,
     )
-    governMod.CheckNetworkParam('networkMod.checkpoint.networkEndOfLifeDate', future_date_time)
+    governMod.check_network_param('networkMod.checkpoint.networkEndOfLifeDate', future_date_time)
 
     # Check if the UpdateNetworkParam took more than the time that we set the networkEndOfLifeDate param to
     # If so, fail the test
@@ -103,7 +103,7 @@ def test_network_endoflifedate_networkparam(context):
         keyChange="networkMod.checkpoint.networkEndOfLifeDate",
         valChange=future_date_time,
     )
-    governMod.CheckNetworkParam('networkMod.checkpoint.networkEndOfLifeDate', future_date_time)
+    governMod.check_network_param('networkMod.checkpoint.networkEndOfLifeDate', future_date_time)
 
     # Wait for one epoch to pass and then get the epoch number
     utils.pause_until_new_epoch()
@@ -129,5 +129,5 @@ def test_network_endoflifedate_networkparam(context):
             keyChange="validators.epoch.length",
             valChange=validators_epoch_length,
         )
-        governMod.CheckNetworkParam('validators.epoch.length', validators_epoch_length)
+        governMod.check_network_param('validators.epoch.length', validators_epoch_length)
 

@@ -924,7 +924,7 @@ def reset_epoch(context, epoch_len="5s"):
             wait_until_epoch_length_updated(int(epoch_len[:-1]) * 60)
         else:
             raise AssertionError(f"Update function to cope with other time periods: {epoch_len[:-1]}")
-        assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
+        governMod.check_network_param("validators.epoch.length", epoch_len)
     logging.info(f"Epoch length already set to: {epoch_len}")
 
 

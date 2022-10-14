@@ -539,7 +539,7 @@ def test_proposals_not_stored_in_checkpoint(context):
                                      release_tag=tag)
 
     # Let's go for a short checkpoint creation time, so that we can definitely restart again before the upgrade block
-    if not governMod.CheckNetworkParam("network.checkpoint.timeElapsedBetweenCheckpoints", "10s", wait=1):
+    if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
         governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
 
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 30

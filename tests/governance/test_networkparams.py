@@ -138,7 +138,7 @@ context
                   '"collateral_release": 2}',
     )
     logging.info("Step2. Check that networkMod param has been updated")
-    governMod.CheckNetworkParam(
+    governMod.check_network_param(
         "market.margin.scalingFactors",
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
@@ -150,7 +150,7 @@ context
         valChange='{"search_level": 1.1, "initial_margin": 1.2, '
                   '"collateral_release": 1.4}',
     )
-    governMod.CheckNetworkParam(
+    governMod.check_network_param(
         "market.margin.scalingFactors",
         '{"search_level": 1.1, "initial_margin": 1.2, ' '"collateral_release": 1.4}',
     )
@@ -168,7 +168,7 @@ context
         valChange="100s",
     )
     logging.info("Step2. Check that networkMod param has been updated")
-    governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
+    governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
     governMod.param_change(context,
         proposer=context["np_traders"][0],
@@ -176,7 +176,7 @@ context
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="8760h0m0s",
     )
-    governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
+    governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
 
@@ -191,7 +191,7 @@ def test_UpdateNetParam_NoVote(context):
         valChange="100s",
     )
     logging.info("Step2. Check that networkMod param has not been updated")
-    governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
+    governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
 
@@ -237,7 +237,7 @@ context
     )
     utils.pause_until_new_epoch()
     logging.info("Step2. Check that networkMod param has not been updated")
-    governMod.CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority", "0.66")
+    governMod.check_network_param("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2823")
@@ -284,7 +284,7 @@ context
         valChange="20s",
     )
     time.sleep(3)
-    governMod.CheckNetworkParam("market.auction.maximumDuration", "20s")
+    governMod.check_network_param("market.auction.maximumDuration", "20s")
     tm = calendar.timegm(time.gmtime())
     governMod.Exception_NewMarket_Proposal(
         context,
@@ -320,7 +320,7 @@ context
         valChange="168h0m0s",
     )
     utils.pause_until_new_epoch()
-    governMod.CheckNetworkParam("market.auction.maximumDuration", "168h0m0s")
+    governMod.check_network_param("market.auction.maximumDuration", "168h0m0s")
     auctList = [
         (x.auction.start, x.auction.end)
         for x in auct_evts
@@ -341,7 +341,7 @@ context
     Check on chain events
     """
     # epoch should be defaulting to 1m on zero-genesis.json
-    governMod.CheckNetworkParam('validators.epoch.length', '5s')
+    governMod.check_network_param('validators.epoch.length', '5s')
     current_block = apiMod.get_api_statistics().statistics.block_height
     valChange = "10s"
     prop_id = governMod.param_change(context,
@@ -350,7 +350,7 @@ context
         keyChange="validators.epoch.length",
         valChange=valChange,
     )
-    governMod.CheckNetworkParam("validators.epoch.length", "10s")
+    governMod.check_network_param("validators.epoch.length", "10s")
     utils.pause_until_new_epoch()
     e_list = utils.events_bus_sub(busEventTypeDict.get("EpochUpdate")["Name"])
     event = utils.events_bus_sub(e_list,
@@ -372,5 +372,5 @@ context
         keyChange="validators.epoch.length",
         valChange="5s",
     )
-    governMod.CheckNetworkParam("validators.epoch.length", "5s")
+    governMod.check_network_param("validators.epoch.length", "5s")
     utils.pause_until_new_epoch()

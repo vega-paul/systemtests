@@ -436,7 +436,7 @@ async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, Updat
         keyChange="validators.epoch.length",
         valChange="1m",
     )
-    governMod.CheckNetworkParam('validators.epoch.length', '1m')
+    governMod.check_network_param('validators.epoch.length', '1m')
     pause_until_new_epoch()
     return
 

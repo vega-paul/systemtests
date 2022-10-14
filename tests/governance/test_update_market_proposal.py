@@ -18,7 +18,7 @@ from modules.acctsMod.accountsMod import CheckAccBalances, get_balances
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def update_market_setup(context):
-    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
+    if not governMod.network_param_equals('validators.epoch.length', '5s'):
         governMod.param_change(context, 'validators.epoch.length', '5s')
 
     vote_token = governMod.token_threshold(type='UpdateMarket')
