@@ -64,7 +64,6 @@ def protocol_upgrade_set_up_tear_down(request):
         network.Network.reset_network()
 
 
-# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
 @pytest.mark.network_infra
 @pytest.mark.network_infra_smoke
 def test_protocol_upgrade_from_current_version_with_visor():
@@ -73,9 +72,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
     """
     tag = FUTURE_VERSION_TAG
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
-
-
-    # TODO: Either build new version or find it. https://github.com/vegaprotocol/devops-infra/issues/1521
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
@@ -91,7 +87,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
     utils.wait_for_block_height(upgrade_block_height + 1)
 
 
-# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
 @pytest.mark.network_infra
 def test_protocol_upgrade_in_same_epoch(context):
     """
@@ -103,9 +98,6 @@ def test_protocol_upgrade_in_same_epoch(context):
 
     tag = FUTURE_VERSION_TAG
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
-
-
-    # TODO: Either build new version or find it. https://github.com/vegaprotocol/devops-infra/issues/1521
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
@@ -119,8 +111,8 @@ def test_protocol_upgrade_in_same_epoch(context):
 
     # Confirm blocks being generated, and new version active.
     # TODO: Enable this check one data node issue is fixed: https://github.com/vegaprotocol/vega/issues/6164
-    # utils.wait_for_block_height(upgrade_block_height + 1)
-    # assert start_epoch == networkMod.getEpochData().epoch.seq
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    assert start_epoch == networkMod.getEpochData().epoch.seq
 
 
 @pytest.mark.full
@@ -160,7 +152,7 @@ def test_protocol_upgrade_rejection_invalid_heights():
     utils.wait_for_block_height(current_block + 4)
 
 
-@pytest.mark.skip("Can't submit string in in field in protos.")
+# @pytest.mark.skip("Can't submit string in in field in protos.")
 @pytest.mark.full
 def test_reject_string_block_height():
     """
@@ -191,7 +183,7 @@ def test_reject_no_block_height():
 
 
 @pytest.mark.full
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6228")
+# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6228")
 def test_protocol_downgrade_rejected():
     """
     (0075-PLUP-003) Propose and enact a version downgrade
@@ -286,7 +278,7 @@ def check_proposal_rejected(block_height, tag, approvers=None):
             assert approver in event["protocolUpgradeEvent"]["approvers"]
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
+# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
 @pytest.mark.network_infra
 @pytest.mark.network_infra_smoke
 def test_all_validators_upgrade_when_not_all_vote():
@@ -565,6 +557,7 @@ def test_proposals_not_stored_in_checkpoint(context):
     utils.wait_for_block_height(upgrade_block_height + 1)
 
 
+@pytest.mark.network_infra
 def test_proposal_for_current_version_cancels_proposals():
     """
     (0075-PLUP-034) A proposal made to upgrade to the currently running version will retract previous proposals.
@@ -609,6 +602,7 @@ def test_proposal_for_current_version_cancels_proposals():
     assert start_version == nodes[0].statistics().app_version
 
 
+@pytest.mark.network_infra
 def test_rejected_proposal_does_not_override_valid_proposal():
     """
     (0075-PLUP-035) Rejected proposals do not overwrite previous valid upgrade proposals.
@@ -639,6 +633,7 @@ def test_rejected_proposal_does_not_override_valid_proposal():
     utils.wait_for_block_height(upgrade_block_height + 1)
 
 
+@pytest.mark.network_infra
 def test_protocol_upgrade_from_ersatz_or_non_validator_rejected(context, new_node_generator):
     """
     0075-PLUP-004 Non-validator attempts to propose upgrade
