@@ -416,4 +416,3 @@ def new_node_generator():
         for node in new_nodes:
             node["network_node"].stop()
             Network.remove_node(node['network_node'])
-        import pdb; pdb.set_trace()

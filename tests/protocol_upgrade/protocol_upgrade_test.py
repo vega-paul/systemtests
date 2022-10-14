@@ -36,12 +36,35 @@ DEFAULT_VISOR_RUN_CONFIG = pathlib.Path(pathlib.Path(__file__).parent, "visor_ru
 @pytest.fixture(scope="session", autouse=True)
 def protocol_upgrade_session_set_up():
     """Session setup for protocol upgrade tests."""
+    set_future_version_tag()
+
+
+def set_future_version_tag():
+    global FUTURE_VERSION_TAG
     # Expect to be built and available at settings.default_home_path.parent, named "vega-v99.99.0+dev*"
     # Later, we may make a more intelligent decision about which builds should be available, i.e: based on env vars.
-    global FUTURE_VERSION_TAG
-    FUTURE_VERSION_TAG = "v99.99.0+dev"
-    assert pathlib.Path(settings.NETWORK_HOME_PATH.parent, "vega-v99.99.0+dev").exists(), \
-        f"Need {FUTURE_VERSION_TAG} available to run these tests."
+    future_version_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, "vega-v99.99.0+dev")
+    assert pathlib.Path(future_version_path).exists(), f"Need {FUTURE_VERSION_TAG} available to run these tests."
+    # However, the version might report a slightly different version number, due to compilation settings
+    # i.e: Appends a hash and/or .modified if different to checked-in code.
+    command = [str(future_version_path), "version"]
+    logging.info(f"Running command to get future version version string: " + " ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    out = output.stdout.strip()
+    logging.info(out)
+    logging.info(output.stderr)
+    assert output.stdout != "", f"Error adding node. Stderr is: \n{output.stderr}"
+    # Expecting format like:
+    # Vega CLI v99.99.0+dev.49edc3a4.modified (49edc3a42d925130759b7e93d0111ef67aa2a1e3-modified)
+    assert out.startswith("Vega CLI ")
+    assert out.endswith("-modified)")
+    assert "v99.99.0+dev" in out
+    assert out.count(" ") == 3
+    version_string = out.split(" ")[2]
+    FUTURE_VERSION_TAG = version_string
 
 
 @pytest.fixture(autouse=True)
@@ -53,7 +76,7 @@ def protocol_upgrade_set_up_tear_down(request):
         logging.info(f"Initial network in wrong state. Resetting.")
         network.Network.reset_network()
         version = nodes[0].statistics().app_version
-        assert version == start_version
+        assert version != FUTURE_VERSION_TAG, f"Not running expected version at start of test! Running: {version}"
     yield
     try:
         nodes = network.Network.list_nodes(mode="validator")
@@ -71,7 +94,6 @@ def test_protocol_upgrade_from_current_version_with_visor():
     (0075-PLUP-011) Visor automatically upgrades validators to proposed version if required majority has been reached
     """
     tag = FUTURE_VERSION_TAG
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
@@ -79,6 +101,7 @@ def test_protocol_upgrade_from_current_version_with_visor():
 
     # Send propose transaction for all nodes for upgrade
     nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
@@ -97,7 +120,6 @@ def test_protocol_upgrade_in_same_epoch(context):
     start_epoch = networkMod.getEpochData().epoch.seq
 
     tag = FUTURE_VERSION_TAG
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
@@ -105,6 +127,7 @@ def test_protocol_upgrade_in_same_epoch(context):
 
     # Send propose transaction for all nodes for upgrade
     nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
@@ -120,8 +143,8 @@ def test_protocol_upgrade_rejection_invalid_tags():
     """
     (0075-PLUP-001) Validator proposes a protocol upgrade to an invalid tag (https://semver.org/) - should result in an error
     """
-    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     node = network.Network.list_nodes(mode="validator")[0]
+    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
         networkMod.submit_upgrade_proposal(node, future_upgrade_block, "-1.0")
     with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
@@ -138,8 +161,8 @@ def test_protocol_upgrade_rejection_invalid_heights():
     (0075-PLUP-007) Proposes a 0 upgrade block
     """
     tag = FUTURE_VERSION_TAG
-    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
     node = network.Network.list_nodes(mode="validator")[0]
+    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
     with pytest.raises(Exception, match="upgrade block earlier than current block height"):
         networkMod.submit_upgrade_proposal(node, past_upgrade_block_height, tag)
     with pytest.raises(Exception, match="Value out of range: -1"):
@@ -189,8 +212,8 @@ def test_protocol_downgrade_rejected():
     (0075-PLUP-003) Propose and enact a version downgrade
     """
     tag = FUTURE_VERSION_TAG
-    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     node = network.Network.list_nodes(mode="validator")[0]
+    future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     with pytest.raises(Exception, match="Some error about downgrade"):
         networkMod.submit_upgrade_proposal(node, future_upgrade_block, tag)
 
@@ -294,7 +317,6 @@ def test_all_validators_upgrade_when_not_all_vote():
     """
     tag = FUTURE_VERSION_TAG
     upgrade_wait_blocks = 20
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + upgrade_wait_blocks
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
@@ -302,6 +324,7 @@ def test_all_validators_upgrade_when_not_all_vote():
 
     # Send propose transaction for 4 out of 5 nodes for upgrade
     nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + upgrade_wait_blocks
     networkMod.submit_upgrade_proposal_for_nodes(nodes[:4], upgrade_block_height, tag)
     with pytest.raises((grpc.RpcError, grpc.FutureTimeoutError)):
         now = time.time()
