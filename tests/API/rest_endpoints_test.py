@@ -225,7 +225,7 @@ def test_deposits_endpoint(context):
 @pytest.mark.full
 @pytest.mark.rest
 def test_added_bundles_endpoint(context):
-    bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetERC20MultiSigSignerAddedBundles"])
+    bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListERC20MultiSigSignerAddedBundles"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[bundles_url])
     bundles = response.json().get("bundles")
 
@@ -239,7 +239,7 @@ def test_added_bundles_endpoint(context):
 @pytest.mark.full
 @pytest.mark.rest
 def test_removed_bundles_endpoint(context):
-    bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetERC20MultiSigSignerRemovedBundles"])
+    bundles_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListERC20MultiSigSignerRemovedBundles"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[bundles_url])
     bundles = response.json().get("bundles")
 
