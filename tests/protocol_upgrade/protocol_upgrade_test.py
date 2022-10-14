@@ -146,9 +146,9 @@ def test_protocol_upgrade_rejection_invalid_tags():
     node = network.Network.list_nodes(mode="validator")[0]
     future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
-        networkMod.submit_upgrade_proposal(node, future_upgrade_block, "-1.0")
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), future_upgrade_block, "-1.0")
     with pytest.raises(Exception, match="invalid protocol version for upgrade received"):
-        networkMod.submit_upgrade_proposal(node, future_upgrade_block, "JUSTWORDSVERSION")
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), future_upgrade_block, "JUSTWORDSVERSION")
     # Confirm network still alive after block.
     utils.wait_for_block_height(future_upgrade_block+1)
 
@@ -164,11 +164,11 @@ def test_protocol_upgrade_rejection_invalid_heights():
     node = network.Network.list_nodes(mode="validator")[0]
     past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
     with pytest.raises(Exception, match="upgrade block earlier than current block height"):
-        networkMod.submit_upgrade_proposal(node, past_upgrade_block_height, tag)
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), past_upgrade_block_height, tag)
     with pytest.raises(Exception, match="Value out of range: -1"):
-        networkMod.submit_upgrade_proposal(node, -1, tag)
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), -1, tag)
     with pytest.raises(Exception, match="upgrade block out of range"):
-        networkMod.submit_upgrade_proposal(node, 0, tag)
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), 0, tag)
 
     current_block = networkMod.get_api_statistics().statistics.block_height
     # Confirm blocks still being created
@@ -184,7 +184,7 @@ def test_reject_string_block_height():
     tag = FUTURE_VERSION_TAG
     node = network.Network.list_nodes(mode="validator")[0]
     # with pytest.raises(Exception, match="Value out of range: SOME TEXT"):
-    networkMod.submit_upgrade_proposal(node, "SOME TEXT", tag)@pytest.mark.skip("Can't submit string in in field in protos.")
+    networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), "SOME TEXT", tag)@pytest.mark.skip("Can't submit string in in field in protos.")
 
 
 @pytest.mark.full
@@ -215,7 +215,7 @@ def test_protocol_downgrade_rejected():
     node = network.Network.list_nodes(mode="validator")[0]
     future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
     with pytest.raises(Exception, match="Some error about downgrade"):
-        networkMod.submit_upgrade_proposal(node, future_upgrade_block, tag)
+        networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), future_upgrade_block, tag)
 
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
