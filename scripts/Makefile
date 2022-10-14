@@ -172,55 +172,54 @@ vegacapsule-prepare:
 	@echo "Preparing environment for vegacapsule: End"
 
 
-
-.PHONY: vegacapsule-build-vegacapsule
-vegacapsule-build-vegacapsule:
+.PHONY: build-vegacapsule
+build-vegacapsule:
 	@echo "Build vegacapsule: Start"
 	@cd "${VEGACAPSULE_DIR}" && GOOS="" go build -o ./vegacapsule-${GOARCH} ./main.go
 	@cd "${VEGACAPSULE_DIR}" && GOOS="linux" go build -o ./vegacapsule-linux ./main.go
 	@echo "Build vegacapsule: End"
 
 
-.PHONY: vegacapsule-build-vega-tools
-vegacapsule-build-vega-tools:
+.PHONY: build-vega-tools
+build-vega-tools:
 	@echo "Build vegatools: Start"
 	@cd "${VEGATOOLS_DIR}" && GOOS="" go build -o ./vegatools-linux-${GOARCH} ./main.go
 	@echo "Build vegatools: End"
 
 
-.PHONY: vegacapsule-build-vega-core
-vegacapsule-build-vega-core:
+.PHONY: build-vega-core
+build-vega-core:
 	@echo "Build vega core: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
-.PHONY: vegacapsule-build-visor
-vegacapsule-build-visor:
+.PHONY: build-visor
+build-visor:
 	@echo "Build visor: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
 	@echo "Build visor core: End"
 
-.PHONY: vegacapsule-build-data-node
-vegacapsule-build-data-node:
+.PHONY: build-data-node
+build-data-node:
 	@echo "Build data-node: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
 	@echo "Build data-node: End"
 
-.PHONY: vegacapsule-build-vega-wallet
-vegacapsule-build-vega-wallet:
+.PHONY: build-vega-wallet
+build-vega-wallet:
 	@echo "Build vega wallet: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
 	@echo "Build vega wallet: End"
 
-.PHONE: vegacapsule-rebuild
-vegacapsule-rebuild: vegacapsule-check \
+.PHONE: rebuild
+rebuild: vegacapsule-check \
 		 vegacapsule-prepare \
-		 vegacapsule-build-vegacapsule \
-		 vegacapsule-build-vega-core \
-		 vegacapsule-build-visor \
-		 vegacapsule-build-data-node \
+		 build-vegacapsule \
+		 build-vega-core \
+		 build-visor \
+		 build-data-node \
 		 build-vega-tools \
-		 vegacapsule-build-vega-wallet \
+		 build-vega-wallet \
 		 prepare-test-docker-image \
 		 build-test-proto
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: Start"
@@ -238,16 +237,16 @@ vegacapsule-rebuild: vegacapsule-check \
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
 
-.PHONE: vegacapsule-start-nomad
-vegacapsule-start-nomad: vegacapsule-rebuild
+.PHONE: start-nomad
+start-nomad: rebuild
 	@echo "Starting nomad server"
 	cd "${TESTS_DIR}" && ./vegacapsule nomad --nomad-config-path="${SYSTEM_TEST_DIR}/vegacapsule/nomad_config.hcl"
 
-.PHONE: vegacapsule-build
-vegacapsule-build: vegacapsule-rebuild
+.PHONE: build
+build: rebuild
 
-.PHONE: vegacapsule-cleanup
-vegacapsule-cleanup: vegacapsule-check
+.PHONE: cleanup
+cleanup: vegacapsule-check
 	@echo "Cleanup vegacapsule: Start"
 	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
 	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
@@ -263,8 +262,8 @@ vegacapsule-cleanup: vegacapsule-check
 	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"
 	@echo "Cleanup vegacapsule: End"
 
-.PHONE: vegacapsule-start-network
-vegacapsule-start-network: vegacapsule-check
+.PHONE: start-network
+start-network: vegacapsule-check
 	@if [ -e "${NETWORK_HOME_PATH}" ]; then \
 		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
 		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}"; \
@@ -283,8 +282,8 @@ vegacapsule-start-network: vegacapsule-check
 	&& ./vegacapsule ethereum multisig init --home-path "${NETWORK_HOME_PATH}"
 
 
-.PHONE: vegacapsule-stop-network
-vegacapsule-stop-network: vegacapsule-check
+.PHONE: stop-network
+stop-network: vegacapsule-check
 	@echo "Stop vegacapsule network: Start"
 	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}"
 	@echo "Stop vegacapsule network: End"
@@ -335,52 +334,6 @@ prepare: check \
 		 prepare-go-dirs \
 		 prepare-test-docker-image
 
-.PHONY: build-vega-tools
-build-vega-tools:
-	@echo "Build vegatools: Start"
-	@cd "${VEGATOOLS_DIR}" && go build -o ./vegatools-linux-${GOARCH} ./main.go
-	@echo "Build vegatools: End"
-
-
-.PHONY: build-vega-core
-build-vega-core:
-	@echo "Build vega core: Start"
-	@cd "${VEGA_DIR}" && go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
-	@echo "Build vega core: End"
-
-
-.PHONY: build-vega-core-docker-image
-build-vega-core-docker-image:
-	@echo "Build vega core docker image: Start"
-	@rm -rf "${VEGA_DIR}/docker/bin"
-	@mkdir -p "${VEGA_DIR}/docker/bin"
-	@cp "${VEGA_DIR}/cmd/vega/vega-linux-${GOARCH}" "${VEGA_DIR}/docker/bin/vega"
-	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_DIR}/docker"
-	@docker run --rm --entrypoint "" "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
-	@echo "Build vega core docker image: End"
-
-
-.PHONY: build-data-node
-build-data-node:
-	@echo "Build data-node: Start"
-	@cd "${VEGA_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
-	@echo "Build data-node: End"
-
-
-.PHONY: build-data-node-docker-image
-build-data-node-docker-image:
-	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/data-node.dockerfile" "${VEGA_DIR}"
-	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
-	@echo "Build data-node docker image: End"
-
-
-.PHONY: build-vega-wallet-docker-image
-build-vega-wallet-docker-image:
-	@echo "Build vega wallet docker image: Start"
-	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/vegawallet.dockerfile" "${VEGA_DIR}"
-	@docker run --rm "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" version
-	@echo "Build vega wallet docker image: End"
-
 
 .PHONY: build-test-proto
 build-test-proto:
@@ -396,25 +349,6 @@ build-test-proto:
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 			bash -c "git config --global --add safe.directory /workspace/vega && make proto"
 	@echo "Build test proto: End"
-
-
-.PHONY: build
-build: check \
-		 build-vega-core \
-		 build-vega-core-docker-image \
-		 build-vega-wallet-docker-image \
-		 build-data-node \
-		 build-data-node-docker-image \
-		 build-test-proto \
-		 build-vega-tools
-
-
-.PHONY: rebuild
-rebuild: check \
-		 build-vega-core \
-		 build-vega-core-docker-image \
-		 build-data-node \
-		 build-data-node-docker-image
 
 
 .PHONY: run-tests
@@ -478,7 +412,13 @@ tests: test
 vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
-cleanup: vegacapsule-cleanup
-start-network: vegacapsule-start-network
-stop-network: vegacapsule-stop-network
-start-nomad: vegacapsule-start-nomad
+vegacapsule-cleanup: cleanup
+vegacapsule-start-network: start-network
+vegacapsule-stop-network: stop-network
+vegacapsule-start-nomad: start-nomad
+vegacapsule-build-vega-core: build-vega-core
+vegacapsule-build-data-node: build-data-node
+vegacapsule-build-vega-wallet: build-vega-wallet
+vegacapsule-build-vegacapsule: build-vegacapsule
+vegacapsule-build-visor: build-visor
+vegacapsule-build: build
