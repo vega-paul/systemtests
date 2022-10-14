@@ -2149,8 +2149,7 @@ def network_param_equals(key, val):
     """
     Returns whether the provided network parameter is equal to the provided value.
     """
-    current = networkMod.get_network_param(key)
-    import pdb; pdb.set_trace()
+    current = networkMod.get_network_param(key).network_parameter.value
     logging.info(f"Returning if network param {key} is equal to: {val}. Current: {current}")
     return current == val
 
