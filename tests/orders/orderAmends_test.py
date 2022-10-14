@@ -256,7 +256,7 @@ def test_AmendSizeToZero_Pegged_Parked(
 def test_AmendPrice_Pegged_Parked(
     context,
     order_param,
- 
+
 ):
     """
     Pegged orders are Parked.
@@ -611,7 +611,7 @@ def test_Amend_Pegged_RefOffset_Parked(
 def test_Amend_Pegged_InvalidRefOffset_Parked(
     context,
     order_param,
-  
+
 ):
     """
     Pegged order is Parked.
@@ -787,7 +787,7 @@ def test_AmendExpPeristParkPeggedOrder(
 def test_Amend_Persistent_CheckFees(
  context,
     param_req,
-  
+
 ):
     """
     GTC order is amended so that it trades.
@@ -5832,3 +5832,87 @@ def test_amend_size_bad_increment(context,
                                         price=950,
                                         size=2.12345,
                                         )
+
+
+@pytest.mark.full
+@pytest.mark.order_amend
+def test_amended_increase_volume_increases_margin_account_balance(context,
+                                                                  market,
+                                                                  traders,
+                                                                  proposer
+                                                                  ):
+    """
+    0004-AMND-021
+    Amending an order in a way that increases the volume sufficiently leads to margin account balance increasing
+    """
+    # Place an order to buy 1 at 950. With size 1
+    # Check margin account balance
+    # Amend order to have size of 2.
+    # Check margin account balance again. It should have increased
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer)
+    market = _market.id
+    ordersMod.reset_market(context, market, keep_orders=True)
+    oref_1, oid_1 = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+
+    accountsMod.wait_for_balance_not(0, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], market=market,
+                                     wait=10)
+    margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
+
+    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=20)
+    accountsMod.wait_for_balance_not(margin_before, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"],
+                                     market=market, wait=10)
+
+    margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
+
+    assert margin_after > margin_before
+
+
+@pytest.mark.full
+@pytest.mark.order_amend
+def test_amended_decrease_volume_decreases_margin_account_balance(context,
+                                                                  market,
+                                                                  traders,
+                                                                  proposer
+                                                                  ):
+    """
+    0004-AMND-022
+    Amending an order in a way that decreases the volume sufficiently leads to margin account balance decreasing
+    """
+    # Place an order to buy at 950. With size 2
+    # Check margin account balance
+    # Amend order to have size of 1.
+    # Check margin account balance again. It should have decreased
+    _market = governMod.Market(context, proposer)
+    _market.propose(proposer)
+    market = _market.id
+    ordersMod.reset_market(context, market, keep_orders=True)
+
+    oref_1, oid_1 = ordersMod.limit_order_submit(
+        context,
+        market=market,
+        size=20,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+
+    accountsMod.wait_for_balance_not(0, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], market=market,
+                                     wait=10)
+    margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
+    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=-19)
+    accountsMod.wait_for_balance_not(margin_before, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"],
+                                     market=market, wait=10)
+
+    margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
+
+    assert margin_after < margin_before
