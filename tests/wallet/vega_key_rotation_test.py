@@ -454,16 +454,16 @@ def test_reward_and_delegations_after_rotation(context):
     assert other_node is not None, f"could not find another node to delegate to?"
 
     logging.info("self delegating after key-rotation")
-    networkMod.self_delegate(context, node_id, 10)
+    scaled_to_delegate = network.Token().erc20_token_formatter(10)
+    networkMod.self_delegate(context, node_id, scaled_to_delegate, already_scaled=True)
     node_detail = networkMod.get_node_details(node_id)
-    self_delegations = node_detail['stakedByOperator']
 
     logging.info("self undelegating after key-rotation")
     ruser = utils.inverse_trader_lookup(context, node_detail['pubKey'])
-    networkMod.undelegate_Submission(context, node_id, ruser, self_delegations)
+    networkMod.undelegate_Submission(context, node_id, ruser, str(scaled_to_delegate))
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
-    networkMod.Delegate_Submission(context, other_node['id'], ruser, self_delegations)
+    networkMod.Delegate_Submission(context, other_node['id'], ruser, str(scaled_to_delegate))
 
 
 
