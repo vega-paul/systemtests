@@ -1,6 +1,7 @@
 import uuid
 import pytest
 from modules.govMod import governMod
+from modules.govMod.governMod import NetworkParam
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
@@ -1685,3 +1686,51 @@ def test_batch_price_cant_use_double_margin(
     
     assert latest_order_1["status"] == "STATUS_ACTIVE"
 
+
+def test_max_batch_size_limits_instructions_count(context, proposer):
+    """
+    0074-BTCH-007
+    A batch transaction with more instructions than network.spam_protection.max_batch_size should fail.
+    """
+    proposal = NetworkParam(context, keyChange='network.spam_protection.max_batch_size', valChange='2')
+    outcome = proposal.propose(proposer)
+    logging.info(f'NETWORK PARAM CHANGE: {outcome}')
+    ordersMod.reset_market(context, market=marketId)
+
+    ord_ref = f"{uuid.uuid4()}"
+    order_sub = ordersMod.create_order_request(
+        marketId=marketId,
+        price="101",
+        side="Buy",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=ord_ref,
+    )
+    ord_ref2 = f"{uuid.uuid4()}"
+    order_sub2 = ordersMod.create_order_request(
+        marketId=marketId,
+        price="102",
+        side="Buy",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=ord_ref2,
+    )
+    ord_ref3 = f"{uuid.uuid4()}"
+    order_sub3 = ordersMod.create_order_request(
+        marketId=marketId,
+        price="103",
+        side="Buy",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=ord_ref3,
+    )
+
+    result = ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order_sub, order_sub2, order_sub3]
+    )
+    logging.info(f'RESULT\n{result}')
