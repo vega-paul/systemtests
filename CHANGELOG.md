@@ -149,3 +149,4 @@
 - [1303](https://github.com/vegaprotocol/system-tests/pull/1303) - Additional tests for `0069-VCBS-validators_chosen_by_stake.md`
 - [1321](https://github.com/vegaprotocol/system-tests/pull/1321) - Additional test for `0027-ASSP-asset_proposal`
 - [1323](https://github.com/vegaprotocol/system-tests/pull/1323) - Tests for `0020-APIS-core_api.md`
+- [1333](https://github.com/vegaprotocol/system-tests/pull/1333) - Additional tests for `0039-MKTD-market_depth_calculation.md`
