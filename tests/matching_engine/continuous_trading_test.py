@@ -1748,3 +1748,54 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     # restore network param
     default_batch_size = NetworkParam(context, keyChange='spam.protection.max.batchSize', valChange='15')
     default_batch_size.propose(proposer)
+
+
+def test_order_of_executing_batch_instructions_is_respected(context, marketId):
+    """
+    0074-BTCH-008
+    Instructions in the batch should be executed in the order Cancellations -> Amendments -> Creations.
+    """
+    ordersMod.reset_market(context, market=marketId)
+
+    # place an order to be cancelled later as batch instruction
+    ref1, id_1 = ordersMod.limit_order_submit(context,
+                        market=marketId,
+                        side="Buy",
+                        price=940,
+                        trader=context['traders'][3],
+                        tforce="GTC",
+                        confirm_order=True
+                    )
+    # prepare cancelation of order id_1
+    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
+
+    # prepare amendment for cancelled order id_1. this should fail, but not stop the batch
+    amend_order = ordersMod.amend_order_request(market=marketId, orderId=id_1, price="960")
+
+    # prepare submission of an order matching the one above, to trigger wash trade.
+    # if cancellation happens first, this goes on the book and stays active
+    ord_ref2 = f"{uuid.uuid4()}"
+    order2 = ordersMod.create_order_request(
+        marketId=marketId,
+        price="94000000",
+        side="Sell",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=ord_ref2,
+    )
+
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=context['traders'][3],
+        create_orders=[order2],
+        cancel_orders=[cancel_order],
+        amend_orders=[amend_order]
+    )
+
+    # make sure the second order got on the book
+    sell_side_order = ordersMod.Get_Order_ByRef(ord_ref2)
+    buy_side_order = ordersMod.Get_Order_ByRef(ref1)
+    assert sell_side_order["status"] == 'STATUS_ACTIVE'
+    assert buy_side_order["status"] == 'STATUS_CANCELLED'
+
