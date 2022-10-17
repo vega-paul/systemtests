@@ -64,6 +64,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 
     # record depth on initial required market state (active or auction)
     depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {depth=}')
     buy_depth = len(depth['buy'])
     sell_depth = len(depth['sell'])
 
@@ -91,6 +92,7 @@ async def test_orders_created_updates_via_api_and_stream(context, order_type, ex
 
     # check API
     updated_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {depth=}')
     updated_buy_depth = len(updated_depth['buy'])
     updated_sell_depth = len(updated_depth['sell'])
     assert updated_buy_depth == buy_depth + new_depth_items_count
@@ -384,3 +386,56 @@ async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_
                                           ordRef=ord_ref2,
                                           tforce='GFA',
                                           ordtype="Limit")
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_update_market_depth_price_and_volume(context):
+    """Adding a new limit order to the book updates the market depth at the corresponding price and volume (0039-MKTD-005)"""
+    order_type = 'GTC'
+
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    _executor = ThreadPoolExecutor(2)
+
+    # send the market to auction mode to test for GFA orders
+    if order_type == 'GFA':
+        ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
+
+    # record depth on initial required market state (active or auction)
+    depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {depth=}')
+
+    # start listening to stream
+    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
+
+    # CREATE orders to increase depth
+    order_profile_dict = [
+        # add three orders on one side, two of them with the same price but different size which will aggregate in the depth API response
+        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+        {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+        {"market": market_id, 'size': 33, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+
+        # add two orders with the same size but different price on one side, which will NOT aggregate in the depth API response
+        {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type },
+        {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    utils.pause_until_new_epoch()
+
+    # check API
+    updated_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {depth=}')
+
+    updated_depth_buy_orders = [item for item in updated_depth.get('buy') if item not in depth.get('buy')]
+    logging.info(f'{updated_depth_buy_orders=}')
+
+    for price, size in zip(['111500000', '112500000'], ['1500000', '5800000']):
+        assert len([item for item in updated_depth_buy_orders if item.get("price") == price and item.get("volume") == size])
+
+    updated_depth_sell_orders = [item for item in updated_depth.get('sell') if item not in depth.get('sell')]
+    logging.info(f'{updated_depth_sell_orders=}')
+
+    for price, size in zip(['133500000', '144500000'], ['3500000', '3500000']):
+        assert len([item for item in updated_depth_sell_orders if item.get("price") == price and item.get("volume") == size])
