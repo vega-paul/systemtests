@@ -16,7 +16,9 @@ from modules.orderMod import ordersMod
 from modules.vegacapsule import network
 from settings import busEventTypeDict
 
-
+from secrets import token_bytes
+from coincurve import PublicKey
+from sha3 import keccak_256
 
 def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
@@ -696,25 +698,6 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
 @pytest.mark.full
 @pytest.mark.erc20
-def test_contract_address_validated(context, proposer):
-    """
-    The contract address in the ERC20 proposal must be validated as an ERC20 asset(0027-ASSP-009)
-    """
-
-    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
-    test_asset_code = "".join(choices(ascii_uppercase, k=3))
-    test_asset_decimals = 18
-
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
-    erc20_asset.contract_address = 'bogus-0x7D88CD817227D599815d407D929af18Bb8D57176'
-
-    # Create a proposal with invalid contract address
-    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
-
-    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
-
-@pytest.mark.full
-@pytest.mark.erc20
 def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestamp(context, proposer, traders):
     """
     This validation occurs according to the validationTimestamp field in the proposal (0027-ASSP-014)
@@ -740,7 +723,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     There is an asset X on vega / bridge with withdrawal delay threshold t1. Withdrawal in asset X below t1 has no delay
     i.e. can be finalised on Ethereum as soon as the withdrawal bundle is received.
     A withdrawal in asset X above t1 will be rejected by the bridge before time bundle creation + delay but can be
-    finalised after delay time passes from bundle creation. Here delay is the global bridge delay parameter. (0027-ASSP-020)
+    finalised after delay time passes from bundle creation. Here delay is the global bridge delay parameter. (0027-ASSP-023)
     """
 
     test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
@@ -798,7 +781,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     i.e. can be finalised on Ethereum as soon as the withdrawal bundle is received.
     A withdrawal in asset X above t2 will be rejected by the bridge before time bundle creation
     + delay but can be finalised after delay time passes from bundle creation.
-    Here delay is the global bridge delay parameter. (0027-ASSP-021)
+    Here delay is the global bridge delay parameter. (0027-ASSP-024)
     """
 
     test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
@@ -841,3 +824,75 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     assert int(withdrawal_above_threshold.get('function_execution_time')) >= withdrawal_delay - 5
     assert int(withdrawal_above_threshold.get('function_execution_time')) <= withdrawal_delay + 5
 
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_contract_invalid_address_validated(context, proposer):
+    """
+    An invalid contract address, specified in the ERC20 proposal **must** be rejected (0027-ASSP-021)
+    """
+
+    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset.contract_address = 'bogus-0x7D88CD817227D599815d407D929af18Bb8D57176'
+
+    # Create a proposal with invalid contract address
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+
+def get_random_eth_address():
+    private_key = keccak_256(token_bytes(32)).digest()
+    public_key = PublicKey.from_valid_secret(private_key).format(compressed=False)[1:]
+    addr = keccak_256(public_key).digest()[-20:]
+
+    return '0x' + addr.hex()
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_contract_address_validated(context, proposer):
+    """
+    An valid contract address which cannot be found in ethereum, specified in the ERC20 proposal **must** be rejected (0027-ASSP-022)
+    """
+
+    test_asset_name = f'Test Asset Name {utils.stringRand(10)}'
+    test_asset_code = "".join(choices(ascii_uppercase, k=3))
+    test_asset_decimals = 18
+
+    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset.contract_address = get_random_eth_address()
+
+    # Create a proposal with invalid contract address
+    erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
+
+    assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+
+
+@pytest.mark.skip("test fails on CI: https://github.com/vegaprotocol/system-tests/issues/1330")
+@pytest.mark.network_infra
+@pytest.mark.erc20
+def test_non_erc20_contract(context, proposer):
+    """
+    A valid contract address, which exists in ethereum and is specified in the ERC20 proposal **must** be validated as conforming as an ERC20 asset (0027-ASSP-009)
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
+    erc20_asset = governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=network.ERC20Bridge().address,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+
+    try:
+        erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
+        assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
+    finally:
+        #Ganache crashes currently when we are using a contract address that does not get validated.
+        #So in order to be able to continue with the tests we are resetting the network and marking this test for network infra.
+        network.Network.reset_network()
