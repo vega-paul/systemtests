@@ -1,5 +1,9 @@
 import uuid
+from typing import Tuple
+
 import pytest
+
+from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import NetworkParam
 from modules.marketTrad import marketsTrading
@@ -1687,6 +1691,8 @@ def test_batch_price_cant_use_double_margin(
     assert latest_order_1["status"] == "STATUS_ACTIVE"
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
 def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     """
     0074-BTCH-007
@@ -1750,6 +1756,8 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     default_batch_size.propose(proposer)
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
 def test_order_of_executing_batch_instructions_is_respected(context, marketId):
     """
     0074-BTCH-008
@@ -1798,4 +1806,104 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
     buy_side_order = ordersMod.Get_Order_ByRef(ref1)
     assert sell_side_order["status"] == 'STATUS_ACTIVE'
     assert buy_side_order["status"] == 'STATUS_CANCELLED'
+
+
+def test_margin_released_in_batch_instructions_is_available_immediately(context, marketId):
+    """todo
+    0074-BTCH-009
+    Margin released by cancellations or amendments within the batch should be immediately available for later instructions
+    """
+    ordersMod.reset_market(context, market=marketId)
+    trader = marketsTrading.traders(context, count=1, deposit_amount=2000, new_trader_set=True)[0]
+    # place an order to be cancelled later as batch instruction
+    ref1, id_1 = ordersMod.limit_order_submit(context,
+                                              market=marketId,
+                                              side="Sell",
+                                              price=1000,
+                                              size=1,
+                                              trader=trader,
+                                              tforce="GTC",
+                                              confirm_order=True
+                                              )
+    accountsMod.wait_for_balance_not(0, trader, 'ACCOUNT_TYPE_MARGIN', market=marketId)
+    margin_balance = accountsMod.get_balances([trader], type="ACCOUNT_TYPE_MARGIN", market=marketId)[0]
+    logging.info(f'MARGIN:{margin_balance}')
+
+    ref2, id_2 = ordersMod.limit_order_submit(context,
+                                              market=marketId,
+                                              side="Sell",
+                                              price=1500,
+                                              size=1,
+                                              trader=trader,
+                                              tforce="GTC",
+                                              confirm_order=True
+                                              )
+
+
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_order_for_same_type_batch_instructions_is_respected(context, marketId):
+    """
+    0074-BTCH-011
+    Instructions within the same category within a batch should be executed in the order they are received. For example,
+    if two Cancellations instructions are submitted in a batch: [C1, C2], then C1 should be executed before C2.
+    """
+    ordersMod.reset_market(context, market=marketId)
+    trader = marketsTrading.traders(context, count=1, deposit_amount=2000, new_trader_set=True)[0]
+    # place an order conventionally labeled with ID 2 first
+    ref2, id_2 = ordersMod.limit_order_submit(context,
+                                              market=marketId,
+                                              side="Buy",
+                                              price=942,
+                                              trader=trader,
+                                              tforce="GTC",
+                                              confirm_order=True
+                                              )
+    # place an order conventionally labeled with ID 1 second
+    ref1, id_1 = ordersMod.limit_order_submit(context,
+                                              market=marketId,
+                                              side="Buy",
+                                              price=941,
+                                              trader=trader,
+                                              tforce="GTC",
+                                              confirm_order=True
+                                              )
+    # prepare and send cancellation instructions in reverse order
+    cancel_order1 = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
+    cancel_order2 = ordersMod.cancel_order_request(market=marketId, orderId=id_2)
+
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=trader,
+        cancel_orders=[cancel_order1, cancel_order2])
+
+    event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"], marketId=marketId, OnlyFirstOrder=False,
+                                     search_list=[id_1, id_2]
+                                     )
+
+    activation_id1, activation_id2 = get_sequence_ids(event_orders, id_1, id_2)
+    cancelation_id1, cancelation_id2 = get_sequence_ids(event_orders, id_1, id_2, 'STATUS_CANCELLED')
+    assert activation_id2 < activation_id1  # because order2 was created first
+    assert cancelation_id2 > cancelation_id1  # because order1 was cancelled first
+
+
+def get_seq_number(scan_events_item: str) -> int:
+    """Trims a normal row from scan_events() and converts the sequence number to int"""
+    return int(scan_events_item[7:13].replace('-', ''))
+
+
+def get_sequence_ids(stream_scan_result: list, order_id1: str, order_id2: str, status: str = 'STATUS_ACTIVE') -> Tuple:
+    """
+    Takes an output form the scan_events() function and returns sequence numbers for matching conditions
+    """
+    seq_for_ord_id_1 = seq_for_ord_id_2 = 0
+    for event in stream_scan_result:
+        if status in event and order_id1 in event:
+            seq_for_ord_id_1 = get_seq_number(event)
+        elif status in event and order_id2 in event:
+            seq_for_ord_id_2 = get_seq_number(event)
+    assert seq_for_ord_id_1 > 0, f'No cancellation event found for order{order_id1}. Stream output:{stream_scan_result}'
+    assert seq_for_ord_id_2 > 0, f'No cancellation event found for order{order_id2}. Stream output:{stream_scan_result}'
+    return seq_for_ord_id_1, seq_for_ord_id_2
+
 
