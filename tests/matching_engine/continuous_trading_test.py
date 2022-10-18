@@ -4,6 +4,7 @@ from typing import Tuple
 import pytest
 
 from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import NetworkParam
 from modules.marketTrad import marketsTrading
@@ -11,7 +12,7 @@ from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import *
 from tests.matching_engine.auction_trading_test import check_market_events_for_trading_mode
-
+from tests.trading.position_resolution_test import get_party_balance
 
 
 @pytest.fixture()
@@ -1854,7 +1855,7 @@ def test_margin_released_in_batch_instructions_is_available_immediately(context,
     assert latest_order["status"] == "STATUS_ACTIVE"
 
 
-def test_position_resolution_happens_immediately_if_trader_distressed_during_batch_instructions():
+def test_position_resolution_happens_immediately_if_trader_distressed_during_batch_instructions(context, marketId):
     """
     0074-BTCH-010
     If an instruction within a batch causes another party to become distressed, position resolution should be attempted
@@ -1865,6 +1866,93 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
     #     cancel/amend something that will distress trader 1 (order1 should be canceled immediately)
     #     try to amend order1
     # check that order1 is canceled and no amendment happened
+    trader_to_distress = marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True)[0]
+    trader1, trader2 = marketsTrading.traders(context, 2, deposit=True, new_trader_set=True)
+
+    # Get the party balances before starting the test and assert
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=trader_to_distress)
+    # Assert that the acc balance of party is equal to the initial deposit
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
+    # Assert that the party's margin account balance is 0
+    assert party_margin_acc_bal == 0
+
+    # Place an order for the trader to be distressed - this one will be filled
+    ord_ref1, ord_id = ordersMod.limit_order_submit(context,
+                                                   market=marketId,
+                                                   size=2,
+                                                   price=105,
+                                                   side="Sell",
+                                                   trader=trader_to_distress,
+                                                   tforce="GTC"
+                                                   )
+    # Place another order for the trader to be distressed - this order will NOT be filled, but will be stopped when
+    # the trader is distressed
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(context,
+                                                   market=marketId,
+                                                   size=1,
+                                                   price=5000,
+                                                   side="Sell",
+                                                   trader=trader_to_distress,
+                                                   tforce="GTC")
+    ordersMod.wait_for_order_status(ord_ref1, 'STATUS_FILLED')
+    ordersMod.wait_for_order_status(ord_ref2, 'STATUS_ACTIVE')
+
+    # place several more orders which, after batch amends will trade and move the mark price, distressing first trader
+    ord_ref3, ord_id3 = ordersMod.limit_order_submit(context,
+                                                   market=marketId,
+                                                   size=200,
+                                                   price=4000,
+                                                   side="Sell",
+                                                   trader=trader1,
+                                                   tforce="GTC"
+                                                   )
+
+    ord_ref4, ord_id4 = ordersMod.limit_order_submit(context,
+                                                   market=marketId,
+                                                   size=200,
+                                                   price=40,  # this will be amended to 4000 in batch to trigger distress
+                                                   side="Buy",
+                                                   trader=trader2,
+                                                   tforce="GTC"
+                                                   )
+
+    ord_ref5, ord_id5 = ordersMod.limit_order_submit(context,
+                                                   market=marketId,
+                                                   size=200,
+                                                   price=41,  # this will be amended to 4001 in batch
+                                                   side="Buy",
+                                                   trader=trader2,
+                                                   tforce="GTC"
+                                                   )
+    # make sure all orders are successfully placed and active
+    ordersMod.wait_for_order_status(ord_ref3, 'STATUS_ACTIVE')
+    ordersMod.wait_for_order_status(ord_ref4, 'STATUS_ACTIVE')
+    ordersMod.wait_for_order_status(ord_ref5, 'STATUS_ACTIVE')
+
+    # batch prep
+    # setup amendments for orders 4 and 5, that will trade and distress initial trader, cancelling order 2
+    amend_order4 = ordersMod.amend_order_request(market=marketId, orderId=ord_id4, price="400000000")
+    amend_order5 = ordersMod.amend_order_request(market=marketId, orderId=ord_id5, price="400100000")
+
+    new_ord_ref = f"{uuid.uuid4()}"
+    new_order = ordersMod.create_order_request(
+        marketId=marketId,
+        price="5000_00000",  # this will trade with order2 if batch instruction fail to stop it
+        side="Buy",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=new_ord_ref,
+    )
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=trader2,
+        amend_orders=[amend_order4, amend_order5],
+        create_orders=[new_order])
+    # after the batch, order4 matches order 3 and fills
+    ordersMod.wait_for_order_status(ord_ref4, 'STATUS_FILLED')
+    # the remaining order of the distressed trader will be stopped, despite having a matching order placed in batch
+    ordersMod.wait_for_order_status(ord_ref2, 'STATUS_STOPPED')
 
 
 @pytest.mark.full
@@ -1928,8 +2016,8 @@ def get_sequence_ids(stream_scan_result: list, order_id1: str, order_id2: str, s
             seq_for_ord_id_1 = get_seq_number(event)
         elif status in event and order_id2 in event:
             seq_for_ord_id_2 = get_seq_number(event)
-    assert seq_for_ord_id_1 > 0, f'No cancellation event found for order{order_id1}. Stream output:{stream_scan_result}'
-    assert seq_for_ord_id_2 > 0, f'No cancellation event found for order{order_id2}. Stream output:{stream_scan_result}'
+    assert seq_for_ord_id_1 > 0, f'No event with {status} found for order{order_id1}. Stream output:{stream_scan_result}'
+    assert seq_for_ord_id_2 > 0, f'No event with {status} found for order{order_id2}. Stream output:{stream_scan_result}'
     return seq_for_ord_id_1, seq_for_ord_id_2
 
 
