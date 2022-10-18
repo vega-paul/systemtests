@@ -7,7 +7,8 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
-
+from modules.orderMod.ordersMod import Get_Order_ById
+from modules.utils.enums import OrderSide
 
 @pytest.mark.asyncio
 @pytest.mark.full
@@ -399,16 +400,9 @@ async def test_update_market_depth_price_and_volume(context):
     market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
     _executor = ThreadPoolExecutor(2)
 
-    # send the market to auction mode to test for GFA orders
-    if order_type == 'GFA':
-        ordersMod.reset_market(context, market_id, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
-
     # record depth on initial required market state (active or auction)
     depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Current market- {depth=}')
-
-    # start listening to stream
-    mdstrm = await asyncio.get_event_loop().run_in_executor(_executor, marketsTrading.mdepth_sub, market_id)
 
     # CREATE orders to increase depth
     order_profile_dict = [
@@ -469,3 +463,91 @@ async def test_update_market_depth_price_and_volume(context):
                 item.get("price") == '112100000' and item.get("volume") == '2100000']) == 0
 
     logging.info(f'{buy_depth_canceled=}')
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_market_liquidity_orders(context):
+    """
+    Liquidity orders are part of the market depth view and should update the view when commitment sizes change (0039-MKTD-016)
+    Liquidity orders are part of the market depth view and should update the view when their reference prices move (0039-MKTD-017)
+    """
+    order_type = 'GTC'
+
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
+    _executor = ThreadPoolExecutor(2)
+
+    liquidity_orders = {
+        'initial_buy_liquidity_order': None,
+        'initial_sell_liquidity_order': None,
+        'updated_buy_liquidity_order': None,
+        'updated_sell_liquidity_order': None,
+    }
+
+    # record depth on initial required market state (active or auction)
+    initial_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {initial_depth=}')
+
+    initial_market_orders = marketsTrading.GetOrdersByMarket(market_id)
+    logging.info(f'Market orders: {initial_market_orders=}')
+    liquidity_order_ids = [item.get('id') for item in initial_market_orders if item.get('liquidityProvisionId') != '']
+    logging.info(f'{liquidity_order_ids=}')
+
+    for id in liquidity_order_ids:
+        order = Get_Order_ById(id)
+
+        if order.get('side') == OrderSide.SIDE_BUY.value:
+            liquidity_orders['initial_buy_liquidity_order'] = order
+        if order.get('side') == OrderSide.SIDE_SELL.value:
+            liquidity_orders['initial_sell_liquidity_order'] = order
+
+    # CREATE orders to increase depth
+    order_profile_dict = [
+        # add three orders on one side, two of them with the same price but different size which will aggregate in the depth API response
+        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+        {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+        {"market": market_id, 'size': 33, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
+
+        # add two orders with the same size but different price on one side, which will NOT aggregate in the depth API response
+        {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type },
+        {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    utils.pause_until_new_epoch()
+
+    # check API
+    updated_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {updated_depth=}')
+
+    updated_depth_buy_orders = [item for item in updated_depth.get('buy') if item not in updated_depth.get('buy')]
+    logging.info(f'{updated_depth_buy_orders=}')
+
+
+    updated_market_orders = marketsTrading.GetOrdersByMarket(market_id)
+    logging.info(f'Market orders: {updated_market_orders=}')
+    liquidity_order_ids = [item.get('id') for item in updated_market_orders if item.get('liquidityProvisionId') != '']
+
+    for id in liquidity_order_ids:
+        order = Get_Order_ById(id)
+
+        if order.get('side') == OrderSide.SIDE_BUY.value:
+            liquidity_orders['updated_buy_liquidity_order'] = order
+        if order.get('side') == OrderSide.SIDE_SELL.value:
+            liquidity_orders['updated_sell_liquidity_order'] = order
+
+    logging.info(f'{liquidity_orders=}')
+
+    assert len([item for item in initial_depth.get('buy') if
+        item.get('price') == liquidity_orders.get('initial_buy_liquidity_order').get('price')]) > 0
+
+    assert len([item for item in initial_depth.get('sell') if
+        item.get('price') == liquidity_orders.get('initial_sell_liquidity_order').get('price')]) > 0
+
+    assert len([item for item in updated_depth.get('buy') if
+        item.get('price') == liquidity_orders.get('updated_buy_liquidity_order').get('price')]) > 0
+
+    assert len([item for item in updated_depth.get('sell') if
+        item.get('price') == liquidity_orders.get('updated_sell_liquidity_order').get('price')]) > 0
+
