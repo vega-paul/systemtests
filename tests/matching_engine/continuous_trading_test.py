@@ -1855,6 +1855,8 @@ def test_margin_released_in_batch_instructions_is_available_immediately(context,
     assert latest_order["status"] == "STATUS_ACTIVE"
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
 def test_position_resolution_happens_immediately_if_trader_distressed_during_batch_instructions(context, marketId):
     """
     0074-BTCH-010
