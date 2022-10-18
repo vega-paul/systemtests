@@ -670,7 +670,6 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     An ERC20 asset loaded from checkpoint can be updated (0073-LIMN-025)
     An ERC20 asset loaded from checkpoint can be used in newly proposed markets (0073-LIMN-026)
     Can deposit and withdraw funds to/from ERC20 asset loaded from checkpoint (0073-LIMN-027)
-    Can update an ERC20 asset loaded from checkpoint (0073-LIMN-028)
     """
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]
@@ -824,7 +823,6 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
         f" panics!")
 
 
-
 def test_checkpoint_after_key_rotations(context):
     """
     0067-KEYS-008
@@ -872,3 +870,28 @@ def test_checkpoint_after_key_rotations(context):
 
     network_node.wait_until_ready()
 
+
+def test_nodes_agree_on_hash():
+    """
+    (0073-LIMN-005) Hash of the checkpoint file is agreed via consensus.
+    """
+    lnlMod.wait_for_new_checkpoint()
+    nodes = network.Network.list_nodes()
+    now = time.time()
+    all_done = False
+    # Check nodes contain all the checkpoints, with the same names (which contains the hash) as node 0
+    while now + 5 > time.time() and not all_done:
+        all_done = True
+        expected_files = sorted(pathlib.Path(nodes[0].get_checkpoint_dir()).glob("*"))
+        expected_files = [f.name for f in expected_files]
+        for node in nodes:
+            node_files = sorted(pathlib.Path(node.get_checkpoint_dir()).glob("*"))
+            node_files = [f.name for f in node_files]
+            all_done = all_done and (expected_files == node_files)
+            if all_done:
+                logging.info(f"Node {node.get_name()} matches checkpoint file names.")
+            # assert expected_files == node_files
+        if not all_done:
+            logging.info(f"All nodes did not match on saved checkpoints. Sleeping and trying again.")
+            time.sleep(0.2)
+    assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."

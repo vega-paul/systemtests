@@ -29,8 +29,6 @@ MAINNET_TEST_CASE = os.getenv("MAINNET_TEST_CASE", "").lower() == "true"
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
-checkpoint_path = "/vega/node0/%sstate/%snode/checkpoints/" % ("", "")
-CHECKPOINT_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}{checkpoint_path}")
 # Need to save checkpoints somewhere between resets, since all network data is deleted.
 CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
 GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
