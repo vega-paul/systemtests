@@ -439,3 +439,26 @@ async def test_update_market_depth_price_and_volume(context):
 
     for price, size in zip(['133500000', '144500000'], ['3500000', '3500000']):
         assert len([item for item in updated_depth_sell_orders if item.get("price") == price and item.get("volume") == size])
+
+    """
+    Cancelling an existing order reduces the volume in the market depth view and removes the price level if the volume reaches zero (0039-MKTD-006)
+    """
+    # place a GTC order which will stay on the order book after auction is finished
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=21,
+        price=1121,
+        side="Buy",
+        trader=traders[0],
+        tforce='GTC',
+        expireInSecs=None
+    )
+
+    utils.pause_until_new_epoch()
+    depth_before_cancel = marketsTrading.get_market_depth(market_id)
+    logging.info(f'{depth_before_cancel=}')
+    ordersMod.cancel_order(context, market_id, traders[0], ord_id, True)
+    depth_canceled = marketsTrading.get_market_depth(market_id)
+    buy_depth_canceled = depth_canceled['buy']
+    logging.info(f'{buy_depth_canceled=}')
