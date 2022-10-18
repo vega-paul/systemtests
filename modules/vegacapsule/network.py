@@ -482,6 +482,7 @@ class Node:
             tm_config["statesync"]["trust_hash"] = trust_hash
 
         if snapshot == "local":
+            tm_config["statesync"]["enable"] = "false"
             vega_config["Snapshot"]["StartHeight"] = -1
 
         if snapshot is None:

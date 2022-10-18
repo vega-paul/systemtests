@@ -65,16 +65,6 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     new_node = with_new_node
     snapshot_interval = set_snapshot_interval
 
-    # switch on statesync in Tendermint config
-    trust_height, trust_hash = tendermint.trusted_block_hash()
-    config = new_node.read_tm_config()
-    config["statesync"]["enable"] = "true"
-    config["statesync"]["trust_height"] = trust_height
-    config["statesync"]["trust_hash"] = trust_hash
-
-    new_node.write_tm_config(config)
-    logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
-
     # set the number of snapshots the new node will keep so we can check it later
     snapshots_to_keep = 3 
     vega_config = new_node.read_vega_config()
@@ -83,7 +73,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
 
     # start the node and wait until its ready
     logging.info(f"starting {new_node.get_name()}")
-    new_node.start()
+    new_node.start(snapshot="statesync")
     new_node.wait_until_ready()
 
     # check that the restore worked
@@ -101,15 +91,8 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
 
-    # start the node again restoring from a local snapshot
-    config["statesync"]["enable"] = "false"
-    new_node.write_tm_config(config)
-
-    vega_config["Snapshot"]["StartHeight"] = -1
-    new_node.write_vega_config(vega_config)
-
     logging.info(f"starting {new_node.get_name()} from local snapshot")
-    new_node.start()
+    new_node.start(snapshot="local")
     new_node.wait_until_ready()
 
     # check that the restore worked
@@ -133,10 +116,6 @@ def assert_snapshot_restore(restored_node):
     Assert that the new node was definitely restored via a snapshot by checking that its Tendermint has no
     knowledge of block-height 1
     """
-
-    # TODO we need a different way to check that the restore actually happened and we didn't just replay the whole chain
-    # now that TM 0.35 does that back-filling thing
-    return
 
     # read tenderming port from config
     config = restored_node.read_tm_config()
@@ -207,19 +186,9 @@ def test_snapshot_rejected_market(context, with_new_node, proposer, liq_prov):
     # spin up a new node
     new_node = with_new_node
 
-    # switch on statesync in Tendermint config
-    trust_height, trust_hash = tendermint.trusted_block_hash()
-    config = new_node.read_tm_config()
-    config["statesync"]["enable"] = "true"
-    config["statesync"]["trust_height"] = trust_height
-    config["statesync"]["trust_hash"] = trust_hash
-    new_node.write_tm_config(config)
-
-    logging.info(f"added trust-height {trust_height} and trust-hash {trust_hash} to Tendermint config")
-
     # start the node and wait until its ready
     logging.info(f"starting {new_node.get_name()}")
-    new_node.start()
+    new_node.start(snapshot="statesync")
     new_node.wait_until_ready()
     logging.info("starting a new node from snapshot successful!")
 
@@ -251,7 +220,6 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     new_node = with_new_node
     snapshot_interval = set_snapshot_interval
     snapshots_to_keep = 3
-    config = switch_on_tendermint_state_sync(new_node)
 
     # set number of snaps to keep
     vega_config = new_node.read_vega_config()
@@ -260,7 +228,7 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
 
     # start the node
     logging.info(f"starting {new_node.get_name()}")
-    new_node.start()
+    new_node.start(snapshot='statesync')
     new_node.wait_until_ready()
 
     # keep the new node running until it has generated enough snapshots
@@ -278,15 +246,8 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, snapshots_to_keep)
 
-    # restart node from local snapshot
-    config["statesync"]["enable"] = "false"
-    new_node.write_tm_config(config)
-
-    vega_config["Snapshot"]["StartHeight"] = -1
-    new_node.write_vega_config(vega_config)
-
     logging.info(f"Restarting {new_node.get_name()} from local snapshot")
-    new_node.start()
+    new_node.start(snapshot="local")
     new_node.wait_until_ready()
 
     # check node continues to produce snapshots after restore
