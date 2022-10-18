@@ -24,6 +24,16 @@ def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
     """
     0067-KEYS-002
     Vega hot key rotation
+
+    0063-VALK-002
+    A transaction can be submitted to the network to initiate a Vega key rotation
+    
+    0063-VALK-003
+    A transaction submitted by an old hot-key after target_block is not associated by the network as being from a Validator
+
+    0063-VALK-004
+    Once `target_block` has been reached the network reports the new key as the validators hot-key
+
     """
 
     # rotate with a fresh node
@@ -56,6 +66,20 @@ def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
     node_detail = networkMod.get_node_details(node=node_id)
     assert node_detail['stakedByOperator'] == before_staked_operator, f"expected stake-by-operator to be {before_staked_operator}, got {node_detail['stakedByOperator']}"
 
+    # send in a ethereum key rotation command signed with the old vega-pub key and check it fails because its no
+    # longer associated as the validators key
+    logging.info(f"(0063-VALK-003) submitting ethereum key rotation transaction from old-pub key {key_rotation.rotate_from}")
+
+    # generate a random ethereum key we will rotate to
+    _, new_eth_key = networkMod.eth_generate_keypair()
+    networkMod.submit_ethereum_key_rotation(
+        ethereum_original_key=node_detail['ethereumAddress'],
+        ethereum_new_key=new_eth_key,
+        target_block=key_rotation.target_block + 10000,
+        pubkey=key_rotation.rotate_from,
+        submitter=new_eth_key,
+        signature=secrets.token_hex(41), 
+        expected_error="node signature not sent by validator") # we expect this error from the wallet
 
 
 
@@ -526,7 +550,26 @@ def test_both_rotate_low_performance(context, require_five_nodes, new_node_gener
 
 
 
+@pytest.mark.smoke
+@pytest.mark.key_rotation
+def test_vega_key_rotation_not_master_key():
+    """
+    0063-VALK-005
+    A key rotation submission which is not signed by the master key is rejected
+    """
 
+    # pick a node
+    node_details = networkMod.get_node_details()[0]
+
+    stats = networkMod.get_api_statistics()
+    new_pub_key = node_details['pubKey']
+    networkMod.submit_vega_key_rotation(
+        node_details['pubKey'],
+        new_pub_key,
+        int(stats.statistics.block_height) + 20,
+        2,
+        expected_error="node signature not signed with validator master key"
+    )
 
 
 

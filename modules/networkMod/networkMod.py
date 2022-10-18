@@ -6,6 +6,7 @@ import time
 import random
 import grpc
 import json
+import hashlib
 from web3 import Web3
 
 from solcx import install_solc, compile_source, set_solc_version
@@ -2053,13 +2054,45 @@ def return_clef_accounts():
     return accounts
 
 
+def submit_vega_key_rotation(
+        current_pub_key,
+        new_pub_key,
+        target_block,
+        new_pub_key_index,
+        expected_error=None,
+        ):
+    context = get_context()
+
+    m = hashlib.sha3_256()
+    m.update(bytes.fromhex(current_pub_key))
+    key_rotation_req = validator_cmd.KeyRotateSubmission(
+        new_pub_key_index=new_pub_key_index,
+        target_block=target_block,
+        new_pub_key=new_pub_key,
+        current_pub_key_hash=m.digest().hex(),
+    )
+
+
+    req = {'keyRotateSubmission': MessageToDict(key_rotation_req, including_default_value_fields=True)}
+
+    ruser = utils.inverse_trader_lookup(context, current_pub_key)
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    if expected_error is not None:
+        assert "error" in wallet_response
+        assert expected_error in wallet_response
+        return
+    assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
+    return wallet_response['txHash']
+
+
 def submit_ethereum_key_rotation(
         ethereum_original_key,
         ethereum_new_key,
         target_block,
         pubkey,
         submitter,
-        signature
+        signature,
+        expected_error = None,
         ):
     context = get_context()
 
@@ -2076,11 +2109,14 @@ def submit_ethereum_key_rotation(
     )
 
     req = {'ethereumKeyRotateSubmission': MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
-
-    # In order to sign the above request, retrieve the node index and get the wallet keys to sign-standard functionality
+    req['pubKey'] = pubkey
     ruser = utils.inverse_trader_lookup(context, pubkey)
     epoch_seq = epoch_seq = getEpochData().epoch.seq
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    if expected_error is not None:
+        assert "error" in wallet_response
+        assert expected_error in wallet_response
+        return
     assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
     return epoch_seq, wallet_response['txHash']
 
