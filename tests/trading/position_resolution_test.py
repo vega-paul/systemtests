@@ -149,6 +149,7 @@ def test_position_resolution(
     # Check that the markPrice is never updated during the processing of distressed trader
     curr_mark_price = get_mark_price(marketId=market)
     assert mark_price == curr_mark_price, f"Mark price updated from {mark_price} to {curr_mark_price}"
+
     # register balances for normal traders for further comparison
     party_gen_acc_bal1, party_margin_acc_bal1 = get_party_balance(context, trader=context["traders"][0])
     party_gen_acc_bal2, party_margin_acc_bal2 = get_party_balance(context, trader=context["traders"][1])
