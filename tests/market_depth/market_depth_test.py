@@ -551,3 +551,15 @@ async def test_market_liquidity_orders(context):
     assert len([item for item in updated_depth.get('sell') if
         item.get('price') == liquidity_orders.get('updated_sell_liquidity_order').get('price')]) > 0
 
+    assert len([item for item in initial_depth.get('buy') if
+                item.get('volume') == liquidity_orders.get('initial_buy_liquidity_order').get('size')]) > 0
+
+    assert len([item for item in initial_depth.get('sell') if
+                item.get('volume') == liquidity_orders.get('initial_sell_liquidity_order').get('size')]) > 0
+
+    assert len([item for item in updated_depth.get('buy') if
+                item.get('volume') == liquidity_orders.get('updated_buy_liquidity_order').get('size')]) > 0
+
+    assert len([item for item in updated_depth.get('sell') if
+                item.get('volume') == liquidity_orders.get('updated_sell_liquidity_order').get('size')]) > 0
+
