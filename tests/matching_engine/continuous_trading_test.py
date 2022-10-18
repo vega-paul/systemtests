@@ -1808,36 +1808,63 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
     assert buy_side_order["status"] == 'STATUS_CANCELLED'
 
 
+@pytest.mark.full
+@pytest.mark.matching_engine
 def test_margin_released_in_batch_instructions_is_available_immediately(context, marketId):
-    """todo
+    """
     0074-BTCH-009
     Margin released by cancellations or amendments within the batch should be immediately available for later instructions
     """
     ordersMod.reset_market(context, market=marketId)
-    trader = marketsTrading.traders(context, count=1, deposit_amount=2000, new_trader_set=True)[0]
-    # place an order to be cancelled later as batch instruction
+    # setup a trader with low balance
+    trader = marketsTrading.traders(context, deposit=True, deposit_amount=100, new_trader_set=True)[0]
+    # setup an order that would eat up most trader balance
     ref1, id_1 = ordersMod.limit_order_submit(context,
                                               market=marketId,
                                               side="Sell",
-                                              price=1000,
-                                              size=1,
+                                              price=20000,
                                               trader=trader,
                                               tforce="GTC",
                                               confirm_order=True
                                               )
-    accountsMod.wait_for_balance_not(0, trader, 'ACCOUNT_TYPE_MARGIN', market=marketId)
-    margin_balance = accountsMod.get_balances([trader], type="ACCOUNT_TYPE_MARGIN", market=marketId)[0]
-    logging.info(f'MARGIN:{margin_balance}')
+    ordersMod.wait_for_order_status(ref1, 'STATUS_ACTIVE')
 
-    ref2, id_2 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Sell",
-                                              price=1500,
-                                              size=1,
-                                              trader=trader,
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
+    # setup an order that can be placed only if the first is cancelled, due to low balance
+    ord_ref = f"{uuid.uuid4()}"
+    order_sub = ordersMod.create_order_request(
+        marketId=marketId,
+        price="20000000000",
+        side="Sell",
+        tif="GTC",
+        size=1,
+        ordType="Limit",
+        ordRef=ord_ref,
+    )
+    # setup cancellation of the initial order, to free some margin for the next one
+    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
+
+    ordersMod.batch_transaction_submit(
+        context,
+        trader=trader,
+        create_orders=[order_sub],
+        cancel_orders=[cancel_order]
+    )
+    ordersMod.wait_for_order_status(ref1, "STATUS_CANCELLED")
+    latest_order = ordersMod.Get_Order_ByRef(ord_ref)
+    assert latest_order["status"] == "STATUS_ACTIVE"
+
+
+def test_position_resolution_happens_immediately_if_trader_distressed_during_batch_instructions():
+    """
+    0074-BTCH-010
+    If an instruction within a batch causes another party to become distressed, position resolution should be attempted
+    before further instructions within the batch are executed
+    """
+    # place order1 with trader 1
+    # batch:
+    #     cancel/amend something that will distress trader 1 (order1 should be canceled immediately)
+    #     try to amend order1
+    # check that order1 is canceled and no amendment happened
 
 
 @pytest.mark.full
@@ -1878,8 +1905,7 @@ def test_order_for_same_type_batch_instructions_is_respected(context, marketId):
         cancel_orders=[cancel_order1, cancel_order2])
 
     event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"], marketId=marketId, OnlyFirstOrder=False,
-                                     search_list=[id_1, id_2]
-                                     )
+                                     search_list=[id_1, id_2])
 
     activation_id1, activation_id2 = get_sequence_ids(event_orders, id_1, id_2)
     cancelation_id1, cancelation_id2 = get_sequence_ids(event_orders, id_1, id_2, 'STATUS_CANCELLED')
