@@ -166,7 +166,10 @@ async def test_order_amend_visible_via_api_and_stream(context, size_delta):
 @pytest.mark.market_full
 @pytest.mark.market_depth
 async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(context):
-    """MKTD-001 - The market depth builder must be able to handle all available order types"""
+    """
+    MKTD-001 - The market depth builder must be able to handle all available order types
+    Fully or partially filling an order will reduce the market depth volume at that given price level (0039-MKTD-007)
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)
     _executor = ThreadPoolExecutor(2)
@@ -236,7 +239,10 @@ async def test_order_partial_fill_and_cancellation_visible_via_api_and_stream(co
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api_and_stream(context):
-    """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
+    """
+    0039-MKTD-003 - Entering and leaving auctions must be handled correctly
+    Entering an auction will cause any GFN orders to be removed from the market depth volume view (0039-MKTD-012)
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
@@ -299,7 +305,10 @@ async def test_GFN_orders_cancelled_on_auction_entry_adjust_market_depth_via_api
 @pytest.mark.full
 @pytest.mark.market_depth
 async def test_GFA_orders_cancelled_on_auction_exit_adjust_market_depth_via_api_and_stream(context):
-    """0039-MKTD-003 - Entering and leaving auctions must be handled correctly"""
+    """
+    0039-MKTD-003 - Entering and leaving auctions must be handled correctly
+    Leaving an auction will cause any GFA orders to be removed from the market depth view (0039-MKTD-014)
+    """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
 
