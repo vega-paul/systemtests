@@ -607,3 +607,48 @@ async def test_crossed_book_market(context):
     assert market_creation_depth.get('sell') == []
 
     assert market_creation_depth.get('sequenceNumber')
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_gtt_order_that_expires(context):
+    """
+    A GTT order that expires will cause the volume at its price to be reduced in the market depth view (0039-MKTD-008)
+    """
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True)
+    _executor = ThreadPoolExecutor(2)
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {market_creation_depth=}')
+    market_creation_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{market_creation_data=}')
+
+
+    gtt_order_buy_price = 1115
+    gtt_order_sell_price = 1335
+    order_profile_dict = [
+        {"market": market_id, 'size': 15, 'price': gtt_order_buy_price, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTT',
+         'expireInSecs': 2},
+        {"market": market_id, 'size': 35, 'price': gtt_order_sell_price, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTT',
+         'expireInSecs': 2},]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    initial_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {initial_depth=}')
+    initial_market_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{initial_market_data=}')
+
+    utils.pause_until_new_epoch()
+    updated_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {updated_depth=}')
+    updated_market_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{updated_market_data=}')
+
+    assert len([item for item in initial_depth.get('buy') if item.get('price') == str(gtt_order_buy_price * 100000)]) > 0
+    assert len([item for item in updated_depth.get('buy') if item.get('price') == str(gtt_order_buy_price * 100000)]) == 0
+
+    assert len([item for item in initial_depth.get('sell') if item.get('price') == str(gtt_order_sell_price * 100000)]) > 0
+    assert len([item for item in updated_depth.get('sell') if item.get('price') == str(gtt_order_sell_price * 100000)]) == 0
+
