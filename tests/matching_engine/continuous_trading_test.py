@@ -1475,7 +1475,7 @@ def test_batch_basic_order_multiple_amends(
 
     latest_order_b = ordersMod.get_latest_order_by_id(id_b)
 
-    assert latest_order_b["order"]["price"] == 900
+    assert int(latest_order_b["order"]["price"]) == 900
 
 
 @pytest.mark.full
@@ -1525,8 +1525,8 @@ def test_batch_error_doesnt_stop_later_calls(
     
     assert latest_order_2["status"] == "STATUS_ACTIVE"
 
-    amend_order = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"], price="1000000000000")
-    amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"], price="800")
+    amend_order = ordersMod.amend_order_request(market=marketId, orderId=latest_order_1["id"], price="1000000000000")
+    amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["id"], price="800")
     ordersMod.batch_transaction_submit(
         context,
         trader=context['traders'][3],
@@ -1534,10 +1534,10 @@ def test_batch_error_doesnt_stop_later_calls(
     )
 
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
-    assert latest_order_2["order"]["price"] == "800"
+    assert int(latest_order_2["price"]) == 800
 
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId='notAnOrderId')
-    cancel_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["order"]["id"])
+    cancel_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["id"])
     ordersMod.batch_transaction_submit(
         context,
         trader=context['traders'][3],
@@ -1641,7 +1641,7 @@ def test_batch_price_auction_enters_mid_batch(
     
     order_state = ordersMod.Get_Order_ByRef(ord_ref2)
     assert order_state["status"] == "STATUS_REJECTED"
-    assert order_state["reason"] == "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"
+    assert order_state["reason"] == "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION"
 
 
 @pytest.mark.full
