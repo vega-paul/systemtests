@@ -1373,6 +1373,7 @@ def test_update_cancelled_orders_rejected_trading(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_batch_basic_order_cancel_amend(
         context, marketId
@@ -1435,6 +1436,7 @@ def test_batch_basic_order_cancel_amend(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_batch_basic_order_multiple_amends(
         context, marketId
@@ -1480,6 +1482,7 @@ def test_batch_basic_order_multiple_amends(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_batch_error_doesnt_stop_later_calls(
         context, marketId
@@ -1549,6 +1552,7 @@ def test_batch_error_doesnt_stop_later_calls(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_batch_price_auction_enters_mid_batch(
         context, marketId
@@ -1646,6 +1650,7 @@ def test_batch_price_auction_enters_mid_batch(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_batch_price_cant_use_double_margin(
         context, marketId
@@ -1695,6 +1700,7 @@ def test_batch_price_cant_use_double_margin(
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     """
@@ -1760,6 +1766,7 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_order_of_executing_batch_instructions_is_respected(context, marketId):
     """
@@ -1812,6 +1819,7 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_margin_released_in_batch_instructions_is_available_immediately(context, marketId):
     """
@@ -1858,6 +1866,7 @@ def test_margin_released_in_batch_instructions_is_available_immediately(context,
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_position_resolution_happens_immediately_if_trader_distressed_during_batch_instructions(context, marketId):
     """
@@ -1960,6 +1969,7 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
 
 
 @pytest.mark.full
+@pytest.mark.batch_instructions
 @pytest.mark.matching_engine
 def test_order_for_same_type_batch_instructions_is_respected(context, marketId):
     """
