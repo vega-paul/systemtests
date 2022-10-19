@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import Tuple
 
@@ -1427,10 +1428,10 @@ def test_batch_basic_order_cancel_amend(
     latest_order_a = ordersMod.get_latest_order_by_id(id_a)
     latest_order_b = ordersMod.get_latest_order_by_id(id_b)
     latest_order_c = ordersMod.Get_Order_ByRef(ord_ref)
-
     assert latest_order_a["order"]["status"] == "STATUS_CANCELLED"
-    assert latest_order_b["order"]["price"] == 900
-    assert latest_order_c["order"]["status"] == "STATUS_ACTIVE"
+    assert int(latest_order_b["order"]["price"]) == 900
+    assert latest_order_c["status"] == "STATUS_ACTIVE"
+
 
 @pytest.mark.full
 @pytest.mark.matching_engine
