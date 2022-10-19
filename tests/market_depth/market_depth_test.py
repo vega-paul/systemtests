@@ -481,11 +481,20 @@ async def test_market_liquidity_orders(context):
     """
     Liquidity orders are part of the market depth view and should update the view when commitment sizes change (0039-MKTD-016)
     Liquidity orders are part of the market depth view and should update the view when their reference prices move (0039-MKTD-017)
+    Each delta update will have the new sequence number along with the previous sequence number which will match the previous delta update (0039-MKTD-018)
+    The sequence number received as part of the market depth snapshot will match the sequence number of a delta update (0039-MKTD-019)
     """
     order_type = 'GTC'
 
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {market_creation_depth=}')
+
+    market_creation_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{market_creation_data=}')
+
     _executor = ThreadPoolExecutor(2)
 
     liquidity_orders = {
@@ -530,6 +539,9 @@ async def test_market_liquidity_orders(context):
     updated_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Current market- {updated_depth=}')
 
+    updated_market_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{updated_market_data=}')
+
     updated_depth_buy_orders = [item for item in updated_depth.get('buy') if item not in updated_depth.get('buy')]
     logging.info(f'{updated_depth_buy_orders=}')
 
@@ -572,3 +584,26 @@ async def test_market_liquidity_orders(context):
     assert len([item for item in updated_depth.get('sell') if
                 item.get('volume') == liquidity_orders.get('updated_sell_liquidity_order').get('size')]) > 0
 
+    assert initial_depth.get('sequenceNumber') < updated_depth.get('sequenceNumber')
+    assert market_creation_depth.get('sequenceNumber') == initial_depth.get('sequenceNumber')
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_crossed_book_market(context):
+    """
+    Market depth will show a crossed book if the market is in auction and the book is crossed (0039-MKTD-013)
+    """
+
+    market_id = governMod.market(context, create_new=True, continuous=False)
+    # ordersMod.reset_market(context, market_id, keep_orders=False, state_reqd='TRADING_MODE_MONITORING_AUCTION')
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Current market- {market_creation_depth=}')
+    market_creation_data = marketsTrading.get_market_data(marketId=market_id)
+    logging.info(f'{market_creation_data=}')
+    assert market_creation_depth.get('buy') == []
+    assert market_creation_depth.get('sell') == []
+
+    assert market_creation_depth.get('sequenceNumber')
