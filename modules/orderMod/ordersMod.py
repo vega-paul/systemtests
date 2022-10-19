@@ -461,7 +461,7 @@ def cancel_order_request(market=None, orderId=None,) -> cmd.OrderCancellation:
             "STATUS_EXPIRED",
         ]:
             logging.info(f"Order to cancel is not correct status {order_status}")
-            return False
+            # return False
         cancellation.order_id = orderId
     return cancellation
 
@@ -1844,6 +1844,19 @@ def wait_for_order_status(order_ref, status, timeout=10):
         if c % 5 == 0:
             logging.info(f"Waiting for order to be {status}... {order}")
     assert order_status == status
+
+
+def wait_for_order_price_to_equal(ord_ref, expected_price, timeout=10):
+    order_price = Get_Order_ByRef(ord_ref)['price']
+    start = time.time()
+    while time.time() <= start + timeout and order_price != expected_price:
+        order_price = Get_Order_ByRef(ord_ref)['price']
+        if float(order_price) == expected_price:
+            return True
+        else:
+            logging.info(f'Waiting for order price {order_price} to update to {expected_price}')
+            time.sleep(0.5)
+    assert float(order_price) == expected_price
 
 
 def wait_for_order_volume_remaining(order_ref, volume, timeout=10):

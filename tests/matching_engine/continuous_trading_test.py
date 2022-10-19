@@ -1,4 +1,5 @@
 import logging
+import time
 import uuid
 from typing import Tuple
 
@@ -1533,11 +1534,10 @@ def test_batch_error_doesnt_stop_later_calls(
         amend_orders=[amend_order, amend_order_2]
     )
 
-    latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
-    assert int(latest_order_2["price"]) == 800
+    ordersMod.wait_for_order_price_to_equal(ord_ref2, 800)
 
-    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId='notAnOrderId')
-    cancel_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["id"])
+    cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_1["id"])
+    cancel_order_2 = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_2["id"])
     ordersMod.batch_transaction_submit(
         context,
         trader=context['traders'][3],
@@ -1545,7 +1545,8 @@ def test_batch_error_doesnt_stop_later_calls(
     )
 
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
-    assert latest_order_2["status"] == "STATUS_CANCELLED"
+    ordersMod.wait_for_order_status(ord_ref2, "STATUS_CANCELLED")
+
 
 @pytest.mark.full
 @pytest.mark.matching_engine
