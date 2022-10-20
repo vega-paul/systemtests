@@ -510,7 +510,6 @@ async def test_market_liquidity_orders(context):
         if order.get('side') == OrderSide.SIDE_SELL.value:
             liquidity_orders['initial_sell_liquidity_order'] = order
 
-    # CREATE orders to increase depth
     order_profile_dict = [
         {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
         {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
@@ -577,7 +576,16 @@ async def test_crossed_book_market(context):
     Market depth will show a crossed book if the market is in auction and the book is crossed (0039-MKTD-013)
     """
 
+    order_type = 'GTC'
+
+    traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True, continuous=False)
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {market_creation_depth=}')
+
+    _executor = ThreadPoolExecutor(2)
+
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
@@ -587,6 +595,24 @@ async def test_crossed_book_market(context):
 
     assert market_creation_depth.get('sequenceNumber')
 
+    order_profile_dict = [
+        {"market": market_id, 'size': 25, 'price': 1225, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+        {"market": market_id, 'size': 33, 'price': 1225, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+
+
+        {"market": market_id, 'size': 70, 'price': 1221, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type},
+        {"market": market_id, 'size': 20, 'price': 1114, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type},]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    crossed_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {crossed_depth=}')
+    assert len([item for item in crossed_depth.get('buy') if item.get('price') == '122500000']) > 0
+    assert len([item for item in crossed_depth.get('buy') if item.get('price') == '111500000']) > 0
+
+
+    assert len([item for item in crossed_depth.get('sell') if item.get('price') == '122100000']) > 0
+    assert len([item for item in crossed_depth.get('sell') if item.get('price') == '111400000']) > 0
 
 @pytest.mark.asyncio
 @pytest.mark.full
@@ -614,7 +640,6 @@ async def test_gtt_order_that_expires(context):
 
     initial_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Initial market depth - {initial_depth=}')
-
 
     utils.pause_until_new_epoch()
 
