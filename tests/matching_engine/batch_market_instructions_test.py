@@ -176,6 +176,11 @@ def test_batch_error_doesnt_stop_later_calls(
     assert latest_order_1["reason"] == "ORDER_ERROR_MARGIN_CHECK_FAILED"
 
     assert latest_order_2["status"] == "STATUS_ACTIVE"
+    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
+                                           marketId=marketId,
+                                           OnlyFirstOrder=False,
+                                           search_list=['"size":"1000000000000"', 'margin check failed'])
+    assert len(failed_instruction) == 1
 
     amend_order = ordersMod.amend_order_request(market=marketId, orderId=latest_order_1["id"], price="1000000000000")
     amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["id"], price="800")
@@ -186,6 +191,12 @@ def test_batch_error_doesnt_stop_later_calls(
     )
 
     ordersMod.wait_for_order_price_to_equal(ord_ref2, 800)
+
+    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
+                                           marketId=marketId,
+                                           OnlyFirstOrder=False,
+                                           search_list=['"price":"1000000000000"', '"amendments"'])
+    assert len(failed_instruction) == 1
 
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_1["id"])
     cancel_order_2 = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_2["id"])
@@ -198,6 +209,11 @@ def test_batch_error_doesnt_stop_later_calls(
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
     ordersMod.wait_for_order_status(ord_ref2, "STATUS_CANCELLED")
 
+    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
+                                           marketId=marketId,
+                                           OnlyFirstOrder=False,
+                                           search_list=[latest_order_1["id"], '"cancellations"'])
+    assert len(failed_instruction) == 1
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
