@@ -652,3 +652,69 @@ async def test_gtt_order_that_expires(context):
     assert len([item for item in initial_depth.get('sell') if item.get('price') == str(gtt_order_sell_price * 100000)]) > 0
     assert len([item for item in updated_depth.get('sell') if item.get('price') == str(gtt_order_sell_price * 100000)]) == 0
 
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_amend_order_market_depth(context):
+    """
+    Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given price to be reduced in the market depth view (0039-MKTD-009)
+    """
+
+    order_type = 'GTC'
+
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True, continuous=False)
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {market_creation_depth=}')
+
+    _executor = ThreadPoolExecutor(2)
+
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {market_creation_depth=}')
+
+    assert market_creation_depth.get('buy') == []
+    assert market_creation_depth.get('sell') == []
+
+    assert market_creation_depth.get('sequenceNumber')
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market_id,
+                                                           size=10,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce="GTC",
+                                                           )
+    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
+                                                             market=market_id,
+                                                             size=10,
+                                                             price=965,
+                                                             side="Sell",
+                                                             trader=traders[1],
+                                                             tforce="GTC",
+                                                             confirm_datanode=True
+                                                             )
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
+                          trader=traders[1],
+                          orderId=ord_id_sell,
+                          price=965,
+                          sizeDelta=-3,
+                          )
+    # ordersMod.WaitOrderFilled(ord_ref_buy)
+    order_data = ordersMod.Get_Order_ByRef(ord_ref_buy)
+    logging.info(f'{order_data=}')
+
+
+
+    amended_order_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {amended_order_depth=}')
+    assert len([item for item in amended_order_depth.get('buy') if item.get('price') == '96000000']) == 1
+    assert len([item for item in amended_order_depth.get('buy') if item.get('volume') == '1000000']) == 1
+
+
+    assert len([item for item in amended_order_depth.get('sell') if item.get('price') == '96500000']) == 1
+    assert len([item for item in amended_order_depth.get('sell') if item.get('volume') == '700000']) == 1
