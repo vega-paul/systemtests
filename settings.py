@@ -13,6 +13,7 @@ from vega.commands.v1 import validator_commands_pb2
 import multiprocessing
 import pathlib
 import logging
+import toml
 from web3 import Web3
 
 # Below values should keep default values for local testing(e.g. with pyCharm)
@@ -34,6 +35,7 @@ CHECKPOINT_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/checkpoints")
 GENESIS_SAVE_DIR = pathlib.Path(f"{pathlib.Path(ROOT_DIR)}/genesis_files")
 RESUME_CP_DIR = pathlib.Path(f"{NETWORK_HOME_PATH}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
+WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
@@ -62,8 +64,21 @@ def check_network(net_host, port=3003):
     except:
         return False
 
+
+def get_wallet_service_grpc_hosts():
+    """
+    Return a list of node addresses which the wallet service will be talking to and sending transactions to.
+    """
+    network_cfg = os.path.join(WALLET_SERVICE_HOME, "config.toml")
+    logging.info(f"looking for wallet network config at {network_cfg}")
+    nodes = toml.load(network_cfg)['API']['GRPC']['Hosts']
+    logging.info(f"wallet service is talking to hosts {nodes}")
+    return nodes
+
+
 def get_base_urls():
     ports_definition = {}
+    wallet_service_grpc_hosts = []
     network_addr = '127.0.0.1'
     ganache_addr = '127.0.0.1'
     if (len(VEGACAPSULE_NET_ADDR) > 0):
@@ -107,6 +122,7 @@ def get_base_urls():
                 break
         assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
 
+        wallet_service_grpc_hosts = get_wallet_service_grpc_hosts()
         ports_definition = {
             "data_grpc_node": 3000 + (offset * 10) + 7,
             "data_gql_node": 3000 + (offset * 10) + 8,
@@ -117,6 +133,8 @@ def get_base_urls():
             "walletserver": 1789,
             "faucetserver": 1790,
         }
+
+
 
     return {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
@@ -135,6 +153,7 @@ def get_base_urls():
         "local_vegatools": f"{network_addr}:{ports_definition['data_grpc_node']}",
         "clef":f"http://{ganache_addr}:8553",
         "network_addr": network_addr,
+        "wallet_service_grpc_hosts": wallet_service_grpc_hosts,
     }
 
 BASE_URL = get_base_urls()
