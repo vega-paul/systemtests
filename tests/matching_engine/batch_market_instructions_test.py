@@ -131,7 +131,6 @@ def test_batch_basic_order_multiple_amends(
     assert int(latest_order_b["order"]["price"]) == 900
 
 
-@pytest.mark.debug
 @pytest.mark.full
 @pytest.mark.batch_instructions
 def test_batch_error_doesnt_stop_later_calls(
