@@ -741,7 +741,7 @@ def create_order_request(
     marketId=None,
     ordType=None,
     side=None,
-    size=None,
+    size=1,
     tif=None,
     ordRef=None,
     pegOrdRef=None,
