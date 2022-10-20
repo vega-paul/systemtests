@@ -2139,11 +2139,11 @@ def confirm_ethereum_key_rotation(node_idx,
     start = time.time()
     while start + max_wait >= time.time():
         reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
-        if ethereum_new_key.upper() in reloaded_wallet["NewWallet"].upper():
+        if ethereum_new_key.upper() in reloaded_wallet["newWallet"]['publicKey'].upper():
             break
         time.sleep(1)
     assert ethereum_new_key.upper() in reloaded_wallet[
-        "NewWallet"].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
+        "newWallet"]['publicKey'].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
 
     # Now that the node wallet has been imported and reloaded
     # First check in core using the core rest api validators
