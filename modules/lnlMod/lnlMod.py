@@ -568,8 +568,9 @@ def vegatools(args):
 
 
 def get_latest_checkpoint(resume_cp_dir=False, disable_log=False, can_be_none=False):
-    logging.info(f"Looking for checkpoints at: {CHECKPOINT_DIR}")
-    files = CHECKPOINT_DIR.glob("*")
+    node0_cp_dir = network.Network.list_nodes(mode="validator")[0].get_checkpoint_dir()
+    logging.info(f"Looking for checkpoints at: {node0_cp_dir}")
+    files = pathlib.Path(node0_cp_dir).glob("*")
     # Makes it easier to rerun a test without taking later checkpoints made by vega.
     # Once you've created the checkpoint once, edit the caller to send "True" here and
     # we'll update the checkpoint originally selected instead.

@@ -398,6 +398,12 @@ class Node:
         cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
         return toml.load(cfg_path)
 
+    def get_checkpoint_dir(self):
+        """
+        Returns the checkpoint directory for this node.
+        """
+        return os.path.join(self.get_vega_home(), "state", "node", "checkpoints")
+
     def write_vega_config(self, new_cfg):
         """
         Write the given dictionary to the vega config file. To be used in conjunction with
@@ -476,6 +482,7 @@ class Node:
             tm_config["statesync"]["trust_hash"] = trust_hash
 
         if snapshot == "local":
+            tm_config["statesync"]["enable"] = "false"
             vega_config["Snapshot"]["StartHeight"] = -1
 
         if snapshot is None:

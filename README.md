@@ -77,6 +77,28 @@ Note the `make vegacapsule-rebuild` command will perform the following actions:
 
 If all commands are successfully executed, we can run setup and run the tests.
 
+Important: you need to have Docker installed on your computer.
+
+You might need to run:
+```bash
+docker login https://ghcr.io
+```
+And use a `Personal access tokens` with `read:packages Download packages from GitHub Package Registry` permissions.
+To generate a new token, open [github token settings](https://github.com/settings/tokens), hit `Generate New Token`, and tick `read:packages` option.
+
+Setup:
+* You need to checkout four repositories:
+ - [Vega core](https://github.com/vegaprotocol/vega),
+ - [devops-infra](https://github.com/vegaprotocol/devops-infra/),
+ - [system-tests](https://github.com/vegaprotocol/system-tests/).
+* All repositories need to be in the same directory, i.e.:
+```bash
+$ ls -lah [my-src-dir]
+drwxr-xr-x   devops-infra
+drwxr-xr-x   system-tests
+drwxr-xr-x   vega
+```
+
 ## 3. Setting up the system tests
 
 ### Installing Python
