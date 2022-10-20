@@ -3,6 +3,7 @@ import logging
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
+from modules.apiMod import apiMod
 
 
 @pytest.mark.smoke
@@ -43,4 +44,20 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     assert isinstance(withdrawal_logs['txn_hash'], str)
     assert withdrawal_logs['amount'] == token.erc20_token_formatter(amount_to_mint)
     logging.info("ERC20 Deposit and Withdrawal via ERC20 bridge successful")
-    return
+
+    # Check that the withdrawal can be retrieved via graphql
+    withdrawal_id = withdrawal_logs.get("withdrawal_id")
+    # Input parameters for the graphql query
+    input_params = utils.get_graphql_input_param_values(param_key="withdrawalId", param_value=withdrawal_id)
+    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="partyId",
+                                                        param_value=pubkey)
+    # Retrieve the graphql query from the frond end graphql queries file
+    wd_graphql_query = utils.get_graphql_query_by_name(query_name="Erc20Approval")
+    resp = apiMod.API.execute_graphql_query(query=wd_graphql_query, input_params=input_params)
+    assert "Error" not in resp
+
+    # Retrieve the graphql query from the frond end graphql queries file
+    wd_graphql_query = utils.get_graphql_query_by_name(query_name="Withdrawals")
+    resp = apiMod.API.execute_graphql_query(query=wd_graphql_query, input_params=input_params)
+    assert "Error" not in resp
+

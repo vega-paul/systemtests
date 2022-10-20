@@ -121,6 +121,7 @@ def get_base_urls():
     return {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
         "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
+        "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/query",
         "data_rest_url": f"http://{network_addr}:{ports_definition['data_rest_url']}",
         "core_grpc_node": f"{network_addr}:{ports_definition['core_grpc_node']}",
         "core_rest_url": f"http://{network_addr}:{ports_definition['core_rest_url']}",
