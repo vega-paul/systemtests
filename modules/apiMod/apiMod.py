@@ -10,6 +10,10 @@ from data_node.api.v1 import trading_data_pb2 as trd, trading_data_pb2_grpc as t
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 from vega.api.v1 import core_pb2_grpc as trading_grpc, corestate_pb2_grpc as crs_grpc
 
+from gql import Client, gql
+from gql.transport.aiohttp import AIOHTTPTransport
+import gql.transport.exceptions as gqlExceptions
+
 
 class API:
 
@@ -116,3 +120,44 @@ class API:
 
     def posturl(self, url, data):
         return requests.post(url=url, json=data)
+
+    def execute_graphql_query(query=None, input_params=None):
+        # Select your transport with a defined url endpoint
+        transport = AIOHTTPTransport(url=BASE_URL["data_gql_node"])
+
+        # Create a GraphQL client using the defined transport
+        client = Client(transport=transport, fetch_schema_from_transport=False)
+
+        query = gql(query)
+        # Execute the query on the transport
+        try:
+            result = client.execute(query, variable_values=input_params)
+        except gqlExceptions.TransportQueryError as error:
+            logging.info(f"Error details {error}")
+            return "Error - " + error.errors[0]["message"]
+
+        logging.info(f"Query Result with new library is {result}")
+        return result
+
+    def execute_graphql_subscription(subscription=None):
+        from gql.transport.websockets import WebsocketsTransport
+
+        transport = WebsocketsTransport(url=BASE_URL["data_gql_node_wss"])
+
+        client = Client(
+            transport=transport,
+            fetch_schema_from_transport=False,
+        )
+        run_sub = True
+        subscription = subscription.replace("()", "")
+        if run_sub:
+            subscription = gql(subscription)
+
+        i = 0
+        if run_sub:
+            for result in client.subscribe(subscription):
+                logging.info(f"Results from subscription is {result}")
+                break
+                i += 1
+                if i > 10:
+                    break

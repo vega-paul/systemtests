@@ -1,7 +1,13 @@
 import json
+import logging
+
 import requests
 from settings import *
+from modules.utils import utils
+from modules.apiMod import apiMod
 
+from gql import Client, gql
+from gql.transport.aiohttp import AIOHTTPTransport
 
 
 def test_Assets():
@@ -43,4 +49,165 @@ def test_Assets():
                 assert "maxFaucetAmountMint" in asset["source"], asset
         else:
             assert False, "No assets from GraphQL query"
+
+
+def test_graphql_front_end_queries(context, input_params=None):
+    graphql_queries = utils.get_graphql_queries_from_file()
+    total_queries = 0
+    total_queries_run = 0
+    total_successful_queries = 0
+    total_fragments = 0
+    total_subscriptions = 0
+    total_queries_skipped = 0
+
+    if input_params is None:
+        input_params = utils.get_graphql_input_param_values()
+
+    for query in graphql_queries:
+        if query == "":
+            continue
+        query = " ".join(query.split())
+        run_query = True
+        total_queries += 1
+
+        # Do not run subscriptions for now and fragments can't be run on their own - so exclude
+        if "subscription" in query:
+            run_query = False
+            total_subscriptions += 1
+            logging.info(f"Subscription = {query}")
+        elif "fragment" in query:
+            run_query = False
+            total_fragments += 1
+        else:
+            query = "query " + query
+
+        # Skipping the AccountFields query as its not working and the Erc20Approval is run elsewhere
+        if run_query and ("AccountFields" in query or "Erc20Approval" in query):
+            total_queries_skipped += 1
+            run_query = False
+            logging.info(f" Query NOt RUN = {query}")
+
+        if "..." in query:
+            query = utils.append_graphql_fragment_with_query(query=query)
+
+        if run_query:
+            total_queries_run += 1
+            logging.info(f"Start ********************")
+            logging.info(f"Query to be Run - {query}")
+
+            if "subscription" in query:
+                apiMod.API.execute_graphql_subscription(subscription=query)
+            else:
+                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params)
+
+            if "Error - " not in resp:
+                # Query ran successfully and returned data
+                total_successful_queries += 1
+            else:
+                # Query did not run - error returned - Investigate
+                logging.info(f"ERROR - Req is = {query}")
+                logging.info(f"ERROR - Response is {resp}")
+
+    logging.info(f"Total Number of Queries = {total_queries}")
+    logging.info(f"Total Number of Fragments = {total_fragments}")
+    logging.info(f"Total Number of Subscriptions = {total_subscriptions}")
+    logging.info(f"Total Number of Queries that can be RUN = {total_queries - total_fragments}")
+    logging.info(f"Total Number of Queries Run = {total_queries_run}")
+    logging.info(f"Total Number of Queries Returning data = {total_successful_queries}")
+    logging.info(f"Total Number of Queries Skipped = {total_queries_skipped}")
+    logging.info(f"Total Number of Queries NOT Run = {total_queries - total_fragments - total_queries_run}")
+
+    assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
+                                                          f"queries successfully returning data {total_successful_queries}"
+
+
+def test_gql_query_new():
+    # Select your transport with a defined url endpoint
+    transport = AIOHTTPTransport(url=BASE_URL["data_gql_node"])
+
+    # Create a GraphQL client using the defined transport
+    client = Client(transport=transport, fetch_schema_from_transport=False)
+
+    # Provide a GraphQL query
+    query = gql(
+        """{
+            assets {
+              id
+              name
+              symbol
+              quantum
+              source {
+                ... on BuiltinAsset {
+                  maxFaucetAmountMint
+                }
+                ... on ERC20 {
+                  contractAddress
+                }
+              }
+              decimals
+            }
+        }
+        """
+    )
+
+    params = {
+                "interval": "INTERVAL_I1M", "since": "2022-04-13T14:34:23.111142Z",
+                "partyId": "fb0e607b75f65f58695a41d340fc2919933842e0f787f2ce9a06a4c81174408c"
+            }
+
+    params = utils.get_graphql_input_param_values()
+    query = gql(
+        """ query Orders($partyId: ID!, $pagination: Pagination) {
+                  party(id: $partyId) {
+                    id
+                    ordersConnection(pagination: $pagination) {
+                      edges {
+                        node {
+                          id
+                          side
+                          size
+                        }
+                        cursor
+                      }
+                      pageInfo {
+                        startCursor
+                        endCursor
+                        hasNextPage
+                        hasPreviousPage
+                      }
+                    }
+                  }
+                }
+                """
+    )
+
+    # Execute the query on the transport
+    result = client.execute(query, variable_values=params)
+    logging.info(f"Query Result with new library is {result}")
+    print(result)
+
+
+def test_gql_subscription_new():
+    from gql.transport.websockets import WebsocketsTransport
+
+    transport = WebsocketsTransport(url=BASE_URL["data_gql_node_wss"])
+
+    client = Client(
+        transport=transport,
+        fetch_schema_from_transport=True,
+    )
+
+    query = gql('''
+        subscription  {
+              marketsData(marketIds: ["1841b2126eb06a75af603e841f2c75d20f30f321eb9f33427e652e377ce05d1a"]) {
+                    marketId
+                    markPrice
+                    midPrice
+              }
+            }
+    ''')
+
+    for result in client.subscribe(query):
+        logging.info(f"Results from subscription is {result}")
+        print(result)
 

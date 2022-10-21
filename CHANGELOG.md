@@ -9,6 +9,9 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1338](https://github.com/vegaprotocol/system-tests/pull/1338) - Extra checkpoint test for settled market.
+- [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test for agreed checkpoint hash.
+- [1259](https://github.com/vegaprotocol/system-tests/pull/1259) - Tests for batch market instructions
 - [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test.
 - [1299](https://github.com/vegaprotocol/system-tests/pull/1299) - Additional tests for proposals
 - [1243](https://github.com/vegaprotocol/system-tests/pull/1243) - Tests for rewards
@@ -151,3 +154,4 @@
 - [1321](https://github.com/vegaprotocol/system-tests/pull/1321) - Additional test for `0027-ASSP-asset_proposal`
 - [1323](https://github.com/vegaprotocol/system-tests/pull/1323) - Tests for `0020-APIS-core_api.md`
 - [1333](https://github.com/vegaprotocol/system-tests/pull/1333) - Additional tests for `0039-MKTD-market_depth_calculation.md`
+- [1324](https://github.com/vegaprotocol/system-tests/pull/1324) - Tests for GraphQL queries

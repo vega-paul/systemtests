@@ -1232,3 +1232,97 @@ def check_wallet(wallet, party):
 
 def get_new_transaction_identifier():
     return bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+
+
+def get_graphql_queries_from_file():
+    # All the graphql queries used by the front end team are generated as a file by a script
+    # A copy of that file is available in the below location
+    # That file is read and then massaged to separate out the individual graphql queries
+
+    graphql_file = f'{ROOT_DIR}/tests/API/queries.graphql'
+    graphql_queries = ""
+    f = open(graphql_file, "r")
+    for x in f:
+        if "# Query:" not in x and "# File:" not in x and "@client" not in x:
+            graphql_queries = graphql_queries + x
+    # print(graphql_queries)
+    f.close()
+    # TODO: To be deleted once the front end query is updated
+    graphql_queries = graphql_queries.replace("oracleSpecForSettlementPrice", "oracleSpecForSettlementData")
+    graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
+
+    graphql_queries = graphql_queries.replace("\n", "")
+    graphql_queries = graphql_queries.replace("subscription", "query subscription")
+    graphql_queries = graphql_queries.replace("fragment", "query fragment")
+    graphql_queries = " ".join(graphql_queries.split())
+    # Now split the string to produce the individual queries
+    graphql_queries = graphql_queries.split("query ")
+    return graphql_queries
+
+
+def get_graphql_query_by_name(query_name=None):
+    graphql_queries = get_graphql_queries_from_file()
+    for query in graphql_queries:
+        if query_name in query:
+            query = "query " + query
+            break
+
+    if "..." in query:
+        query = append_graphql_fragment_with_query(query=query)
+
+    logging.info(f"QUERY IS {query}")
+    return query
+
+
+def get_graphql_fragment(fragment_name=None):
+    fragment = ""
+    all_queries = get_graphql_queries_from_file()
+    for query in all_queries:
+        if " " + fragment_name + " " in query:
+            fragment = query
+            break
+
+    assert fragment != "", "Fragment Not Found"
+
+    if "..." in fragment:
+        fragment = append_graphql_fragment_with_query(query=fragment)
+
+    return fragment
+
+
+def append_graphql_fragment_with_query(query=None):
+    fragment_name = ""
+    fragment = query.split("...")
+    if fragment[1][0] != " ":
+        fragment_name = fragment[1].split(" ")[0]
+
+    if fragment_name != "":
+        fragment_query = get_graphql_fragment(fragment_name=fragment_name)
+        query = fragment_query + " " + query
+
+    return query
+
+
+def get_graphql_input_param_values(input_param_values=None, param_key=None, param_value=None):
+    # List of some dummy values for graphql input parameters
+    if input_param_values is None:
+        input_param_values = {
+                                "partyId": "SomePartyID",
+                                "marketId": "SomeMarketID",
+                                "proposalId": "SomeProposalID",
+                                "assetId": "SomeAssetID",
+                                "withdrawalId": "SomeWDID",
+                                "CandleSince": "2022-04-13T14:34:23.111142Z",
+                                "interval": "INTERVAL_I1M",
+                                "since": "2022-04-13T14:34:23.111142Z",
+                                "key": "governance.proposal.asset.maxClose",
+                                "size": "1",
+                                "side": "SIDE_BUY",
+                                "timeInForce": "TIME_IN_FORCE_GTC",
+                                "type": "TYPE_LIMIT",
+                                "price": "100"
+        }
+
+    update_param = {param_key: param_value}
+    input_param_values.update(update_param)
+    return input_param_values

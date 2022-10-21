@@ -1,10 +1,10 @@
 import pytest
+
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from settings import *
-
 
 
 @pytest.fixture()
@@ -17,8 +17,6 @@ def continuous_setup(context):
     marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     governMod.market(context, create_new=True)
-
-
 
 
 @pytest.mark.full
@@ -1360,4 +1358,3 @@ def test_update_cancelled_orders_rejected_trading(
          'error_msg': "Invalid Order ID", 'confirm_amendment':False}
     ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
-
