@@ -655,12 +655,14 @@ async def test_gtt_order_that_expires(context):
          'expireInSecs': 2},
         {"market": market_id, 'size': 35, 'price': gtt_order_sell_price, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTT',
          'expireInSecs': 2},]
-    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    _worker_results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     initial_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Initial market depth - {initial_depth=}')
 
-    utils.pause_until_new_epoch()
+
+    ordersMod.wait_for_order_status(order_ref=_worker_results[0][0], status="STATUS_EXPIRED")
+    ordersMod.wait_for_order_status(order_ref=_worker_results[1][0], status="STATUS_EXPIRED")
 
     updated_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Updated market depth - {updated_depth=}')
