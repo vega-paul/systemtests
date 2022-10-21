@@ -450,6 +450,17 @@ async def test_update_market_depth_price_and_volume(context):
         expireInSecs=None
     )
 
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=14,
+        price=1114,
+        side="Buy",
+        trader=traders[0],
+        tforce='GTC',
+        expireInSecs=None
+    )
+
     depth_before_cancel = marketsTrading.get_market_depth(market_id)
 
     assert len([item for item in depth_before_cancel.get('buy') if item.get("price") == '112100000' and item.get("volume") == '2100000']) > 0
@@ -459,6 +470,9 @@ async def test_update_market_depth_price_and_volume(context):
 
     assert len([item for item in depth_canceled.get('buy') if
                 item.get("price") == '112100000']) == 0
+
+    assert len([item for item in depth_canceled.get('buy') if
+                item.get("price") == '111400000']) == 1
 
 
 @pytest.mark.asyncio
