@@ -461,11 +461,24 @@ async def test_update_market_depth_price_and_volume(context):
         expireInSecs=None
     )
 
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        size=14,
+        price=1114,
+        side="Buy",
+        trader=traders[0],
+        tforce='GTC',
+        expireInSecs=None
+    )
+
     depth_before_cancel = marketsTrading.get_market_depth(market_id)
 
     assert len([item for item in depth_before_cancel.get('buy') if item.get("price") == '112100000' and item.get("volume") == '2100000']) > 0
 
     ordersMod.cancel_order(context, market_id, traders[0], ord_id, True)
+    ordersMod.cancel_order(context, market_id, traders[0], ord_id2, True)
+
     depth_canceled = marketsTrading.get_market_depth(market_id)
 
     assert len([item for item in depth_canceled.get('buy') if
