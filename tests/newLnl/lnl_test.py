@@ -250,7 +250,8 @@ def test_proposed_market_no_votes_not_restored(context,
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
-                                                                                  "ACCOUNT_TYPE_MARGIN"])
+                                                                                  "ACCOUNT_TYPE_MARGIN",
+                                                                                  "ACCOUNT_TYPE_BOND"])
     market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
                               enactTimeOffset=3 * 24 * 60 * 60)
     market.propose(proposer, state="Open")
