@@ -901,14 +901,22 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
-def test_terminated_market_before_checkpoint_is_still_terminated(context, proposer, asset, traders):
+@pytest.mark.parametrize('settled', [True,False])
+def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
     """
     Market with trading terminated is not restored, collateral moved correctly
-    (0073-LIMN-029) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP provisions to this market)
+    (0073-LIMN-029) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP
+    provisions to this market)
     (0073-LIMN-030) If the market exists in the data node it is marked as settled with no settlement price info
-    (0073-LIMN-031) For parties that had margin balance position on the market this is now in their general account for the asset.
-    (0073-LIMN-032) The LP fees that were not distributed have been transferred to the Vega treasury for the asset.
+    (0073-LIMN-031) For parties that had margin balance position on the market this is now in their general account for
+    the asset.
     (0073-LIMN-034) The LP bond account balance has been transferred to the party's general account for the asset.
+    (0073-LIMN-040) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP
+    provisions to this market)
+    (0073-LIMN-041) If the market exists in the data node it is marked as settled with correct settlement data.
+    (0073-LIMN-042) For parties that had margin balance position on the market this is now in their general account for
+    the asset.
+    (0073-LIMN-044) The LP bond account balance has been transferred to the party's general account for the asset.
     """
     # Work out what the beginning balances are
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
@@ -967,12 +975,13 @@ def test_terminated_market_before_checkpoint_is_still_terminated(context, propos
     oracle = market.oracle
     oracle.send_message({oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
-    oracle.send_settlement_data(500)
-    marketsTrading.wait_for_market_settled(market.id)
-    accountsMod.wait_for_balance_not(new_general_balances[0], traders[0], asset=asset)
-    accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
-    accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
-    accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
+    if settled:
+        oracle.send_settlement_data(500)
+        marketsTrading.wait_for_market_settled(market.id)
+        accountsMod.wait_for_balance_not(new_general_balances[0], traders[0], asset=asset)
+        accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
+        accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
+        accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
@@ -984,7 +993,6 @@ def test_terminated_market_before_checkpoint_is_still_terminated(context, propos
     with pytest.raises(AssertionError, match="Failed to retrieve markets"):
         market_after = marketsTrading.get_market(marketId=market.id)
 
-    accountsMod.CheckAccBalances(traders[:4], start_balances=pre_cp_general_balances)
     prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     expected_prop_accounts = prop_accounts_before
     # All accs should be moved to general account. Adjust expectations from original
