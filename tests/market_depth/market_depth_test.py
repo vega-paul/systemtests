@@ -407,7 +407,6 @@ async def test_update_market_depth_price_and_volume(context):
 
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)  # new market each time to keep test assertions test independent
-    _executor = ThreadPoolExecutor(2)
 
     # record depth on initial required market state (active or auction)
     depth = marketsTrading.get_market_depth(market_id)
@@ -422,9 +421,6 @@ async def test_update_market_depth_price_and_volume(context):
         {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    utils.pause_until_new_epoch()
-
-    # check API
     updated_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Updated market depth - {depth=}')
 
@@ -454,7 +450,6 @@ async def test_update_market_depth_price_and_volume(context):
         expireInSecs=None
     )
 
-    utils.pause_until_new_epoch()
     depth_before_cancel = marketsTrading.get_market_depth(market_id)
 
     assert len([item for item in depth_before_cancel.get('buy') if item.get("price") == '112100000' and item.get("volume") == '2100000']) > 0
@@ -483,8 +478,6 @@ async def test_market_liquidity_orders(context):
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
-
-    _executor = ThreadPoolExecutor(2)
 
     liquidity_orders = {
         'initial_buy_liquidity_order': None,
@@ -519,8 +512,6 @@ async def test_market_liquidity_orders(context):
         {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
-    utils.pause_until_new_epoch()
-
     # check API
     updated_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Current market- {updated_depth=}')
@@ -540,29 +531,61 @@ async def test_market_liquidity_orders(context):
 
     logging.info(f'{liquidity_orders=}')
 
-    assert len([item for item in initial_depth.get('buy') if
-        item.get('price') == liquidity_orders.get('initial_buy_liquidity_order').get('price')]) > 0
+    initial_depth_buy = initial_depth.get('buy')
+    updated_depth_buy = updated_depth.get('buy')
+    initial_depth_sell = initial_depth.get('sell')
+    updated_depth_sell = updated_depth.get('sell')
 
-    assert len([item for item in initial_depth.get('sell') if
-        item.get('price') == liquidity_orders.get('initial_sell_liquidity_order').get('price')]) > 0
+    initial_buy_liquidity_order_price = liquidity_orders.get('initial_buy_liquidity_order').get('price')
+    initial_sell_liquidity_order_price = liquidity_orders.get('initial_sell_liquidity_order').get('price')
+    updated_buy_liquidity_order_price = liquidity_orders.get('updated_buy_liquidity_order').get('price')
+    updated_sell_liquidity_order_price = liquidity_orders.get('updated_sell_liquidity_order').get('price')
 
-    assert len([item for item in updated_depth.get('buy') if
-        item.get('price') == liquidity_orders.get('updated_buy_liquidity_order').get('price')]) > 0
+    initial_buy_liquidity_order_size = liquidity_orders.get('initial_buy_liquidity_order').get('size')
+    initial_sell_liquidity_order_size = liquidity_orders.get('initial_sell_liquidity_order').get('size')
+    updated_buy_liquidity_order_size = liquidity_orders.get('updated_buy_liquidity_order').get('size')
+    updated_sell_liquidity_order_size = liquidity_orders.get('updated_sell_liquidity_order').get('size')
 
-    assert len([item for item in updated_depth.get('sell') if
-        item.get('price') == liquidity_orders.get('updated_sell_liquidity_order').get('price')]) > 0
+    #list comprehension to get from the initial_depth_buy object the item with the price corresponding to initial_buy_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    initial_buy_liquidity_order_price_count = len([item for item in initial_depth_buy if item.get('price') == initial_buy_liquidity_order_price])
 
-    assert len([item for item in initial_depth.get('buy') if
-                item.get('volume') == liquidity_orders.get('initial_buy_liquidity_order').get('size')]) > 0
+    #list comprehension to get from the initial_depth_sell object the item with the price corresponding to initial_sell_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    initial_sell_liquidity_order_price_count = len([item for item in initial_depth_sell if item.get('price') == initial_sell_liquidity_order_price])
 
-    assert len([item for item in initial_depth.get('sell') if
-                item.get('volume') == liquidity_orders.get('initial_sell_liquidity_order').get('size')]) > 0
+    # list comprehension to get from the updated_depth_buy object the item with the price corresponding to updated_buy_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    updated_buy_liquidity_order_price_count = len([item for item in updated_depth_buy if item.get('price') == updated_buy_liquidity_order_price])
 
-    assert len([item for item in updated_depth.get('buy') if
-                item.get('volume') == liquidity_orders.get('updated_buy_liquidity_order').get('size')]) > 0
+    # list comprehension to get from the updated_depth_sell object the item with the price corresponding to initial_sell_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    updated_sell_liquidity_order_price_count = len([item for item in updated_depth_sell if item.get('price') == updated_sell_liquidity_order_price])
 
-    assert len([item for item in updated_depth.get('sell') if
-                item.get('volume') == liquidity_orders.get('updated_sell_liquidity_order').get('size')]) > 0
+    # list comprehension to get from the initial_depth_buy object the item with the volume corresponding to initial_buy_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    initial_buy_liquidity_order_volume_count = len([item for item in initial_depth_buy if item.get('volume') == initial_buy_liquidity_order_size])
+
+    # list comprehension to get from the initial_depth_sell object the item with the volume corresponding to initial_sell_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    initial_sell_liquidity_order_volume_count = len([item for item in initial_depth_sell if item.get('volume') == initial_sell_liquidity_order_size])
+
+    # list comprehension to get from the updated_depth_buy object the item with the volume corresponding to updated_buy_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    updated_buy_liquidity_order_volume_count = len([item for item in updated_depth_buy if item.get('volume') == updated_buy_liquidity_order_size])
+
+    # list comprehension to get from the updated_depth_sell object the item with the volume corresponding to initial_sell_liquidity_order
+    # and then do a length on the resulting list to get how many items were found
+    updated_sell_liquidity_order_volume_count = len([item for item in updated_depth_sell if item.get('volume') == updated_sell_liquidity_order_size])
+
+    assert initial_buy_liquidity_order_price_count > 0
+    assert initial_sell_liquidity_order_price_count > 0
+    assert updated_buy_liquidity_order_price_count > 0
+    assert updated_sell_liquidity_order_price_count > 0
+    assert initial_buy_liquidity_order_volume_count > 0
+    assert initial_sell_liquidity_order_volume_count > 0
+    assert updated_buy_liquidity_order_volume_count > 0
+    assert updated_sell_liquidity_order_volume_count > 0
 
     assert initial_depth.get('sequenceNumber') < updated_depth.get('sequenceNumber')
     assert market_creation_depth.get('sequenceNumber') == initial_depth.get('sequenceNumber')
@@ -571,7 +594,7 @@ async def test_market_liquidity_orders(context):
 @pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
-async def test_crossed_book_market(context):
+async def test_crossed_book_market_depth(context):
     """
     Market depth will show a crossed book if the market is in auction and the book is crossed (0039-MKTD-013)
     """
@@ -583,9 +606,6 @@ async def test_crossed_book_market(context):
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
-
-    _executor = ThreadPoolExecutor(2)
-
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
@@ -623,7 +643,6 @@ async def test_gtt_order_that_expires(context):
     """
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True)
-    _executor = ThreadPoolExecutor(2)
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
@@ -661,16 +680,11 @@ async def test_amend_order_market_depth(context):
     Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given price to be reduced in the market depth view (0039-MKTD-009)
     """
 
-    order_type = 'GTC'
-
     traders = marketsTrading.traders(context, 2)
     market_id = governMod.market(context, create_new=True, continuous=False)
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
-
-    _executor = ThreadPoolExecutor(2)
-
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
@@ -704,7 +718,6 @@ async def test_amend_order_market_depth(context):
                           price=965,
                           sizeDelta=-3,
                           )
-    # ordersMod.WaitOrderFilled(ord_ref_buy)
     order_data = ordersMod.Get_Order_ByRef(ord_ref_buy)
     logging.info(f'{order_data=}')
 
@@ -718,3 +731,90 @@ async def test_amend_order_market_depth(context):
 
     assert len([item for item in amended_order_depth.get('sell') if item.get('price') == '96500000']) == 1
     assert len([item for item in amended_order_depth.get('sell') if item.get('volume') == '700000']) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.full
+@pytest.mark.market_depth
+async def test_pegged_order_market_depth(context):
+    """
+    Pegged orders are part of the market depth view and should update the view when their orders are repriced (0039-MKTD-015)
+    """
+
+    order_type = 'GTC'
+
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True, continuous=False)
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {market_creation_depth=}')
+
+    market_creation_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Market creation data - {market_creation_data=}')
+
+    initial_best_static_bid_price = market_creation_data["bestStaticBidPrice"]
+    initial_best_static_bid_volume = market_creation_data["bestStaticBidVolume"]
+    initial_best_static_offer_price = market_creation_data["bestStaticOfferPrice"]
+    initial_best_static_offer_volume = market_creation_data["bestStaticOfferVolume"]
+
+    ordersMod.pegged_order_submit(context,
+                                  market=market_id,
+                                  size=7,
+                                  side='Buy',
+                                  trader=traders[0],
+                                  tforce='GTC',
+                                  pegRef="midPrice",
+                                  pegOffset=2,
+                                  )
+
+    ordersMod.pegged_order_submit(context,
+                                  market=market_id,
+                                  size=7,
+                                  side='Buy',
+                                  trader=traders[0],
+                                  tforce='GTC',
+                                  pegRef="bestBidPrice",
+                                  pegOffset=0,
+                                  )
+
+    ordersMod.pegged_order_submit(context,
+                                  market=market_id,
+                                  size=7,
+                                  side='Sell',
+                                  trader=traders[1],
+                                  tforce='GTC',
+                                  pegRef="midPrice",
+                                  pegOffset=2,
+                                  )
+    #
+    ordersMod.pegged_order_submit(context,
+                                  market=market_id,
+                                  size=7,
+                                  side='Sell',
+                                  trader=traders[1],
+                                  tforce='GTC',
+                                  pegRef="bestOfferPrice",
+                                  pegOffset=0,
+                                  confirm_datanode=True
+                                  )
+
+    marketsTrading.wait_for_market_data_update(market_id, 'bestStaticBidPrice', initial_best_static_bid_price)
+    marketsTrading.wait_for_market_data_update(market_id, 'bestStaticBidVolume', initial_best_static_bid_volume)
+    marketsTrading.wait_for_market_data_update(market_id, 'bestStaticOfferPrice', initial_best_static_offer_price)
+    marketsTrading.wait_for_market_data_update(market_id, 'bestStaticOfferVolume', initial_best_static_offer_volume)
+
+    order_profile_dict = [
+        {"market": market_id, 'size': 25, 'price': 1225, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+        {"market": market_id, 'size': 33, 'price': 1225, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+        {"market": market_id, 'size': 15, 'price': 1115, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type},
+
+        {"market": market_id, 'size': 70, 'price': 1221, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type},
+        {"market": market_id, 'size': 20, 'price': 1114, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type}, ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+
+    updated_market_orders_list = marketsTrading.GetOrdersByMarket(market_id)
+    logging.info(f'Updated market orders - {updated_market_orders_list=}')
+    updated_market_data = marketsTrading.get_market_data(market_id)
+    logging.info(f'Updated market data - {updated_market_data=}')
+    updated_market_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {updated_market_depth=}')
