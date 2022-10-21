@@ -150,17 +150,19 @@ def test_accepted_non_enacted_market_restored(context,
     assert market_after
     assert market_after["state"] == "STATE_PENDING"
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
-    lnlMod.json_compare(accounts_before, accounts_after)  # Proposer should still have bond account.
+    adjust_accounts_for_post_checkpoint(accounts_before)
+    assert not lnlMod.json_compare(accounts_before, accounts_after)
     orders_after_checkpoint = marketsTrading.GetOrdersByMarket(market.id)
     trader_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][trader])["accounts"]
     check_party_post_checkpoint_accounts(trader_accounts_before, trader_accounts_after)
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
+    # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
+    ordersMod.provide_default_liquidity(context, market.id, proposer=context['valid_proposer'][0][0])
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/1184")
 def test_restored_pending_market_can_leave_pending(context,
                                                    proposer,
                                                    trader,
@@ -177,6 +179,8 @@ def test_restored_pending_market_can_leave_pending(context,
     assert market_before["state"] == "STATE_PENDING"
     # Now restart
     network.Network.restart_network_from_checkpoint()
+    # submit default liqudity and pricing orders to move market to continuous
+    ordersMod.provide_default_liquidity(context, market.id, proposer=context['valid_proposer'][0][0])
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -895,3 +899,113 @@ def test_nodes_agree_on_hash():
             logging.info(f"All nodes did not match on saved checkpoints. Sleeping and trying again.")
             time.sleep(0.2)
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
+
+
+def test_terminated_market_before_checkpoint_is_still_terminated(context, proposer, asset, traders):
+    """
+    Market with trading terminated is not restored, collateral moved correctly
+    (0073-LIMN-029) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP provisions to this market)
+    (0073-LIMN-030) If the market exists in the data node it is marked as settled with no settlement price info
+    (0073-LIMN-031) For parties that had margin balance position on the market this is now in their general account for the asset.
+    (0073-LIMN-032) The LP fees that were not distributed have been transferred to the Vega treasury for the asset.
+    (0073-LIMN-034) The LP bond account balance has been transferred to the party's general account for the asset.
+    """
+    # Work out what the beginning balances are
+    start_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    market = governMod.Market(context, proposer=proposer, assetId=asset)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    order_profile_dict = [
+        {
+            # Trader 1 will have a fully filled order.
+            "market": market.id,
+            "size": 2,
+            "price": 920,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            # Trader 2 will have a partially filled order
+            "market": market.id,
+            "size": 3,
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+        # Traders 3 & 4 will have orders on the book.
+        {
+            "market": market.id,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[2],
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
+                                              marketsTrading.apply_position_precision(market=market.id, size=1))
+    accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
+    accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
+    new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
+
+    # Terminate and settle market
+    oracle = market.oracle
+    oracle.send_message({oracle.termination_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(market.id)
+    oracle.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(market.id)
+    accountsMod.wait_for_balance_not(new_general_balances[0], traders[0], asset=asset)
+    accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
+    accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
+    accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
+    pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
+    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
+    prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+
+    network.Network.restart_network_from_checkpoint()
+
+    expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
+    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    with pytest.raises(AssertionError, match="Failed to retrieve markets"):
+        market_after = marketsTrading.get_market(marketId=market.id)
+
+    accountsMod.CheckAccBalances(traders[:4], start_balances=pre_cp_general_balances)
+    prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
+    expected_prop_accounts = prop_accounts_before
+    # All accs should be moved to general account. Adjust expectations from original
+    adjust_accounts_for_post_checkpoint(expected_prop_accounts)
+    assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
+
+
+def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
+    """Condenses account balances into the general account for each party."""
+    to_remove = []
+    for acc in expected_prop_accounts:
+        if acc['type'] != "ACCOUNT_TYPE_GENERAL":
+            found = False
+            for a in expected_prop_accounts:
+                if a['asset'] == acc['asset'] and \
+                        a['type'] == "ACCOUNT_TYPE_GENERAL" and \
+                        a['owner'] == acc['owner']:
+                    a['balance'] = str(int(a['balance']) + int(acc['balance']))
+                    found = True
+                    break
+            assert found
+            to_remove.append(acc)
+    for acc in to_remove:
+        expected_prop_accounts.remove(acc)
