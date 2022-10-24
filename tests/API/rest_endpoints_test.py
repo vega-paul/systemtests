@@ -179,7 +179,7 @@ def test_markets_endpoint(context, market):
 @pytest.mark.full
 @pytest.mark.rest
 def test_balance_history_endpoint(context):
-    balance_history_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.GetBalanceHistory"])
+    balance_history_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListBalanceChanges"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[balance_history_url])
     balances = response.json().get("balances")
 
@@ -202,10 +202,8 @@ def test_checkpoints_endpoint(context):
     assert checkpoints is not None, f'markets is null'
     assert type(checkpoints) == dict, f'{checkpoints=} is not a dict'
     assert len(checkpoints) > 0, f'{checkpoints=} is an empty dict'
-    assert type(checkpoints.get("edges")) == list, f'{checkpoints.get("adges")=} is not a list'
-    assert len(checkpoints.get("edges")) > 0, f'{checkpoints.get("adges")=} is an empty list'
     assert type(checkpoints.get("edges")) == list, f'{checkpoints.get("edges")=} is not a list'
-
+    assert len(checkpoints.get("edges")) > 0, f'{checkpoints.get("edges")=} is an empty list'
 
 
 @pytest.mark.full
@@ -325,10 +323,8 @@ def test_markets_endpoint(context):
     assert markets is not None, f'markets is null'
     assert type(markets) == dict, f'{markets=} is not a list'
     assert len(markets) > 0, f'{markets=} is an empty list'
-    assert type(markets.get("edges")) == list, f'{markets.get("adges")=} is not a list'
-    assert len(markets.get("edges")) > 0, f'{markets.get("adges")=} is an empty list'
     assert type(markets.get("edges")) == list, f'{markets.get("edges")=} is not a list'
-
+    assert len(markets.get("edges")) > 0, f'{markets.get("edges")=} is an empty list'
 
 
 @pytest.mark.full

@@ -182,7 +182,7 @@ http:
       get: "/api/v2/order/versions/{order_id}"
     - selector: datanode.api.v2.TradingDataService.ListPositions
       get: "/api/v2/positions"
-    - selector: datanode.api.v2.TradingDataService.GetBalanceHistory
+    - selector: datanode.api.v2.TradingDataService.ListBalanceChanges
       get: "/api/v2/balance/history"
     - selector: datanode.api.v2.TradingDataService.GetLatestMarketData
       get: "/api/v2/market/data/{market_id}/latest"

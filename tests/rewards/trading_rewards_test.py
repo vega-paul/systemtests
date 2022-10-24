@@ -1005,9 +1005,16 @@ def calculate_market_threshold_value(market_id):
     return market_threshold
 
 
+@pytest.fixture()
+def max_proposals(proposer):
+    # increase the max proposals to avoid spam errors
+    proposal = governMod.NetworkParam(context, keyChange="spam.protection.max.proposals", valChange='5')
+    proposal.propose(proposer)
+
+
 @pytest.mark.full
 @pytest.mark.trading_rewards
-def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context):
+def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context, max_proposals):
     """
     Distributing market creation rewards - multiple asset rewards (0056-REWA-043)
     Rationale
