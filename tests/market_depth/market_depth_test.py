@@ -535,8 +535,8 @@ async def test_market_liquidity_orders(context):
         {"market": market_id, 'size': 25, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
         {"market": market_id, 'size': 33, 'price': 1125, 'side': 'Buy', 'trader': traders[0], 'tforce': order_type },
 
-        {"market": market_id, 'size': 35, 'price': 1335, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type },
-        {"market": market_id, 'size': 35, 'price': 1445, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
+        {"market": market_id, 'size': 35, 'price': 1185, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type },
+        {"market": market_id, 'size': 35, 'price': 1195, 'side': 'Sell', 'trader': traders[1], 'tforce': order_type }]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # check API
@@ -567,6 +567,9 @@ async def test_market_liquidity_orders(context):
     initial_sell_liquidity_order_price = liquidity_orders.get('initial_sell_liquidity_order').get('price')
     updated_buy_liquidity_order_price = liquidity_orders.get('updated_buy_liquidity_order').get('price')
     updated_sell_liquidity_order_price = liquidity_orders.get('updated_sell_liquidity_order').get('price')
+    # Check that the liquidity orders actually changed
+    assert int(initial_buy_liquidity_order_price) < int(updated_buy_liquidity_order_price)
+    assert int(initial_sell_liquidity_order_price) > int(updated_sell_liquidity_order_price)
 
     initial_buy_liquidity_order_size = liquidity_orders.get('initial_buy_liquidity_order').get('size')
     initial_sell_liquidity_order_size = liquidity_orders.get('initial_sell_liquidity_order').get('size')
