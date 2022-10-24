@@ -1147,7 +1147,7 @@ testing = ["flake8 (<5)", "func-timeout", "jaraco.functools", "jaraco.itertools"
 [metadata]
 lock-version = "1.1"
 python-versions = "^3.8"
-content-hash = "75dc236820f7f8d05cd7935ea293b1250e457930a361a0d789d55d0e568736e8"
+content-hash = "054f7169c503129e0bd0e9da392496c0b042edada82cd5aa76e887a5aaae05b4"
 
 [metadata.files]
 aiohttp = [
