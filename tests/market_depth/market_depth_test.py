@@ -485,7 +485,7 @@ async def test_update_market_depth_price_and_volume(context):
                 item.get("price") == '112100000']) == 0
 
     assert len([item for item in depth_canceled.get('buy') if
-                item.get("price") == '111400000']) == 1
+                item.get("price") == '111400000' and item.get("volume") == '1400000']) == 1
 
 
 @pytest.mark.asyncio
