@@ -8,7 +8,7 @@ data_node_prefix         = "data"
 wallet_prefix            = "wallet"
 faucet_prefix            = "faucet"
 
-network "testnet" {
+network "vega-mainnet-0009" {
   ethereum {
     chain_id   = "1"
     network_id = "1"
