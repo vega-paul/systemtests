@@ -670,7 +670,7 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
-    # building submission object will fail at GRPC level before even reaching the wallet
+    # building submission object will fail at GRPC level with expected error before even reaching the wallet
     ordersMod.create_order_request(
             marketId=context["MarketID"],
             ordType="Market",
