@@ -1007,7 +1007,7 @@ def calculate_market_threshold_value(market_id):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context):
+def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context, proposer):
     """
     Distributing market creation rewards - multiple asset rewards (0056-REWA-043)
     Rationale
@@ -1029,7 +1029,8 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     The reward pool balance should be 0.
     """
     astsMod.create_asset(context=context, asset_name="AssetID", quantum=10 ** 18)
-
+    proposal = governMod.NetworkParam(context, keyChange="spam.protection.max.proposals", valChange='5')
+    proposal.propose(proposer)
     marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader45",
                            update_balance=True,
                            asset_to_deposit="AssetID", new_trader_set=True)

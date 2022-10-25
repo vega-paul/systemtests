@@ -1353,15 +1353,17 @@ def test_reject_asset_proposals_with_negative_or_float_values_for_asset_decimals
     (-1, 5, ValueError),
     (1, '5', TypeError),
     ('1', 5, TypeError),
-    (5, -10, ValueError),
+    (5, -7, AssertionError),
+    (5, 7, AssertionError),
+    (5, -6.99, TypeError),
     (0.14, 5, TypeError),
     (5, 34.99, TypeError)
 ])
-def test_reject_market_proposals_with_negative_or_float_values_for_precision_decimals(context,
-                                                                                      proposer,
-                                                                                      market_decimals,
-                                                                                      position_decimals,
-                                                                                      error_type):
+def test_reject_market_proposals_with_float_values_for_precision_decimals_or_negative_values_outside_interval(context,
+                                                                                                              proposer,
+                                                                                                              market_decimals,
+                                                                                                              position_decimals,
+                                                                                                              error_type):
     """
     0028-GOVE-060
     A market proposal with a negative or non-integer value supplied for market decimal places or position decimal places
