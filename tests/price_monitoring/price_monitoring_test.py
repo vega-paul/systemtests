@@ -160,8 +160,8 @@ def test_config_from_network_params(context, proposer, asset):
     when a new market is proposed and market parameters don't get explicitly specified.
     """
     proposer = proposer
-    network_trigger = "{\"triggers\": [{\"horizon\": 6, \"probability\": \"0.66\", \"auction_extension\": 66}]}"
-    converted_network_trigger = {"triggers": [{"horizon": "6", "probability": "0.66", "auctionExtension": "66"}]}
+    network_trigger = "{\"triggers\": [{\"horizon\": 6, \"probability\": \"0.96\", \"auction_extension\": 66}]}"
+    converted_network_trigger = {"triggers": [{"horizon": "6", "probability": "0.96", "auctionExtension": "66"}]}
     governMod.param_change(context,"market.monitor.price.defaultParameters", network_trigger)
     _market = governMod.Market(context, proposer=proposer, assetId=asset)
     _market.propose(proposer)
