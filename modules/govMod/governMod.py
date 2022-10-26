@@ -1132,6 +1132,7 @@ class ERC20Asset(BaseAsset):
                  lifetime_limit=None,
                  withdraw_threshold=None,
                  vega_asset_id=None,
+                 context_name=None,
                  **kwargs,
                  ):
         super().__init__(*args, **kwargs)
@@ -1141,6 +1142,9 @@ class ERC20Asset(BaseAsset):
         self.lifetime_limit = lifetime_limit
         self.withdraw_threshold = withdraw_threshold
         self._vega_asset_id = vega_asset_id
+        if context_name is None:
+            context_name = "ERC20Asset_" + utils.stringRand(6)
+        self.context_name = context_name
         if self.contract_address:
             self.token = network.Token(erc20_token=self.sym, contract_address=contract_address)
             asset = astsMod.get_asset_by_id(vega_asset_id)
@@ -1153,6 +1157,7 @@ class ERC20Asset(BaseAsset):
                 self.sym = asset["details"]["symbol"]
                 self.decimals = asset["details"]["decimals"]
                 self.quantum = asset["details"]["quantum"]
+                settings.get_context()[self.context_name] = self.vega_asset_id
 
     @property
     def builtin_asset(self):
@@ -1364,6 +1369,9 @@ class ERC20Asset(BaseAsset):
             contract_address=self.contract_address,
         )
         self.current_proposal.propose(*args, **kwargs)
+        # Proposing the asset is the point at which we get a vega asset ID.
+        # Update context object so that it can check stakeholder balances etc... in test utility functions.
+        settings.get_context()[self.context_name] = self.vega_asset_id
 
     def update_propose(self, *args, **kwargs):
         # First set up the new proposal
