@@ -806,7 +806,7 @@ class Market(Proposal):
             if not self.exception and not self.wallet_exception and not self.submit_only:
                 logging.info(f"Proposal Enacted - now submitting liquidity provision orders")
                 # only submit liquidity if required state is not a rejection or decline
-                self.submit_liquidity_provision
+                self.submit_liquidity_provision()
                 return
 
     def generate_submission(self):
@@ -833,9 +833,10 @@ class Market(Proposal):
             )
         )
 
-    @property
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
+        asset_name = next((key for key, value in self.context.items() if value == self.assetId))
+        networkMod.top_up_stakeholders_if_needed([self.proposer], asset=asset_name)
         return ordersMod.ProvideLiquidity(context=self.context,
                                    marketId=self.id,
                                    trader=self.proposer,
