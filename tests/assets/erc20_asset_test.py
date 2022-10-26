@@ -1,3 +1,4 @@
+import concurrent.futures
 import logging
 import time
 from random import choices
@@ -18,7 +19,7 @@ from settings import busEventTypeDict
 
 from secrets import token_bytes
 from coincurve import PublicKey
-from sha3 import keccak_256
+# from sha3 import keccak_256
 
 def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
@@ -896,3 +897,41 @@ def test_non_erc20_contract(context, proposer):
         #Ganache crashes currently when we are using a contract address that does not get validated.
         #So in order to be able to continue with the tests we are resetting the network and marking this test for network infra.
         network.Network.reset_network()
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
+    """
+    0027-ASSP-020
+    There can be multiple concurrent proposals for the same new ERC20 asset (same means identical Ethereum address).
+    Once the nodes agree (based on events from the external blockchain queue), that the asset is enabled on the bridge
+    all the remaining proposals for the same asset are cancelled.
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+
+    # just so we can always be sure they are identical
+    def make_erc20_asset(contract_address=None):
+        return governMod.ERC20Asset(name="Test Asset",
+                                       sym="TEST",
+                                       contract_address=contract_address,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit,
+                                       decimals=18,
+                                       )
+
+    # make one asset
+    erc20_asset = make_erc20_asset()
+    erc20_asset.deploy_contract()
+
+    # create two identical assets
+    identical_asset1 = make_erc20_asset(contract_address=erc20_asset.contract_address)
+    identical_asset2 = make_erc20_asset(contract_address=erc20_asset.contract_address)
+    # erc20_asset.propose(proposer)
+
+    asset_rejections = []
+    with pytest.raises(AssertionError, match="PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"):
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            for asset in [erc20_asset, identical_asset1, identical_asset2]:
+                executor.submit(asset.propose(proposer))
