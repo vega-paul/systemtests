@@ -1410,12 +1410,12 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context,
         sigma: 1e-4 <= x <= 100
     """
     proposer = proposer
-    # with pytest.raises(AssertionError):
-    market = governMod.Market(context,
-                              proposer=proposer,
-                              rmod_ravp=lambda_val,
-                              rmod_tau=tau,
-                              rmodp_mu=mu,
-                              rmodp_r=r,
-                              rmodp_sgm=sigma)
-    market.propose(proposer)
+    with pytest.raises(AssertionError, match="must be between"):
+        market = governMod.Market(context,
+                                  proposer=proposer,
+                                  rmod_ravp=lambda_val,
+                                  rmod_tau=tau,
+                                  rmodp_mu=mu,
+                                  rmodp_r=r,
+                                  rmodp_sgm=sigma)
+        market.propose(proposer)
