@@ -899,6 +899,20 @@ def test_non_erc20_contract(context, proposer):
         network.Network.reset_network()
 
 
+def make_erc20_asset(name="Test Asset",
+                     sym="TEST",
+                     contract_address=None,
+                     withdraw_threshold=None,
+                     lifetime_limit=None,
+                     decimals=18):
+    return governMod.ERC20Asset(name=name,
+                               sym=sym,
+                               contract_address=contract_address,
+                               withdraw_threshold=withdraw_threshold,
+                               lifetime_limit=lifetime_limit,
+                               decimals=decimals)
+
+
 @pytest.mark.full
 @pytest.mark.erc20
 def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
@@ -911,26 +925,18 @@ def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
 
-    # just so we can always be sure they are identical
-    def make_erc20_asset(contract_address=None):
-        return governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=contract_address,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
-
     # make one asset
-    erc20_asset = make_erc20_asset()
+    erc20_asset = make_erc20_asset(withdraw_threshold=as_withdraw_thresh, lifetime_limit=as_life_limit)
     erc20_asset.deploy_contract()
 
-    # create two identical assets
-    identical_asset1 = make_erc20_asset(contract_address=erc20_asset.contract_address)
-    identical_asset2 = make_erc20_asset(contract_address=erc20_asset.contract_address)
-    # erc20_asset.propose(proposer)
+    # create two assets identical to the first one
+    identical_asset1 = make_erc20_asset(contract_address=erc20_asset.contract_address,
+                                        withdraw_threshold=as_withdraw_thresh,
+                                        lifetime_limit=as_life_limit)
+    identical_asset2 = make_erc20_asset(contract_address=erc20_asset.contract_address,
+                                        withdraw_threshold=as_withdraw_thresh,
+                                        lifetime_limit=as_life_limit)
 
-    asset_rejections = []
     with pytest.raises(AssertionError, match="PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"):
         with concurrent.futures.ThreadPoolExecutor() as executor:
             for asset in [erc20_asset, identical_asset1, identical_asset2]:
