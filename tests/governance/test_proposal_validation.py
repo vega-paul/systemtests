@@ -1401,6 +1401,7 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context,
                                                                 sigma
                                                                 ):
     """
+    0028-GOVE-040
     Reject any proposal that defines a risk parameter outside it's intended boundaries:
         risk aversion lambda: 1e-8 <= x < 1
         tau: 0<x<=1
