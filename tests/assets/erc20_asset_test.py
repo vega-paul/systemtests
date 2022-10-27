@@ -19,7 +19,7 @@ from settings import busEventTypeDict
 
 from secrets import token_bytes
 from coincurve import PublicKey
-# from sha3 import keccak_256
+from sha3 import keccak_256
 
 def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
@@ -899,7 +899,7 @@ def test_non_erc20_contract(context, proposer):
         network.Network.reset_network()
 
 
-def make_erc20_asset(name="Test Asset",
+def make_erc20_asset(name="CloneAsset",
                      sym="TEST",
                      contract_address=None,
                      withdraw_threshold=None,
@@ -925,19 +925,29 @@ def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
 
-    # make one asset
+    # create an asset
     erc20_asset = make_erc20_asset(withdraw_threshold=as_withdraw_thresh, lifetime_limit=as_life_limit)
     erc20_asset.deploy_contract()
-
-    # create two assets identical to the first one
-    identical_asset1 = make_erc20_asset(contract_address=erc20_asset.contract_address,
-                                        withdraw_threshold=as_withdraw_thresh,
-                                        lifetime_limit=as_life_limit)
-    identical_asset2 = make_erc20_asset(contract_address=erc20_asset.contract_address,
+    # create an asset identical to the first one (reuse contract address)
+    identical_asset = make_erc20_asset(contract_address=erc20_asset.contract_address,
                                         withdraw_threshold=as_withdraw_thresh,
                                         lifetime_limit=as_life_limit)
 
+    # send both proposals at once and catch the error
     with pytest.raises(AssertionError, match="PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"):
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            for asset in [erc20_asset, identical_asset1, identical_asset2]:
+            for asset in [erc20_asset, identical_asset]:
                 executor.submit(asset.propose(proposer))
+    # doublecheck events to see both the enacted and rejected proposals
+    proposal_events = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                                            OnlyFirstOrder=False,
+                                            search_list=['CloneAsset'])
+    enactment_events = [event for event in proposal_events if "STATE_ENACTED" in event and "CloneAsset" in event]
+    rejection_events = [event for event in proposal_events if "STATE_REJECTED" in event and "CloneAsset" in event]
+
+    assert len(enactment_events) == 1
+    assert len(rejection_events) == 1
+    # make sure the enacted and rejected proposals are different
+    enactment = json.loads(enactment_events[0])
+    rejection = json.loads(rejection_events[0])
+    assert enactment['proposal']['id'] != rejection['proposal']['id']
