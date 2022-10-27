@@ -1773,7 +1773,10 @@ def apply_position_precision(market, size=None):
         market_details = get_market(marketId=market)
         if market_details is None: return size
         position_precision = market_details['positionDecimalPlaces']
-        precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
+        if int(position_precision) >= 0:
+            precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
+        else:
+            precision_size = float(size) / 10**abs(int(position_precision))
         return int(precision_size)
     else:
         return None

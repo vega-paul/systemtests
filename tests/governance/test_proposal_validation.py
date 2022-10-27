@@ -1365,9 +1365,11 @@ def test_reject_market_proposals_with_float_values_for_precision_decimals_or_neg
                                                                                                               position_decimals,
                                                                                                               error_type):
     """
-    0028-GOVE-060
-    A market proposal with a negative or non-integer value supplied for market decimal places or position decimal places
-    gets rejected.
+    0028-GOVE-061
+    A market proposal with a negative or non-integer value supplied for market decimal places gets rejected.
+    0028-GOVE-062
+    A market proposal with position decimal places not in `{-6,...,-1,0,1,2,...,6}` gets rejected
+
     """
     proposer = proposer
     with pytest.raises(error_type):

@@ -25,7 +25,8 @@ def fractional_asset(context):
 @pytest.mark.parametrize('size, price, market_decimals, position_decimals', [
     (0.46, 500.00089, 5, 3),
     (1.46119, 1000.010842, 6, 5),
-    (0.01, 1000.99, 5, 2)
+    (0.01, 1000.99, 5, 2),
+    (30, 500.00089, 5, -1)
 ])
 def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractional_asset, size, market_decimals, position_decimals, price):
     """
@@ -51,21 +52,13 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
                               )
     # propose market
     _market = governMod.Market(context, proposer=proposer, assetId=fractional_asset, oracle=oracle, dec=market_decimals, pos_dec=position_decimals)
-    _market.propose(proposer, state="Enacted")
-
-    # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, _market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    _market.propose(proposer)
 
     # get precisions for further reference
     market_data = marketsTrading.get_market(_market.id)
-    logging.info(f'market_data:{market_data}')
     position_decimal_places = int(market_data['positionDecimalPlaces'])
     market_decimal_places = int(market_data['decimalPlaces'])
     asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
-
-    logging.info(f"\nmarket_decimal_places: {position_decimal_places}\n"
-                 f"asset precision: {asset_precision}\n"
-                 f"market_decimal_places:{market_decimal_places}")
 
     ask = price
     order1ref, order1id = ordersMod.limit_order_submit(
