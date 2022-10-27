@@ -658,11 +658,11 @@ def get_order_by_market_and_state(market_id, state) -> list:
     return filtered_orders_list
 
 
-def wait_for_oracle_spec_deactivation(pubkeys, including_settlement=False, timeout=10):
+def wait_for_oracle_spec_deactivation(market_id, including_settlement=False, timeout=10):
     now = time.time()
 
     while time.time() < now + timeout:
-        oracles = networkMod.get_oracles_by_pubkey_set(pubkeys)
+        oracles = networkMod.get_data_sources(market_id)
         status_list = [oracle['status'] for oracle in oracles]
         logging.info('Waiting for oracle deactivation...')
         if including_settlement:
@@ -1645,12 +1645,12 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
     assert state == expected_state
 
 
-def wait_for_market_terminated(market_id):
-    wait_for_market_state(market_id, "STATE_TRADING_TERMINATED")
+def wait_for_market_terminated(market_id, timeout=10):
+    wait_for_market_state(market_id, "STATE_TRADING_TERMINATED", timeout=timeout)
 
 
-def wait_for_market_settled(market_id):
-    wait_for_market_state(market_id, "STATE_SETTLED")
+def wait_for_market_settled(market_id, timeout=10):
+    wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
 
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
@@ -1746,9 +1746,9 @@ def transfers_subscribe_req(): # not used anywhere
     return api.grpc_stub_trd_data.TransferResponsesSubscribe(Empty(), timeout=90)
 
 
-def oracle_spec(id):
+def get_oracle_spec(id):
     request = trd_v2.GetOracleSpecRequest(oracle_spec_id=id)
-    return api.grpc_stub_trd_data.GetOracleSpec(request)
+    return api.grpc_stub_trd_data.OracleSpec(request)
 
 
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):

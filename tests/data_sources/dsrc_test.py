@@ -464,19 +464,19 @@ def test_oracles_available_through_api(context,
     _market1 = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id)
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(datasource_pubkey)
+    termination_oracle, settlement_oracle = networkMod.get_data_sources(_market1.id)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # terminate trading and recheck oracle status
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
     # settle and check status again
     oracle.send_message({oracle.settlement_key_name: "90"})
     wait_for_market_settled(_market1.id)
 
-    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey, including_settlement=True)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
 
 @pytest.mark.full
@@ -590,14 +590,14 @@ def test_reject_data_source_without_active_references(context,
     # terminate and settle market
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market.id)
     # make sure repeated attempts to use the oracle termination spec are rejected
     error = oracle.send_message({oracle.termination_key_name: "True"})
     assert '"error":"there are no subscribes to the oracle data"' in error
     # marketsTrading.wait_for_oracle_spec_deactivation(proposer)
     oracle.send_message({oracle.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(datasource_pubkey, including_settlement=True)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market.id, including_settlement=True)
 
 
 @pytest.mark.full
@@ -796,7 +796,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     ordersMod.reset_market(context, market2.id, keep_orders=True)
 
     # wait until first market is terminated automatically
-    wait_for_market_state(market1.id, 'STATE_TRADING_TERMINATED', timeout=60)
+    wait_for_market_terminated(market1.id, timeout=60)
     # settle first market
     oracle1.send_message({oracle2.settlement_key_name: "125"})
     wait_for_market_settled(market1.id)

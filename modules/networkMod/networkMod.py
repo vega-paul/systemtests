@@ -4,6 +4,8 @@ import pathlib
 import sys
 import time
 import random
+from typing import Tuple
+
 import grpc
 import json
 import hashlib
@@ -22,6 +24,7 @@ from timeit import default_timer as get_time
 from modules.assetsMod import astsMod
 from modules.acctsMod.accountsMod import list_accounts
 from modules.govMod.governMod import token_threshold
+from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
@@ -874,28 +877,23 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
     return None
 
 
-def get_oracles_by_pubkey_set(search_pubkey_set):
-    """
-    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches.
-    It may be important to create unique traders to be used with this function, to avoid data pollution from other tests using defaults
-    """
-    if isinstance(search_pubkey_set, str):
-        search_pubkey_set = [search_pubkey_set]
-    try:
-        request = api.trd_v2.ListOracleSpecsRequest()
-        response = api.grpc_stub_trd_data_v2.ListOracleSpecs(request)
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            return {}
-    except Exception as e:
-        raise e
-    assert response is not None
-    all_specs = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.oracle_specs.edges]
-    matching_oracles = [spec for spec in all_specs if sorted(spec["pubKeys"]) == sorted(search_pubkey_set)]
-    logging.info(f'\nMatching oracles: {matching_oracles}')
-    return matching_oracles
+def get_data_sources(market_id: str) -> Tuple[dict, dict]:
+    """Return both termination and settlement data source dictionaries for a given market"""
+    # retrieve oracle IDs from market details
+    market_details = marketsTrading.get_market(market_id)
+    future = market_details["tradableInstrument"]["instrument"]["future"]
+    termination_spec_id = future["dataSourceSpecForTradingTermination"]["id"]
+    settlement_spec_id = future["dataSourceSpecForSettlementData"]["id"]
+
+    assert termination_spec_id and settlement_spec_id, f'MARKET DETAILS:{market_details}'
+    # retrieve full oracle spec data using above IDs
+    termination = marketsTrading.get_oracle_spec(termination_spec_id)
+    settlement = marketsTrading.get_oracle_spec(settlement_spec_id)
+
+    termination_spec = json.loads(MessageToJson(termination, including_default_value_fields=True))["oracleSpec"]["externalDataSourceSpec"]["spec"]
+    settlement_spec = json.loads(MessageToJson(settlement, including_default_value_fields=True))["oracleSpec"]["externalDataSourceSpec"]["spec"]
+
+    return termination_spec, settlement_spec
 
 
 def get_list_asset_bundle(proposal_id):

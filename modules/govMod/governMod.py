@@ -19,9 +19,10 @@ from vega import (
     vega_pb2 as vega,
     assets_pb2 as assets,
 )
+import vega.data.v1.data_pb2 as data
 from vega.commands.v1 import commands_pb2 as cmd
-from vega.commands.v1 import oracles_pb2 as orcl
-from vega.oracles.v1 import spec_pb2 as spec
+from vega.commands.v1 import data_pb2 as orcl
+from vega.data.v1 import spec_pb2 as spec
 
 import settings
 from decorators import timefunc
@@ -586,8 +587,8 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForSettlementData']
-        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['oracleSpecForTradingTermination']
+        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForSettlementData']['config']
+        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForTradingTermination']['config']
         curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
         curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
         curr_oracle_settlement_value = settlement_spec['filters'][0]['conditions'][0]['value']
@@ -1570,7 +1571,7 @@ class Oracle:
 
     @property
     def spec_binding(self):
-        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings = mrkt.DataSourceSpecToFutureBinding()
         bindings.settlement_data_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
@@ -1634,8 +1635,9 @@ def CreateOracleSpecforTradingTerm(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForTradingTermination = spec.OracleSpecConfiguration(
-        pub_keys=pubkeys, filters=fltrs
+    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
+    orclSpecForTradingTermination = spec.DataSourceSpecConfiguration(
+        signers=signers, filters=fltrs
     )
     return orclSpecForTradingTermination
 
@@ -1662,8 +1664,10 @@ def CreateOracleSpecForSettPrice(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementData = spec.OracleSpecConfiguration(
-        pub_keys=pubkeys, filters=fltrs
+    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
+
+    orclSpecForSettlementData = spec.DataSourceSpecConfiguration(
+        signers=signers, filters=fltrs
     )
     return orclSpecForSettlementData
 
@@ -1719,7 +1723,7 @@ class OpenOracle:
 
     @property
     def spec_binding(self):
-        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings = mrkt.DataSourceSpecToFutureBinding()
         bindings.settlement_data_property = self.settlement_key_name
         bindings.trading_termination_property = self.termination_key_name
         return bindings
@@ -1767,8 +1771,10 @@ def create_settlement_oracle_spec(context,
             pubkeys.append(context["pubkeys"][each])
     else:
         pubkeys.append(context["pubkeys"][trader])
-    orclSpecForSettlementData = spec.OracleSpecConfiguration(
-        pub_keys=pubkeys, filters=spec_filters
+    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
+
+    orclSpecForSettlementData = spec.DataSourceSpecConfiguration(
+        signers=signers, filters=spec_filters
     )
     return orclSpecForSettlementData
 
@@ -1832,17 +1838,17 @@ def CreateFuture(context,
         fut = gov.FutureProduct(
             settlement_asset=f_asset,
             quote_name=ins_quote,
-            oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_data=oracle.settlement_spec,
-            oracle_spec_for_trading_termination=oracle.termination_spec,
+            data_source_spec_binding=oracle.spec_binding,
+            data_source_spec_for_settlement_data=oracle.settlement_spec,
+            data_source_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
     else:
         fut = gov.FutureProduct(
             quote_name=ins_quote,
-            oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_data=oracle.settlement_spec,
-            oracle_spec_for_trading_termination=oracle.termination_spec,
+            data_source_spec_binding=oracle.spec_binding,
+            data_source_spec_for_settlement_data=oracle.settlement_spec,
+            data_source_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
     return fut
@@ -1859,9 +1865,9 @@ def UpdateFuture(context,
     try:
         fut = gov.UpdateFutureProduct(
             quote_name=ins_quote,
-            oracle_spec_binding=oracle.spec_binding,
-            oracle_spec_for_settlement_data=oracle.settlement_spec,
-            oracle_spec_for_trading_termination=oracle.termination_spec,
+            data_source_spec_binding=oracle.spec_binding,
+            data_source_spec_for_settlement_data=oracle.settlement_spec,
+            data_source_spec_for_trading_termination=oracle.termination_spec,
             settlement_data_decimals=precision
         )
     except Exception as future_build_err:

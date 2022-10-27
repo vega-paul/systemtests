@@ -44,88 +44,88 @@ def test_Markets(context):
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
-                "oracleSpecForSettlementData"
+                "dataSourceSpecForSettlementData"
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
-                "oracleSpecForTradingTermination"
+                "dataSourceSpecForTradingTermination"
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
                 "id"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementData"
+                    "dataSourceSpecForSettlementData"
                 ]
         )
         assert (
-                "pubKeys"
+                "signers"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementData"
-                ]
+                    "dataSourceSpecForSettlementData"
+                ]["config"]
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementData"
-                ]
+                    "dataSourceSpecForSettlementData"
+                ]["config"]
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementData"
-                ]["filters"][0]
+                    "dataSourceSpecForSettlementData"
+                ]["config"]["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForSettlementData"
-                ]["filters"][0]
+                    "dataSourceSpecForSettlementData"
+                ]["config"]["filters"][0]
         )
 
         assert (
                 "id"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForTradingTermination"
+                    "dataSourceSpecForTradingTermination"
                 ]
         )
         assert (
-                "pubKeys"
+                "signers"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForTradingTermination"
-                ]
+                    "dataSourceSpecForTradingTermination"
+                ]["config"]
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForTradingTermination"
-                ]
+                    "dataSourceSpecForTradingTermination"
+                ]["config"]
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForTradingTermination"
-                ]["filters"][0]
+                    "dataSourceSpecForTradingTermination"
+                ]["config"]["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecForTradingTermination"
-                ]["filters"][0]
+                    "dataSourceSpecForTradingTermination"
+                ]["config"]["filters"][0]
         )
         assert (
-                "oracleSpecBinding"
+                "dataSourceSpecBinding"
                 in market["tradableInstrument"]["instrument"]["future"]
         )
         assert (
                 "settlementDataProperty"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecBinding"
+                    "dataSourceSpecBinding"
                 ]
         )
         assert (
                 "tradingTerminationProperty"
                 in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecBinding"
+                    "dataSourceSpecBinding"
                 ]
         )
         assert "marginCalculator" in market["tradableInstrument"]
