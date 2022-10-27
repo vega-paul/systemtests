@@ -1401,6 +1401,9 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context,
                                                                 sigma
                                                                 ):
     """
+    0018-RSKM-009
+    Lognormal risk model has defined ranges of valid parameters and market proposals and market update proposals are
+    checked against these.
     0028-GOVE-040
     Reject any proposal that defines a risk parameter outside it's intended boundaries:
         risk aversion lambda: 1e-8 <= x < 1
