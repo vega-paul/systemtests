@@ -936,7 +936,8 @@ def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
                                    lifetime_limit=as_life_limit)
     erc20_asset.deploy_contract()
     # create an asset identical to the first one (reuse contract address)
-    identical_asset = make_erc20_asset(contract_address=erc20_asset.contract_address,
+    identical_asset = make_erc20_asset(name="CloneAsset",
+                                       contract_address=erc20_asset.contract_address,
                                        withdraw_threshold=as_withdraw_thresh,
                                        lifetime_limit=as_life_limit)
 
