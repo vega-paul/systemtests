@@ -158,7 +158,7 @@ def test_mixed_oracles(context,
     oracle1.send_message({oracle1.termination_key_name: "True"})
     wait_for_market_terminated(_market1.id)
     # trading termination on market2 happens automatically at specified time. no need for oracle message
-    wait_for_market_state(_market2.id, "STATE_TRADING_TERMINATED", time_delta)
+    wait_for_market_terminated(_market2.id, time_delta)
 
     # DSRF-001 - send a value the filter will ignore on both markets
     oracle1.send_message({oracle1.settlement_key_name: "100"})

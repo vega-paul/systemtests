@@ -91,7 +91,7 @@ def test_internal_oracle_filters(context,
     WaitOrderFilled(order2ref, 20)
 
     # trading termination happens automatically at specified time. no need for oracle message
-    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", time_delta + 10)
+    wait_for_market_terminated(_market.id, time_delta + 10)
 
 
 def test_oracle_updated_with_termination_trigger():
@@ -134,7 +134,7 @@ def test_update_term_future_trigger(context,
                                      oracle_termination_condition='GtThanEqual')
     _update.propose(proposer)
     # wait for termination (include term condition)
-    marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', 20)
+    marketsTrading.wait_for_market_terminated(_market.id, 20)
 
 
 @pytest.mark.full
@@ -201,7 +201,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
              marketsTrading.wait_for_market_terminated(_market.id)
 
     # now wait the second 10/20 more seconds for termination by vega time of the market
-    marketsTrading.wait_for_market_state(_market.id, 'STATE_TRADING_TERMINATED', timeout=20)
+    marketsTrading.wait_for_market_terminated(_market.id, timeout=20)
     # now attempt to settle the market with a price matching the first settlement_filter
     oracle.send_message({oracle.settlement_key_name: "121"})
     # wait 10 seconds to be sure

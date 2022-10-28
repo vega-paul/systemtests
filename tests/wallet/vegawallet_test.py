@@ -781,8 +781,10 @@ def test_networkDetails(context):
 @pytest.mark.full
 def test_importWalletValidRecoverPhrase(context):
     """
-    Test import wallet and generate keys
-    Same key is generated as the wallet is deterministic
+    Test import wallet and generate keys. Same keys are generated as the wallet is deterministic
+
+    0063-VALK-001
+    There is a function (not necessarily inside core) that takes the master key and an index and computes the corresponding hot key
     """
     recovery_phrase = "ozone access unlock valid olympic save include omit supply green clown session"
 
@@ -794,10 +796,28 @@ def test_importWalletValidRecoverPhrase(context):
     assert r.status_code == 200
     r = wcli.login(imported_wallet_name, good_pass)
     assert r.status_code == 200
-    newpubKey = Wallet.GenNewWalletKey(context, imported_wallet_name)
-    logging.info(f"Public key generated is {newpubKey}")
-    
-    assert newpubKey == "02eceaba4df2bef76ea10caf728d8a099a2aa846cced25737cccaa9812342f65"
+
+    # generate 20 more keys and check that all child keys match
+    pubkeys = []
+    for i in range(0, 10):
+        newpubKey = Wallet.GenNewWalletKey(context, imported_wallet_name)
+        logging.info(f"Public key index {i} is {newpubKey}")
+        pubkeys.append(newpubKey)
+
+    # KAT the first key
+    assert pubkeys[0] == "02eceaba4df2bef76ea10caf728d8a099a2aa846cced25737cccaa9812342f65"
+
+    # import the same mnemonic as a different wallet and check the same pubkeys are generated
+    imported_wallet_name = utils.stringRand(15)
+    r = wcli.importMnemonic(imported_wallet_name, good_pass, recovery_phrase)
+    assert r.status_code == 200
+    r = wcli.login(imported_wallet_name, good_pass)
+    assert r.status_code == 200
+
+    for i in range(0, 10):
+        newpubKey = Wallet.GenNewWalletKey(context, imported_wallet_name)
+        logging.info(f"Public key index {i} is {newpubKey}")
+        assert pubkeys[i] == newpubKey, f"generated key index {i} was not determinisitc, want {pubkeys[i]} got {newpubKey}"
 
 
 @pytest.mark.smoke

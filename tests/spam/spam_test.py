@@ -574,24 +574,6 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
 
-    # Wait for a fresh epoch to start the tests
-    utils.pause_until_new_epoch()
-
-    # Create a random transaction ID and calculate the nonce to reuse
-    # Calculate the nonce based on exact difficulty level for this test
-    tx_id_list = []
-    nonce_list = []
-    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
-    logging.info(f"PoW Difficulty Level is {pow_difficulty}")
-    for i in range(0, 4):
-        tx_id = utils.get_new_transaction_identifier()
-        tx_id_list.append(tx_id)
-        logging.info(f"Transaction ID is {tx_id}")
-        # Perform proof of work calculations to get the nonce value
-        nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                                hashFunction="sha3_24_rounds", exact_nonce=True)
-        nonce_list.append(nonce)
-
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
@@ -599,41 +581,72 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
     r = wcli.login(wallet_name, good_pass)
     assert r.status_code == 200
 
-    transaction_hash = []
-    order_reference = f"{uuid.uuid4()}-"
-    for i in range(0, 4):
-        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(context=context,
-                                                                                 block_height=block_height,
-                                                                                 chain_id=chain_id,
-                                                                                 txn_type_to_prepare="ORDER",
-                                                                                 order_ref=order_reference+str(i))
-
-        # Generate the signature for the input data
-        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
-        r = wcli.signtx(base64_input_data, pub_key)
-        hex_signature = json.loads(r.text)["hexSignature"]
-
-        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature,
-                                         pub_key=pub_key, tx_id=tx_id_list[i],
-                                         nonce=nonce_list[i])
-        logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
-        transaction_hash.append(str(resp.tx_hash))
-
+    # Wait for a fresh epoch to start the tests
     utils.pause_until_new_epoch()
 
-    # Iterate and count the number of valid orders that have made to the block
-    valid_orders_count = 0
-    for i in range(0, 4):
-        order = ordersMod.Get_Order_ByRef(ref_id=order_reference+str(i), timeout=3, assert_response=False)
-        logging.info(f"Order details are {order}")
-        if order != {}:
-            valid_orders_count += 1
+    # There is a good chance that all the orders might not be submitted / get through in the same block
+    # So retry 5 times before failing test
+    test_success = False
+    for count in range(5):
+        # Create a random transaction ID and calculate the nonce to reuse
+        # Calculate the nonce based on exact difficulty level for this test
+        tx_id_list = []
+        nonce_list = []
+        pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+        logging.info(f"PoW Difficulty Level is {pow_difficulty}")
+        for i in range(0, 4):
+            tx_id = utils.get_new_transaction_identifier()
+            tx_id_list.append(tx_id)
+            logging.info(f"Transaction ID is {tx_id}")
+            # Perform proof of work calculations to get the nonce value
+            nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
+                                                    hashFunction="sha3_24_rounds", exact_nonce=True)
+            nonce_list.append(nonce)
 
-    # Assert if the total number of transactions is equal to the network param
-    assert valid_orders_count == spam_pow_transaction_per_block, f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
+        transaction_hash = []
+        order_reference = f"{uuid.uuid4()}-"
+        for i in range(4):
+            input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(context=context,
+                                                                                     block_height=block_height,
+                                                                                     chain_id=chain_id,
+                                                                                     txn_type_to_prepare="ORDER",
+                                                                                     order_ref=order_reference+str(i))
+
+            # Generate the signature for the input data
+            base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+            r = wcli.signtx(base64_input_data, pub_key)
+            hex_signature = json.loads(r.text)["hexSignature"]
+
+            resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature,
+                                             pub_key=pub_key, tx_id=tx_id_list[i],
+                                             nonce=nonce_list[i])
+            logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
+            transaction_hash.append(str(resp.tx_hash))
+
+        utils.pause_until_new_epoch()
+
+        # Iterate and count the number of valid orders that have made to the block
+        valid_orders_count = 0
+        for i in range(4):
+            order = ordersMod.Get_Order_ByRef(ref_id=order_reference+str(i), timeout=3, assert_response=False)
+            logging.info(f"Order details are {order}")
+            if order != {}:
+                valid_orders_count += 1
+
+        # Check if only 3 of the 4 orders from above have gone through, else try again
+        if valid_orders_count != spam_pow_transaction_per_block:
+            continue
+
+        # Assert if the total number of transactions is equal to the network param
+        assert valid_orders_count == spam_pow_transaction_per_block, f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
+        test_success = True
+        break
+
+    if not test_success:
+        assert False, f"Test failure due to test unable to submit all orders in the same block"
 
     # Check and ensure the party is banned for 4 epochs
-    for i in range(0, 4):
+    for i in range(4):
         wallet_exception = ordersMod.limit_order_submit(context,
                                                         market=context["MarketID"],
                                                         size=6,
@@ -866,9 +879,10 @@ def scenario_achieved(pool_wallet_response):
     while time.time() < now + 2:
         blocks = []
         for w in pool_wallet_response:
-            tx_hash = w['txHash']
-            if tendermint.transaction_in_block(tx_hash):
-                blocks.append(int(tendermint.return_tm_details(tx_hash)['height']))
+            if 'txHash' in w:
+                tx_hash = w['txHash']
+                if tendermint.transaction_in_block(tx_hash):
+                    blocks.append(int(tendermint.return_tm_details(tx_hash)['height']))
         if len(blocks) == 0:
             logging.info(f"Transactions not yet in block. Waiting.")
             time.sleep(0.2)

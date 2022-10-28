@@ -85,7 +85,7 @@ def test_invalid_oracle_fails_proposal(context,
     _market = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov,
                                oracle=oracle)
     # try to propose a market with above oracle and fail the attempt
-    with pytest.raises(AssertionError, match='oracle spec termination time before enactment'):
+    with pytest.raises(AssertionError, match='data source spec termination time before enactment'):
         _market.propose(proposer, state="Enacted")
 
 
@@ -227,14 +227,10 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     proposer = dsrm_proposer
     trader_good_1 = dsrm_traders[1]
     trader_good_2 = dsrm_traders[2]
-    trader_bad_key = dsrm_traders[0]
+    trader_bad = dsrm_traders[0]
     randomstring = utils.stringRand(5)
-    trader_good_pubkey1 = context['pubkeys'][trader_good_1]
-    trader_good_pubkey2 = context['pubkeys'][trader_good_2]
 
     oracle_signers = [trader_good_1, trader_good_2]
-    pubkey_set = [trader_good_pubkey1, trader_good_pubkey2]
-
     oracle = governMod.Oracle(context=context,
                               public_key=oracle_signers,
                               settlement_key_name="oracle.test.settlement" + randomstring,
@@ -247,25 +243,25 @@ def test_oracles_can_be_signed_with_multiple_keys(context,
     _market1 = governMod.Market(context, proposer=proposer, assetId=dsrm_asset, liqProv=liq_prov, oracle=oracle)
     _market1.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, _market1.id, keep_orders=True)
-    termination_oracle, settlement_oracle = networkMod.get_oracles_by_pubkey_set(pubkey_set)
+
+    termination_oracle, settlement_oracle = networkMod.get_data_sources(_market1.id)
     assert termination_oracle["status"] == "STATUS_ACTIVE"
     assert settlement_oracle["status"] == "STATUS_ACTIVE"
 
     # attempt to terminate trading with an oracle message signed by a key never used in an oracle
-    oracle.send_message(({oracle.termination_key_name: "True"}), trader_bad_key)
+    oracle.send_message(({oracle.termination_key_name: "True"}), trader_bad)
     with pytest.raises(AssertionError):
         wait_for_market_terminated(_market1.id)
 
-    # terminate trading using one oracle key form the set and recheck oracle status
+    # terminate trading using one oracle key from the set and recheck oracle status
     oracle.send_message(({oracle.termination_key_name: "True"}), trader_good_1)
     wait_for_market_terminated(_market1.id)
-    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id)
 
     # settle using another oracle key from the set and wait until oracle deactivates
     oracle.send_message({oracle.settlement_key_name: "90"}, trader_good_2)
     wait_for_market_settled(_market1.id)
-
-    marketsTrading.wait_for_oracle_spec_deactivation(pubkey_set, including_settlement=True)
+    marketsTrading.wait_for_oracle_spec_deactivation(_market1.id, including_settlement=True)
 
 
 @pytest.mark.full
@@ -442,7 +438,7 @@ def test_open_oracle(context,
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     # oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_state(_market.id, "STATE_TRADING_TERMINATED", timeout=50)
+    wait_for_market_terminated(_market.id, timeout=50)
 
     oracle.send_message(pubkey=proposer, message=MESSAGE)
     logging.info(f'ORACLE SPEC TERMINATION:{oracle.termination_spec}')

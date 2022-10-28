@@ -1353,19 +1353,23 @@ def test_reject_asset_proposals_with_negative_or_float_values_for_asset_decimals
     (-1, 5, ValueError),
     (1, '5', TypeError),
     ('1', 5, TypeError),
-    (5, -10, ValueError),
+    (5, -7, AssertionError),
+    (5, 7, AssertionError),
+    (5, -6.99, TypeError),
     (0.14, 5, TypeError),
     (5, 34.99, TypeError)
 ])
-def test_reject_market_proposals_with_negative_or_float_values_for_precision_decimals(context,
-                                                                                      proposer,
-                                                                                      market_decimals,
-                                                                                      position_decimals,
-                                                                                      error_type):
+def test_reject_market_proposals_with_float_values_for_precision_decimals_or_negative_values_outside_interval(context,
+                                                                                                              proposer,
+                                                                                                              market_decimals,
+                                                                                                              position_decimals,
+                                                                                                              error_type):
     """
-    0028-GOVE-060
-    A market proposal with a negative or non-integer value supplied for market decimal places or position decimal places
-    gets rejected.
+    0028-GOVE-061
+    A market proposal with a negative or non-integer value supplied for market decimal places gets rejected.
+    0028-GOVE-062
+    A market proposal with position decimal places not in `{-6,...,-1,0,1,2,...,6}` gets rejected
+
     """
     proposer = proposer
     with pytest.raises(error_type):
@@ -1373,4 +1377,50 @@ def test_reject_market_proposals_with_negative_or_float_values_for_precision_dec
                                   proposer=proposer,
                                   dec=market_decimals,
                                   pos_dec=position_decimals)
+        market.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.proposals
+@pytest.mark.parametrize('lambda_val, tau, mu, r, sigma', [
+    pytest.param(1e-8 - 1e-9, 1, 0, 0, 0.1, id='lambda_too_low', ),
+    pytest.param(1, 1, 0, 0, 0.1, id='lambda_too_high'),
+    pytest.param(0.5, 0, 0, 0, 0.1, id='tau_too_low'),
+    pytest.param(0.5, 1.01, 0, 0, 0.1, id='tau_too_high'),
+    pytest.param(0.5, 1, -20.01, 0, 0.1, id='mu_too_low'),
+    pytest.param(0.5, 1, 20.01, 0, 0.1, id='mu_too_high'),
+    pytest.param(0.5, 1, 0, -20.01, 0.1, id='r_too_low'),
+    pytest.param(0.5, 1, 0, 20.01, 0.1, id='r_too_high'),
+    pytest.param(0.5, 1, 0, 0, 1e-4 - 1e-5, id='sigma_too_low'),
+    pytest.param(0.5, 1, 0, 0, 100.01, id='sigma_too_high')
+])
+def test_reject_market_proposals_with_invalid_risk_param_values(context,
+                                                                proposer,
+                                                                lambda_val,
+                                                                tau,
+                                                                mu,
+                                                                r,
+                                                                sigma
+                                                                ):
+    """
+    0018-RSKM-009
+    Lognormal risk model has defined ranges of valid parameters and market proposals and market update proposals are
+    checked against these.
+    0028-GOVE-040
+    Reject any proposal that defines a risk parameter outside it's intended boundaries:
+        risk aversion lambda: 1e-8 <= x < 1
+        tau: 0<x<=1
+        mu: -20<=x<=20
+        r: -20<=x<=20
+        sigma: 1e-4 <= x <= 100
+    """
+    proposer = proposer
+    with pytest.raises(AssertionError, match="must be between"):
+        market = governMod.Market(context,
+                                  proposer=proposer,
+                                  rmod_ravp=lambda_val,
+                                  rmod_tau=tau,
+                                  rmodp_mu=mu,
+                                  rmodp_r=r,
+                                  rmodp_sgm=sigma)
         market.propose(proposer)

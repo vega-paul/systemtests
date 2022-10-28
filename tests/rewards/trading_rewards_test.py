@@ -16,6 +16,8 @@ from modules.vegacapsule import network
 from settings import *
 from modules.orderMod.ordersMod import limit_order_submit
 
+from tests.API.graphql_test import test_graphql_front_end_queries
+
 
 def add_aprec(asset, amount):
     return astsMod.scale_to_asset_decimal_places(asset=asset, amount=amount)
@@ -1005,7 +1007,7 @@ def calculate_market_threshold_value(market_id):
 
 @pytest.mark.full
 @pytest.mark.trading_rewards
-def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context):
+def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets(context, proposer):
     """
     Distributing market creation rewards - multiple asset rewards (0056-REWA-043)
     Rationale
@@ -1027,7 +1029,8 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     The reward pool balance should be 0.
     """
     astsMod.create_asset(context=context, asset_name="AssetID", quantum=10 ** 18)
-
+    proposal = governMod.NetworkParam(context, keyChange="spam.protection.max.proposals", valChange='5')
+    proposal.propose(proposer)
     marketsTrading.traders(context=context, count=2, deposit=True, trader_type="rewards_trader45",
                            update_balance=True,
                            asset_to_deposit="AssetID", new_trader_set=True)
@@ -1961,3 +1964,24 @@ def test_transfer_rejected(context):
                                                account_type=accTypeDict.get("Reward_MarketProposer")["Name"],
                                                balance="0",
                                                asset_id=context["AssetID"])
+
+
+@pytest.mark.full
+@pytest.mark.graphql_frontend_queries
+def test_graphql_queries(context):
+
+    # Set the input parameters required to run the graphql queries
+    input_params = utils.get_graphql_input_param_values(param_key="partyId", param_value=context["valid_proposer"][0][1])
+    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="marketId",
+                                                        param_value=context["MarketID"])
+    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="assetId",
+                                                        param_value=context["AssetID"])
+    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="proposalId",
+                                                        param_value=context["MarketID"])
+
+    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="partyId",
+                                                        param_value=context["valid_proposer"][0][1])
+
+    # Call the test to run all the existing frontend graphql queries
+    test_graphql_front_end_queries(context=context, input_params=input_params)
+

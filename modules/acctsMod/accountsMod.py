@@ -191,9 +191,9 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, type="ACCOUNT_TYPE_GENERAL", market=None):
     """Checks that the second balances have been modified by the list of diffs."""
-    new_balances = get_balances(traders, asset=asset)
+    new_balances = get_balances(traders, asset=asset, type=type, market=market)
     if diff is None:
         diff = [0]*len(start_balances)
     assert len(start_balances) == len(new_balances) == len(diff)
@@ -208,7 +208,7 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
         c += 1
         if c % 10 == 0:
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
-        new_balances = get_balances(traders, asset=asset)
+        new_balances = get_balances(traders, asset=asset, type=type, market=market)
     assert expected_balances == new_balances
 
 

@@ -638,7 +638,7 @@ def test_PrepSubMrktOrder_NoMarketId(context):
                              )
 
 
-@pytest.mark.parametrize("order_param", ["IOC", "FOK"], indirect=True)
+@pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
 def test_PrepSubMrktOrder_NoSize(context, order_param):
@@ -660,7 +660,7 @@ def test_PrepSubMrktOrder_NoSize(context, order_param):
                              )
 
 
-@pytest.mark.parametrize("order_param", ["IOC", "FOK"], indirect=True)
+@pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
 def test_PrepSubMrktOrder_NegSize(context, order_param):
@@ -670,15 +670,16 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID"])
-    ordersMod.Sub_Args_Order(context,
-                             marketId=context["MarketID"],
-                             size=-5,
-                             side="Buy",
-                             ordType="Market",
-                             tif=order_param,
-                             trader=context["traders"][0],
-                             errMsg="Value out of range: -5",
-                             )
+    # building submission object will fail at GRPC level with expected error before even reaching the wallet
+    ordersMod.create_order_request(
+            marketId=context["MarketID"],
+            ordType="Market",
+            side="Buy",
+            size=-5,
+            tif=order_param,
+            ordRef=None,
+            errMsg="Value out of range: -5",
+    )
 
 
 @pytest.mark.full

@@ -1,3 +1,4 @@
+import concurrent.futures
 import logging
 import time
 from random import choices
@@ -20,6 +21,7 @@ from secrets import token_bytes
 from coincurve import PublicKey
 from sha3 import keccak_256
 
+
 def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
@@ -35,6 +37,7 @@ def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, 
 
     logging.info(f'Created unlisted {erc20_asset=}')
     return erc20_asset
+
 
 @pytest.mark.full
 @pytest.mark.erc20
@@ -102,12 +105,12 @@ def test_propose_new_erc20_token_twice(proposer):
     # just so we can always be sure they are identical
     def make_erc20_asset(contract_address=None):
         return governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=contract_address,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
+                                    sym="TEST",
+                                    contract_address=contract_address,
+                                    withdraw_threshold=as_withdraw_thresh,
+                                    lifetime_limit=as_life_limit,
+                                    decimals=18,
+                                    )
 
     # make one asset
     erc20_asset = make_erc20_asset()
@@ -140,12 +143,12 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     # just so we can always be sure they are identical
     def make_erc20_asset(contract_address=None):
         return governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=contract_address,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
+                                    sym="TEST",
+                                    contract_address=contract_address,
+                                    withdraw_threshold=as_withdraw_thresh,
+                                    lifetime_limit=as_life_limit,
+                                    decimals=18,
+                                    )
 
     # make one asset
     erc20_asset = make_erc20_asset()
@@ -158,7 +161,6 @@ def test_propose_new_erc20_after_first_rejected(proposer):
     identical_asset = make_erc20_asset(contract_address=erc20_asset.contract_address)
     identical_asset.propose(proposer)
     identical_asset.list_asset()
-
 
 
 @pytest.mark.full
@@ -209,6 +211,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                amount=1)
 
+
 @pytest.mark.full
 @pytest.mark.erc20
 def test_quantum_is_a_required_parameter(context, proposer):
@@ -228,8 +231,8 @@ def test_quantum_is_a_required_parameter(context, proposer):
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
     erc20_asset.quantum = ""
-    erc20_asset.propose(proposer, state="Rejected",  wallet_exception_expected=True)
-    assert '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["is required"]}}'\
+    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
+    assert '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["is required"]}}' \
            in erc20_asset.current_proposal.wallet_exception
 
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
@@ -296,7 +299,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
             lifetime_limit=erc20_asset.lifetime_limit,
             withdraw_threshold=erc20_asset.withdraw_threshold,
             signature_bundle=bytes(bundle[:-1], "utf-8"),
-            nonce=nonce,)
+            nonce=nonce, )
     # Try with an extra character
     with pytest.raises(Exception, match="revert bad sig length"):
         bridge.list_asset(
@@ -315,7 +318,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
             lifetime_limit=erc20_asset.lifetime_limit,
             withdraw_threshold=erc20_asset.withdraw_threshold,
             signature_bundle=bundle,
-            nonce=str(int(nonce)+1),
+            nonce=str(int(nonce) + 1),
         )
     # Correct length signature with random string, correct nonce.
     with pytest.raises(Exception, match="revert bad signatures"):
@@ -325,7 +328,7 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
             lifetime_limit=erc20_asset.lifetime_limit,
             withdraw_threshold=erc20_asset.withdraw_threshold,
             signature_bundle=bundle[:-2] + "db",  # Can make invalid by modifying last characters.
-            nonce=nonce,)
+            nonce=nonce, )
 
     # Confirm the legit case works
     bridge.list_asset(
@@ -341,8 +344,6 @@ def test_invalid_list_asset_signature_bundle(context, proposer, deployed_unliste
 @pytest.mark.full
 @pytest.mark.erc20
 def test_list_already_listed_asset(context, proposer, deployed_unlisted_asset):
-
-
     erc20_asset = deployed_unlisted_asset
 
     # Create the proposal in vega. Vote.
@@ -369,12 +370,12 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
 
     # Submit withdraw request to vega.
     wth_id = networkMod.submit_vega_withdraw_asset(context,
-                                                    trader=traders[0],
-                                                    erc20_asset_id=erc20_asset.vega_asset_id,
-                                                    amount=1,
-                                                    trader_eth=erc20_asset.deployer_eth,
-                                                    already_scaled=False,
-                                                    )
+                                                   trader=traders[0],
+                                                   erc20_asset_id=erc20_asset.vega_asset_id,
+                                                   amount=1,
+                                                   trader_eth=erc20_asset.deployer_eth,
+                                                   already_scaled=False,
+                                                   )
     # Retrieve response from event stream (contains bundle)
     response_erc20_vega = networkMod.get_withdrawal_vega_approval(wth_id)
 
@@ -417,7 +418,7 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
             test_eth_account=erc20_asset.deployer_eth,
             address=erc20_asset.contract_address,
             amount=response_erc20_vega.amount,
-            nonce=str(int(response_erc20_vega.nonce)+1),
+            nonce=str(int(response_erc20_vega.nonce) + 1),
             creation=response_erc20_vega.creation,
             signatures=response_erc20_vega.signatures)
 
@@ -523,22 +524,22 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    #create erc20 asset
+    # create erc20 asset
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
 
-    #get asset
+    # get asset
     current_asset = astsMod.get_asset_by_id(erc20_asset.vega_asset_id)
 
-    #list the asset
+    # list the asset
     assert current_asset.get("details").get("name") == test_asset_name
     assert current_asset.get("details").get("symbol") == test_asset_code
     assert int(current_asset.get("details").get("decimals")) == int(test_asset_decimals)
 
-    #redo the whole test again but with blank values expecting wallet errors
-    #create the asset
+    # redo the whole test again but with blank values expecting wallet errors
+    # create the asset
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
     erc20_asset = governMod.ERC20Asset(name=test_asset_name,
@@ -622,12 +623,14 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
     erc20_asset.sym = test_asset_code[::-1]
 
     # Create the proposal in vega. Vote.
-    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected", wallet_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
+                        wallet_exception_expected=True)
 
     # assert expected wallet exception
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}')
-    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get('proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
+    assert json.loads(erc20_asset.current_proposal.wallet_response).get('errors').get(
+        'proposal_submission.terms.validation_timestamp')[0] == 'cannot be after or equal to closing time'
 
 
 @pytest.mark.full
@@ -645,7 +648,6 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 
     # Override name param in asset submission.
     erc20_asset.decimals = test_asset_decimals - 1
-
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
@@ -687,7 +689,8 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
 
     # Create a proposal with validTimeOffSec=-1
     """ validationTimestamp must be provided and in the future for all new ERC20 asset proposals (0027-ASSP-018) """
-    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=-1, state="Rejected", proposal_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=11, enactTimeOffSec=13, validTimeOffSec=-1, state="Rejected",
+                        proposal_exception_expected=True)
 
     assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
     assert erc20_asset.current_proposal.error_details == 'proposal validation timestamp invalid'
@@ -710,7 +713,8 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Create a proposal with closeTimeOffSec==validTimeOffSec
-    erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=2, validTimeOffSec=0, state="Rejected", proposal_exception_expected=True)
+    erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=2, validTimeOffSec=0, state="Rejected",
+                        proposal_exception_expected=True)
 
     assert 'PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON' in erc20_asset.current_proposal.rejection_reason
     assert 'proposal closing time too soon' in erc20_asset.current_proposal.error_details
@@ -730,7 +734,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    #create the bridge
+    # create the bridge
     bridge = network.ERC20Bridge()
 
     erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
@@ -747,13 +751,13 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     trader_deposit = 100000
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
-    #withdrawal in asset X above t1 will be rejected
+    # withdrawal in asset X above t1 will be rejected
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=999, withdraw_retry=True)
+                               amount=999, withdraw_retry=True)
 
     logging.info(f'Starting withdraw after delay')
     withdrawal_after_delay = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1000, withdraw_retry=True)
+                                                        amount=1000, withdraw_retry=True)
     logging.info(f'Withdraw after delay: {withdrawal_after_delay}')
 
     events = utils.scan_events(
@@ -805,7 +809,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
     erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
                               amount=trader_deposit)
     withdrawal_under_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                                                 amount=1999, withdraw_retry=True)
+                                                            amount=1999, withdraw_retry=True)
     logging.info(f'{withdrawal_under_threshold=}')
 
     events = utils.scan_events(
@@ -815,10 +819,11 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
         state='STATUS_FINALIZED',
         rows_reqd=1
     )
-    assert len(events) == 1, f'Withdrawal with id:{withdrawal_under_threshold.get("withdrawal_id")} and amount:{withdrawal_under_threshold.get("amount")} and tx_hash: {withdrawal_under_threshold.get("txn_hash")}'
+    assert len(
+        events) == 1, f'Withdrawal with id:{withdrawal_under_threshold.get("withdrawal_id")} and amount:{withdrawal_under_threshold.get("amount")} and tx_hash: {withdrawal_under_threshold.get("txn_hash")}'
 
     withdrawal_above_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                               amount=2000, withdraw_retry=True)
+                                                            amount=2000, withdraw_retry=True)
     logging.info(f'{withdrawal_above_threshold=}')
 
     assert int(withdrawal_above_threshold.get('function_execution_time')) >= withdrawal_delay - 5
@@ -851,6 +856,7 @@ def get_random_eth_address():
     addr = keccak_256(public_key).digest()[-20:]
 
     return '0x' + addr.hex()
+
 
 @pytest.mark.full
 @pytest.mark.erc20
@@ -890,9 +896,68 @@ def test_non_erc20_contract(context, proposer):
                                        )
 
     try:
-        erc20_asset.propose(proposer, state="Rejected",  proposal_exception_expected=True)
+        erc20_asset.propose(proposer, state="Rejected", proposal_exception_expected=True)
         assert 'PROPOSAL_ERROR_NODE_VALIDATION_FAILED' in erc20_asset.current_proposal.rejection_reason
     finally:
-        #Ganache crashes currently when we are using a contract address that does not get validated.
-        #So in order to be able to continue with the tests we are resetting the network and marking this test for network infra.
+        # Ganache crashes currently when we are using a contract address that does not get validated.
+        # So in order to be able to continue with the tests we are resetting the network and marking this test for network infra.
         network.Network.reset_network()
+
+
+def make_erc20_asset(name=None,
+                     sym="TEST",
+                     contract_address=None,
+                     withdraw_threshold=None,
+                     lifetime_limit=None,
+                     decimals=18):
+    return governMod.ERC20Asset(name=name,
+                                sym=sym,
+                                contract_address=contract_address,
+                                withdraw_threshold=withdraw_threshold,
+                                lifetime_limit=lifetime_limit,
+                                decimals=decimals)
+
+
+@pytest.mark.full
+@pytest.mark.erc20
+def test_only_one_proposal_is_accepted_from_more_identical_ones(proposer):
+    """
+    0027-ASSP-020
+    There can be multiple concurrent proposals for the same new ERC20 asset (same means identical Ethereum address).
+    Once the nodes agree (based on events from the external blockchain queue), that the asset is enabled on the bridge
+    all the remaining proposals for the same asset are cancelled.
+    """
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+
+    # create an asset
+    erc20_asset = make_erc20_asset(name="CloneAsset",
+                                   withdraw_threshold=as_withdraw_thresh,
+                                   lifetime_limit=as_life_limit)
+    erc20_asset.deploy_contract()
+    # create an asset identical to the first one (reuse contract address)
+    identical_asset = make_erc20_asset(name="CloneAsset",
+                                       contract_address=erc20_asset.contract_address,
+                                       withdraw_threshold=as_withdraw_thresh,
+                                       lifetime_limit=as_life_limit)
+
+    # send both proposals at once and catch the error
+    with pytest.raises(AssertionError, match="PROPOSAL_ERROR_ERC20_ADDRESS_ALREADY_IN_USE"):
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            for asset in [erc20_asset, identical_asset]:
+                executor.submit(asset.propose(proposer))
+
+    # doublecheck to see both the enacted and rejected proposal events
+    proposal_events = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+                                        OnlyFirstOrder=False,
+                                        search_list=['CloneAsset'])
+    enactment_events = [event for event in proposal_events if "STATE_ENACTED" in event and "CloneAsset" in event]
+    rejection_events = [event for event in proposal_events if "STATE_REJECTED" in event and "CloneAsset" in event]
+
+    assert len(enactment_events) == 1
+    assert len(rejection_events) == 1
+
+    # make sure the enacted and rejected proposals are different
+    enactment = json.loads(enactment_events[0])
+    rejection = json.loads(rejection_events[0])
+    assert enactment['proposal']['id'] != rejection['proposal']['id']

@@ -15,7 +15,6 @@ import grpc
 import toml
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-from vega.api.v1 import core_pb2_grpc as trading_grpc
 from web3 import exceptions
 
 import conftest
@@ -30,6 +29,9 @@ from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.vegacapsule import vega_commands
 from settings import *
+
+from vega.api.v1 import core_pb2_grpc as trading_grpc
+from vega.api.v1 import corestate_pb2_grpc as trading_state_grpc
 
 api = API()
 
@@ -382,6 +384,7 @@ class Node:
     def __init__(self, payload):
         self._payload = payload
         self._conn = None
+        self._conn_state = None
 
     def core_connection(self):
         """
@@ -401,6 +404,25 @@ class Node:
 
         return self._conn
 
+    def core_state_connection(self):
+        """
+        Return a connection to the core rpc endpoint for this node. We only attempt to connect on the
+        first time this method is called and it is cache afterwards. Unless the node is stopped and then
+        it is reset.
+        """
+        if self._conn_state is not None:
+            return self._conn_state
+
+        logging.info(f"connecting to {self.get_name()}")
+        cfg = self.read_vega_config()
+        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        core_channel = grpc.insecure_channel(network_addr)
+        grpc.channel_ready_future(core_channel).result(timeout=10)
+        self._conn_state = trading_state_grpc.CoreStateServiceStub(core_channel)
+
+        return self._conn_state
+
+
     def get_name(self):
         return self._payload["Name"]
 
@@ -416,6 +438,12 @@ class Node:
         """
         cfg_path = os.path.join(self.get_vega_home(), "config", "node", "config.toml")
         return toml.load(cfg_path)
+
+    def get_checkpoint_dir(self):
+        """
+        Returns the checkpoint directory for this node.
+        """
+        return os.path.join(self.get_vega_home(), "state", "node", "checkpoints")
 
     def write_vega_config(self, new_cfg):
         """
@@ -495,6 +523,7 @@ class Node:
             tm_config["statesync"]["trust_hash"] = trust_hash
 
         if snapshot == "local":
+            tm_config["statesync"]["enable"] = "false"
             vega_config["Snapshot"]["StartHeight"] = -1
 
         if snapshot is None:
@@ -519,6 +548,15 @@ class Node:
         if as_json:
             response = json.loads(MessageToJson(response))
         return response
+
+    def stake_linkings(self, party=None, as_json=False):
+        stub = self.core_state_connection()
+        req = api.crs.ListPartiesStakeRequest(party=party)
+        response = stub.ListPartiesStake(req).parties_stake
+        if as_json:
+            response = json.loads(MessageToJson(response))
+        return response
+
 
     def wait_until_ready(self):
         """

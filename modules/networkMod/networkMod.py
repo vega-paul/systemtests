@@ -4,8 +4,11 @@ import pathlib
 import sys
 import time
 import random
+from typing import Tuple
+
 import grpc
 import json
+import hashlib
 from web3 import Web3
 
 from solcx import install_solc, compile_source, set_solc_version
@@ -21,6 +24,7 @@ from timeit import default_timer as get_time
 from modules.assetsMod import astsMod
 from modules.acctsMod.accountsMod import list_accounts
 from modules.govMod.governMod import token_threshold
+from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
@@ -873,28 +877,23 @@ def get_erc20_multisig_signer_removed_bundles(node_id, submitter, epoch_seq):
     return None
 
 
-def get_oracles_by_pubkey_set(search_pubkey_set):
-    """
-    Search an oracle by one pubkey or a list of pubkeys in its signature and return only exact matches.
-    It may be important to create unique traders to be used with this function, to avoid data pollution from other tests using defaults
-    """
-    if isinstance(search_pubkey_set, str):
-        search_pubkey_set = [search_pubkey_set]
-    try:
-        request = api.trd_v2.ListOracleSpecsRequest()
-        response = api.grpc_stub_trd_data_v2.ListOracleSpecs(request)
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            return {}
-    except Exception as e:
-        raise e
-    assert response is not None
-    all_specs = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.oracle_specs.edges]
-    matching_oracles = [spec for spec in all_specs if sorted(spec["pubKeys"]) == sorted(search_pubkey_set)]
-    logging.info(f'\nMatching oracles: {matching_oracles}')
-    return matching_oracles
+def get_data_sources(market_id: str) -> Tuple[dict, dict]:
+    """Return both termination and settlement data source dictionaries for a given market"""
+    # retrieve oracle IDs from market details
+    market_details = marketsTrading.get_market(market_id)
+    future = market_details["tradableInstrument"]["instrument"]["future"]
+    termination_spec_id = future["dataSourceSpecForTradingTermination"]["id"]
+    settlement_spec_id = future["dataSourceSpecForSettlementData"]["id"]
+
+    assert termination_spec_id and settlement_spec_id, f'MARKET DETAILS:{market_details}'
+    # retrieve full oracle spec data using above IDs
+    termination = marketsTrading.get_oracle_spec(termination_spec_id)
+    settlement = marketsTrading.get_oracle_spec(settlement_spec_id)
+
+    termination_spec = json.loads(MessageToJson(termination, including_default_value_fields=True))["oracleSpec"]["externalDataSourceSpec"]["spec"]
+    settlement_spec = json.loads(MessageToJson(settlement, including_default_value_fields=True))["oracleSpec"]["externalDataSourceSpec"]["spec"]
+
+    return termination_spec, settlement_spec
 
 
 def get_list_asset_bundle(proposal_id):
@@ -913,50 +912,105 @@ def get_set_asset_limit_bundle(proposal_id):
     return jsons
 
 
+def wallet_rpc_network_nodes():
+    """
+    Return a list of network-nodes which are registered as GRPC hosts with the vegawallet service
+    """
+    wallet_nodes = []
+
+    ports = set([a.split(":")[1] for a in BASE_URL['wallet_service_grpc_hosts']])
+    all_nodes = Network.list_nodes()
+    for n in all_nodes:
+        port = n.read_vega_config()['API']['Port']
+        if str(port) in ports:
+            wallet_nodes.append(n)
+    logging.info(f"found wallet service nodes {[n.get_name() for n in wallet_nodes]}")
+    return wallet_nodes
+
+
+def find_stake_linking_by_hash(stake_linkings, tx_hash):
+    """
+    Return a stake_link proto message as json from `stake_linkings` which has the given ethereum tx_hash.
+    Returns None if one cannot be found
+    """
+
+    # find the one with our transaction hash
+    for stake_link in stake_linkings:
+        as_json = json.loads(MessageToJson(stake_link))
+        if tx_hash == as_json['txHash']:
+            return as_json
+    
+    return None
+
 @timefunc
-def confirm_stake_linkings(pubkey, staked_tokens, from_time, hash_to_confirm, status='STATUS_ACCEPTED'):
-    c = 0
+def confirm_stake_linkings(pubkey, staked_tokens, tx_hash, status='STATUS_ACCEPTED'):
+    """
+    Return whether or not the staking event on the Ethereum chain is confirmed by the datanode and also
+    any nodes which may receive subsequent delegation transactions.
+    """
     logging.info(
-        f"Confirming stake trx {hash_to_confirm} staked tokens={staked_tokens} from party={pubkey} at status={status} from_time={from_time}")
-    req = api.trd_v2.GetStakeRequest(party_id=pubkey)
-    confirmed_stake = False
+        f"Confirming stake trx {tx_hash} staked tokens={staked_tokens} from party={pubkey} at status={status}")
+
+    prev_status = None
+    confirmed_with_datanode = False
     now = time.time()
-    old_logstr = None
-    while now + 60 > time.time() and not confirmed_stake:
-        c += 1
+    while now + 60 > time.time() and not confirmed_with_datanode:
         try:
-            response = api.grpc_stub_trd_data_v2.GetStake(req)
-            stake_linkings_list = [edge.node for edge in response.stake_linkings.edges]
+            response = api.grpc_stub_trd_data_v2.GetStake(api.trd_v2.GetStakeRequest(party_id=pubkey))
+            stake_linkings = [edge.node for edge in response.stake_linkings.edges]
         except grpc.RpcError:
             continue
         except Exception as err:
             logging.info(f"PartyStake error {err}")
         else:
-            for sl in stake_linkings_list:
-                js = json.loads(MessageToJson(sl))
-                if hash_to_confirm == js['txHash']:  # seems we should be only interested in the trx just hashed / ignore historic
-                    logstr = f"Party Stake Linking {js['party']=} {js['amount']=}, {js['status']=} trx={js['txHash']=}"
-                    if logstr != old_logstr:
-                        logging.info(logstr)
-                    old_logstr = logstr
-                    sl_status = events_pb2._STAKELINKING_STATUS.values_by_number[sl.status].name
-                    sl_amount = int(sl.amount)
-                    if sl_status != status:
-                        continue
-                    if sl_amount != staked_tokens:
-                        continue
-                    if from_time > sl.ts:
-                        continue
-                else:
-                    continue
-                confirmed_stake = True
+            stake_link = find_stake_linking_by_hash(stake_linkings, tx_hash)
+            if stake_link is None:
+                continue
+            
+            if stake_link['status'] != prev_status:
+                prev_status = stake_link['status']
+                logging.info(f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}")
+
+            if stake_link['status'] == status:
+                assert stake_link['amount'] == str(staked_tokens), f"found stake linking but with the wrong token amount, want {staked_tokens} got {stake_link['amount']}"
+                logging.info(f"datanode confirms staking for trx with hash: {tx_hash}")
+                confirmed_with_datanode = True
                 break
-    if not confirmed_stake:
-        logging.info(
-            f"Protocol fails to confirmed staking for trx {hash_to_confirm} pubkey {pubkey} tokens {staked_tokens}")
-    else:
-        logging.info(f"Protocol confirms staking for trx {hash_to_confirm} pubkey {pubkey} tokens {staked_tokens}")
-    return confirmed_stake
+
+        time.sleep(0.1)
+        
+    if not confirmed_with_datanode:
+        logging.info(f"datanode fails to confirmed staking for trx with hash: {tx_hash}")
+        return False
+
+    
+
+    # now we check core nodes the wallet service is connected to
+    for network_node in wallet_rpc_network_nodes():
+        logging.info(f"confirming stake linkings with {network_node.get_name()}")
+
+        confirmed_for_node = False
+        now = time.time()
+        while now + 2 > time.time():
+            parties_stake = network_node.stake_linkings(party=pubkey)[0]
+            stake_link = find_stake_linking_by_hash(parties_stake.stake_linkings, tx_hash)
+
+            if stake_link is None:
+                continue
+            
+            logging.info(f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}")
+            if stake_link['status'] == status:
+                assert stake_link['amount'] == str(staked_tokens), f"found stake linking but with the wrong token amount, want {staked_tokens} got {stake_link['amount']}"
+                logging.info(f"core node confirms trx with hash: {tx_hash}")
+                confirmed_for_node = True
+                break
+            time.sleep(0.1)
+
+        if not confirmed_for_node:
+            logging.info(f"{network_node.get_name()} did not see stake linking, it may be dead or very far behind")
+            return False
+
+    return True
 
 
 def confirm_stake_available(hash_to_confirm, pubkey, exp_bal):
@@ -1901,7 +1955,6 @@ def set_stake_holder(context,
         cur_bal = 0
 
     int_no_tokens = int(no_tokens)
-    now = time.time()
     token.issue_token(int_no_tokens,
                       eth_account,
                       erc20_bridge.main_eth_address)
@@ -1918,8 +1971,8 @@ def set_stake_holder(context,
     assert stake_receipt.status == 1
 
     if not skip_vega_confirm:
-        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, int_no_tokens, now,
-                                                          hash_to_confirm=stake_receipt.transactionHash.hex())
+        stake_linkings_confirmed = confirm_stake_linkings(pub_wallet, int_no_tokens,
+                                                          tx_hash=stake_receipt.transactionHash.hex())
         assert stake_linkings_confirmed, f"Cannot confirm stake linkings"
 
     check_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
@@ -2053,13 +2106,45 @@ def return_clef_accounts():
     return accounts
 
 
+def submit_vega_key_rotation(
+        current_pub_key,
+        new_pub_key,
+        target_block,
+        new_pub_key_index,
+        expected_error=None,
+        ):
+    context = get_context()
+
+    m = hashlib.sha3_256()
+    m.update(bytes.fromhex(current_pub_key))
+    key_rotation_req = validator_cmd.KeyRotateSubmission(
+        new_pub_key_index=new_pub_key_index,
+        target_block=target_block,
+        new_pub_key=new_pub_key,
+        current_pub_key_hash=m.digest().hex(),
+    )
+
+
+    req = {'keyRotateSubmission': MessageToDict(key_rotation_req, including_default_value_fields=True)}
+
+    ruser = utils.inverse_trader_lookup(context, current_pub_key)
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    if expected_error is not None:
+        assert "error" in wallet_response
+        assert expected_error in wallet_response
+        return
+    assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
+    return wallet_response['txHash']
+
+
 def submit_ethereum_key_rotation(
         ethereum_original_key,
         ethereum_new_key,
         target_block,
         pubkey,
         submitter,
-        signature
+        signature,
+        expected_error = None,
         ):
     context = get_context()
 
@@ -2076,11 +2161,14 @@ def submit_ethereum_key_rotation(
     )
 
     req = {'ethereumKeyRotateSubmission': MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
-
-    # In order to sign the above request, retrieve the node index and get the wallet keys to sign-standard functionality
+    req['pubKey'] = pubkey
     ruser = utils.inverse_trader_lookup(context, pubkey)
     epoch_seq = epoch_seq = getEpochData().epoch.seq
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
+    if expected_error is not None:
+        assert "error" in wallet_response
+        assert expected_error in wallet_response
+        return
     assert 'txHash' in wallet_response, f"no hash in {wallet_response}"
     return epoch_seq, wallet_response['txHash']
 
@@ -2103,11 +2191,11 @@ def confirm_ethereum_key_rotation(node_idx,
     start = time.time()
     while start + max_wait >= time.time():
         reloaded_wallet = vega_commands.reload_node_wallet(node_details=node, chain="ethereum")
-        if ethereum_new_key.upper() in reloaded_wallet["NewWallet"].upper():
+        if ethereum_new_key.upper() in reloaded_wallet["newWallet"]['publicKey'].upper():
             break
         time.sleep(1)
     assert ethereum_new_key.upper() in reloaded_wallet[
-        "NewWallet"].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
+        "newWallet"]['publicKey'].upper(), f"New ethereum key {ethereum_new_key} in the reloaded wallet {reloaded_wallet} not found"
 
     # Now that the node wallet has been imported and reloaded
     # First check in core using the core rest api validators
