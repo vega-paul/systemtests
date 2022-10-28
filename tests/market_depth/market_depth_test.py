@@ -685,9 +685,9 @@ async def test_gtt_order_that_expires(context):
     gtt_order_sell_price = 1335
     order_profile_dict = [
         {"market": market_id, 'size': 15, 'price': gtt_order_buy_price, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTT',
-         'expireInSecs': 2},
+         'expireInSecs': 10},
         {"market": market_id, 'size': 35, 'price': gtt_order_sell_price, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTT',
-         'expireInSecs': 2},]
+         'expireInSecs': 10},]
     _worker_results = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     initial_depth = marketsTrading.get_market_depth(market_id)
