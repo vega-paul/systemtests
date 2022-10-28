@@ -1509,6 +1509,7 @@ def provide_default_liquidity(context, market, proposer):
                      sellshape=liqProv.get("shape"),
                      ref='default_liqprov',
                      already_scaled=True)
+    utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"])
     return result
 
 def ProvideLiquidity(

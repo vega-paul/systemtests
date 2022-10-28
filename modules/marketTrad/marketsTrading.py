@@ -1653,6 +1653,34 @@ def wait_for_market_settled(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
 
+def wait_for_market_params(market_id, params):
+    """
+    Waits for the data returned by the market API to match those provided. (Do not need to provide all expected state,
+    but will assert that of the state provided, the market matches).
+
+    params:    A dictionary of expected market state.
+    """
+    def params_equal(ps, compare):
+        for p in ps.keys():
+            # If it's a sub-dictionary, check any child elements. Whole dictionaries need not be matching, but the
+            # elements they contain should.
+            if isinstance(ps.get(p), dict):
+                if not params_equal(ps.get(p), compare.get(p)):
+                    return False
+            else:
+                if ps.get(p) != compare.get(p):
+                    return False
+        return True
+    now = time.time()
+    timeout = 5
+    while time.time() < now + timeout:
+        market = get_market(market_id)
+        if params_equal(params, market):
+            break
+        time.sleep(0.2)
+    assert params_equal(params, market)
+
+
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
     now = time.time()
     matched = False
