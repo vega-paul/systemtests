@@ -14,6 +14,7 @@ DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
+VEGA_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vega-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
 TESTS_DIR ?= "$(WORK_DIR)/networkdata"
@@ -192,6 +193,7 @@ vegacapsule-build-vega-tools:
 vegacapsule-build-vega-core:
 	@echo "Build vega core: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-linux ./cmd/vega
 	@echo "Build vega core: End"
 
 .PHONY: vegacapsule-build-visor
@@ -230,6 +232,7 @@ vegacapsule-rebuild: vegacapsule-check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "./vegacapsule" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-linux" "${VEGACAPSULE_BIN_LINUX}" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
+		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
 		&& cp "${VEGA_DIR}/data-node-${GOARCH}" "./data-node" \
@@ -438,6 +441,7 @@ run-tests: vegacapsule-check
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/usr/local/bin/vegatools" \
 		-v "${VEGACAPSULE_BIN_LINUX}:/usr/local/bin/vegacapsule" \
+		-v "${VEGA_BIN_LINUX}:/usr/local/bin/vega" \
 		-v "${TESTS_DIR}:${TESTS_DIR}" \
 		${smartcontractsmount} \
 		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \

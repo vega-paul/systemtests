@@ -1,5 +1,5 @@
-vega_binary_path         = "./vega"
-vega_capsule_binary_path = "./vegacapsule"
+vega_binary_path         = "vega"
+vega_capsule_binary_path = "vegacapsule"
 prefix                   = "st-local"
 node_dir_prefix          = "node"
 tendermint_node_prefix   = "tendermint"
