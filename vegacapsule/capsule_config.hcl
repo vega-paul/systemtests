@@ -59,6 +59,7 @@ EOT
       }
       auth_soft_fail = true
     }
+
     docker_service "postgres-1" {
       image = "vegaprotocol/timescaledb:2.8.0-pg14"
       cmd = "postgres"
@@ -76,6 +77,9 @@ EOT
         cpu = 1000
         memory = 6048
       }
+
+      volume_mounts = ["${network_home_path}:${network_home_path}"]
+
       auth_soft_fail = true
     }
   }
@@ -546,52 +550,7 @@ EOT
 // ============================
 // ===== DataNode Config ======
 // ============================
-
-      data_node = <<-EOT
-
-GatewayEnabled = true
-[SQLStore]
-  Enabled = true
-  [SQLStore.ConnectionConfig]
-    Port = 5{{.NodeNumber}}32
-    UseTransactions = true
-
-[API]
-  Level = "Info"
-  Port = 30{{.NodeNumber}}7
-  CoreNodeGRPCPort = 30{{.NodeNumber}}2
-  WebUIEnabled = true
-  WebUIPort = 30{{.NodeNumber}}6
-  Reflection = true
-
-[Pprof]
-  Level = "Info"
-  Enabled = true
-  Port = 6{{.NodeNumber}}60
-  ProfilesDir = "{{.NodeHomeDir}}"
-
-[Gateway]
-  Level = "Info"
-  [Gateway.Node]
-    Port = 30{{.NodeNumber}}7
-  [Gateway.GraphQL]
-    Port = 30{{.NodeNumber}}8
-  [Gateway.REST]
-    Port = 30{{.NodeNumber}}9
-
-[Metrics]
-  Level = "Info"
-  Timeout = "5s"
-  Port = 21{{.NodeNumber}}2
-  Enabled = false
-[Broker]
-  Level = "Info"
-  UseEventFile = false
-  PanicOnError = false
-  [Broker.SocketConfig]
-    Port = 30{{.NodeNumber}}5
-
-EOT
+      data_node_file = "./net_configs/data_node_full.tmpl"
 
 // ============================
 // ==== Tendermint Config =====
