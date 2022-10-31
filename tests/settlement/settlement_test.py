@@ -53,7 +53,7 @@ def test_settlement_with_simple_oracle(
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True",
                               )
-    _market = governMod.Market(context,proposer=proposer, assetId=context['settlement_asset'], oracle=oracle)
+    _market = governMod.Market(context, proposer=proposer, assetId=context['settlement_asset'], oracle=oracle)
     _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True, asset_to_use='settlement_asset')  # We have no orders to keep, but saves a few seconds.

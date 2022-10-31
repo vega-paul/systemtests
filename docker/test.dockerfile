@@ -39,7 +39,7 @@ USER $UNAME
 RUN curl -sSL https://install.python-poetry.org | python3 - --version 1.2.0
 
 # Add poetry install location to PATH
-ENV PATH=/home/testuser/.local/bin:$PATH
+ENV PATH=/home/testuser/.local/bin:/usr/local/bin:$PATH
 
 COPY poetry.lock pyproject.toml /workspace/
 WORKDIR /workspace

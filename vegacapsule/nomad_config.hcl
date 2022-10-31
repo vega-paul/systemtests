@@ -3,6 +3,10 @@ plugin "docker" {
     auth {
       config = "~/.docker/config.json"
     }
+
+    volumes {
+      enabled = true
+    }
   }
 }
 client {

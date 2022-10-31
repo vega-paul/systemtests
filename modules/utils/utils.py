@@ -481,6 +481,8 @@ def scan_events(
                 for row in logfile:
                     if not is_json(row):
                         continue
+                    if tx_hash and not row_check(row, tx_hash):
+                        continue
                     lets_return = False
                     add_row = False
                     # if row not already added to list
@@ -604,6 +606,8 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
                             if row_check(row, marketId):
                                 add_row = True
+                                if OnlyFirstOrder:
+                                    lets_return = True
 
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
                             if row_check(row, epoch_seq) and row_check(row, node_id):
