@@ -59,6 +59,7 @@ def test_graphql_front_end_queries(context, input_params=None):
     total_fragments = 0
     total_subscriptions = 0
     total_queries_skipped = 0
+    failing_queries = {}
 
     if input_params is None:
         input_params = utils.get_graphql_input_param_values()
@@ -107,6 +108,8 @@ def test_graphql_front_end_queries(context, input_params=None):
                 # Query did not run - error returned - Investigate
                 logging.info(f"ERROR - Req is = {query}")
                 logging.info(f"ERROR - Response is {resp}")
+                failing_queries["FailingQuery-"+str(total_queries_run)] = query
+                failing_queries["FailingQueryResp-" + str(total_queries_run)] = resp
 
     logging.info(f"Total Number of Queries = {total_queries}")
     logging.info(f"Total Number of Fragments = {total_fragments}")
@@ -117,8 +120,11 @@ def test_graphql_front_end_queries(context, input_params=None):
     logging.info(f"Total Number of Queries Skipped = {total_queries_skipped}")
     logging.info(f"Total Number of Queries NOT Run = {total_queries - total_fragments - total_queries_run}")
 
+    if len(failing_queries) > 0:
+        logging.info(f"Failing queries and responses are : {failing_queries}")
+
     assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
-                                                          f"queries successfully returning data {total_successful_queries}"
+                                                          f"queries successfully returning data {total_successful_queries}, Failing queries are {failing_queries}"
 
 
 def test_gql_query_new():
