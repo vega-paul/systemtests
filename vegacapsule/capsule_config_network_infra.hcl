@@ -130,6 +130,13 @@ EOT
       data_node_file = "./net_configs/data_node_full.tmpl"
 	    tendermint_file = "./net_configs/tendermint_full.tmpl"
     }
+
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega password=vega port=5532 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
   }
 
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
