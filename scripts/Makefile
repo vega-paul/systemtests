@@ -251,8 +251,7 @@ build: rebuild
 .PHONE: cleanup
 cleanup: vegacapsule-check
 	@echo "Cleanup vegacapsule: Start"
-	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
-	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
+	@cd "${TESTS_DIR}" && ./vegacapsule network destroy --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
 	@pkill -9 visor || echo "No visor orphan is running"
@@ -271,7 +270,8 @@ start-network: vegacapsule-check
 		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
 		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}"; \
 	else \
-		cd "${TESTS_DIR}" && ./vegacapsule network bootstrap \
+		# Need to modify PATH so that we can find vega/vegacapsule binaries according to hcl config
+		cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" ./vegacapsule network bootstrap \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
 			--home-path ${NETWORK_HOME_PATH} ; \
 	fi;
