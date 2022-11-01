@@ -900,6 +900,10 @@ def wait_until_epoch_length_updated(epoch_length):
 
 
 def reset_epoch(context, epoch_len="5s"):
+    """
+    Ensures the epoch length is set to the value specified. Returns True if a change was made, and False if the value
+    was already set.
+    """
     if not networkMod.get_network_param("validators.epoch.length" ).network_parameter.value == str(epoch_len):
         logging.info(f"Resetting epoch length for tests")
         proposer = context['valid_proposer'][0][0] if "valid_proposer" in context else None
@@ -917,7 +921,9 @@ def reset_epoch(context, epoch_len="5s"):
         else:
             raise AssertionError(f"Update function to cope with other time periods: {epoch_len[:-1]}")
         assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
+        return True
     logging.info(f"Epoch length already set to: {epoch_len}")
+    return False
 
 
 def inverse_trader_lookup(context, pubkey):

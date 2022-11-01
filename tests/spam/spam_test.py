@@ -110,7 +110,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
      Need to ensure than all trx do not go into same block but are
      submitted in same epoch
 
-     We cant guarantee 4 hashes back (via the wallet) from 3+1 trx as sometimes the first 3 make it into the same block.
+    We can't guarantee 4 hashes back (via the wallet) from 3+1 trx as sometimes the first 3 make it into the same block.
     So we should gather all possible hashes for the 4 delegations, if we get 4 then make sure 1 hash is not in a block (via TM API),
      if we get three then all ok.
     """
@@ -121,43 +121,29 @@ def test_reject_max_delegation(delegator_more_than_spam):
     tokens_to_delegate = settings.context[network_params]['spam.protection.delegation.min.tokens']
     max_delegations = int(settings.context[network_params]['spam.protection.max.delegations'])
     node_id = node_details[0]['id']
-    token = network.Token()
 
-    utils.reset_epoch(settings.context, epoch_len='30s')
-
-    hashs_collected = []
-
-    success=False
-    now = time.time()
-    timeout = 5*60
-    while not success and time.time() < now + timeout:
-        threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission,
-                                          args=(settings.context,
-                                                node_id,
-                                                delegator,
-                                                tokens_to_delegate,
-                                                None,
-                                                None,
-                                                False)) # Do not confirm del in parallel threads
-                   for i in range(3)]
-
+    if not utils.reset_epoch(settings.context, epoch_len='30s'):
         utils.pause_until_new_epoch()  # start trx in new epoch
-        start_epoch = networkMod.getEpochData().epoch.seq
 
-        start_threads = [t.start() for t in threads]
-        join_threads = [t.join() for t in threads]
-        result_threads = [t.result for t in threads]
-        # Wait once in the parent, for all three to be present.
-        networkMod.wait_for_delegation(context, node_id, utils.trader_lookup(delegator), 3 * int(tokens_to_delegate))
-        block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
-        logging.info(f"Block data for threads {block_heights}")
-        success = all(x == block_heights[0] for x in block_heights)
-        if not success:
-            logging.info(f"Failed attempt at setting up spam test. Wait for new epoch to try again. Block heights were: {block_heights}")
-            networkMod.undelegate_all_for_trader(delegator)
-            utils.pause_until_new_epoch()
+    threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission,
+                                      args=(settings.context,
+                                            node_id,
+                                            delegator,
+                                            tokens_to_delegate,
+                                            None,
+                                            None,
+                                            False))  # Do not confirm del in parallel threads
+               for i in range(3)]
 
-    assert success, f"Cannot continue test - Unable to produce 3x delegations in same block. Last attempt was: {block_heights}"
+    start_epoch = networkMod.getEpochData().epoch.seq
+
+    start_threads = [t.start() for t in threads]
+    join_threads = [t.join() for t in threads]
+    result_threads = [t.result for t in threads]
+    # Wait once in the parent, for all three to be present.
+    networkMod.wait_for_delegation(context, node_id, utils.trader_lookup(delegator), 3 * int(tokens_to_delegate))
+    block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
+    logging.info(f"Block data for threads {block_heights}")
 
     curr_epoch = networkMod.getEpochData().epoch.seq
     assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
