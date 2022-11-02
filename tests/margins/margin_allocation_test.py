@@ -33,6 +33,7 @@ Pegged GTC (parked in auction * ) (0011-MARA-017)
 """
 
 
+@pytest.mark.full
 @pytest.mark.mara
 @pytest.mark.parametrize('tif, duration',[
     ('GTC', None),
@@ -122,6 +123,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     assert margin_balance_after_second_trade < margin_balance_after_trade
 
 
+@pytest.mark.full
 @pytest.mark.mara
 @pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
