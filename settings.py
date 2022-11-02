@@ -1,6 +1,7 @@
 import os
 import shutil
 import socket
+import sys
 
 from vega import (
     governance_pb2 as gov,
@@ -38,6 +39,8 @@ USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
+# Need to know where vega binary lives to be able to use VEGACAPSULE.
+sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
 VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
 VEGA_POOL_ADDR = '0' * 64
 INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad913f93d47ac"

@@ -82,7 +82,8 @@ def start_node(to_start):
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
-                            encoding='UTF-8')
+                            encoding='UTF-8',
+                            env=dict(os.environ, PATH=":".join(sys.path)))
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -114,7 +115,8 @@ def start_network():
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
-                            encoding='UTF-8')
+                            encoding='UTF-8',
+                            env=dict(os.environ, PATH=":".join(sys.path)))
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -163,7 +165,8 @@ def restore_checkpoint(checkpoint_file=None):
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
-                            encoding='UTF-8')
+                            encoding='UTF-8',
+                            env=dict(os.environ, PATH=":".join(sys.path)))
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -179,7 +182,8 @@ def update_network_with_genesis(genesis_file):
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
-                            encoding='UTF-8')
+                            encoding='UTF-8',
+                            env=dict(os.environ, PATH=":".join(sys.path)))
 
     logging.info(output.stdout)
     logging.info(output.stderr)
