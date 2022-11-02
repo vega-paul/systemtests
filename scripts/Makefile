@@ -270,7 +270,7 @@ start-network: vegacapsule-check
 		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
 		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}"; \
 	else \
-		# Need to modify PATH so that we can find vega/vegacapsule binaries according to hcl config
+        # Need to modify PATH so that we can find vega/vegacapsule binaries according to hcl config \
 		cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" ./vegacapsule network bootstrap \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
 			--home-path ${NETWORK_HOME_PATH} ; \
