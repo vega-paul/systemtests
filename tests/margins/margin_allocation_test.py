@@ -35,6 +35,8 @@ Pegged GTT (parked in auction *) (0011-MARA-016)
 Pegged GTC (parked in auction * ) (0011-MARA-017)
 """
 
+
+@pytest.mark.mara
 @pytest.mark.parametrize('tif, duration',[
     ('GTC', None),
     ('GFN', None),
