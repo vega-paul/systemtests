@@ -24,7 +24,7 @@ api = API()
 """
  If an order is partially filled and if this leads to a reduced position and reduced riskiest long / short then the margin requirements are seen to be reduced and if margin balance is above release level then the excess amount is transferred to the general account. (0011-MARA-006)
 
- Margin is correctly calculated for all order types in auction mode:
+Margin is correctly calculated for all order types in auction mode:
 Limit GTT (0011-MARA-013)
 Limit GTC (0011-MARA-014)
 Limit GFA (0011-MARA-015)

@@ -10,6 +10,7 @@
 
 ### 🛠  Improvements
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
+- [1381](https://github.com/vegaprotocol/system-tests/pull/1381) - more tests for MARA spec
 - [1356](https://github.com/vegaprotocol/system-tests/pull/1356) - Negative decimals tests
 - [1363](https://github.com/vegaprotocol/system-tests/pull/1363) - Test for ASSP020
 - [1338](https://github.com/vegaprotocol/system-tests/pull/1338) - Extra checkpoint test for settled market.
