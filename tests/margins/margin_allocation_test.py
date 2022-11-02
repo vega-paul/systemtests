@@ -125,7 +125,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
 @pytest.mark.mara
 @pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
-    ('GFN', None),
+    ('GFN', None),  # todo https://github.com/vegaprotocol/vega/issues/6679
     ('GTT', 300),
 ])
 def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context,
