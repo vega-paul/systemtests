@@ -23,10 +23,7 @@ api = API()
 
 """
  If an order is partially filled and if this leads to a reduced position and reduced riskiest long / short then the margin requirements are seen to be reduced and if margin balance is above release level then the excess amount is transferred to the general account. (0011-MARA-006)
- Margin is correctly calculated for all order types in continuous trading:
-Pegged GTT (0011-MARA-010)
-Pegged GTC (0011-MARA-011)
-Pegged GFN (0011-MARA-012)
+
  Margin is correctly calculated for all order types in auction mode:
 Limit GTT (0011-MARA-013)
 Limit GTC (0011-MARA-014)
@@ -69,7 +66,6 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     assert start_margin_balances == [0, 0, 0, 0], f"Start margin balances are: {start_margin_balances}"
     logging.info(f'Margin balance for trader1 before any order is placed: {start_margin_balances[0]}')
 
-    # partially fill an order from trader1 to see margin balance going up
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=1000,
@@ -82,7 +78,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     balance_after_order = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1, type="ACCOUNT_TYPE_MARGIN",
                                                    asset=asset, market=market, wait=10)
     logging.info(f'Margin balance for trader1 after one order is placed {balance_after_order}')
-
+    # partially fill an order from trader1 to see margin balance going up
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=500,  # this will fill only half the order from trader 1
@@ -124,3 +120,60 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     logging.info(f'Margin balance for trader1 after other trade with different traders {margin_balance_after_second_trade}')
 
     assert margin_balance_after_second_trade < margin_balance_after_trade
+
+
+@pytest.mark.mara
+@pytest.mark.parametrize('tif, duration', [
+    ('GTC', None),
+    ('GFN', None),
+    ('GTT', 300),
+])
+def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context,
+                                             proposer,
+                                             tif,
+                                             duration
+                                             ):
+    """
+    Margin is correctly calculated for all order types in continuous trading:
+    Pegged GTT (0011-MARA-010)
+    Pegged GTC (0011-MARA-011)
+    Pegged GFN (0011-MARA-012)
+    """
+
+    asset = context['AssetID']
+
+    market_setup = governMod.Market(context, proposer)
+    market_setup.propose(proposer)
+    market = market_setup.id
+    ordersMod.reset_market(context, market)
+
+    traders = marketsTrading.traders(context, count=4, new_trader_set=True)
+    tr1, tr2, tr3, tr4 = traders
+    start_margin_balance = accountsMod.get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)[0]
+    assert start_margin_balance == 0, f"Start margin balances are: {start_margin_balance}"
+
+    # place a pegged order and record margin
+    peg_ref, peg_id = ordersMod.pegged_order_submit(context,
+                                                    market=market,
+                                                    size=1000,
+                                                    side="Buy",
+                                                    trader=tr1,
+                                                    pegRef="bestBidPrice",
+                                                    pegOffset=0,
+                                                    tforce=tif,
+                                                    expireInSecs=duration,
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+
+    margin_balance_tr1_after_order = accountsMod.wait_for_balance_not(start_margin_balance, trader=tr1,
+                                                           type="ACCOUNT_TYPE_MARGIN",
+                                                           asset=asset, market=market, wait=10)
+    logging.info(f'Margin after pegged order is placed {margin_balance_tr1_after_order}')
+
+    ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-999)
+
+    margin_balance_tr1_after_amendment = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
+                                                                      type="ACCOUNT_TYPE_MARGIN",
+                                                                      asset=asset, market=market, wait=10)
+    logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
