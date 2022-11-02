@@ -61,211 +61,6 @@
   }
 }
     
-# File: apps/console-lite/src/app/hooks/__generated___/EstimateOrder.ts
-# Query:
-
-    query EstimateOrder($marketId: ID!, $partyId: ID!, $price: String, $size: String!, $side: Side!, $timeInForce: OrderTimeInForce!, $expiration: String, $type: OrderType!) {
-  estimateOrder(
-    marketId: $marketId
-    partyId: $partyId
-    price: $price
-    size: $size
-    side: $side
-    timeInForce: $timeInForce
-    expiration: $expiration
-    type: $type
-  ) {
-    fee {
-      makerFee
-      infrastructureFee
-      liquidityFee
-    }
-    marginLevels {
-      initialLevel
-    }
-  }
-}
-    
-# File: apps/console-lite/src/app/hooks/__generated___/MarketMarkPrice.ts
-# Query:
-
-    query MarketMarkPrice($marketId: ID!) {
-  market(id: $marketId) {
-    decimalPlaces
-    data {
-      markPrice
-    }
-  }
-}
-    
-# File: apps/console-lite/src/app/hooks/__generated___/MarketPositions.ts
-# Query:
-
-    query MarketPositions($partyId: ID!) {
-  party(id: $partyId) {
-    id
-    accounts {
-      type
-      balance
-      asset {
-        decimals
-      }
-      market {
-        id
-      }
-    }
-    positionsConnection {
-      edges {
-        node {
-          openVolume
-          market {
-            id
-          }
-        }
-      }
-    }
-  }
-}
-    
-# File: apps/console-lite/src/app/hooks/__generated___/PartyMarketData.ts
-# Query:
-
-    query PartyMarketData($partyId: ID!) {
-  party(id: $partyId) {
-    id
-    accounts {
-      type
-      balance
-      asset {
-        id
-        decimals
-      }
-      market {
-        id
-      }
-    }
-    marginsConnection {
-      edges {
-        node {
-          market {
-            id
-          }
-          initialLevel
-          maintenanceLevel
-          searchLevel
-        }
-      }
-    }
-  }
-}
-    
-# File: apps/console-lite/src/app/hooks/use-market-data.ts
-# Query:
-
-  query MarketMarkPrice($marketId: ID!) {
-    market(id: $marketId) {
-      decimalPlaces
-      data {
-        markPrice
-      }
-    }
-  }
-
-# File: apps/console-lite/src/app/hooks/use-market-positions.ts
-# Query:
-
-  query MarketPositions($partyId: ID!) {
-    party(id: $partyId) {
-      id
-      accounts {
-        type
-        balance
-        asset {
-          decimals
-        }
-        market {
-          id
-        }
-      }
-      positionsConnection {
-        edges {
-          node {
-            openVolume
-            market {
-              id
-            }
-          }
-        }
-      }
-    }
-  }
-
-# File: apps/console-lite/src/app/hooks/use-order-closeout.ts
-# Query:
-
-  query PartyMarketData($partyId: ID!) {
-    party(id: $partyId) {
-      id
-      accounts {
-        type
-        balance
-        asset {
-          id
-          decimals
-        }
-        market {
-          id
-        }
-      }
-      marginsConnection {
-        edges {
-          node {
-            market {
-              id
-            }
-            initialLevel
-            maintenanceLevel
-            searchLevel
-          }
-        }
-      }
-    }
-  }
-
-# File: apps/console-lite/src/app/hooks/use-order-margin.ts
-# Query:
-
-  query EstimateOrder(
-    $marketId: ID!
-    $partyId: ID!
-    $price: String
-    $size: String!
-    $side: Side!
-    $timeInForce: OrderTimeInForce!
-    $expiration: String
-    $type: OrderType!
-  ) {
-    estimateOrder(
-      marketId: $marketId
-      partyId: $partyId
-      price: $price
-      size: $size
-      side: $side
-      timeInForce: $timeInForce
-      expiration: $expiration
-      type: $type
-    ) {
-      fee {
-        makerFee
-        infrastructureFee
-        liquidityFee
-      }
-      marginLevels {
-        initialLevel
-      }
-    }
-  }
-
 # File: apps/explorer/src/app/routes/assets/__generated___/Assets.ts
 # Query:
 
@@ -350,7 +145,7 @@
           value
           party {
             id
-            stake {
+            stakingSummary {
               currentStakeAvailable
             }
           }
@@ -364,7 +159,7 @@
           value
           party {
             id
-            stake {
+            stakingSummary {
               currentStakeAvailable
             }
           }
@@ -566,7 +361,7 @@
       }
       epoch
     }
-    stake {
+    stakingSummary {
       currentStakeAvailable
     }
     accounts {
@@ -632,9 +427,8 @@
       }
       epoch
     }
-    stake {
+    stakingSummary {
       currentStakeAvailable
-      currentStakeAvailableFormatted @client
     }
     accounts {
       asset {
@@ -673,9 +467,8 @@
         }
         epoch
       }
-      stake {
+      stakingSummary {
         currentStakeAvailable
-        currentStakeAvailableFormatted @client
       }
       accounts {
         asset {
@@ -775,11 +568,12 @@
     yes {
       totalTokens
       totalNumber
+      totalEquityLikeShareWeight
       votes {
         value
         party {
           id
-          stake {
+          stakingSummary {
             currentStakeAvailable
           }
         }
@@ -789,11 +583,12 @@
     no {
       totalTokens
       totalNumber
+      totalEquityLikeShareWeight
       votes {
         value
         party {
           id
-          stake {
+          stakingSummary {
             currentStakeAvailable
           }
         }
@@ -827,111 +622,12 @@
     query VoteButtons($partyId: ID!) {
   party(id: $partyId) {
     id
-    stake {
+    stakingSummary {
       currentStakeAvailable
-      currentStakeAvailableFormatted @client
     }
   }
 }
     
-# File: apps/token/src/routes/governance/proposal-fragment.ts
-# Query:
-
-  fragment ProposalFields on Proposal {
-    id
-    rationale {
-      title
-      description
-    }
-    reference
-    state
-    datetime
-    rejectionReason
-    party {
-      id
-    }
-    errorDetails
-    terms {
-      closingDatetime
-      enactmentDatetime
-      change {
-        ... on NewMarket {
-          instrument {
-            name
-            code
-            futureProduct {
-              settlementAsset {
-                symbol
-              }
-            }
-          }
-        }
-        ... on UpdateMarket {
-          marketId
-        }
-        ... on NewAsset {
-          __typename
-          name
-          symbol
-          source {
-            ... on BuiltinAsset {
-              maxFaucetAmountMint
-            }
-            ... on ERC20 {
-              contractAddress
-            }
-          }
-        }
-        ... on UpdateNetworkParameter {
-          networkParameter {
-            key
-            value
-          }
-        }
-        ... on UpdateAsset {
-          quantum
-          assetId
-          source {
-            ... on UpdateERC20 {
-              lifetimeLimit
-              withdrawThreshold
-            }
-          }
-        }
-      }
-    }
-    votes {
-      yes {
-        totalTokens
-        totalNumber
-        votes {
-          value
-          party {
-            id
-            stakingSummary {
-              currentStakeAvailable
-            }
-          }
-          datetime
-        }
-      }
-      no {
-        totalTokens
-        totalNumber
-        votes {
-          value
-          party {
-            id
-            stakingSummary {
-              currentStakeAvailable
-            }
-          }
-          datetime
-        }
-      }
-    }
-  }
-
 # File: apps/token/src/routes/home/__generated___/NodeData.ts
 # Query:
 
@@ -988,25 +684,84 @@
   }
 }
     
-# File: apps/token/src/routes/staking/__generated___/Nodes.ts
+# File: apps/token/src/routes/staking/associate/__generated___/PartyStakeLinkings.ts
+# Query:
+
+    query PartyStakeLinkings($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    stakingSummary {
+      linkings {
+        edges {
+          node {
+            id
+            txHash
+            status
+          }
+        }
+      }
+    }
+  }
+}
+    
+# File: apps/token/src/routes/staking/associate/hooks.ts
+# Query:
+
+  query PartyStakeLinkings($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      stakingSummary {
+        linkings {
+          edges {
+            node {
+              id
+              txHash
+              status
+            }
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/staking/home/__generated___/Nodes.ts
+# Query:
+
+    fragment NodesFragment on Node {
+  avatarUrl
+  id
+  name
+  pubkey
+  stakedTotal
+  stakedTotalFormatted @client
+  pendingStake
+  pendingStakeFormatted @client
+  rankingScore {
+    rankingScore
+    stakeScore
+    performanceScore
+    votingPower
+    status
+  }
+}
+    
+# File: apps/token/src/routes/staking/home/__generated___/Nodes.ts
 # Query:
 
     query Nodes {
-  nodes {
-    avatarUrl
+  epoch {
     id
-    name
-    pubkey
-    stakedTotal
-    stakedTotalFormatted @client
-    pendingStake
-    pendingStakeFormatted @client
-    rankingScore {
-      rankingScore
-      stakeScore
-      performanceScore
-      votingPower
-      status
+    timestamps {
+      start
+      end
+      expiry
+    }
+  }
+  nodesConnection {
+    edges {
+      node {
+        ...NodesFragment
+      }
     }
   }
   nodeData {
@@ -1015,7 +770,7 @@
   }
 }
     
-# File: apps/token/src/routes/staking/__generated___/PartyDelegations.ts
+# File: apps/token/src/routes/staking/node/__generated___/PartyDelegations.ts
 # Query:
 
     query PartyDelegations($partyId: ID!) {
@@ -1035,15 +790,14 @@
   }
 }
     
-# File: apps/token/src/routes/staking/__generated___/Staking.ts
+# File: apps/token/src/routes/staking/node/__generated___/Staking.ts
 # Query:
 
     query Staking($partyId: ID!) {
   party(id: $partyId) {
     id
-    stake {
+    stakingSummary {
       currentStakeAvailable
-      currentStakeAvailableFormatted @client
     }
     delegations {
       amount
@@ -1062,33 +816,37 @@
       expiry
     }
   }
-  nodes {
-    id
-    name
-    pubkey
-    infoUrl
-    location
-    ethereumAddress
-    stakedByOperator
-    stakedByDelegates
-    stakedTotal
-    pendingStake
-    stakedByOperatorFormatted @client
-    stakedByDelegatesFormatted @client
-    stakedTotalFormatted @client
-    pendingStakeFormatted @client
-    epochData {
-      total
-      offline
-      online
-    }
-    status
-    rankingScore {
-      rankingScore
-      stakeScore
-      performanceScore
-      votingPower
-      stakeScore
+  nodesConnection {
+    edges {
+      node {
+        id
+        name
+        pubkey
+        infoUrl
+        location
+        ethereumAddress
+        stakedByOperator
+        stakedByDelegates
+        stakedTotal
+        pendingStake
+        stakedByOperatorFormatted @client
+        stakedByDelegatesFormatted @client
+        stakedTotalFormatted @client
+        pendingStakeFormatted @client
+        epochData {
+          total
+          offline
+          online
+        }
+        status
+        rankingScore {
+          rankingScore
+          stakeScore
+          performanceScore
+          votingPower
+          stakeScore
+        }
+      }
     }
   }
   nodeData {
@@ -1101,42 +859,10 @@
   }
 }
     
-# File: apps/token/src/routes/staking/associate/__generated___/PartyStakeLinkings.ts
-# Query:
-
-    query PartyStakeLinkings($partyId: ID!) {
-  party(id: $partyId) {
-    id
-    stake {
-      linkings {
-        id
-        txHash
-        status
-      }
-    }
-  }
-}
-    
-# File: apps/token/src/routes/staking/associate/hooks.ts
-# Query:
-
-  query PartyStakeLinkings($partyId: ID!) {
-    party(id: $partyId) {
-      id
-      stake {
-        linkings {
-          id
-          txHash
-          status
-        }
-      }
-    }
-  }
-
 # File: libs/accounts/src/lib/__generated___/Accounts.ts
 # Query:
 
-    fragment AccountFields on Account {
+    fragment AccountFields on AccountBalance {
   type
   balance
   market {
@@ -1321,6 +1047,13 @@
     auctionEnd
     trigger
   }
+  fees {
+    factors {
+      makerFee
+      infrastructureFee
+      liquidityFee
+    }
+  }
   tradableInstrument {
     instrument {
       id
@@ -1351,6 +1084,133 @@
     query DealTicket($marketId: ID!) {
   market(id: $marketId) {
     ...DealTicketMarket
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/EstimateOrder.ts
+# Query:
+
+    query EstimateOrder($marketId: ID!, $partyId: ID!, $price: String, $size: String!, $side: Side!, $timeInForce: OrderTimeInForce!, $expiration: String, $type: OrderType!) {
+  estimateOrder(
+    marketId: $marketId
+    partyId: $partyId
+    price: $price
+    size: $size
+    side: $side
+    timeInForce: $timeInForce
+    expiration: $expiration
+    type: $type
+  ) {
+    fee {
+      makerFee
+      infrastructureFee
+      liquidityFee
+    }
+    marginLevels {
+      initialLevel
+    }
+    totalFeeAmount
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/MarketMarkPrice.ts
+# Query:
+
+    query MarketMarkPrice($marketId: ID!) {
+  market(id: $marketId) {
+    decimalPlaces
+    data {
+      markPrice
+      market {
+        id
+      }
+    }
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/MarketPositions.ts
+# Query:
+
+    query MarketPositions($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    accounts {
+      type
+      balance
+      asset {
+        decimals
+      }
+      market {
+        id
+      }
+    }
+    positionsConnection {
+      edges {
+        node {
+          openVolume
+          market {
+            id
+          }
+        }
+      }
+    }
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/PartyBalance.ts
+# Query:
+
+    fragment Account on AccountBalance {
+  type
+  balance
+  asset {
+    id
+    symbol
+    name
+    decimals
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/PartyBalance.ts
+# Query:
+
+    query PartyBalance($partyId: ID!) {
+  party(id: $partyId) {
+    accounts {
+      ...Account
+    }
+  }
+}
+    
+# File: libs/deal-ticket/src/hooks/__generated__/PartyMarketData.ts
+# Query:
+
+    query PartyMarketData($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    accounts {
+      type
+      balance
+      asset {
+        id
+        decimals
+      }
+      market {
+        id
+      }
+    }
+    marginsConnection {
+      edges {
+        node {
+          market {
+            id
+          }
+          initialLevel
+          maintenanceLevel
+          searchLevel
+        }
+      }
+    }
   }
 }
     
@@ -1397,25 +1257,6 @@
         ...DepositFields
       }
     }
-  }
-}
-    
-# File: libs/environment/src/utils/__generated___/Node.ts
-# Query:
-
-    query Statistics {
-  statistics {
-    chainId
-    blockHeight
-  }
-}
-    
-# File: libs/environment/src/utils/__generated___/Node.ts
-# Query:
-
-    subscription BlockTime {
-  busEvents(types: TimeUpdate, batchSize: 1) {
-    id
   }
 }
     
@@ -1529,7 +1370,18 @@
   }
 }
     
-# File: libs/governance/src/lib/proposals-hooks/__generated___/Proposal.ts
+# File: libs/governance/src/lib/proposals-hooks/__generated__/Proposal.ts
+# Query:
+
+    fragment ProposalEventFields on Proposal {
+  id
+  reference
+  state
+  rejectionReason
+  errorDetails
+}
+    
+# File: libs/governance/src/lib/proposals-hooks/__generated__/Proposal.ts
 # Query:
 
     subscription ProposalEvent($partyId: ID!) {
@@ -1537,65 +1389,53 @@
     type
     event {
       ... on Proposal {
-        id
-        reference
-        state
-        rejectionReason
-        errorDetails
+        ...ProposalEventFields
       }
     }
   }
 }
     
-# File: libs/governance/src/lib/proposals-hooks/use-proposal-event.ts
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
 # Query:
 
-  subscription ProposalEvent($partyId: ID!) {
-    busEvents(partyId: $partyId, batchSize: 0, types: [Proposal]) {
-      type
-      event {
-        ... on Proposal {
-          id
-          reference
-          state
-          rejectionReason
-          errorDetails
+    fragment LiquidityProvisionFields on LiquidityProvision {
+  party {
+    id
+    accountsConnection(marketId: $marketId, type: ACCOUNT_TYPE_BOND) {
+      edges {
+        node {
+          type
+          balance
         }
       }
     }
   }
-
-# File: libs/liquidity/src/lib/__generated___/MarketLiquidity.ts
+  createdAt
+  updatedAt
+  commitmentAmount
+  fee
+  status
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
 # Query:
 
-    query MarketLiquidity($marketId: ID!) {
+    fragment LiquidityProviderFeeShareFields on LiquidityProviderFeeShare {
+  party {
+    id
+  }
+  equityLikeShare
+  averageEntryValuation
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
+# Query:
+
+    query MarketLp($marketId: ID!) {
   market(id: $marketId) {
     id
     decimalPlaces
     positionDecimalPlaces
-    liquidityProvisionsConnection {
-      edges {
-        node {
-          id
-          party {
-            id
-            accountsConnection(marketId: $marketId, type: ACCOUNT_TYPE_BOND) {
-              edges {
-                node {
-                  type
-                  balance
-                }
-              }
-            }
-          }
-          createdAt
-          updatedAt
-          commitmentAmount
-          fee
-          status
-        }
-      }
-    }
     tradableInstrument {
       instrument {
         code
@@ -1619,114 +1459,123 @@
       openInterest
       targetStake
       marketValueProxy
-      liquidityProviderFeeShare {
-        party {
-          id
+    }
+  }
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
+# Query:
+
+    query LiquidityProvisions($marketId: ID!) {
+  market(id: $marketId) {
+    liquidityProvisionsConnection {
+      edges {
+        node {
+          ...LiquidityProvisionFields
         }
-        equityLikeShare
-        averageEntryValuation
       }
     }
   }
 }
     
-# File: libs/liquidity/src/lib/liquidity-data-provider.ts
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
 # Query:
 
-  query MarketLiquidity($marketId: ID!) {
-    market(id: $marketId) {
-      id
-      decimalPlaces
-      positionDecimalPlaces
-      liquidityProvisionsConnection {
-        edges {
-          node {
-            id
-            party {
-              id
-              accountsConnection(marketId: $marketId, type: ACCOUNT_TYPE_BOND) {
-                edges {
-                  node {
-                    type
-                    balance
-                  }
-                }
-              }
-            }
-            createdAt
-            updatedAt
-            commitmentAmount
-            fee
-            status
-          }
-        }
+    subscription LiquidityProvisionsUpdate($partyId: ID, $marketId: ID) {
+  liquidityProvisions(partyId: $partyId, marketId: $marketId) {
+    id
+    partyID
+    createdAt
+    updatedAt
+    marketID
+    commitmentAmount
+    fee
+    status
+  }
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
+# Query:
+
+    query LiquidityProviderFeeShare($marketId: ID!) {
+  market(id: $marketId) {
+    id
+    data {
+      market {
+        id
       }
-      tradableInstrument {
-        instrument {
-          code
-          name
-          product {
-            ... on Future {
-              settlementAsset {
-                id
-                symbol
-                decimals
-              }
-            }
-          }
-        }
-      }
-      data {
-        market {
-          id
-        }
-        suppliedStake
-        openInterest
-        targetStake
-        marketValueProxy
-        liquidityProviderFeeShare {
-          party {
-            id
-          }
-          equityLikeShare
-          averageEntryValuation
-        }
+      liquidityProviderFeeShare {
+        ...LiquidityProviderFeeShareFields
       }
     }
   }
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketLiquidity.ts
+# Query:
 
+    subscription LiquidityProviderFeeShareUpdate($marketId: ID!) {
+  marketsData(marketIds: [$marketId]) {
+    liquidityProviderFeeShare {
+      partyId
+      equityLikeShare
+      averageEntryValuation
+    }
+  }
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketsLiquidity.ts
+# Query:
+
+    fragment MarketNode on Market {
+  id
+  liquidityProvisionsConnection {
+    edges {
+      node {
+        commitmentAmount
+        fee
+      }
+    }
+  }
+  data {
+    targetStake
+  }
+}
+    
+# File: libs/liquidity/src/lib/__generated__/MarketsLiquidity.ts
+# Query:
+
+    query LiquidityProvisionMarkets {
+  marketsConnection {
+    edges {
+      node {
+        ...MarketNode
+      }
+    }
+  }
+}
+    
+# File: libs/market-depth/src/lib/__generated___/MarketDepth.ts
+# Query:
+
+    fragment PriceLevelFields on PriceLevel {
+  price
+  volume
+  numberOfOrders
+}
+    
 # File: libs/market-depth/src/lib/__generated___/MarketDepth.ts
 # Query:
 
     query MarketDepth($marketId: ID!) {
   market(id: $marketId) {
     id
-    decimalPlaces
-    positionDecimalPlaces
-    data {
-      staticMidPrice
-      marketTradingMode
-      indicativeVolume
-      indicativePrice
-      bestStaticBidPrice
-      bestStaticOfferPrice
-      market {
-        id
-      }
-    }
     depth {
-      lastTrade {
-        price
-      }
       sell {
-        price
-        volume
-        numberOfOrders
+        ...PriceLevelFields
       }
       buy {
-        price
-        volume
-        numberOfOrders
+        ...PriceLevelFields
       }
       sequenceNumber
     }
@@ -1736,76 +1585,45 @@
 # File: libs/market-depth/src/lib/__generated___/MarketDepth.ts
 # Query:
 
-    subscription MarketDepthSubscription($marketIds: [ID!]!) {
-  marketsDepthUpdate(marketIds: $marketIds) {
+    subscription MarketDepthUpdate($marketId: ID!) {
+  marketsDepthUpdate(marketIds: [$marketId]) {
     marketId
-    buy {
-      price
-      volume
-      numberOfOrders
-    }
     sell {
-      price
-      volume
-      numberOfOrders
+      ...PriceLevelFields
+    }
+    buy {
+      ...PriceLevelFields
     }
     sequenceNumber
     previousSequenceNumber
   }
 }
     
-# File: libs/market-depth/src/lib/market-depth-provider.ts
+# File: libs/market-info/src/components/market-info/__generated___/MarketInfo.ts
 # Query:
 
-  query MarketDepth($marketId: ID!) {
-    market(id: $marketId) {
-      id
-      depth {
-        sell {
-          price
-          volume
-          numberOfOrders
-        }
-        buy {
-          price
-          volume
-          numberOfOrders
-        }
-        sequenceNumber
-      }
-    }
-  }
-
-# File: libs/market-depth/src/lib/market-depth-provider.ts
-# Query:
-
-  subscription MarketDepthSubscription($marketId: ID!) {
-    marketsDepthUpdate(marketIds: [$marketId]) {
-      marketId
-      sell {
-        price
-        volume
-        numberOfOrders
-      }
-      buy {
-        price
-        volume
-        numberOfOrders
-      }
-      sequenceNumber
-      previousSequenceNumber
-    }
-  }
-
-# File: libs/market-info/src/components/__generated___/MarketInfo.ts
-# Query:
-
-    query MarketInfoQuery($marketId: ID!, $interval: Interval!, $since: String!) {
+    query MarketInfo($marketId: ID!, $interval: Interval!, $since: String!) {
   market(id: $marketId) {
     id
     decimalPlaces
     positionDecimalPlaces
     state
+    tradingMode
+    proposal {
+      id
+      rationale {
+        title
+        description
+      }
+    }
+    marketTimestamps {
+      open
+      close
+    }
+    openingAuction {
+      durationSecs
+      volume
+    }
     accounts {
       type
       asset {
@@ -1814,13 +1632,6 @@
       balance
     }
     tradingMode
-    accounts {
-      type
-      asset {
-        id
-      }
-      balance
-    }
     fees {
       factors {
         makerFee
@@ -1842,27 +1653,23 @@
       short
       long
     }
-    accounts {
-      type
-      asset {
-        id
-      }
-      balance
-    }
     data {
       market {
         id
       }
       markPrice
-      indicativeVolume
       bestBidVolume
       bestOfferVolume
       bestStaticBidVolume
       bestStaticOfferVolume
-      openInterest
       bestBidPrice
       bestOfferPrice
       trigger
+      openInterest
+      suppliedStake
+      openInterest
+      targetStake
+      marketValueProxy
       priceMonitoringBounds {
         minValidPrice
         maxValidPrice
@@ -1903,15 +1710,16 @@
               id
               symbol
               name
+              decimals
             }
-            oracleSpecForSettlementPrice{
+            oracleSpecForSettlementData {
               id
             }
             oracleSpecForTradingTermination {
               id
             }
             oracleSpecBinding {
-              settlementPriceProperty
+              settlementDataProperty
               tradingTerminationProperty
             }
           }
@@ -1943,150 +1751,6 @@
   }
 }
     
-# File: libs/market-info/src/components/market-info/info-market-query.ts
-# Query:
-
-  query MarketInfoQuery($marketId: ID!, $interval: Interval!, $since: String!) {
-    market(id: $marketId) {
-      id
-      decimalPlaces
-      positionDecimalPlaces
-      state
-      tradingMode
-      proposal {
-        id
-        rationale {
-          title
-          description
-        }
-      }
-      accounts {
-        type
-        asset {
-          id
-        }
-        balance
-      }
-      tradingMode
-      fees {
-        factors {
-          makerFee
-          infrastructureFee
-          liquidityFee
-        }
-      }
-      priceMonitoringSettings {
-        parameters {
-          triggers {
-            horizonSecs
-            probability
-            auctionExtensionSecs
-          }
-        }
-      }
-      riskFactors {
-        market
-        short
-        long
-      }
-      data {
-        market {
-          id
-        }
-        markPrice
-        bestBidVolume
-        bestOfferVolume
-        bestStaticBidVolume
-        bestStaticOfferVolume
-        bestBidPrice
-        bestOfferPrice
-        trigger
-        openInterest
-        suppliedStake
-        openInterest
-        targetStake
-        marketValueProxy
-        priceMonitoringBounds {
-          minValidPrice
-          maxValidPrice
-          trigger {
-            horizonSecs
-            probability
-            auctionExtensionSecs
-          }
-          referencePrice
-        }
-      }
-      liquidityMonitoringParameters {
-        triggeringRatio
-        targetStakeParameters {
-          timeWindow
-          scalingFactor
-        }
-      }
-      candlesConnection(interval: $interval, since: $since) {
-        edges {
-          node {
-            volume
-          }
-        }
-      }
-      tradableInstrument {
-        instrument {
-          id
-          name
-          code
-          metadata {
-            tags
-          }
-          product {
-            ... on Future {
-              quoteName
-              settlementAsset {
-                id
-                symbol
-                name
-                decimals
-              }
-              oracleSpecForSettlementPrice {
-                id
-              }
-              oracleSpecForTradingTermination {
-                id
-              }
-              oracleSpecBinding {
-                settlementPriceProperty
-                tradingTerminationProperty
-              }
-            }
-          }
-        }
-        riskModel {
-          ... on LogNormalRiskModel {
-            tau
-            riskAversionParameter
-            params {
-              r
-              sigma
-              mu
-            }
-          }
-          ... on SimpleRiskModel {
-            params {
-              factorLong
-              factorShort
-            }
-          }
-        }
-      }
-      depth {
-        lastTrade {
-          price
-        }
-      }
-    }
-  }
-
 # File: libs/market-list/src/lib/__generated___/market-candles.ts
 # Query:
 
@@ -2160,6 +1824,10 @@
   indicativePrice
   bestStaticBidPrice
   bestStaticOfferPrice
+  targetStake
+  suppliedStake
+  auctionStart
+  auctionEnd
 }
     
 # File: libs/market-list/src/lib/__generated___/market-data.ts
@@ -2330,16 +1998,15 @@
   }
 }
     
-# File: libs/network-stats/src/components/stats-manager/__generated___/Stats.ts
+# File: libs/network-stats/src/components/stats-manager/__generated__/Stats.ts
 # Query:
 
-    query NetworkStats {
+    query Stats {
   nodeData {
     stakedTotal
     totalNodes
     inactiveNodes
     validatingNodes
-    uptime
   }
   statistics {
     status
@@ -2354,92 +2021,17 @@
     appVersion
     chainVersion
     chainId
+    genesisTime
   }
 }
     
-# File: libs/orders/src/lib/components/order-data-provider/order-data-provider.ts
-# Query:
-
-  query Orders($partyId: ID!, $pagination: Pagination) {
-    party(id: $partyId) {
-      id
-      ordersConnection(pagination: $pagination) {
-        edges {
-          node {
-            id
-            market {
-              id
-            }
-            type
-            side
-            size
-            status
-            rejectionReason
-            price
-            timeInForce
-            remaining
-            expiresAt
-            createdAt
-            updatedAt
-            liquidityProvision {
-              __typename
-            }
-            peggedOrder {
-              __typename
-            }
-          }
-          cursor
-        }
-        pageInfo {
-          startCursor
-          endCursor
-          hasNextPage
-          hasPreviousPage
-        }
-      }
-    }
-  }
-
-# File: libs/orders/src/lib/components/order-data-provider/order-data-provider.ts
-# Query:
-
-  subscription OrderSub($partyId: ID!) {
-    orders(partyId: $partyId) {
-      id
-      marketId
-      type
-      side
-      size
-      status
-      rejectionReason
-      price
-      timeInForce
-      remaining
-      expiresAt
-      createdAt
-      updatedAt
-      liquidityProvisionId
-      peggedOrder {
-        __typename
-      }
-    }
-  }
-
-# File: libs/orders/src/lib/order-hooks/__generated___/Orders.ts
+# File: libs/orders/src/lib/components/order-data-provider/__generated___/orders.ts
 # Query:
 
     fragment OrderFields on Order {
   id
   market {
     id
-    decimalPlaces
-    positionDecimalPlaces
-    tradableInstrument {
-      instrument {
-        id
-        code
-      }
-    }
   }
   type
   side
@@ -2452,9 +2044,38 @@
   expiresAt
   createdAt
   updatedAt
+  liquidityProvision {
+    __typename
+  }
+  peggedOrder {
+    __typename
+  }
 }
     
-# File: libs/orders/src/lib/order-hooks/__generated___/Orders.ts
+# File: libs/orders/src/lib/components/order-data-provider/__generated___/orders.ts
+# Query:
+
+    fragment OrderUpdateFields on OrderUpdate {
+  id
+  marketId
+  type
+  side
+  size
+  status
+  rejectionReason
+  price
+  timeInForce
+  remaining
+  expiresAt
+  createdAt
+  updatedAt
+  liquidityProvisionId
+  peggedOrder {
+    __typename
+  }
+}
+    
+# File: libs/orders/src/lib/components/order-data-provider/__generated___/orders.ts
 # Query:
 
     query Orders($partyId: ID!, $pagination: Pagination) {
@@ -2477,36 +2098,42 @@
   }
 }
     
-# File: libs/orders/src/lib/order-hooks/__generated___/Orders.ts
+# File: libs/orders/src/lib/components/order-data-provider/__generated___/orders.ts
 # Query:
 
-    subscription OrderSub($partyId: ID!) {
+    subscription OrdersUpdate($partyId: ID!) {
   orders(partyId: $partyId) {
-    id
-    price
-    timeInForce
-    side
-    marketId
-    size
-    remaining
-    partyId
-    createdAt
-    expiresAt
-    status
-    reference
-    type
-    rejectionReason
-    version
-    updatedAt
-    peggedOrder {
-      reference
-      offset
-    }
-    liquidityProvisionId
+    ...OrderUpdateFields
   }
 }
     
-# File: libs/orders/src/lib/order-hooks/__generated___/Orders.ts
+# File: libs/orders/src/lib/order-hooks/__generated___/OrderEvent.ts
+# Query:
+
+    fragment OrderEventFields on Order {
+  type
+  id
+  status
+  rejectionReason
+  createdAt
+  size
+  price
+  timeInForce
+  expiresAt
+  side
+  market {
+    id
+    decimalPlaces
+    positionDecimalPlaces
+    tradableInstrument {
+      instrument {
+        name
+      }
+    }
+  }
+}
+    
+# File: libs/orders/src/lib/order-hooks/__generated___/OrderEvent.ts
 # Query:
 
     subscription OrderEvent($partyId: ID!) {
@@ -2514,59 +2141,12 @@
     type
     event {
       ... on Order {
-        type
-        id
-        status
-        rejectionReason
-        createdAt
-        size
-        price
-        timeInForce
-        expiresAt
-        side
-        market {
-          id
-          decimalPlaces
-          positionDecimalPlaces
-        }
+        ...OrderEventFields
       }
     }
   }
 }
     
-# File: libs/orders/src/lib/order-hooks/order-event-query.ts
-# Query:
-
-  subscription OrderEvent($partyId: ID!) {
-    busEvents(partyId: $partyId, batchSize: 0, types: [Order]) {
-      type
-      event {
-        ... on Order {
-          type
-          id
-          status
-          rejectionReason
-          createdAt
-          size
-          price
-          timeInForce
-          expiresAt
-          side
-          market {
-            id
-            tradableInstrument {
-              instrument {
-                name
-              }
-            }
-            decimalPlaces
-            positionDecimalPlaces
-          }
-        }
-      }
-    }
-  }
-
 # File: libs/positions/src/lib/__generated___/Positions.ts
 # Query:
 
@@ -2734,6 +2314,23 @@
     size
     createdAt
     marketId
+  }
+}
+    
+# File: libs/wallet/src/__generated___/TransactionResult.ts
+# Query:
+
+    subscription TransactionEvent($partyId: ID!) {
+  busEvents(partyId: $partyId, batchSize: 0, types: [TransactionResult]) {
+    type
+    event {
+      ... on TransactionResult {
+        partyId
+        hash
+        status
+        error
+      }
+    }
   }
 }
     
@@ -2939,3 +2536,1812 @@
       }
     }
   }
+
+# File: apps/console-lite/src/app/components/deal-ticket/review-trade.tsx
+# Query:
+
+  query MarketTags($marketId: ID!) {
+    market(id: $marketId) {
+      tradableInstrument {
+        instrument {
+          metadata {
+            tags
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/components/txs/txs-stats-info.tsx
+# Query:
+
+  query TxsStats {
+    statistics {
+      averageOrdersPerBlock
+      ordersPerSecond
+      txPerBlock
+      tradesPerSecond
+    }
+  }
+
+# File: apps/explorer/src/app/routes/assets/index.tsx
+# Query:
+
+  query AssetsQuery {
+    assetsConnection {
+      edges {
+        node {
+          id
+          name
+          symbol
+          decimals
+          source {
+            ... on ERC20 {
+              contractAddress
+            }
+            ... on BuiltinAsset {
+              maxFaucetAmountMint
+            }
+          }
+          infrastructureFeeAccount {
+            type
+            balance
+            market {
+              id
+            }
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/routes/governance/index.tsx
+# Query:
+
+  query ProposalsQuery {
+    proposalsConnection {
+      edges {
+        node {
+          id
+          rationale {
+            title
+            description
+          }
+          reference
+          state
+          datetime
+          rejectionReason
+          party {
+            id
+          }
+          terms {
+            closingDatetime
+            enactmentDatetime
+            change {
+              ... on NewMarket {
+                instrument {
+                  name
+                }
+              }
+              ... on UpdateMarket {
+                marketId
+              }
+              ... on NewAsset {
+                __typename
+                symbol
+                source {
+                  ... on BuiltinAsset {
+                    maxFaucetAmountMint
+                  }
+                  ... on ERC20 {
+                    contractAddress
+                  }
+                }
+              }
+              ... on UpdateNetworkParameter {
+                networkParameter {
+                  key
+                  value
+                }
+              }
+            }
+          }
+          votes {
+            yes {
+              totalTokens
+              totalNumber
+              votes {
+                value
+                party {
+                  id
+                  stakingSummary {
+                    currentStakeAvailable
+                  }
+                }
+                datetime
+              }
+            }
+            no {
+              totalTokens
+              totalNumber
+              votes {
+                value
+                party {
+                  id
+                  stakingSummary {
+                    currentStakeAvailable
+                  }
+                }
+                datetime
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/routes/markets/index.tsx
+# Query:
+
+  query MarketsQuery {
+    markets {
+      id
+      fees {
+        factors {
+          makerFee
+          infrastructureFee
+          liquidityFee
+        }
+      }
+      tradableInstrument {
+        instrument {
+          name
+          metadata {
+            tags
+          }
+          id
+          code
+          product {
+            ... on Future {
+              settlementAsset {
+                id
+                name
+                decimals
+                globalRewardPoolAccount {
+                  balance
+                }
+              }
+            }
+          }
+        }
+        riskModel {
+          ... on LogNormalRiskModel {
+            tau
+            riskAversionParameter
+            params {
+              r
+              sigma
+              mu
+            }
+          }
+          ... on SimpleRiskModel {
+            params {
+              factorLong
+              factorShort
+            }
+          }
+        }
+        marginCalculator {
+          scalingFactors {
+            searchLevel
+            initialMargin
+            collateralRelease
+          }
+        }
+      }
+      decimalPlaces
+      openingAuction {
+        durationSecs
+        volume
+      }
+      priceMonitoringSettings {
+        parameters {
+          triggers {
+            horizonSecs
+            probability
+            auctionExtensionSecs
+          }
+        }
+      }
+      liquidityMonitoringParameters {
+        triggeringRatio
+        targetStakeParameters {
+          timeWindow
+          scalingFactor
+        }
+      }
+      tradingMode
+      state
+      proposal {
+        id
+      }
+      state
+      accounts {
+        asset {
+          id
+          name
+        }
+        balance
+        type
+      }
+      data {
+        markPrice
+        bestBidPrice
+        bestBidVolume
+        bestOfferPrice
+        bestOfferVolume
+        bestStaticBidPrice
+        bestStaticBidVolume
+        bestStaticOfferPrice
+        bestStaticOfferVolume
+        midPrice
+        staticMidPrice
+        timestamp
+        openInterest
+        auctionEnd
+        auctionStart
+        indicativePrice
+        indicativeVolume
+        trigger
+        extensionTrigger
+        targetStake
+        suppliedStake
+        priceMonitoringBounds {
+          minValidPrice
+          maxValidPrice
+          trigger {
+            auctionExtensionSecs
+            probability
+          }
+          referencePrice
+        }
+        marketValueProxy
+        liquidityProviderFeeShare {
+          party {
+            id
+          }
+          equityLikeShare
+          averageEntryValuation
+        }
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/routes/network-parameters/network-parameters.tsx
+# Query:
+
+  query NetworkParametersQuery {
+    networkParameters {
+      key
+      value
+    }
+  }
+
+# File: apps/explorer/src/app/routes/oracles/index.tsx
+# Query:
+
+  query OracleSpecs {
+    oracleSpecs {
+      status
+      id
+      createdAt
+      updatedAt
+      pubKeys
+      filters {
+        key {
+          name
+          type
+        }
+        conditions {
+          value
+          operator
+        }
+      }
+      data {
+        pubKeys
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/routes/parties/id/index.tsx
+# Query:
+
+  query PartyAssetsQuery($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      delegations {
+        amount
+        node {
+          id
+          name
+        }
+        epoch
+      }
+      stakingSummary {
+        currentStakeAvailable
+      }
+      accounts {
+        asset {
+          name
+          id
+          decimals
+          symbol
+          source {
+            __typename
+            ... on ERC20 {
+              contractAddress
+            }
+          }
+        }
+        type
+        balance
+      }
+    }
+  }
+
+# File: apps/explorer/src/app/routes/validators/index.tsx
+# Query:
+
+  query NodesQuery {
+    nodes {
+      id
+      name
+      infoUrl
+      avatarUrl
+      pubkey
+      tmPubkey
+      ethereumAddress
+      location
+      stakedByOperator
+      stakedByDelegates
+      stakedTotal
+      pendingStake
+      epochData {
+        total
+        offline
+        online
+      }
+      status
+      name
+    }
+  }
+
+# File: apps/multisig-signer/src/app/components/add-signer-form/add-signer-form.tsx
+# Query:
+
+  query AddSignerBundle($nodeId: ID!) {
+    erc20MultiSigSignerAddedBundles(nodeId: $nodeId) {
+      edges {
+        node {
+          newSigner
+          nonce
+          signatures
+        }
+      }
+    }
+  }
+
+# File: apps/multisig-signer/src/app/components/remove-signer-form/remove-signer-form.tsx
+# Query:
+
+  query RemoveSignerBundle($nodeId: ID!) {
+    erc20MultiSigSignerRemovedBundles(nodeId: $nodeId) {
+      edges {
+        node {
+          oldSigner
+          nonce
+          signatures
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/governance/components/vote-details/vote-buttons.tsx
+# Query:
+
+  query VoteButtonsQuery($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      stakingSummary {
+        currentStakeAvailable
+      }
+    }
+  }
+
+# File: apps/token/src/routes/governance/proposal/proposal-container.tsx
+# Query:
+
+  query Proposal($proposalId: ID!) {
+    proposal(id: $proposalId) {
+      id
+      rationale {
+        title
+        description
+      }
+      reference
+      state
+      datetime
+      rejectionReason
+      party {
+        id
+      }
+      errorDetails
+      terms {
+        closingDatetime
+        enactmentDatetime
+        change {
+          ... on NewMarket {
+            decimalPlaces
+            metadata
+            instrument {
+              name
+              code
+              futureProduct {
+                settlementAsset {
+                  id
+                  name
+                  symbol
+                  decimals
+                  quantum
+                }
+                quoteName
+                settlementDataDecimals
+                oracleSpecForSettlementData {
+                  pubKeys
+                  filters {
+                    key {
+                      name
+                      type
+                    }
+                    conditions {
+                      operator
+                      value
+                    }
+                  }
+                }
+                oracleSpecForTradingTermination {
+                  pubKeys
+                  filters {
+                    key {
+                      name
+                      type
+                    }
+                    conditions {
+                      operator
+                      value
+                    }
+                  }
+                }
+                oracleSpecBinding {
+                  settlementDataProperty
+                  tradingTerminationProperty
+                }
+              }
+            }
+          }
+          ... on UpdateMarket {
+            marketId
+            updateMarketConfiguration {
+              instrument {
+                code
+                product {
+                  quoteName
+                  oracleSpecForSettlementData {
+                    pubKeys
+                    filters {
+                      key {
+                        name
+                        type
+                      }
+                      conditions {
+                        operator
+                        value
+                      }
+                    }
+                  }
+                  oracleSpecForTradingTermination {
+                    pubKeys
+                    filters {
+                      key {
+                        name
+                        type
+                      }
+                      conditions {
+                        operator
+                        value
+                      }
+                    }
+                  }
+                  oracleSpecBinding {
+                    settlementDataProperty
+                    tradingTerminationProperty
+                  }
+                }
+              }
+              metadata
+              priceMonitoringParameters {
+                triggers {
+                  horizonSecs
+                  probability
+                  auctionExtensionSecs
+                }
+              }
+              liquidityMonitoringParameters {
+                triggeringRatio
+                targetStakeParameters {
+                  timeWindow
+                  scalingFactor
+                }
+              }
+              riskParameters {
+                ... on UpdateMarketSimpleRiskModel {
+                  simple {
+                    factorLong
+                    factorShort
+                  }
+                }
+                ... on UpdateMarketLogNormalRiskModel {
+                  logNormal {
+                    riskAversionParameter
+                    tau
+                    params {
+                      r
+                      sigma
+                      mu
+                    }
+                  }
+                }
+              }
+            }
+          }
+          ... on NewAsset {
+            name
+            symbol
+            decimals
+            quantum
+            source {
+              ... on BuiltinAsset {
+                maxFaucetAmountMint
+              }
+              ... on ERC20 {
+                contractAddress
+                lifetimeLimit
+                withdrawThreshold
+              }
+            }
+          }
+          ... on UpdateNetworkParameter {
+            networkParameter {
+              key
+              value
+            }
+          }
+          ... on UpdateAsset {
+            quantum
+            assetId
+            source {
+              ... on UpdateERC20 {
+                lifetimeLimit
+                withdrawThreshold
+              }
+            }
+          }
+        }
+      }
+      votes {
+        yes {
+          totalTokens
+          totalNumber
+          totalEquityLikeShareWeight
+          votes {
+            value
+            party {
+              id
+              stakingSummary {
+                currentStakeAvailable
+              }
+            }
+            datetime
+          }
+        }
+        no {
+          totalTokens
+          totalNumber
+          totalEquityLikeShareWeight
+          votes {
+            value
+            party {
+              id
+              stakingSummary {
+                currentStakeAvailable
+              }
+            }
+            datetime
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/governance/proposals/proposals-container.tsx
+# Query:
+
+  fragment ProposalFields on Proposal {
+    id
+    rationale {
+      title
+      description
+    }
+    reference
+    state
+    datetime
+    rejectionReason
+    party {
+      id
+    }
+    errorDetails
+    terms {
+      closingDatetime
+      enactmentDatetime
+      change {
+        ... on NewMarket {
+          instrument {
+            name
+            code
+            futureProduct {
+              settlementAsset {
+                symbol
+              }
+            }
+          }
+        }
+        ... on UpdateMarket {
+          marketId
+        }
+        ... on NewAsset {
+          __typename
+          name
+          symbol
+          source {
+            ... on BuiltinAsset {
+              maxFaucetAmountMint
+            }
+            ... on ERC20 {
+              contractAddress
+            }
+          }
+        }
+        ... on UpdateNetworkParameter {
+          networkParameter {
+            key
+            value
+          }
+        }
+        ... on UpdateAsset {
+          quantum
+          assetId
+          source {
+            ... on UpdateERC20 {
+              lifetimeLimit
+              withdrawThreshold
+            }
+          }
+        }
+      }
+    }
+    votes {
+      yes {
+        totalTokens
+        totalNumber
+        totalEquityLikeShareWeight
+        votes {
+          value
+          party {
+            id
+            stakingSummary {
+              currentStakeAvailable
+            }
+          }
+          datetime
+        }
+      }
+      no {
+        totalTokens
+        totalNumber
+        totalEquityLikeShareWeight
+        votes {
+          value
+          party {
+            id
+            stakingSummary {
+              currentStakeAvailable
+            }
+          }
+          datetime
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/governance/proposals/proposals-container.tsx
+# Query:
+
+  
+  query Proposals {
+    proposalsConnection {
+      edges {
+        node {
+          ...ProposalFields
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/governance/propose/update-market/propose-update-market.tsx
+# Query:
+
+  query ProposalMarketsQuery {
+    marketsConnection {
+      edges {
+        node {
+          id
+          tradableInstrument {
+            instrument {
+              name
+              code
+            }
+          }
+        }
+      }
+    }
+  }
+
+# File: apps/token/src/routes/home/index.tsx
+# Query:
+
+  query NodeData {
+    nodeData {
+      stakedTotal
+      stakedTotalFormatted @client
+    }
+  }
+
+# File: apps/token/src/routes/rewards/home/index.tsx
+# Query:
+
+  query Rewards($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      rewardDetails {
+        asset {
+          id
+          symbol
+        }
+        rewards {
+          rewardType
+          asset {
+            id
+          }
+          party {
+            id
+          }
+          epoch {
+            id
+          }
+          amount
+          amountFormatted @client
+          percentageOfTotal
+          receivedAt
+        }
+        totalAmount
+        totalAmountFormatted @client
+      }
+      delegations {
+        amount
+        amountFormatted @client
+        epoch
+      }
+    }
+    epoch {
+      id
+      timestamps {
+        start
+        end
+        expiry
+      }
+    }
+  }
+
+# File: apps/token/src/routes/staking/node/nodes-container.tsx
+# Query:
+
+  query Staking($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      stakingSummary {
+        currentStakeAvailable
+      }
+      delegations {
+        amount
+        amountFormatted @client
+        epoch
+        node {
+          id
+        }
+      }
+    }
+    epoch {
+      id
+      timestamps {
+        start
+        end
+        expiry
+      }
+    }
+    nodesConnection {
+      edges {
+        node {
+          id
+          name
+          pubkey
+          infoUrl
+          location
+          ethereumAddress
+          stakedByOperator
+          stakedByDelegates
+          stakedTotal
+          pendingStake
+          stakedByOperatorFormatted @client
+          stakedByDelegatesFormatted @client
+          stakedTotalFormatted @client
+          pendingStakeFormatted @client
+          epochData {
+            total
+            offline
+            online
+          }
+          status
+          rankingScore {
+            rankingScore
+            stakeScore
+            performanceScore
+            votingPower
+            stakeScore
+          }
+        }
+      }
+    }
+    nodeData {
+      stakedTotal
+      stakedTotalFormatted @client
+      totalNodes
+      inactiveNodes
+      validatingNodes
+      uptime
+    }
+  }
+
+# File: apps/token/src/routes/staking/node/staking-form.tsx
+# Query:
+
+  query PartyDelegations($partyId: ID!) {
+    party(id: $partyId) {
+      id
+      delegations {
+        amount
+        amountFormatted @client
+        node {
+          id
+        }
+        epoch
+      }
+    }
+    epoch {
+      id
+    }
+  }
+
+
+# File: apps/console-lite/src/app/components/deal-ticket/MarketTags.graphql
+
+query MarketTags($marketId: ID!) {
+  market(id: $marketId) {
+    tradableInstrument {
+      instrument {
+        metadata {
+          tags
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/console-lite/src/app/components/deal-ticket/PartyBalance.graphql
+
+query PartyBalanceQuery($partyId: ID!) {
+  party(id: $partyId) {
+    accounts {
+      type
+      balance
+      asset {
+        id
+        symbol
+        name
+        decimals
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/console-lite/src/app/components/deposits/Deposits.graphql
+
+query DepositAssets {
+  assetsConnection {
+    edges {
+      node {
+        id
+        name
+        symbol
+        decimals
+        source {
+          ... on ERC20 {
+            contractAddress
+          }
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/assets/Assets.graphql
+
+query AssetsQuery {
+  assetsConnection {
+    edges {
+      node {
+        id
+        name
+        symbol
+        decimals
+        source {
+          ... on ERC20 {
+            contractAddress
+          }
+          ... on BuiltinAsset {
+            maxFaucetAmountMint
+          }
+        }
+        infrastructureFeeAccount {
+          type
+          balance
+          market {
+            id
+          }
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/governance/Proposals.graphql
+
+query ProposalsQuery {
+  proposals {
+    id
+    reference
+    state
+    datetime
+    rejectionReason
+    party {
+      id
+    }
+    terms {
+      closingDatetime
+      enactmentDatetime
+      change {
+        ... on NewMarket {
+          instrument {
+            name
+          }
+        }
+        ... on UpdateMarket {
+          marketId
+        }
+        ... on NewAsset {
+          __typename
+          symbol
+          source {
+            ... on BuiltinAsset {
+              maxFaucetAmountMint
+            }
+            ... on ERC20 {
+              contractAddress
+            }
+          }
+        }
+        ... on UpdateNetworkParameter {
+          networkParameter {
+            key
+            value
+          }
+        }
+      }
+    }
+    votes {
+      yes {
+        totalTokens
+        totalNumber
+        votes {
+          value
+          party {
+            id
+            stakingSummary {
+              currentStakeAvailable
+            }
+          }
+          datetime
+        }
+      }
+      no {
+        totalTokens
+        totalNumber
+        votes {
+          value
+          party {
+            id
+            stakingSummary {
+              currentStakeAvailable
+            }
+          }
+          datetime
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/markets/Markets.graphql
+
+query MarketsQuery {
+  markets {
+    id
+    fees {
+      factors {
+        makerFee
+        infrastructureFee
+        liquidityFee
+      }
+    }
+    tradableInstrument {
+      instrument {
+        name
+        metadata {
+          tags
+        }
+        id
+        code
+        product {
+          ... on Future {
+            settlementAsset {
+              id
+              name
+              decimals
+              globalRewardPoolAccount {
+                balance
+              }
+            }
+          }
+        }
+      }
+      riskModel {
+        ... on LogNormalRiskModel {
+          tau
+          riskAversionParameter
+          params {
+            r
+            sigma
+            mu
+          }
+        }
+        ... on SimpleRiskModel {
+          params {
+            factorLong
+            factorShort
+          }
+        }
+      }
+      marginCalculator {
+        scalingFactors {
+          searchLevel
+          initialMargin
+          collateralRelease
+        }
+      }
+    }
+    decimalPlaces
+    openingAuction {
+      durationSecs
+      volume
+    }
+    priceMonitoringSettings {
+      parameters {
+        triggers {
+          horizonSecs
+          probability
+          auctionExtensionSecs
+        }
+      }
+    }
+    liquidityMonitoringParameters {
+      triggeringRatio
+      targetStakeParameters {
+        timeWindow
+        scalingFactor
+      }
+    }
+    tradingMode
+    state
+    proposal {
+      id
+    }
+    state
+    accounts {
+      asset {
+        id
+        name
+      }
+      balance
+      type
+    }
+    data {
+      markPrice
+      bestBidPrice
+      bestBidVolume
+      bestOfferPrice
+      bestOfferVolume
+      bestStaticBidPrice
+      bestStaticBidVolume
+      bestStaticOfferPrice
+      bestStaticOfferVolume
+      midPrice
+      staticMidPrice
+      timestamp
+      openInterest
+      auctionEnd
+      auctionStart
+      indicativePrice
+      indicativeVolume
+      trigger
+      extensionTrigger
+      targetStake
+      suppliedStake
+      priceMonitoringBounds {
+        minValidPrice
+        maxValidPrice
+        trigger {
+          auctionExtensionSecs
+          probability
+        }
+        referencePrice
+      }
+      marketValueProxy
+      liquidityProviderFeeShare {
+        party {
+          id
+        }
+        equityLikeShare
+        averageEntryValuation
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/network-parameters/NetworkParameters.graphql
+
+query NetworkParametersQuery {
+  networkParameters {
+    key
+    value
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/oracles/OracleSpecs.graphql
+
+query OracleSpecs {
+  oracleSpecsConnection {
+    edges {
+      node {
+        status
+        id
+        createdAt
+        updatedAt
+        pubKeys
+        filters {
+          key {
+            name
+            type
+          }
+          conditions {
+            value
+            operator
+          }
+        }
+        data {
+          pubKeys
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/parties/PartyAssets.graphql
+
+query PartyAssetsQuery($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    delegations {
+      amount
+      node {
+        id
+        name
+      }
+      epoch
+    }
+    stakingSummary {
+      currentStakeAvailable
+    }
+    accounts {
+      asset {
+        name
+        id
+        decimals
+        symbol
+        source {
+          __typename
+          ... on ERC20 {
+            contractAddress
+          }
+        }
+      }
+      type
+      balance
+    }
+  }
+}
+
+    
+
+# File: apps/explorer/src/app/routes/validators/Nodes.graphql
+
+query NodesQuery {
+  nodes {
+    id
+    name
+    infoUrl
+    avatarUrl
+    pubkey
+    tmPubkey
+    ethereumAddress
+    location
+    stakedByOperator
+    stakedByDelegates
+    stakedTotal
+    pendingStake
+    epochData {
+      total
+      offline
+      online
+    }
+    status
+  }
+}
+
+    
+
+# File: apps/token/client.graphql
+
+extend type Delegation {
+  "The amount field formatted by the client"
+  amountFormatted: String!
+}
+
+extend type NodeData {
+  "The total staked field formatted by the client"
+  stakedTotalFormatted: String!
+}
+
+extend type Node {
+  "The total staked field formatted by the client"
+  stakedTotalFormatted: String!
+
+  "The pending staked field formatted by the client"
+  pendingStakeFormatted: String!
+
+  "The stakes by operator field formatted by the client"
+  stakedByOperatorFormatted: String!
+
+  "The stakes by delegates field formatted by the client"
+  stakedByDelegatesFormatted: String!
+}
+
+extend type Reward {
+  "The amount field formatted by the client"
+  amountFormatted: String!
+}
+
+extend type RewardPerAssetDetail {
+  "The total amount field formatted by the client"
+  totalAmountFormatted: String!
+}
+
+extend type AccountBalance {
+  "The balance field formatted by the client"
+  balanceFormatted: String!
+}
+
+    
+
+# File: apps/token/src/components/vega-wallet/Delegations.graphql
+
+query Delegations($partyId: ID!) {
+  epoch {
+    id
+  }
+  party(id: $partyId) {
+    id
+    delegations {
+      amountFormatted @client
+      amount
+      node {
+        id
+        name
+      }
+      epoch
+    }
+    stakingSummary {
+      currentStakeAvailable
+    }
+    accounts {
+      asset {
+        name
+        id
+        decimals
+        symbol
+        source {
+          __typename
+          ... on ERC20 {
+            contractAddress
+          }
+        }
+      }
+      type
+      balance
+    }
+  }
+}
+
+    
+
+# File: apps/token/src/hooks/NetworkParams.graphql
+
+query NetworkParams {
+  networkParameters {
+    key
+    value
+  }
+}
+
+    
+
+# File: apps/token/src/lib/client.graphql
+
+extend type Proposal {
+  "Whether or the not the proposal is processing on the blockchain"
+  pending: Boolean!
+  "Generated name for the proposal"
+  name: String!
+}
+
+extend type Node {
+  pendingStakeFormatted: String!
+  stakedByOperatorFormatted: String!
+  stakedByDelegatesFormatted: String!
+  stakedTotalFormatted: String!
+}
+
+extend type Delegation {
+  amountFormatted: String!
+}
+
+extend type NodeData {
+  stakedTotalFormatted: String!
+}
+
+extend type Reward {
+  amountFormatted: String!
+}
+
+extend type RewardPerAssetDetail {
+  totalAmountFormatted: String!
+}
+
+extend type AccountBalance {
+  balanceFormatted: String!
+}
+
+    
+
+# File: apps/token/src/routes/governance/components/vote-details/Stake.graphql
+
+query VoteButtons($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    stakingSummary {
+      currentStakeAvailable
+    }
+  }
+}
+
+    
+
+# File: apps/token/src/routes/governance/Proposal.graphql
+
+fragment ProposalFields on Proposal {
+  id
+  reference
+  state
+  datetime
+  rejectionReason
+  errorDetails
+  party {
+    id
+  }
+  terms {
+    closingDatetime
+    enactmentDatetime
+    change {
+      ... on NewMarket {
+        decimalPlaces
+        metadata
+        instrument {
+          name
+          code
+          futureProduct {
+            settlementAsset {
+              symbol
+            }
+          }
+        }
+      }
+      ... on UpdateMarket {
+        marketId
+      }
+      ... on NewAsset {
+        __typename
+        name
+        symbol
+        source {
+          ... on BuiltinAsset {
+            __typename
+            maxFaucetAmountMint
+          }
+          ... on ERC20 {
+            __typename
+            contractAddress
+          }
+        }
+      }
+      ... on UpdateNetworkParameter {
+        networkParameter {
+          key
+          value
+        }
+      }
+      ... on UpdateAsset {
+        quantum
+        source {
+          ... on UpdateERC20 {
+            lifetimeLimit
+            withdrawThreshold
+          }
+        }
+      }
+    }
+  }
+  votes {
+    yes {
+      totalTokens
+      totalNumber
+      totalEquityLikeShareWeight
+      votes {
+        value
+        party {
+          id
+          stakingSummary {
+            currentStakeAvailable
+          }
+        }
+        datetime
+      }
+    }
+    no {
+      totalTokens
+      totalNumber
+      totalEquityLikeShareWeight
+      votes {
+        value
+        party {
+          id
+          stakingSummary {
+            currentStakeAvailable
+          }
+        }
+        datetime
+      }
+    }
+  }
+}
+
+query Proposal($proposalId: ID!) {
+  proposal(id: $proposalId) {
+    ...ProposalFields
+  }
+}
+
+query Proposals {
+  proposals {
+    ...ProposalFields
+  }
+}
+
+    
+
+# File: apps/token/src/routes/home/NodeData.graphql
+
+query NodeData {
+  nodeData {
+    stakedTotal
+    stakedTotalFormatted @client
+  }
+}
+
+    
+
+# File: apps/token/src/routes/rewards/home/Rewards.graphql
+
+query Rewards($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    rewardDetails {
+      asset {
+        id
+        symbol
+      }
+      rewards {
+        rewardType
+        asset {
+          id
+        }
+        party {
+          id
+        }
+        epoch {
+          id
+        }
+        amount
+        amountFormatted @client
+        percentageOfTotal
+        receivedAt
+      }
+      totalAmount
+      totalAmountFormatted @client
+    }
+    delegations {
+      amount
+      amountFormatted @client
+      epoch
+    }
+  }
+  epoch {
+    id
+    timestamps {
+      start
+      end
+      expiry
+    }
+  }
+}
+
+    
+
+# File: apps/token/src/routes/staking/associate/PartyStakeLinkings.graphql
+
+query PartyStakeLinkings($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    stakingSummary {
+      linkings {
+        edges {
+          node {
+            id
+            txHash
+            status
+          }
+        }
+      }
+    }
+  }
+}
+
+    
+
+# File: apps/token/src/routes/staking/home/Nodes.graphql
+
+fragment NodesFragment on Node {
+  avatarUrl
+  id
+  name
+  pubkey
+  stakedTotal
+  stakedTotalFormatted @client
+  pendingStake
+  pendingStakeFormatted @client
+  rankingScore {
+    rankingScore
+    stakeScore
+    performanceScore
+    votingPower
+    status
+  }
+}
+
+query Nodes {
+  epoch {
+    id
+    timestamps {
+      start
+      end
+      expiry
+    }
+  }
+  nodesConnection {
+    edges {
+      node {
+        ...NodesFragment
+      }
+    }
+  }
+  nodeData {
+    stakedTotal
+    stakedTotalFormatted @client
+  }
+}
+
+    
+
+# File: apps/token/src/routes/staking/node/PartyDelegations.graphql
+
+query PartyDelegations($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    delegations {
+      amount
+      amountFormatted @client
+      node {
+        id
+      }
+      epoch
+    }
+  }
+  epoch {
+    id
+  }
+}
+
+    
+
+# File: apps/token/src/routes/staking/node/Staking.graphql
+
+query Staking($partyId: ID!) {
+  party(id: $partyId) {
+    id
+    stakingSummary {
+      currentStakeAvailable
+    }
+    delegations {
+      amount
+      amountFormatted @client
+      epoch
+      node {
+        id
+      }
+    }
+  }
+  epoch {
+    id
+    timestamps {
+      start
+      end
+      expiry
+    }
+  }
+  nodesConnection {
+    edges {
+      node {
+        id
+        name
+        pubkey
+        infoUrl
+        location
+        ethereumAddress
+        stakedByOperator
+        stakedByDelegates
+        stakedTotal
+        pendingStake
+        stakedByOperatorFormatted @client
+        stakedByDelegatesFormatted @client
+        stakedTotalFormatted @client
+        pendingStakeFormatted @client
+        epochData {
+          total
+          offline
+          online
+        }
+        status
+        rankingScore {
+          rankingScore
+          stakeScore
+          performanceScore
+          votingPower
+          stakeScore
+        }
+      }
+    }
+  }
+  nodeData {
+    stakedTotal
+    stakedTotalFormatted @client
+    totalNodes
+    inactiveNodes
+    validatingNodes
+    uptime
+  }
+}
+
+    
+
+# File: apps/trading/client.graphql
+
+extend type Withdrawal {
+  "Whether or the not the withdrawal is being processed on Ethereum"
+  pendingOnForeignChain: Boolean!
+}
+
+    

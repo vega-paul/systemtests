@@ -52,6 +52,11 @@ def test_Assets():
 
 
 def test_graphql_front_end_queries(context, input_params=None):
+    try:
+        utils.fetch_latest_fe_graphql_queries_file()
+    except Exception:
+        assert False, "Failed to fetch latest graphql queries file"
+
     graphql_queries = utils.get_graphql_queries_from_file()
     total_queries = 0
     total_queries_run = 0
