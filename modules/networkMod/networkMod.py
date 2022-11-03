@@ -2404,7 +2404,7 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
         except grpc.FutureTimeoutError as e:
             logging.info(f"Node {node.get_name()} currently unavailable.")
             return False
-        # TODO: Also check data node.
+        Network.wait_for_data_node_ready(5)
         logging.info(f"All nodes report correct version and block height > upgrade block.")
         return True
 

@@ -194,9 +194,14 @@ class Network:
                 break
             time.sleep(1)
         assert _network_up()
+        Network.wait_for_data_node_ready(timeout=timeout - (time.time() - start))
+        logging.info("Network is ready.")
 
-        now = int(time.time() * 10000000)
+    @staticmethod
+    def wait_for_data_node_ready(timeout):
+        start = time.time()
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
+        now = int(time.time() * 10000000)
         epoch_start = None
         epoch_expiry = None
         while time.time() <= start + timeout:
@@ -218,7 +223,6 @@ class Network:
             time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
-        logging.info("Network is ready.")
 
     @staticmethod
     def node_up(network_node):
@@ -343,9 +347,9 @@ class Network:
         # Wipe context object, since nonoe of those pubkeys apply anymore
         context = settings.get_context()
         context.clear()
+        Network.wait_for_network_ready()
         Network.context_setup(context)
         # And restart the scanners, preserving old events from before the restart, for later viewing.
-        Network.wait_for_network_ready()
         conftest.restart_scanners(clean=False)
 
     @staticmethod
