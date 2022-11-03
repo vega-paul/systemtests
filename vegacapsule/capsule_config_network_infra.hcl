@@ -146,12 +146,6 @@ EOT
       visor_run_conf_file = "./net_configs/visor_run.tmpl"
       visor_conf_file = "./net_configs/visor_config.tmpl"
     }
-    pre_start_probe {
-      postgres {
-        connection = "user=vega dbname=vega password=vega port=5532 sslmode=disable"
-        query = "select 10 + 10"
-      }
-    }
   }
 
   smart_contracts_addresses_file = "./smart_contracts_addresses.json"
