@@ -43,7 +43,8 @@ def set_future_version_tag():
     global FUTURE_VERSION_TAG
     # Expect to be built and available at settings.default_home_path.parent, named "vega-v99.99.0+dev*"
     # Later, we may make a more intelligent decision about which builds should be available, i.e: based on env vars.
-    future_version_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, "vega-v99.99.0+dev")
+    FUTURE_VERSION_TAG = "vega-v99.99.0+dev"
+    future_version_path = pathlib.Path(settings.NETWORK_HOME_PATH.parent, FUTURE_VERSION_TAG)
     assert pathlib.Path(future_version_path).exists(), f"Need {FUTURE_VERSION_TAG} available to run these tests."
     # However, the version might report a slightly different version number, due to compilation settings
     # i.e: Appends a hash and/or .modified if different to checked-in code.

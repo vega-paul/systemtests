@@ -191,9 +191,23 @@ build-vega-tools:
 .PHONY: build-vega-core
 build-vega-core:
 	@echo "Build vega core: Start"
+	@cd "${VEGA_DIR}" && echo "Version is"`cat version/version.go | grep 'v[0-9].'` | sed 's/cliVersion = //g'
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-linux ./cmd/vega
 	@echo "Build vega core: End"
+
+.PHONY: build-vega-core-upgrade-version
+build-vega-core-upgrade-version:
+	@echo "Building vega core upgrade version: Start"
+	@echo "Modifying vega version.go"
+	@cd "${VEGA_DIR}" && cp version/version.go version/version.go.bk && \
+		sed -i 's/"v0.*"/"v99.99.0+dev"/g' version/version.go
+	@cd "${VEGA_DIR}" && echo "Version is"`cat version/version.go | grep 'v[0-9].'` | sed 's/cliVersion = //g'
+	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-v99.99.0+dev-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-v99.99.0+dev-linux ./cmd/vega
+	@echo "Resetting vega version.go"
+	@cd "${VEGA_DIR}" && mv version/version.go.bk version/version.go
+	@echo "Building vega core upgrade version: Start"
 
 .PHONY: build-visor
 build-visor:
@@ -218,6 +232,7 @@ rebuild: vegacapsule-check \
 		 vegacapsule-prepare \
 		 build-vegacapsule \
 		 build-vega-core \
+		 build-vega-core-upgrade-version \
 		 build-visor \
 		 build-data-node \
 		 build-vega-tools \
@@ -233,6 +248,7 @@ rebuild: vegacapsule-check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/vega-v99.99.0+dev-${GOARCH}" "./vega-v99.99.0+dev" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
 		&& cp "${VEGA_DIR}/data-node-${GOARCH}" "./data-node" \
 		&& cp "${VEGA_DIR}/vegawallet-${GOARCH}" "./vegawallet"
