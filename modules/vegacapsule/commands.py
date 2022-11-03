@@ -8,6 +8,17 @@ from settings import *
 from modules.apiMod import apiMod
 
 
+def _subprocess_run(command):
+    """
+    Runs a command with correct environment, returning output.
+    """
+    return subprocess.run(command,
+                          capture_output=True,
+                          universal_newlines=True,
+                          encoding='UTF-8',
+                          env=dict(os.environ, PATH=":".join(sys.path)))
+
+
 def list_validators(raw=False):
     """
     Return a list of all the nodes with mode==validator in the network
@@ -15,10 +26,7 @@ def list_validators(raw=False):
         list[Nodes()]: a list of validator nodes
     """
     command = [VEGACAPSULE_BIN, "nodes", "ls", "--home-path", str(NETWORK_HOME_PATH)]
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     out = output.stdout
     all_nodes = json.loads(out)
@@ -50,10 +58,7 @@ def add_validator(mode, start_node=True):
     command = [VEGACAPSULE_BIN, "nodes", "add", "--start=" + str(start_node).lower(), "--base-on", based_on["Name"],
                "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -68,7 +73,7 @@ def remove_validator(to_remove):
     """
     command = [VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    subprocess.check_call(command)
+    subprocess.check_call(command, env=dict(os.environ, PATH=":".join(sys.path)))
 
 
 def start_node(to_start):
@@ -79,11 +84,7 @@ def start_node(to_start):
     """
 
     command = [VEGACAPSULE_BIN, "nodes", "start", "--name", to_start, "--home-path", str(NETWORK_HOME_PATH)]
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8',
-                            env=dict(os.environ, PATH=":".join(sys.path)))
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -97,10 +98,7 @@ def stop_node(to_stop):
     """
     command = [VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -112,11 +110,7 @@ def start_network():
     """
     command = [VEGACAPSULE_BIN, "network", "start", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8',
-                            env=dict(os.environ, PATH=":".join(sys.path)))
+    output = _subprocess_run(command)
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -127,10 +121,7 @@ def unsafe_reset_all():
     """
     command = [VEGACAPSULE_BIN, "nodes", "unsafe-reset-all", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -144,10 +135,7 @@ def stop_network(nodes_only=False):
         command.append("--nodes-only")
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
     logging.info(output.stdout)
     logging.info(output.stderr)
 
@@ -162,11 +150,7 @@ def restore_checkpoint(checkpoint_file=None):
     command = [VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
                "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8',
-                            env=dict(os.environ, PATH=":".join(sys.path)))
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -179,11 +163,7 @@ def update_network_with_genesis(genesis_file):
     command = [VEGACAPSULE_BIN, "template", "genesis", "--path", f"{genesis_file}", "--update-network",
                "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8',
-                            env=dict(os.environ, PATH=":".join(sys.path)))
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -204,10 +184,7 @@ def protocol_upgrade(run_config_path, release_tag):
                # Set to nonsense value until fixed.
                ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -223,10 +200,12 @@ def bootstrap(config_file):
                "--home-path", str(NETWORK_HOME_PATH),
                ]
     logging.info(" ".join(command))
+    # Manually run subprocess command so that we can override cwd as well.
     output = subprocess.run(command,
                             capture_output=True,
                             universal_newlines=True,
                             encoding='UTF-8',
+                            env=dict(os.environ, PATH=":".join(sys.path)),
                             cwd=NETWORK_HOME_PATH.parent,
                             )
 
@@ -241,13 +220,11 @@ def ethereum_wait():
     command = [VEGACAPSULE_BIN, "ethereum", "wait",
                ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
+
 
 def get_smart_contract_addresses():
     """
@@ -256,15 +233,13 @@ def get_smart_contract_addresses():
     command = [VEGACAPSULE_BIN, "state", "get-smartcontracts-addresses", "--home-path", str(NETWORK_HOME_PATH)
                ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     out = output.stdout
     logging.info(out)
     logging.info(output.stderr)
     return out
+
 
 def multisig_init():
     """
@@ -273,10 +248,7 @@ def multisig_init():
     command = [VEGACAPSULE_BIN, "ethereum", "multisig", "init", "--home-path", str(NETWORK_HOME_PATH)
                ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)
