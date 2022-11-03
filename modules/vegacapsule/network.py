@@ -152,8 +152,8 @@ class Network:
             Network.start_network()
 
         if check_ready:
-            Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
             conftest.restart_scanners(clean=False)
+            Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
 
         return lnlMod.convert_to_json(checkpoint_file)
 
