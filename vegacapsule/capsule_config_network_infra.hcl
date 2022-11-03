@@ -124,7 +124,14 @@ EOT
     count = 1
     mode = "full"
     use_data_node = true
-    
+
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega password=vega port=5532 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
+
     config_templates {
       vega_file = "./net_configs/vega_full.tmpl"
       data_node_file = "./net_configs/data_node_full.tmpl"
