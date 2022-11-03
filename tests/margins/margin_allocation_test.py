@@ -35,16 +35,16 @@ Pegged GTC (parked in auction * ) (0011-MARA-017)
 
 @pytest.mark.full
 @pytest.mark.mara
-@pytest.mark.parametrize('tif, duration',[
+@pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
     ('GFN', None),
     ('GTT', 300)
 ])
 def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
-                                             proposer,
-                                             tif,
-                                             duration
-                                             ):
+                                                                        proposer,
+                                                                        tif,
+                                                                        duration
+                                                                        ):
     """
     0011-MARA-005
     If an order is partially filled then the margin is requirements are recalculated reflecting the reduced order size
@@ -76,22 +76,25 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                            tforce=tif,
                                                            expireInSecs=duration
                                                            )
-    balance_after_order = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1, type="ACCOUNT_TYPE_MARGIN",
-                                                   asset=asset, market=market, wait=10)
+    balance_after_order = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1,
+                                                           type="ACCOUNT_TYPE_MARGIN",
+                                                           asset=asset, market=market, wait=10)
     logging.info(f'Margin balance for trader1 after one order is placed {balance_after_order}')
     # partially fill an order from trader1 to see margin balance going up
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
-                                                           market=market,
-                                                           size=500,  # this will fill only half the order from trader 1
-                                                           price=960,
-                                                           side="Sell",
-                                                           trader=tr2,
-                                                           tforce=tif,
-                                                           expireInSecs=duration
-                                                           )
+                                                             market=market,
+                                                             size=500,
+                                                             # this will fill only half the order from trader 1
+                                                             price=960,
+                                                             side="Sell",
+                                                             trader=tr2,
+                                                             tforce=tif,
+                                                             expireInSecs=duration
+                                                             )
     ordersMod.WaitOrderFilled(ord_ref_sell)
-    margin_balance_after_trade = accountsMod.wait_for_balance_not(balance_after_order, trader=tr1, type="ACCOUNT_TYPE_MARGIN",
-                                                   asset=asset, market=market, wait=10)
+    margin_balance_after_trade = accountsMod.wait_for_balance_not(balance_after_order, trader=tr1,
+                                                                  type="ACCOUNT_TYPE_MARGIN",
+                                                                  asset=asset, market=market, wait=10)
     logging.info(f'Margin balance for trader1 after partial trade {margin_balance_after_trade}')
 
     assert margin_balance_after_trade > start_margin_balances[0]
@@ -116,9 +119,11 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                            tforce=tif,
                                                            expireInSecs=duration
                                                            )
-    margin_balance_after_second_trade = accountsMod.wait_for_balance_not(margin_balance_after_trade, trader=tr1, type="ACCOUNT_TYPE_MARGIN",
-                                                   asset=asset, market=market)
-    logging.info(f'Margin balance for trader1 after other trade with different traders {margin_balance_after_second_trade}')
+    margin_balance_after_second_trade = accountsMod.wait_for_balance_not(margin_balance_after_trade, trader=tr1,
+                                                                         type="ACCOUNT_TYPE_MARGIN",
+                                                                         asset=asset, market=market)
+    logging.info(
+        f'Margin balance for trader1 after other trade with different traders {margin_balance_after_second_trade}')
 
     assert margin_balance_after_second_trade < margin_balance_after_trade
 
@@ -131,10 +136,10 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     ('GTT', 300),
 ])
 def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context,
-                                             proposer,
-                                             tif,
-                                             duration
-                                             ):
+                                                                         proposer,
+                                                                         tif,
+                                                                         duration
+                                                                         ):
     """
     Margin is correctly calculated for all order types in continuous trading:
     Pegged GTT (0011-MARA-010)
@@ -169,13 +174,13 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
                                                     )
 
     margin_balance_tr1_after_order = accountsMod.wait_for_balance_not(start_margin_balance, trader=tr1,
-                                                           type="ACCOUNT_TYPE_MARGIN",
-                                                           asset=asset, market=market, wait=10)
+                                                                      type="ACCOUNT_TYPE_MARGIN",
+                                                                      asset=asset, market=market, wait=10)
     logging.info(f'Margin after pegged order is placed {margin_balance_tr1_after_order}')
 
     ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-999)
 
     margin_balance_tr1_after_amendment = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
-                                                                      type="ACCOUNT_TYPE_MARGIN",
-                                                                      asset=asset, market=market, wait=10)
+                                                                          type="ACCOUNT_TYPE_MARGIN",
+                                                                          asset=asset, market=market, wait=10)
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
