@@ -70,6 +70,7 @@
 - [1191](https://github.com/vegaprotocol/system-tests/pull/1191) - Run LNL pipeline in vegacapsule
 - [1351](https://github.com/vegaprotocol/system-tests/pull/1351) - Fix LNL test scenario and add docs
 - [1355](https://github.com/vegaprotocol/system-tests/pull/1355) - Enable De-History
+- [1355](https://github.com/vegaprotocol/system-tests/pull/1384) - Fetch Front End `GraphQL` queries from `GitHub` when running `GraphQL` tests
 
 
 ### 🔨 Chores

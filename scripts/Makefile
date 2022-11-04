@@ -388,6 +388,7 @@ run-tests: vegacapsule-check
 		-e "USE_CACHE=${USE_CACHE}" \
 		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
 		-e "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}" \
+		-e "GITHUB_API_TOKEN=${GITHUB_API_TOKEN}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/usr/local/bin/vegatools" \
