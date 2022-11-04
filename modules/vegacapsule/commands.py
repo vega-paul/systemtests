@@ -78,10 +78,7 @@ def remove_validator(to_remove):
     """
     command = [VEGACAPSULE_BIN, "nodes", "remove", "--name", to_remove, "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
-    output = _subprocess_run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = _subprocess_run(command)
 
     logging.info(output.stdout)
     logging.info(output.stderr)

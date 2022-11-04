@@ -201,7 +201,7 @@ class Network:
     def wait_for_data_node_ready(timeout):
         start = time.time()
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
-        now = int(time.time() * 10000000)
+        now = int(time.time() * 1000000000)
         epoch_start = None
         epoch_expiry = None
         while time.time() <= start + timeout:

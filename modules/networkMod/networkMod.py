@@ -2382,7 +2382,7 @@ def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
     return evts
 
 
-def wait_for_upgrade(upgrade_block_height, release_tag, timeout=80):
+def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
     """Waits until upgrade has taken places."""
     start = time.time()
     def upgrade_done():
