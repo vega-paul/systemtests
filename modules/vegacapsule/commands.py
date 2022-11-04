@@ -29,7 +29,11 @@ def list_validators(raw=False):
     output = _subprocess_run(command)
 
     out = output.stdout
-    all_nodes = json.loads(out)
+    try:
+        all_nodes = json.loads(out)
+    except json.decoder.JSONDecodeError:
+        raise Exception(f"Error decoding json when listing validators: {out}")
+
     nodes = list(all_nodes.values())
     nodes.sort(key=lambda n: n["Index"])
     if raw:
