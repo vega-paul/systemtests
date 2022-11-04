@@ -403,6 +403,13 @@ EOT
     mode = "full"
     use_data_node = true
 
+    pre_start_probe {
+      postgres {
+        connection = "user=vega dbname=vega password=vega port=5232 sslmode=disable"
+        query = "select 10 + 10"
+      }
+    }
+
     config_templates {
 
 // ============================
