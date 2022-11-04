@@ -2382,9 +2382,9 @@ def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
     return evts
 
 
-def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
+def wait_for_upgrade(upgrade_block_height, release_tag, timeout=80):
     """Waits until upgrade has taken places."""
-
+    start = time.time()
     def upgrade_done():
         try:
             for node in Network.list_nodes(mode="validator"):
@@ -2404,7 +2404,7 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
         except grpc.FutureTimeoutError as e:
             logging.info(f"Node {node.get_name()} currently unavailable.")
             return False
-        Network.wait_for_data_node_ready(5)
+        Network.wait_for_data_node_ready((now + timeout) - time.time())
         logging.info(f"All nodes report correct version and block height > upgrade block.")
         return True
 

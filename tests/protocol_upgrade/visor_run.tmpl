@@ -17,7 +17,7 @@ name = "genesis"
 [data_node]
     [data_node.binary]
     # Upgrade binary is annoyingly not copied, so have to tell it where it lives.
-    # path = "../../../../vega-v99.99.0+dev"
+    path = "../../../../vega-v99.99.0+dev"
     args = ["datanode", "node",
       "--home", "{{ .NodeSet.DataNode.HomeDir }}", "--sqlstore.wipe-on-startup=false",
     ]
