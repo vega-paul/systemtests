@@ -109,3 +109,6 @@ vegacapsule/**
 !vegacapsule/**/*.hcl
 !vegacapsule/net_configs
 checkpoints/
+
+# API
+tests/API/grpc-rest-bindings.yml

@@ -161,3 +161,4 @@
 - [1323](https://github.com/vegaprotocol/system-tests/pull/1323) - Tests for `0020-APIS-core_api.md`
 - [1333](https://github.com/vegaprotocol/system-tests/pull/1333) - Additional tests for `0039-MKTD-market_depth_calculation.md`
 - [1324](https://github.com/vegaprotocol/system-tests/pull/1324) - Tests for GraphQL queries
+- [1400](https://github.com/vegaprotocol/system-tests/pull/1400) - Tests for `0017-PART-party.md`

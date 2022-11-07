@@ -2273,13 +2273,12 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err_message=None, expect_e
 
 def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
     now = time.time()
-    prop = GetProposalByID(prop_id)
-    while time.time() <= now + wait:
+    while now + wait > time.time():
+        prop = GetProposalByID(prop_id)
         if len(prop['data']['no']) == no and len(prop['data']['yes']) == yes:
             break
         logging.info(f"Did not find expected number of proposal votes.")
         time.sleep(0.2)
-        prop = GetProposalByID(prop_id)
     logging.info(f"Found {len(prop['data']['no'])} no and {len(prop['data']['no'])} no votes.")
     assert len(prop['data']['no']) == no and len(prop['data']['yes']) == yes
 

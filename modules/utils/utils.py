@@ -4,6 +4,8 @@ import sys
 # processes will import this file first, since worker_init lives here.
 from typing import List
 
+import requests
+
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
@@ -30,7 +32,6 @@ from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
 import git
-
 import random
 import datetime
 
@@ -1326,7 +1327,6 @@ def fetch_latest_fe_graphql_queries_file():
     # Remove the zip file and clean up after ourselves
     if os.path.exists(zip_file_path):
         os.remove(zip_file_path)
-
 
 def get_graphql_queries_from_file():
     # All the graphql queries used by the front end team are generated as a file by a script
