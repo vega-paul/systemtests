@@ -1,9 +1,8 @@
 import logging
-import os
-import pytest
 import time
-from decorators import timefunc
+import pytest
 
+from decorators import timefunc
 from modules.govMod.governMod import NetworkParam
 from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
@@ -14,9 +13,7 @@ from modules.vegacapsule import network, vega_commands
 import urllib.parse
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
-import yaml
-from definitions import ROOT_DIR
-from settings import api_v2_url, BASE_URL
+from settings import api_v2_url, BASE_URL, ROOT_DIR
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
@@ -25,18 +22,7 @@ rest_base_url = BASE_URL['data_rest_url']
 api = apiMod.API()
 
 
-def get_yaml(yaml_file):
-    with open(yaml_file) as file:
-        rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-        logging.info(f'{rest_bindings=}')
-    selectors = {}
-    for item in rest_bindings.get("http").get("rules"):
-        selectors[item.get("selector")] = item.get("get")
-
-    return selectors
-
-
-selectors = get_yaml(f'{ROOT_DIR}/tests/API/grpc-rest-bindings.yml')
+selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
 market_id = ""
 
 
@@ -616,7 +602,7 @@ def test_party_endpoint(context):
 
 @pytest.mark.full
 @pytest.mark.rest
-def test_governanace_endpoint(context):
+def test_governance_endpoint(context):
     governance_url = urllib.parse.urljoin(api_v2_url,
                                           selectors["datanode.api.v2.TradingDataService.ListGovernanceData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[governance_url])

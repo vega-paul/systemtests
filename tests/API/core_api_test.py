@@ -1,43 +1,31 @@
 import pytest
-from web3.exceptions import ContractLogicError
-
-from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
-from modules.govMod import governMod
-from modules.govMod.governMod import Market, Asset
-from modules.networkMod import networkMod
-from modules.orderMod import ordersMod
-from modules.vegacapsule import network
-
-import modules.vegacapsule as vc
-
 import json
-from modules.utils import utils
-
 import requests
-from settings import api_v2_url, BASE_URL
 import yaml
-from definitions import ROOT_DIR
 import urllib.parse
 import string
 import random
+import base64
+from modules.assetsMod import astsMod
+from modules.govMod import governMod
+from modules.govMod.governMod import Asset
+from modules.networkMod import networkMod
+from modules.utils import utils
 from modules.apiMod import apiMod
-api = apiMod.API()
-
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson, MessageToDict
-from modules.walletMod import walletsMod
 from settings import *
 from modules.govMod.governMod import NetworkParam, Market,wait_for_proposal_votes, wait_for_proposal_state
 from modules.marketTrad import marketsTrading
-import time
-
 import vega.api.v1.core_pb2 as core_proto
 import vega.commands.v1.commands_pb2 as commands_protos
 import vega.commands.v1.transaction_pb2 as transaction_proto
 from modules.walletMod import walletsMod as Wallet
 import vega.commands.v1.signature_pb2 as signature_proto
-import base64
+
+
+api = apiMod.API()
+
 
 rest_base_url = BASE_URL['data_rest_url']
 core_rest_base_url = BASE_URL['core_rest_url']
@@ -79,7 +67,7 @@ def get_key_node_details():
     return block_height, block_hash, chain_id
 
 
-selectors = get_yaml(f'{ROOT_DIR}/tests/API/grpc-rest-bindings.yml')
+selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
 
 # TODO: change grpc to grpc
 
