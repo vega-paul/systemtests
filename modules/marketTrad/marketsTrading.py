@@ -571,8 +571,6 @@ def AssertPositions(
 
 
 def get_market(marketId=None, wait=10):
-    # request = trd.MarketByIDRequest(market_id=marketId)
-    # response = api.grpc_stub_trd_data.MarketByID(request)
     request = trd_v2.GetMarketRequest(market_id=marketId)
     now = time.time()
     while now + wait > time.time():
