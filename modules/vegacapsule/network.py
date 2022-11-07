@@ -328,29 +328,32 @@ class Network:
 
         shutil.move(logs_dir, tmp_logs_dir)
         shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
-        # Bootstrap the new network
-        vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
-        # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
-        vegacapsule.ethereum_wait()
-        os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
-        addresses = vegacapsule.get_smart_contract_addresses()
-        with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
-            addr_file.write(addresses)
 
-        # Supposed to do something similar for validators:
-        validators = vegacapsule.list_validators(raw=True)
-        with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
-            v_file.write(validators)
+        # No matter what, copy the original logs back so that we can investigate all failures in the run
+        try:
+            # Bootstrap the new network
+            vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
+            # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
+            vegacapsule.ethereum_wait()
+            os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
+            addresses = vegacapsule.get_smart_contract_addresses()
+            with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
+                addr_file.write(addresses)
 
-        # Must also init multisig
-        vegacapsule.multisig_init()
-        # Wipe context object, since nonoe of those pubkeys apply anymore
-        context = settings.get_context()
-        context.clear()
-        Network.wait_for_network_ready()
+            # Supposed to do something similar for validators:
+            validators = vegacapsule.list_validators(raw=True)
+            with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
+                v_file.write(validators)
 
-        # Copy logs back so that we can investigate problems earlier in the run, when they arise.
-        shutil.copytree(tmp_logs_dir, logs_dir, dirs_exist_ok=True)
+            # Must also init multisig
+            vegacapsule.multisig_init()
+            # Wipe context object, since nonoe of those pubkeys apply anymore
+            context = settings.get_context()
+            context.clear()
+            Network.wait_for_network_ready()
+
+        finally:
+            shutil.copytree(tmp_logs_dir, logs_dir, dirs_exist_ok=True)
 
         # Now sort supporting test infrastructure to be OK with the new network
         Network.context_setup(context)
