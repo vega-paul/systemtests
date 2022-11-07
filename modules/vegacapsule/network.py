@@ -320,12 +320,12 @@ class Network:
         # manually, since vegacapsule doesn't reset visor config cases.
         vegacapsule.stop_network()
         # Temp relocate the logs dir and hcl used to start the network.
-        # TODO: Need to copy the logs back so that they get exported later.!
         logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
         tmp_logs_dir = str(pathlib.Path(NETWORK_HOME_PATH.parent, "tmp_logs"))
 
         if os.path.exists(tmp_logs_dir):
             shutil.rmtree(tmp_logs_dir)
+
         shutil.move(logs_dir, tmp_logs_dir)
         shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
         # Bootstrap the new network
@@ -348,8 +348,12 @@ class Network:
         context = settings.get_context()
         context.clear()
         Network.wait_for_network_ready()
+
+        # Copy logs back so that we can investigate problems earlier in the run, when they arise.
+        shutil.copytree(tmp_logs_dir, logs_dir, dirs_exist_ok=True)
+
+        # Now sort supporting test infrastructure to be OK with the new network
         Network.context_setup(context)
-        # And restart the scanners, preserving old events from before the restart, for later viewing.
         conftest.restart_scanners(clean=False)
 
     @staticmethod
