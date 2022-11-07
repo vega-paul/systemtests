@@ -295,7 +295,7 @@ def test_PeggedOrderActive(
                                                     )
     # wallet will reject
 
-    assert "is expected to have a time in force of type GTT or GTC when the order is pegged" in wallet_response
+    assert "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged" in wallet_response
 
 
 @pytest.mark.smoke
