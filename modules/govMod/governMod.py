@@ -485,7 +485,7 @@ class NetworkParam(Proposal):
 
     _needs_validation_timestamp = False
 
-    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=13, keyChange=None,
+    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, keyChange=None,
                  valChange=None):
         super().__init__()
         self.context = context
