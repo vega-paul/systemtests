@@ -1290,7 +1290,7 @@ def test_OpenAuction_InvalidGTTOrders(
                 "IOC",
                 "bestOfferPrice",
                 1005,
-                "is expected to have a time in force of type GTT or GTC when the order is pegged",
+                "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
             ],
             [
                 15,
@@ -1299,7 +1299,7 @@ def test_OpenAuction_InvalidGTTOrders(
                 "FOK",
                 "bestBidPrice",
                 -1500,
-                "is expected to have a time in force of type GTT or GTC when the order is pegged",
+                "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
             ],
             [
                 25,
@@ -1308,7 +1308,7 @@ def test_OpenAuction_InvalidGTTOrders(
                 "GFN",
                 "bestBidPrice",
                 -1500,
-                "is expected to have a time in force of type GTT or GTC when the order is pegged",
+                "must be positive or zero",
             ],
             [
                 15,
@@ -1317,7 +1317,7 @@ def test_OpenAuction_InvalidGTTOrders(
                 "GFA",
                 "bestOfferPrice",
                 1500,
-                "is expected to have a time in force of type GTT or GTC when the order is pegged",
+                "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
             ],
             [
                 15,
@@ -1326,7 +1326,7 @@ def test_OpenAuction_InvalidGTTOrders(
                 "Unspecified",
                 "bestOfferPrice",
                 1500,
-                "is expected to have a time in force of type GTT or GTC when the order is pegged",
+                "is expected to have a time in force of type GTT, GTC or GFN when the order is pegged",
             ],
     ),
     indirect=True,
