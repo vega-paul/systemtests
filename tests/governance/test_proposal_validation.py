@@ -708,17 +708,17 @@ def test_WithdrawYesVoteFundsDuringVote(
     voter_pubkey = voter_details[1]
     voter_ethkey = voter_details[2]
     voter_3 = voter_details[0]
+    staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
+    logging.info(f"Voter {voter_pubkey} stake balance was {staked_bal}")
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
-                            valChange=context[network_params]['spam.protection.max.votes'], closeTimeOffset=30,
-                            enactTimeOffset=32)
+                            valChange=context[network_params]['spam.protection.max.votes'], closeTimeOffset=35,
+                            enactTimeOffset=37)
     proposal.propose(proposer, state='Open')
 
     proposal.vote(voter_profile=[voter1, voter_3, voter2],
                   vote_profile=['Y', 'Y', 'N'],
                   vote_closure_time=10)
 
-    staked_bal = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)
-    logging.info(f"Voter {voter_pubkey} stake balance was {staked_bal}")
     receipt, txn_hash = fix_staking_bridge_instance.removeStakeFromStakingBridge(staked_bal, voter_pubkey, voter_ethkey)
     assert receipt.status == 1
     staked_tokens = fix_staking_bridge_instance.stakingBridgeBalance(voter_ethkey, voter_pubkey)

@@ -1414,8 +1414,8 @@ def get_item(response, path):
 
 
 @pytest.mark.parametrize('risk_param_name, datanode_risk_path, new_value',[
-    ("rmodp_sgm", ['tradableInstrument', 'logNormalRiskModel', 'params', 'sigma'], 3),
-    ("rmodp_mu", ['tradableInstrument', 'logNormalRiskModel', 'params', 'mu'], 1),
+    ("rmodp_sgm", ['tradableInstrument', 'logNormalRiskModel', 'params', 'sigma'], 0.001),
+    ("rmodp_mu", ['tradableInstrument', 'logNormalRiskModel', 'params', 'mu'], 0.000001),
     ("rmod_tau", ['tradableInstrument', 'logNormalRiskModel', 'tau'], 0.00022815423226100844)])
 @pytest.mark.market_updates
 @pytest.mark.full
