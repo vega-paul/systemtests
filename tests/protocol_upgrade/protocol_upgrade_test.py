@@ -182,10 +182,19 @@ def test_reject_string_block_height():
     """
     (0075-PLUP-008) Proposes (string/other upgrade block)
     """
-    tag = FUTURE_VERSION_TAG
+    version = FUTURE_VERSION_TAG
     node = network.Network.list_nodes(mode="validator")[0]
-    # with pytest.raises(Exception, match="Value out of range: SOME TEXT"):
-    networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), "SOME TEXT", tag)@pytest.mark.skip("Can't submit string in in field in protos.")
+    block_height = "SOME TEXT"
+    pubkey = node.get_vega_pub_key()
+    with pytest.raises(Exception, match="'SOME TEXT' has type str, but expected one of: int, long"):
+        logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
+        submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=block_height, vega_release_tag=version)
+        req = {
+            'protocolUpgradeProposal': MessageToDict(submission, including_default_value_fields=True)
+        }
+        logging.info("ProtocolUpgradeProposal %s" % req)
+        ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=pubkey)
+        resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), ruser, req)
 
 
 @pytest.mark.full
