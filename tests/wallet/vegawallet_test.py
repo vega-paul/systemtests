@@ -891,6 +891,7 @@ def test_submit_transaction_to_node(context):
     # - set value to the hex of the signature value=signature.hex()
     #
     # Alternatively you could generate keys outside of the wallet too using some ed25519 python crypto package, and copy what the wallet does into python
+    # When a standard party must be uniquely identified, it must be identified by the public key of an ed25519 keypair (0017-PART-001)
 
     # Generate a valid Signature from one of the wallets available
     wallet_name = context["valid_proposer"][0][0]
