@@ -8,7 +8,7 @@ name: "Add Issues To Project Board"
       - opened
 env:
   GH_TOKEN: ${{ secrets.GH_NEW_CARD_TO_PROJECT }}
-  PROJECT_ID: "PN_kwDOAjbEk81yLw"
+  PROJECT_ID: ${{ secrets.CORE_PROJECT_ID }}
   ISSUE_ID: ${{ github.event.issue.node_id }}
   USER: ${{ github.actor }}
   LABEL_ID: "MDU6TGFiZWwzMjIyOTIzNDQ2"
