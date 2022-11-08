@@ -4,10 +4,11 @@ name: "Add Issues To Project Board"
 
 "on":
   issues:
-    types: [opened]
+    types:
+      - opened
 env:
   GH_TOKEN: ${{ secrets.GH_NEW_CARD_TO_PROJECT }}
-  PROJECT_ID: ${{ secrets.CORE_PROJECT_ID }}
+  PROJECT_ID: "PN_kwDOAjbEk81yLw"
   ISSUE_ID: ${{ github.event.issue.node_id }}
   USER: ${{ github.actor }}
   LABEL_ID: "MDU6TGFiZWwzMjIyOTIzNDQ2"
