@@ -184,3 +184,15 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
                                                                           type="ACCOUNT_TYPE_MARGIN",
                                                                           asset=asset, market=market, wait=10)
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
+
+
+def test_margin_calculator(market):
+    from modules.utils.margin_calculator import MarginCalculator
+
+    margin_calc = MarginCalculator(market)
+    logging.info(f'{margin_calc.scaling_factors=}')
+    logging.info(f'{margin_calc.maintenance_margin=}')
+    logging.info(f'{margin_calc.market_observable_price=}')
+    logging.info(f'{margin_calc.collateral_search_level=}')
+    logging.info(f'{margin_calc.collateral_release_level=}')
+    logging.info(f'{margin_calc.initial_level=}')

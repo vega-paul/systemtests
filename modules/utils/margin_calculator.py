@@ -268,7 +268,7 @@ class MarginCalculator:
     @property
     def market_observable_price(self):
         if self.market_data["marketTradingMode"] == "TRADING_MODE_CONTINUOUS":
-            market_observable = int(self.market_data["markPrice"])
+            market_observable = int(self.market_data["markPrice"])  #todo make sure this is the same as "settlement_mark_price"
         else:
             market_observable = int(self.market_data["indicativePrice"])
         return market_observable
@@ -329,7 +329,7 @@ class MarginCalculator:
 
     @property
     def maintenance_margin(self):
-        return max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
+        return 100 #max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
 
     @property
     def collateral_search_level(self):
