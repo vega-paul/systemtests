@@ -1242,6 +1242,7 @@ def test_bond_penalty_parameter(
         market, trader=context["pubkeys"][ruser2], only_first=False, expected_events=4
     )
 
+    # Here ruser's margin req == 603546359105840765410
     ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
@@ -1254,6 +1255,14 @@ def test_bond_penalty_parameter(
         confirm_datanode=True,
         confirm_status=True,
     )
+    # Now ruser's margin req == 6767390495844235709410, an increase of 6163844136738394944000
+    # However they only had 1396453640894159234590 in their GENERAL account, meaning 
+    # a shortfall of 4767390495844235709410 needs to come from their BOND account.
+
+    # At a penalty param of 0.1 this means a slashing amount of 476739049584423570941
+
+    # The BOND account started at 8000000000000000000000 so is slashed down to 7523260950415576429059
+    # because of the 0.1 slashing, and we end with a balance of 9523260950415576429059
     pre_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser])[
         "accounts"
     ]
@@ -1261,7 +1270,8 @@ def test_bond_penalty_parameter(
     governMod.param_change(
         context, keyChange="market.liquidity.bondPenaltyParameter", valChange="0.9"
     )
-    ordersMod.limit_order_submit(
+    # Here ruser2's margin req == 603546359105840765410
+    _, order_id = ordersMod.limit_order_submit(
         context,
         market=context["MarketID"],
         size=100,
@@ -1273,10 +1283,18 @@ def test_bond_penalty_parameter(
         confirm_datanode=True,
         confirm_status=True,
     )
+    # Now ruser2's margin req == 6696191932220770509412, an increase of 6092645573114929744002
+    # However they only had 1396453640894159234590 in their GENERAL account, meaning 
+    # a shortfall of 4696191932220770509412 needs to come from their BOND account.
 
-    post_change_lp1_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])[
+    # At a penalty param of 0.9 this means a slashing amount of 4226572738998693458470
+
+    # The BOND account started at 8000000000000000000000 so is slashed down to 3773427261001306541530
+    # because of the 0.9 slashing (which is less than 4696191932220770509412)
+    # Consequently this is all moved to MARGIN, and we end with a balance of 5773427261001306541530
+    post_change_lp2_bal = accountsMod.get_api_accounts(context["pubkeys"][ruser2])[
         "accounts"
     ]
 
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9523260950415576429059
-    assert sum(int(b["balance"]) for b in post_change_lp1_bal) == 4754439215327505811084
+    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 5773427261001306541530
