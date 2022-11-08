@@ -14,6 +14,8 @@ from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.vegacapsule import network
+from modules.orderMod import ordersMod
+from modules.marketTrad import marketsTrading
 
 from modules.vegacapsule.network import Network
 from settings import *
@@ -258,3 +260,59 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     # stop the node and check the snapshots it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, new_snapshots_to_keep)
+
+
+
+
+@pytest.mark.full
+@pytest.mark.snapshot
+def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_prov):
+    """
+    This test a niche snapshot case. The setup requires a limit-order to be placed by a liquidity-provider for
+    the market while the market is in continuous trading, and then the market needs to slip into an auction.
+
+    If the limit-order is then amended it ruins the snapshots, and a node can no longer restore.
+    """
+
+    new_node = with_new_node
+    logging.info(f"starting {new_node.get_name()}")
+    new_node.start(snapshot='statesync')
+    new_node.wait_until_ready()
+
+    # Create a market
+    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=25)
+    market.propose(proposer, state="Enacted")
+    ordersMod.reset_market(context, market.id, keep_orders=True)
+    mkt = marketsTrading.get_market(marketId=market.id)
+    assert mkt['tradingMode'] == 'TRADING_MODE_CONTINUOUS', f"expected market to be in mode TRADING_MODE_CONTINUOUS got {mkt['tradingMode']}"
+
+    # submit an order, this will be the one that we'll amend once we're back in an auction
+    _, order_id = ordersMod.limit_order_submit(context,
+                                                       market.id,
+                                                       size=10,
+                                                       price=1000,
+                                                       side="Buy",
+                                                       trader=proposer,
+                                                       tforce="GTC",
+                                                       )
+    
+
+
+
+    # cancel all orders and plunge the market back into an auction
+    ordersMod.cancel_traders_orders(context, context['liquidity_providers'])
+    marketsTrading.market_check(market.id, reqd_state='TRADING_MODE_MONITORING_AUCTION')
+
+    # amend the limit order
+    ordersMod.amend_order(context, market.id, proposer, order_id, sizeDelta=10000)
+    mkt = marketsTrading.get_market(marketId=market.id)
+    
+    # ensure we have a snapshot with this state and restart a node from it
+    snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+    utils.pause_for_n_blocks(snapshot_interval+2)
+
+    # restart the node from the snapshot
+    new_node.stop()
+    new_node.start(snapshot="local")
+    new_node.wait_until_ready()
+

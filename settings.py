@@ -9,6 +9,7 @@ from vega import (
 )
 from vega.events.v1 import events_pb2
 from vega.data.v1 import spec_pb2
+from vega import data_source_pb2 as data_source
 from vega.commands.v1 import validator_commands_pb2
 import multiprocessing
 import pathlib
@@ -1128,21 +1129,21 @@ oracleCondOper = {
 
 DataSourceSpecStatus = {
     "Unspecified": {
-        "Val": spec_pb2.DataSourceSpec.Status.STATUS_UNSPECIFIED,
-        "Name": spec_pb2.DataSourceSpec.Status.Name(
-            spec_pb2.DataSourceSpec.Status.STATUS_UNSPECIFIED
+        "Val": data_source.DataSourceSpec.Status.STATUS_UNSPECIFIED,
+        "Name": data_source.DataSourceSpec.Status.Name(
+            data_source.DataSourceSpec.Status.STATUS_UNSPECIFIED
         ),
     },
     "Active": {
-        "Val": spec_pb2.DataSourceSpec.Status.STATUS_ACTIVE,
-        "Name": spec_pb2.DataSourceSpec.Status.Name(
-            spec_pb2.DataSourceSpec.Status.STATUS_ACTIVE
+        "Val": data_source.DataSourceSpec.Status.STATUS_ACTIVE,
+        "Name": data_source.DataSourceSpec.Status.Name(
+            data_source.DataSourceSpec.Status.STATUS_ACTIVE
         ),
     },
     "Deactivated": {
-        "Val": spec_pb2.DataSourceSpec.Status.STATUS_DEACTIVATED,
-        "Name": spec_pb2.DataSourceSpec.Status.Name(
-            spec_pb2.DataSourceSpec.Status.STATUS_DEACTIVATED
+        "Val": data_source.DataSourceSpec.Status.STATUS_DEACTIVATED,
+        "Name": data_source.DataSourceSpec.Status.Name(
+            data_source.DataSourceSpec.Status.STATUS_DEACTIVATED
         ),
     },
 }
