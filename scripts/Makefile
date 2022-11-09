@@ -87,6 +87,9 @@ endef
 
 VEGA_LOG_LEVEL ?= Info
 
+# https://www.gnu.org/software/make/manual/make.html#Variables_002fRecursion
+export PATH := $(TESTS_DIR):$(PATH)
+
 .PHONY: default
 default: check
 
