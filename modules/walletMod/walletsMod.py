@@ -376,8 +376,9 @@ class EthereumKeyRotator:
 
         if expected_error:
             logging.info(f"looking for tx error: {expected_error}")
-            tx_errs = utils.find_tx_errors(expected_error)
-            assert len(tx_errs) != 0
+            tx_error = utils.find_tx_error_event_by_hash(output['txHash'])
+            assert len(tx_error) != 0
+            assert expected_error in tx_error
             return
 
         if wait_until_target:
