@@ -395,7 +395,6 @@ def return_pool(workers=None):
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
     multiprocessing.pool.worker = wrapped_worker
-    import pdb; pdb.set_trace()
     pool = context.Pool(
         workers, worker_init, [logging_queue, get_context()]
     )
