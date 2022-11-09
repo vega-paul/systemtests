@@ -1982,6 +1982,14 @@ def test_graphql_queries(context):
     input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="partyId",
                                                         param_value=context["valid_proposer"][0][1])
 
+    node_details = networkMod.get_node_details()
+
+    for n in node_details:
+        # We'll just take the first one if it exists
+        n_id = n["id"]
+        input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="nodeId", param_value=n_id)
+        break
+
     # Call the test to run all the existing frontend graphql queries
     test_graphql_front_end_queries(context=context, input_params=input_params)
 
