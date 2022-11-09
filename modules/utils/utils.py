@@ -1114,7 +1114,8 @@ def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
     tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
-    networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
+    if tokens != "0":
+        networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
     network_node.wait_until_ready()
 
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
