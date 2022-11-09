@@ -10,12 +10,12 @@ from modules.networkMod import networkMod
 from modules.govMod import governMod
 from modules.vegacapsule.network import MultiSigControlContract, Network
 from settings import *
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
 
 from tests.rewards.test_rewards import fund_global_reward_account, check_reward_payouts_from_events
 
-api = API()
+api = get_api()
 
 
 @pytest.mark.network_infra
@@ -142,7 +142,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
 
 
     submitter_priv_key, submitter = networkMod.eth_generate_keypair()
-    submitter = w3.toChecksumAddress(submitter)
+    submitter = get_w3().toChecksumAddress(submitter)
 
     vega_commands.import_ethereum_node_wallet(node_details=node, ethereum_key=ethereum_new_key)
     target_block, _ = send_ethereuem_rotation_command(node, ethereum_original_key, submitter)
@@ -156,8 +156,8 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     # confirm rotation
     networkMod.confirm_ethereum_key_rotation(node_idx,
                                              node_wallet_pk,
-                                             w3.toChecksumAddress(ethereum_original_key),
-                                             w3.toChecksumAddress(ethereum_new_key),
+                                             get_w3().toChecksumAddress(ethereum_original_key),
+                                             get_w3().toChecksumAddress(ethereum_new_key),
                                              target_block)
 
     
@@ -188,7 +188,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
 
     networkMod.confirm_eth_key_rotation_removal(node_id,
                                                 submitter,
-                                                w3.toChecksumAddress(ethereum_original_key),
+                                                get_w3().toChecksumAddress(ethereum_original_key),
                                                 remove_signatures_nonce,
                                                 epoch_seq)
 
@@ -205,7 +205,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     contract.add_signer(ethereum_new_key, add_signatures_nonce, add_signatures)
 
     networkMod.confirm_eth_key_rotation_addition(node_id,
-                                                w3.toChecksumAddress(ethereum_new_key),
+                                                get_w3().toChecksumAddress(ethereum_new_key),
                                                 submitter,
                                                 add_signatures_nonce,
                                                 epoch_seq)
@@ -581,7 +581,7 @@ def send_ethereuem_rotation_command(network_node, original_key, submitter):
     target_block = curr_block_height + blocks_to_wait
     logging.info(f"Rotating key on validator - current block {curr_block_height} target block {target_block}")
 
-    rotate_output = vega_commands.rotate_eth_key(network_node, original_key, target_block, w3.toChecksumAddress(submitter))
+    rotate_output = vega_commands.rotate_eth_key(network_node, original_key, target_block, get_w3().toChecksumAddress(submitter))
     logging.info(f"output: {rotate_output}")
     return target_block, rotate_output["rotateTo"]
 

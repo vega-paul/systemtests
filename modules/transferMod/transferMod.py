@@ -7,12 +7,12 @@ from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from vega.commands.v1 import commands_pb2 as cmd
 
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 
-api = API()
+api = get_api()
 
 
 class Transfers:

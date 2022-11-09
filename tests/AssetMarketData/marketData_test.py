@@ -17,9 +17,9 @@ from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from settings import *
 import logging
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 
 global mdstrm

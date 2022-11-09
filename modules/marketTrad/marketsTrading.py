@@ -22,7 +22,7 @@ from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 
 def CheckSubMarginLevels(
@@ -2003,7 +2003,7 @@ def get_core_rest_api_markets():
     """
     Retrieve all markets from Core Rest API endpoint
     """
-    url = BASE_URL["core_rest_url"]
+    url = get_base_url()["core_rest_url"]
     url = f"{url}/markets"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2015,7 +2015,7 @@ def get_datanode_rest_api_markets():
     """
     Retrieve all markets from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2027,7 +2027,7 @@ def get_datanode_rest_api_market(market_id=None):
     """
     Retrieve market from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets/{market_id}"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2039,7 +2039,7 @@ def get_datanode_rest_api_market_data(market_id=None):
     """
     Retrieve market data from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets-data/{market_id}"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2086,7 +2086,7 @@ def traders(
         deposit = True if deposit is None else deposit
         for tr in range(count - len(context[trader_type])):
             user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
+            pubKey = walletsMod.wallet_create_auth(user, good_wallet_pass())
             context["pubkeys"][user] = pubKey
             context[trader_type].append(user)
     users_to_top_up = context[trader_type][:count]

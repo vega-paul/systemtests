@@ -16,7 +16,7 @@ from settings import *
 import logging
 import hashlib
 import vega.api.v1.core_pb2 as core_proto
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
 import vega.commands.v1.transaction_pb2 as transaction_proto
 import vega.commands.v1.signature_pb2 as signature_proto
@@ -25,7 +25,7 @@ import random
 import base64
 import json
 
-api = API()
+api = get_api()
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -343,8 +343,8 @@ class EthereumKeyRotator:
         Clear all the state from a previous rotation so we can easily do a second rotation
         """
         self.previous_node_details = None
-        self.rotate_from = None # this is w3 checksummed
-        self.rotate_to = None # this is w3-checksummed
+        self.rotate_from = None # this is get_w3() checksummed
+        self.rotate_to = None # this is get_w3()-checksummed
         self.target_block = None
         self.submitter = None
         self.submitter_priv = None
@@ -359,7 +359,7 @@ class EthereumKeyRotator:
         self._refresh()
 
         self.previous_node_details = networkMod.get_node_details(node=self.master_key)
-        self.rotate_from = w3.toChecksumAddress(self.previous_node_details['ethereumAddress'])
+        self.rotate_from = get_w3().toChecksumAddress(self.previous_node_details['ethereumAddress'])
         self.submitter_priv, self.submitter = networkMod.eth_generate_keypair()
         
 
@@ -371,8 +371,8 @@ class EthereumKeyRotator:
         self.target_block = curr_block_height + block_offset
         logging.info(f"Sending in rotation submission: current-block {curr_block_height} target-block {self.target_block}")
 
-        output = vega_commands.rotate_eth_key(self.network_node, self.rotate_from, self.target_block, w3.toChecksumAddress(self.submitter))
-        self.rotate_to = w3.toChecksumAddress(output['rotateTo'])
+        output = vega_commands.rotate_eth_key(self.network_node, self.rotate_from, self.target_block, get_w3().toChecksumAddress(self.submitter))
+        self.rotate_to = get_w3().toChecksumAddress(output['rotateTo'])
 
         if expected_error:
             logging.info(f"looking for tx error: {expected_error}")
@@ -398,7 +398,7 @@ class EthereumKeyRotator:
 
         # Check the node details and ensure that the pubkey of the node has been changed to the new key
         node_detail = networkMod.get_node_details(node=self.master_key)
-        assert w3.toChecksumAddress(node_detail["ethereumAddress"]) == self.rotate_to, \
+        assert get_w3().toChecksumAddress(node_detail["ethereumAddress"]) == self.rotate_to, \
             f"node's pubkey has not changed on the datanode, expected {self.rotate_to} got {node_detail['ethereumAddress']}"
 
 
@@ -442,7 +442,7 @@ class EthereumKeyRotator:
 
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
-    wallet = WalletClient(BASE_URL["walletserver"])
+    wallet = WalletClient(get_base_url()["walletserver"])
     r = wallet.login(wname, wpass)
     if r.status_code != 200:
         # sys.exit("Failed to login")
@@ -456,7 +456,7 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
 
 
 def wallet_create_auth(wname, wpass):
-    wallet = WalletClient(BASE_URL["walletserver"])
+    wallet = WalletClient(get_base_url()["walletserver"])
     # attempt login
     r = wallet.login(wname, wpass)
     if r.status_code != 200:
@@ -496,8 +496,8 @@ def wallet_sign_submit_txn_v2(context, trader, req):
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
-        passw = good_pass
-    wallet = WalletClient(BASE_URL["walletserver"])
+        passw = good_wallet_pass()
+    wallet = WalletClient(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
@@ -517,16 +517,16 @@ def wallet_sign_submit_txn_v2(context, trader, req):
 
 
 def GenNewWalletKey(context, trader):
-    wcli = WalletClient(BASE_URL["walletserver"])
-    wcli.login(trader, good_pass)
+    wcli = WalletClient(get_base_url()["walletserver"])
+    wcli.login(trader, good_wallet_pass())
     meta = random_metadata()
-    r = wcli.generatekey(good_pass, meta)
+    r = wcli.generatekey(good_wallet_pass(), meta)
     context["pubkeys"][trader] = r.json()["key"].get("pub")
     return context["pubkeys"][trader]
 
 
 def AddWalletFunds(context, trader):
-    pubKey  = wallet_create_auth(trader, good_pass)
+    pubKey  = wallet_create_auth(trader, good_wallet_pass())
     context["pubkeys"][trader] = pubKey
 
 
@@ -545,8 +545,8 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
-        passw = good_pass
-    wallet = WalletClient(BASE_URL["walletserver"])
+        passw = good_wallet_pass()
+    wallet = WalletClient(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.error("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
@@ -574,8 +574,8 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
     if trader == VALIDATOR_CONSTANTS["validator_node0_wallet"]:
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
-        passw = good_pass
-    wallet = WalletClient(BASE_URL["walletserver"])
+        passw = good_wallet_pass()
+    wallet = WalletClient(get_base_url()["walletserver"])
     # Deliberately change the trader
     trader = context["trader"][1][0]
 
@@ -758,8 +758,8 @@ def get_transaction_signature(context=None, input_data_serialised=None):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
-    wcli = WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
     logging.info(f"Signature is {r.text}")

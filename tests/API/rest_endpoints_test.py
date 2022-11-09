@@ -13,13 +13,13 @@ from modules.vegacapsule import network, vega_commands
 import urllib.parse
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
-from settings import api_v2_url, BASE_URL, ROOT_DIR
+from settings import api_v2_url, get_base_url, ROOT_DIR
 from modules.acctsMod import accountsMod
 from modules.transferMod import transferMod
 from modules.govMod import governMod
 
-rest_base_url = BASE_URL['data_rest_url']
-api = apiMod.API()
+rest_base_url = None
+api = apiMod.get_api()
 
 
 selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
@@ -29,6 +29,14 @@ market_id = ""
 def get_url_selector(selector, selector_parameters):
     final_selector = selector.format(**selector_parameters)
     return final_selector
+
+
+@pytest.fixture(scope="session", autouse=True)
+def rest_tests_session_setup():
+    global rest_base_url
+    # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
+    # TODO: Rework so that they grab it a more sensible way.
+    rest_base_url = get_base_url()['data_rest_url']
 
 
 @pytest.fixture(scope="module", autouse=True)

@@ -3,13 +3,13 @@ import pytest
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.utils import utils
 from settings import *
 
 import logging
 
-api = API()
+api = get_api()
 
 
 
@@ -29,7 +29,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     When a party withdraws collateral onto Vega, the asset account for that asset will decrease in balance by the same amount. (0013-ACCT-006)
     """
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     astsMod.deposit_asset(

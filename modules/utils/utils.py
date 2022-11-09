@@ -18,7 +18,7 @@ from google.protobuf.empty_pb2 import Empty
 import threading
 import settings
 from decorators import timefunc
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
 from settings import *
 from modules.networkMod import networkMod
@@ -39,7 +39,7 @@ queue_listener = None
 worker_init_lock = multiprocessing.Lock()
 worker_init_exception = None
 
-api = API()
+api = get_api()
 
 
 def return_queue_listener():
@@ -165,7 +165,7 @@ def convert_kwargs(kwargs):
 
 def setup_quick_user(context):
     user = stringRand(10)
-    pub_wallet = walletsMod.wallet_create_auth(user, good_pass)
+    pub_wallet = walletsMod.wallet_create_auth(user, good_wallet_pass())
     context["pubkeys"][user] = pub_wallet
     return user, pub_wallet
 
@@ -201,8 +201,7 @@ def worker_init(q, context):
     except BaseException as e:
         worker_init_exception = e
         logging.exception(
-            f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
-        raise
+            f"Error initialising worker thread. Python would normally attempt to auto-retry if we raise exception, so just logging. Tasks will likely fail.")
     finally:
         worker_init_lock.release()
 
@@ -250,6 +249,7 @@ def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=No
             logger.addHandler(handler)
             logger.setLevel(logging.INFO)
             logging.info(f"Logging set up for worker threads")
+            logging.info(f"Doing things on {threading.current_thread().name}")
     finally:
         worker_init_lock.release()
     logging.info(f"Running wrapped worker")
@@ -395,6 +395,7 @@ def return_pool(workers=None):
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
     multiprocessing.pool.worker = wrapped_worker
+    import pdb; pdb.set_trace()
     pool = context.Pool(
         workers, worker_init, [logging_queue, get_context()]
     )
@@ -1060,7 +1061,7 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     """
     Find any validator updates that happen
     """
-    eth_address = w3.toChecksumAddress(eth_address)
+    eth_address = get_w3().toChecksumAddress(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
 
     signer_events = scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"],
@@ -1198,21 +1199,21 @@ class ThreadWithResult(threading.Thread):
 def create_generic_wallet():
     logging.info("Creating test wallet for all traders")
     recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.importMnemonic("test_wallets_for_all", BASE_URL['walletpass'], recovery_phrase)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.importMnemonic("test_wallets_for_all", get_base_url()['walletpass'], recovery_phrase)
     assert r.status_code == 200
 
 
 def new_trader():
     # generatr randome traderId
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     ruser = stringRand(10)
-    pubkey = wcli.generatekey(passphrase=good_pass, metadata=[{'name':ruser}])
+    pubkey = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[{'name':ruser}])
     return ruser, pubkey
 
 
 def trader_from_pubkey(pubkey):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     keys = wcli.listkeys()['keys']
     for k in keys:
         if k['key'] == pubkey:
@@ -1234,8 +1235,8 @@ def find_wallet(party):
 
 
 def check_wallet(wallet, party):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet, good_pass)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet, good_wallet_pass())
     if r.status_code == 200:
         try:
             wallet_pubkey = json.loads(wcli.listkeys().text)['keys'][0]['pub']
