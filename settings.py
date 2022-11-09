@@ -1,6 +1,7 @@
 import os
 import shutil
 import socket
+import sys
 import threading
 
 from vega import (
