@@ -579,6 +579,13 @@ class Node:
         # on the overall length of the chain
         target_block_height = networkMod.get_api_statistics().statistics.block_height
         end_time = time.time() + target_block_height
+
+        # if the node falls out of consensus it will be stuck at the same block height so we given it 10 seconds
+        # to move on from a block else we call it a failure
+        max_block_time = 10
+        last_block_height = 0
+        time_at_last_block_height = time.time()
+            
         replay_finished = False
         logging.info(f"waiting for {self.get_name()} to replay chain, max timeout {target_block_height} seconds")
         while time.time() <= end_time and not replay_finished:
@@ -591,6 +598,13 @@ class Node:
 
             logging.info(f"node {self.get_name()} block-height {block_height} target {target_block_height}")
             replay_finished = int(block_height) >= int(target_block_height)
+
+            if last_block_height == int(block_height):
+                assert time.time() < time_at_last_block_height + max_block_time, f"node has been stuck on block {last_block_height} got {max_block_time} seconds"
+                continue
+
+            last_block_height = int(block_height)
+            time_at_last_block_height = time.time()
 
         assert replay_finished, f"node {self.get_name()} took too long to replay"
 

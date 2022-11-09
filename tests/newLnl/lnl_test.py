@@ -169,9 +169,9 @@ def test_restored_pending_market_can_leave_pending(context,
     """
     A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
     """
-    # Set market up with 60 second enactment time.
+    # Set market up with 80 second enactment time.
     now = time.time()  # Record time so we can be sure we restart fast enough
-    market = governMod.Market(context, proposer=proposer, enactTimeOffset=60)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=80)
     market.propose(proposer, state="Passed")
     market_before = marketsTrading.get_market(marketId=market.id)
     assert market_before["state"] == "STATE_PENDING"
@@ -216,12 +216,12 @@ def test_restored_pending_market_can_leave_pending(context,
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     market_before = marketsTrading.get_market(marketId=market.id)
-    assert time.time() < now + 60, "Network didn't restart fast enough to do this test. Will need to allow more time."
+    assert time.time() < now + 80, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
     ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active",
                                           trader=trader)
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE",
-                                         timeout=((now + 60) - time.time()) + 5)
+                                         timeout=((now + 80) - time.time()) + 5)
     ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
 
 

@@ -18,6 +18,7 @@ from vega import (
     markets_pb2 as mrkt,
     vega_pb2 as vega,
     assets_pb2 as assets,
+    data_source_pb2 as data_source
 )
 import vega.data.v1.data_pb2 as data
 from vega.commands.v1 import commands_pb2 as cmd
@@ -485,7 +486,7 @@ class NetworkParam(Proposal):
 
     _needs_validation_timestamp = False
 
-    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=13, keyChange=None,
+    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, keyChange=None,
                  valChange=None):
         super().__init__()
         self.context = context
@@ -587,15 +588,15 @@ class UpdateMarket(Proposal):
 
         # use existing or supplied oracle param values
         # determine existing oracle implementation used
-        settlement_spec = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForSettlementData']['config']
-        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForTradingTermination']['config']
-        curr_oracle_settlement_key_name = settlement_spec['filters'][0]['key']['name']
-        curr_oracle_settlement_condition = settlement_spec['filters'][0]['conditions'][0]['operator']
-        curr_oracle_settlement_value = settlement_spec['filters'][0]['conditions'][0]['value']
-        curr_oracle_termination_key_name = termination_spec['filters'][0]['key']['name']
-        curr_oracle_termination_condition = termination_spec['filters'][0]['conditions'][0]['operator']
-        curr_oracle_termination_value = termination_spec['filters'][0]['conditions'][0]['value']
-        curr_oracle_termination_key_type = termination_spec['filters'][0]['key']['type']
+        settlement_spec_data = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForSettlementData']['data']
+        termination_spec = curr_market_details['tradableInstrument']['instrument']['future']['dataSourceSpecForTradingTermination']['data']
+        curr_oracle_settlement_key_name = settlement_spec_data['external']['oracle']['filters'][0]['key']['name']
+        curr_oracle_settlement_condition = settlement_spec_data['external']['oracle']['filters'][0]['conditions'][0]['operator']
+        curr_oracle_settlement_value = settlement_spec_data['external']['oracle']['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_name = termination_spec['external']['oracle']['filters'][0]['key']['name']
+        curr_oracle_termination_condition = termination_spec['external']['oracle']['filters'][0]['conditions'][0]['operator']
+        curr_oracle_termination_value = termination_spec['external']['oracle']['filters'][0]['conditions'][0]['value']
+        curr_oracle_termination_key_type = termination_spec['external']['oracle']['filters'][0]['key']['type']
 
         market_precision = int(curr_market_details['decimalPlaces'])
 
@@ -1534,6 +1535,7 @@ class OracleSource:
 
 
 class Oracle:
+
     def __init__(self,
                  context,
                  public_key: str | list,
@@ -1636,9 +1638,12 @@ def CreateOracleSpecforTradingTerm(context,
     else:
         pubkeys.append(context["pubkeys"][trader])
     signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
-    orclSpecForTradingTermination = spec.DataSourceSpecConfiguration(
+
+    data_source_spec_config = data_source.DataSourceSpecConfiguration(
         signers=signers, filters=fltrs
     )
+    external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
+    orclSpecForTradingTermination = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForTradingTermination
 
 
@@ -1666,9 +1671,11 @@ def CreateOracleSpecForSettPrice(context,
         pubkeys.append(context["pubkeys"][trader])
     signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
 
-    orclSpecForSettlementData = spec.DataSourceSpecConfiguration(
+    data_source_spec_config = data_source.DataSourceSpecConfiguration(
         signers=signers, filters=fltrs
     )
+    external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
+    orclSpecForSettlementData = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForSettlementData
 
 
@@ -1773,9 +1780,11 @@ def create_settlement_oracle_spec(context,
         pubkeys.append(context["pubkeys"][trader])
     signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
 
-    orclSpecForSettlementData = spec.DataSourceSpecConfiguration(
+    data_source_spec_config = data_source.DataSourceSpecConfiguration(
         signers=signers, filters=spec_filters
     )
+    external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
+    orclSpecForSettlementData = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForSettlementData
 
 
