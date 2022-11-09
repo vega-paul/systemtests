@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
@@ -103,10 +105,15 @@ def test_NewLargeShapesProportions(
     while lp_ob_orders[3].get("id") not in lpdict.get("sells"):
         lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
         lpdict = marketsTrading.GetLPResponseData(lp)
-
     ordersMod.WaitForOrdersCountByParty(pub_key, 4)
-
     ordersMod.WaitForOrdersCount(market, 12)
+
+    """
+    Through the API, I can list all active liquidity providers for a market (0044-LIME-001)
+    """
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) > 0
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -1013,6 +1020,70 @@ def test_max_shape_size_cutoff(
 
     assert len(lp_pre_dict.get("sells", {})) == 2
     assert len(lp_pre_dict.get("buys", {})) == 2
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_liquidity_change_stake_to_ccy_siskas_to_zero(
+    context,
+):
+    """
+    If market.liquidity.stakeToCcySiskas is set to 0.0 then the LP provision order places 0 volume on the book
+    for the LP regardless of the shape submitted and regardless of the stake committed. (0044-LIME-007)
+    """
+    # Setup trader
+    (ruser, ruser2) = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    pub_key = context["pubkeys"][ruser]
+
+    market = context["MarketID"]
+
+    orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
+    assert len(orders) == 0
+
+    buy_shape = [
+        [1, "bestBidPrice", 1],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 5],
+        [1, "midPrice", 1],
+        [1, "midPrice", 2],
+    ]
+
+
+    #########################################################
+    #         Place orders with param value 0               #
+    #########################################################
+    governMod.param_change(
+        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="0"
+    )
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=200000,
+        fee="0.2",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=0
+    )
+
+    assert lp_ob_orders == None
+    assert ordersMod.GetOrdersByParty(pub_key)["orders"] == []
 
 
 @pytest.mark.liquidity
