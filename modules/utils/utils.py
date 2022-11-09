@@ -4,8 +4,6 @@ import sys
 # processes will import this file first, since worker_init lives here.
 from typing import List
 
-import requests
-
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
@@ -32,6 +30,7 @@ from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
 import git
+
 import random
 import datetime
 
@@ -1314,6 +1313,7 @@ def fetch_latest_fe_graphql_queries_file():
     if os.path.exists(zip_file_path):
         os.remove(zip_file_path)
 
+
 def get_graphql_queries_from_file():
     # All the graphql queries used by the front end team are generated as a file by a script
     # A copy of that file is available in the below location
@@ -1400,7 +1400,8 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
                                 "side": "SIDE_BUY",
                                 "timeInForce": "TIME_IN_FORCE_GTC",
                                 "type": "TYPE_LIMIT",
-                                "price": "100"
+                                "price": "100",
+                                "nodeId": "SomeNodeID",
         }
 
     update_param = {param_key: param_value}
