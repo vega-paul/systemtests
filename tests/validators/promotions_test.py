@@ -84,7 +84,7 @@ def pick_nodes_to_shutdown(n_nodes):
     """
 
     # this is the port of the node we *don't* want to pick
-    core_rpc_port = int(BASE_URL['core_grpc_node'].split(":")[-1])
+    core_rpc_port = int(get_base_url()['core_grpc_node'].split(":")[-1])
     logging.info(f"looking for nodes without RPC port of {core_rpc_port}")
     def _get_port(n):
         cfg = n.read_vega_config()

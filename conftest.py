@@ -20,7 +20,7 @@ from modules.networkMod import networkMod
 from settings import ROOT_DIR
 
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
@@ -226,16 +226,21 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
+@pytest.fixture(scope='session')
+def channel_setup():
+    """Setups up the connections for the test session."""
+    # Open the connection to vega.
+    setup_base_urls()
+    api.refresh_channels()
+
 @pytest.fixture(scope="session", autouse=True)
-def set_up(request, context):
+def set_up(request, channel_setup, context):
     st = f"Setup Session {request.node.name}"
     logging.info("*"*len(st))
     logging.info(st)
     logging.info("*"*len(st))
     session_start_time = time.time()
 
-    # Open the connection to vega.
-    api.refresh_channels()
     logging.info(f"Scanner cleanup")
     # assert os.path.exists(VEGATOOLS), "Please ensure vegatools is available on the path."
     # logging.info(f"Using vegatools found at: {VEGATOOLS}")

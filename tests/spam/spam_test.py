@@ -563,8 +563,8 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
     # Wait for a fresh epoch to start the tests
@@ -686,8 +686,8 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
     # Try and submit 2 transaction with the same transaction id and nonce i.e. reuse the proof of work data
@@ -783,8 +783,8 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
     # Try and submit 2 transaction with the same transaction id and nonce i.e. reuse the proof of work data

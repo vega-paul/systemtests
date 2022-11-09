@@ -546,7 +546,7 @@ context, order_param
     """
     # 100000
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=800000

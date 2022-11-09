@@ -5,10 +5,10 @@ from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 import logging
 
-api = API()
+api = get_api()
 
 @pytest.mark.LNL
 def test_network_endoflifedate_networkparam(context):

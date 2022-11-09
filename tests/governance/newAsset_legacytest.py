@@ -61,7 +61,7 @@ context
 ):
     tradersDict = {}
     for trader in traders:
-        pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+        pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
         tradersDict[trader] = pubKey
 
 
@@ -72,7 +72,7 @@ context
 
     for trader in traders:
         if trader not in tradersDict:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
             tradersDict[trader] = pubKey
 
     logging.info('Deposit Asset balances for each trader')
@@ -142,7 +142,7 @@ context
     that has 0 VEGA Tokens. Proposal is not created.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
 
     ref = utils.stringRand(15)
@@ -167,7 +167,7 @@ def test_Deposit_BuiltIn_Asset(context):
     Deposit funds of the newly created (Enacted) Asset
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     astsMod.deposit_asset(context,
@@ -180,7 +180,7 @@ def test_Deposit_BuiltIn_Asset_NegAmt(context):
     Deposit negative amount funds of the newly created (Enacted) Asset
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     response = astsMod.deposit_asset(context,
                                      trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount="-200", invalidDeposit=True
                                      )
@@ -192,7 +192,7 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(context):
     Deposit funds greater than maxDeposit the newly created (Enacted) Asset
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     response = astsMod.deposit_asset(context,
                                      trader_id=ruser,
@@ -211,7 +211,7 @@ def test_Deposit_NotEnactedAsset(context):
     ref = utils.stringRand(15)
     print(ref)
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(assetidState)
 
@@ -232,7 +232,7 @@ context
     BuiltInAsset - Fail to Deposit funds with Invalid Asset Id
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     response = astsMod.deposit_asset(context,
                                      trader_id=ruser,
@@ -252,7 +252,7 @@ context
     Withdraw funds of the VOTE Asset
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     accs = conftest.acc_sub(
         "!",
         context["walletsPubKeys"][ruser],
@@ -277,7 +277,7 @@ context
     """
     ruser = utils.stringRand(10)
     assetId = astsMod.GetRandomBuiltInAssetId()
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context, trader=ruser, assetId=assetId, amount=100, invalidWithdraw=True)
     assert accountsMod.GetPartyAccountBal(context, ruser, "General", assetId) is None
@@ -292,7 +292,7 @@ def test_Withdraw_InvalidAssetId(context):
     ebus = utils.scan_events([conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30)
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     astsMod.ExceptionWithdrawAsset(
         context,
@@ -311,7 +311,7 @@ def test_Withdraw_Max_BuiltInAsset(
     Deposit and Withdraw max amounts from the Enacted asset
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
 
     accs = conftest.acc_sub(
         "!",
@@ -342,7 +342,7 @@ context
     Withdraw maxamount + 1 for the same asset.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
 
     ebus = utils.scan_events(conftest.busEventTypeDict.get("TxErrEvent")["Val"], tmout=30)
@@ -364,7 +364,7 @@ context
     """
     assetId = astsMod.GetRandomBuiltInAssetId()
     ruser = utils.stringRand(10)
-    pubkey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubkey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubkey
     resp = astsMod.ExceptionWithdrawAsset(context, trader=ruser, assetId=assetId, amount="-100")
     assert resp == '{"withdraw_submission.amount": ["is required"]}'
@@ -381,7 +381,7 @@ context
     """
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Declined"], amount=100, invalidWithdraw=True
@@ -400,7 +400,7 @@ context
     that is in state Passed. Funds cannot be withdrawn.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(traders[2], good_pass)
+    pubKey  = walletsMod.wallet_create_auth(traders[2], good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Passed"], amount=100, invalidWithdraw=True
@@ -414,7 +414,7 @@ def test_Withdraws_Open_Builtin(context):
     that is in state Open. Funds cannot be withdrawn.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(traders[2], good_pass)
+    pubKey  = walletsMod.wallet_create_auth(traders[2], good_wallet_pass())
     context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Open"], amount=100, invalidWithdraw=True
@@ -705,12 +705,12 @@ context
     using newly Enacted Asset. Another Sell order generates a trade.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
                           )
     ruser_2 = utils.stringRand(10)
-    pubKey_2  = walletsMod.wallet_create_auth(ruser_2, good_pass)
+    pubKey_2  = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser_2,
                           pubKey=pubKey_2,
@@ -763,7 +763,7 @@ context
     on a newly Enacted market using newly Enacted Asset.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
                           )

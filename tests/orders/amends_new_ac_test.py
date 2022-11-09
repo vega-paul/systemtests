@@ -7,7 +7,7 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.walletMod import walletsMod
 from vega.commands.v1 import commands_pb2 as cmd
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
 
 @pytest.fixture(autouse=True, scope='module')

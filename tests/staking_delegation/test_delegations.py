@@ -6,9 +6,9 @@ from modules.govMod import governMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from settings import *
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 @pytest.mark.testdelegationsmemory
 def test_delegation_memory_limit(context):

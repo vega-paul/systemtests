@@ -13,10 +13,10 @@ from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
 
-api = API()
+api = get_api()
 
 traders = []
 for n in range(8):
@@ -1827,7 +1827,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
     )
 
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
                           )

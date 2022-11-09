@@ -20,9 +20,9 @@ from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.vegacapsule.network import Network
 from modules.vegacapsule import vega_commands, network
 from modules.acctsMod.accountsMod import list_accounts
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 @pytest.fixture(autouse=True, scope='module')
 def validator_rewards_setup(context):

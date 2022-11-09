@@ -15,7 +15,7 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import cancel_order, limit_order_submit, cancel_all_market_orders
 from modules.utils import utils
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 
 

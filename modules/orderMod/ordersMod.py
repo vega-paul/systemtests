@@ -25,7 +25,7 @@ from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeD
 last_order_ref = None
 last_order_time = None
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 def limit_order_submit(context,
                        market,

@@ -1,15 +1,15 @@
 import pytest
 from tests import conftest
-from settings import BASE_URL
+from settings import get_base_url
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
 import random
 
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 _executor = ThreadPoolExecutor(200)
 
 traders = [
@@ -26,8 +26,15 @@ traders = [
 ]
 
 conftest.ENV = "stagnet"
-good_pass = BASE_URL["walletpass"]
+good_pass = None
 
+
+pytest.fixture(scope="session", autouse=True)
+def sanity_tests_session_setup():
+    global good_pass
+    # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
+    # TODO: Rework so that they grab it a more sensible way.
+    good_pass = get_base_url["walletpass"]
 
 def pytest_namespace():
     return {"AssetID": None, "MarketID": None}

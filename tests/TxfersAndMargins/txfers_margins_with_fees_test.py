@@ -28,7 +28,7 @@ context
         print("Scenario must have traders...Exiting")
         sys.exit(1)
     for trader in traders:
-        pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+        pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
         astsMod.deposit_asset(context, trader_id=trader, pubKey=pubKey, asset_id="VOTE", amount=1000)
     context["AssetID"] = governMod.NewAsset(context,traders[0], traders[1], maxDep=10000000000)
 
@@ -38,7 +38,7 @@ context
             act = testScenList[0].get(trader)
             if "Deposit" in act and context["AssetID"]:
                 amount = int("".join(filter(lambda d: str.isdigit(d) or d == ".", act)))
-                pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+                pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
                 context["pubkeys"][trader] = pubKey
                 astsMod.deposit_asset(context,
                                       trader_id=trader,
