@@ -221,10 +221,10 @@ def test_protocol_downgrade_rejected():
     """
     (0075-PLUP-003) Propose and enact a version downgrade
     """
-    tag = FUTURE_VERSION_TAG
+    tag = "v0.1.0"
     node = network.Network.list_nodes(mode="validator")[0]
     future_upgrade_block = networkMod.get_api_statistics().statistics.block_height + 20
-    with pytest.raises(Exception, match="Some error about downgrade"):
+    with pytest.raises(Exception, match="upgrade version is too old"):
         networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), future_upgrade_block, tag)
 
 
@@ -269,7 +269,7 @@ def test_proposal_counted_at_block_height(require_five_nodes):
         # The tx associated with the new proposal is the one that removes it, but there will be two upgrade proposals
         # matching that tx, since it removes from the old and creates the new
         check_node_not_in_upgrade_proposal(nodes[i], tx_hash=results[i]["txHash"],
-                                           block_height=upgrade_block_height, tag=tag)
+                                           block_height=upgrade_block_height, tag=tag, status=None)
 
     # Check each of the new proposals was rejected
     for i in range(len(nodes)):
@@ -512,7 +512,7 @@ def test_only_last_vote_counted(context, require_five_nodes):
         # The tx associated with the new proposal is the one that removes it, but there will be two upgrade proposals
         # matching that tx, since it removes from the old and creates the new
         check_node_not_in_upgrade_proposal(nodes[i], tx_hash=results[i]["txHash"],
-                                           block_height=upgrade_block_height, tag=tag)
+                                           block_height=upgrade_block_height, tag=tag, status=None)
 
     # Check each of the proposals was rejected
     check_proposal_rejected(upgrade_block_height, tag,
