@@ -190,6 +190,7 @@ def worker_init(q, context):
         # can do nothing.
         settings.context = context  # ensures worker streams have access to context state
         if api.data_channel is None:
+            settings.setup_base_urls()
             handler = QueueHandler(q)
             logger.handlers.clear()
             logger.addHandler(handler)

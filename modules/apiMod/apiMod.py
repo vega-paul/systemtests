@@ -23,9 +23,9 @@ class API:
 
     def __init__(self):
         assert api is None, "Please call apiMod.get_api() to get the current API instance, or create if necessary"
-        self._core_channel = None
-        self._data_channel_v2 = None
-        self._data_channel = None
+        self.core_channel = None
+        self.data_channel_v2 = None
+        self.data_channel = None
         self._crs = crs
         self._trd = trd
         self._trd_v2 = trd_v2
@@ -102,12 +102,12 @@ class API:
     def refresh_channels(self):
         """Closes the old core and data channels, and opens new ones."""
         logging.info("Restarting core and data channels.")
-        if self._data_channel:
-            self._data_channel.close()
-        if self._data_channel_v2:
-            self._data_channel_v2.close()
-        if self._core_channel:
-            self._core_channel.close()
+        if self.data_channel:
+            self.data_channel.close()
+        if self.data_channel_v2:
+            self.data_channel_v2.close()
+        if self.core_channel:
+            self.core_channel.close()
         self.open_data_channel()
         self.open_v2_data_channel()
         self.open_core_channel()
@@ -196,4 +196,4 @@ def get_api():
         return api
     else:
         api = API()
-        return
+        return api
