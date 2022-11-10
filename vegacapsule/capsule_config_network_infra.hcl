@@ -73,6 +73,12 @@ EOT
         value = 5532
         to = 5432
       }
+      resources {
+        cpu = 1000
+        memory = 6048
+        memory_max = 16000
+      }
+
       auth_soft_fail = true
 
       volume_mounts = ["${network_home_path}:${network_home_path}"]
