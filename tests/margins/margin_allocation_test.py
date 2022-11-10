@@ -225,7 +225,8 @@ def test_margin_calculator(context, market, traders):
                                                              tforce='GTC')
     ordersMod.WaitOrderFilled(ord_ref_buy4)
 
-    margin_calc = MarginCalculator(market, traders[0])
+    trader_pubkey = context["pubkeys"][traders[0]]
+    margin_calc = MarginCalculator(market, trader_pubkey)
 
     logging.info(f'{margin_calc.market_details=}')
     logging.info(f'{margin_calc.market_data=}')
@@ -236,9 +237,7 @@ def test_margin_calculator(context, market, traders):
     logging.info(f'{margin_calc.collateral_search_level=}')
     logging.info(f'{margin_calc.collateral_release_level=}')
     logging.info(f'{margin_calc.initial_level=}')
-    logging.info(f'TRADERID {traders[0], context["pubkeys"][traders[0]]}')
 
-    positions = marketsTrading.get_positions(traders[0])
-    logging.info(f'POSITIONS1{positions}')
+    logging.info(f'RISKFACTORS: {marketsTrading.get_risk_factors(market)}')
 
-    logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(context["pubkeys"][traders[0]], market)}')
+    logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(trader_pubkey, market)}')

@@ -9,17 +9,11 @@ https://github.com/vegaprotocol/specs/blob/master/protocol/0018-RSKM-quant_risk_
 https://github.com/vegaprotocol/specs/blob/master/protocol/0019-MCAL-margin_calculator.md
 https://github.com/vegaprotocol/specs/blob/master/protocol/0010-MARG-margin_orchestration.md
 """
-from statistics import NormalDist
-import math
+
 from modules.marketTrad import marketsTrading
 
 
 class MarginCalculator:
-    """building blocks
-    position record = [open_volume, buy_orders, sell_orders]  #
-    riskiest long = max( open_volume + buy_orders , 0 )
-    riskiest short = min( open_volume + sell_orders, 0 )
-    """
 
     def __init__(self,
                  market,
@@ -32,48 +26,27 @@ class MarginCalculator:
         self.trader_pubkey = trader_pubkey
 
     def get_risk_factors(self):
-        """
-        Calculation baseline taken from here
-        https://docs.google.com/spreadsheets/d/1wxqW9m8p-D9yp2W2wcR4ev1rJfPq4zvE/edit#gid=725589921
+        risk_factors = marketsTrading.get_risk_factors(self.market_id)
+        risk_factor_long = float(risk_factors["long"])
+        risk_factor_short = float(risk_factors["short"])
+        return risk_factor_long, risk_factor_short
 
-        """
-        risk_model_params = self.market_details[0]["tradableInstrument"]["logNormalRiskModel"]
-
-        lambd = risk_model_params["riskAversionParameter"]
-        tau = risk_model_params["tau"]
-        mu = risk_model_params["params"]["mu"]
-        sigma = risk_model_params["params"]["sigma"]
-
-        # NORM.INV(lambd, mean, standard_deviation) -> NormalDist(mean, standard_deviation).inv_cdf(lambd)
-        sigmaBar = math.sqrt(tau) * sigma
-        muBar = (mu - 0.5 * sigma * sigma) * tau
-        quantileForLambda = NormalDist(0, 1).inv_cdf(lambd)  # todo are mean and sigma always 0 1 or do we get the values from market? Jiajia to come back with the values
-        quantileForOneMinusLambda = NormalDist(0, 1).inv_cdf(1-lambd)
-
-        # NORM.S.DIST -> NormalDist().cdf()
-        # =(1/C4)*EXP(C10+C9*C9*0.5) * ( 1 - NORM.S.DIST(C12-C9))
-        NegativeLogNormalEs = (1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * (1 - NormalDist(0, 1).cdf(quantileForOneMinusLambda - sigmaBar))
-        # =-(1/C4)*EXP(C10+C9*C9*0.5) * NORM.S.DIST(C11-C9)
-        LogNormalEs =        -(1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * NormalDist(0, 1).cdf(quantileForLambda - sigmaBar)
-
-        RiskFactorShort = NegativeLogNormalEs - 1
-        RiskFactorLong = LogNormalEs + 1
-        # CorrectOrder
-        assert RiskFactorShort > RiskFactorLong
-        return RiskFactorLong, RiskFactorShort
+    @property
+    def open_volume(self):
+        position = marketsTrading.get_party_market_position(party_id=self.trader_pubkey, market_id=self.market_id)
+        open_volume = int(position["openVolume"])
+        return open_volume
 
     @property
     def buy_orders_volume(self):
-        buy_side = self.market_depth[0]["buy"]
+        buy_side = self.market_depth["buy"]
         volume_scaled = sum([int(each["volume"]) for each in buy_side])
-        # buy_volume = volume_scaled / 10**int(self.market_details[0]["decimalPlaces"])
         return volume_scaled
 
     @property
     def sell_orders_volume(self):
-        sell_side = self.market_depth[0]["sell"]
+        sell_side = self.market_depth["sell"]
         volume_scaled = sum([int(each["volume"]) for each in sell_side])
-        # sell_volume = volume_scaled / 10 ** int(self.market_details[0]["decimalPlaces"])
         return volume_scaled
 
     def calculate_weighted_price(self, prices_and_volumes):
@@ -85,22 +58,23 @@ class MarginCalculator:
                 covered_volume += volume
                 total_price_for_volume += volume * price
             elif volume + covered_volume > self.open_volume:
-                required_volume = self.open_volume - covered_volume
-                total_price_for_volume += required_volume * price
+                remaining_required_volume = self.open_volume - covered_volume
+                total_price_for_volume += remaining_required_volume * price
         weighted_price = total_price_for_volume / self.open_volume
         return weighted_price
 
     @property
     def buy_side_weighted_price(self):
-        buy_side = self.market_depth[0]["buy"]
+        buy_side = self.market_depth["buy"]
         all_prices_and_volumes = sorted([(int(each["price"]), int(each["volume"])) for each in buy_side])
         all_prices_and_volumes.reverse()  # best buy price is biggest price, so we need them descending
 
         weighted_price_for_buy_side = self.calculate_weighted_price(all_prices_and_volumes)
         return weighted_price_for_buy_side
+
     @property
     def sell_side_weighted_price(self):
-        sell_side = self.market_depth[0]["sell"]
+        sell_side = self.market_depth["sell"]
         all_prices_and_volumes = sorted([(int(each["price"]), int(each["volume"])) for each in sell_side])
 
         weighted_price_for_buy_side = self.calculate_weighted_price(all_prices_and_volumes)
@@ -122,14 +96,7 @@ class MarginCalculator:
             exit_price = self.market_data[0]["markPrice"]
         elif riskiest_short < 0 and 0 < abs(self.sell_orders_volume):
             exit_price = self.sell_side_weighted_price
-        return exit_price
-
-    @property
-    def open_volume(self):
-        position = marketsTrading.get_party_market_position(party_id=self.trader_pubkey, market_id=self.market_id)
-        open_volume = int(position["openVolume"])
-        # open_volume = open_volume_scaled / 10 ** int(self.market_details[0]["decimalPlaces"])
-        return open_volume
+        return int(exit_price)
 
     @property
     def market_observable_price(self):
@@ -143,10 +110,10 @@ class MarginCalculator:
         risk_factors_long, _ = self.get_risk_factors()
         riskiest_long, _ = self.get_riskiest_long_and_short_positions()
 
+        slippage_per_unit = 0
         if self.open_volume > 0:
-            slippage_per_unit = self.market_observable_price - self.exit_price,
-        else:
-            slippage_per_unit = 0
+            slippage_per_unit = self.market_observable_price - self.exit_price
+
         slippage_volume = max(self.open_volume, 0)
 
         maintenance_margin_long_open_position = max(slippage_volume * slippage_per_unit, 0) + slippage_volume * risk_factors_long * self.market_observable_price

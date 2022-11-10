@@ -2122,3 +2122,10 @@ def get_party_market_position(party_id, market_id, timeout=10):
         except grpc.RpcError as e:
             raise e
     raise AssertionError(f"Unable to retrieve positions for trader: {party_id}, response: {jsons} ")
+
+
+def get_risk_factors(market_id):
+    request = trd_v2.GetRiskFactorsRequest(market_id=market_id)
+    response = api.grpc_stub_trd_data_v2.GetRiskFactors(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))["riskFactor"]
+    return jsons
