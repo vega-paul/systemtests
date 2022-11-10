@@ -54,7 +54,7 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
+def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_scaled=False):
     liqProvDict = dict()
     if assetId == INVALID_TEST_ASSET_ID:
         already_scaled = True
@@ -62,7 +62,7 @@ def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
         liqProvDict["commitment"] = commitment
     else:
         liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
-    liqProvDict["fee"] = "0.3"
+    liqProvDict["fee"] = fee
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
     ]
