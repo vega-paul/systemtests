@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 
 import pytest
@@ -186,13 +187,57 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
 
 
-def test_margin_calculator(market):
+def test_margin_calculator(context, market, traders):
     from modules.utils.margin_calculator import MarginCalculator
 
-    margin_calc = MarginCalculator(market)
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market,
+                                                           size=1,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce='GTC'
+                                                           )
+    ord_ref_buy2, ord_id_buy2 = ordersMod.limit_order_submit(context,
+                                                           market=market,
+                                                           size=1,
+                                                           price=960,
+                                                           side="Sell",
+                                                           trader=traders[1],
+                                                           tforce='GTC')
+    ordersMod.WaitOrderFilled(ord_ref_buy2)
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market,
+                                                           size=1,
+                                                           price=961,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce='GTC'
+                                                           )
+    ord_ref_buy4, ord_id_buy2 = ordersMod.limit_order_submit(context,
+                                                             market=market,
+                                                             size=1,
+                                                             price=961,
+                                                             side="Sell",
+                                                             trader=traders[2],
+                                                             tforce='GTC')
+    ordersMod.WaitOrderFilled(ord_ref_buy4)
+
+    margin_calc = MarginCalculator(market, traders[0])
+
+    logging.info(f'{margin_calc.market_details=}')
+    logging.info(f'{margin_calc.market_data=}')
+    logging.info(f'{margin_calc.market_depth=}')
     logging.info(f'{margin_calc.scaling_factors=}')
     logging.info(f'{margin_calc.maintenance_margin=}')
     logging.info(f'{margin_calc.market_observable_price=}')
     logging.info(f'{margin_calc.collateral_search_level=}')
     logging.info(f'{margin_calc.collateral_release_level=}')
     logging.info(f'{margin_calc.initial_level=}')
+    logging.info(f'TRADERID {traders[0], context["pubkeys"][traders[0]]}')
+
+    positions = marketsTrading.get_positions(traders[0])
+    logging.info(f'POSITIONS1{positions}')
+
+    logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(traders[0], market)}')

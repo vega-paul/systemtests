@@ -208,17 +208,13 @@ class MarginCalculator:
 
     def __init__(self,
                  market,
-                 # position_record,
-                 # mark_price,
-                 # scaling_levels,
-                 # quantitative_risk_factors
+                 trader
                  ):
+        self.market_id = market
         self.market_details = marketsTrading.get_market(market),
         self.market_data = marketsTrading.get_market_data(market),
-        # self.position_record = position_record,
-        # self.mark_price = mark_price,
-        # self.scaling_levels = scaling_levels,
-        # self.quantitative_risk_factors = quantitative_risk_factors
+        self.market_depth = marketsTrading.get_market_depth(market)
+        self.trader = trader
 
     def get_risk_factors(self):
         """
@@ -226,7 +222,7 @@ class MarginCalculator:
         https://docs.google.com/spreadsheets/d/1wxqW9m8p-D9yp2W2wcR4ev1rJfPq4zvE/edit#gid=725589921
 
         """
-        risk_model_params = self.market_details["tradableInstrument"]["logNormalRiskModel"]
+        risk_model_params = self.market_details[0]["tradableInstrument"]["logNormalRiskModel"]
 
         lambd = risk_model_params["riskAversionParameter"]
         tau = risk_model_params["tau"]
@@ -236,100 +232,108 @@ class MarginCalculator:
         # NORM.INV(lambd, mean, standard_deviation) -> NormalDist(mean, standard_deviation).inv_cdf(lambd)
         sigmaBar = math.sqrt(tau) * sigma
         muBar = (mu - 0.5 * sigma * sigma) * tau
-        quantileForLambda = NormalDist(0, 1).inv_cdf(lambd)
+        quantileForLambda = NormalDist(0, 1).inv_cdf(lambd)  #todo are mean and sigma always 0 1 or do we get the values from market? Jiajia to come back with the values
         quantileForOneMinusLambda = NormalDist(0, 1).inv_cdf(1-lambd)
 
         # NORM.S.DIST -> NormalDist().cdf()
         # =(1/C4)*EXP(C10+C9*C9*0.5) * ( 1 - NORM.S.DIST(C12-C9))
-        # todo get mu and sigma for the normal distribution or ask Jiajia for correct defaults
-        NegativeLogNormalEs = (1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * (1 - NormalDist(...).cdf(quantileForOneMinusLambda - sigmaBar))
+        NegativeLogNormalEs = (1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * (1 - NormalDist(0,1).cdf(quantileForOneMinusLambda - sigmaBar))
         # =-(1/C4)*EXP(C10+C9*C9*0.5) * NORM.S.DIST(C11-C9)
-        LogNormalEs =        -(1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * NormalDist(...).cdf(quantileForLambda - sigmaBar)
+        LogNormalEs =        -(1 / lambd) * math.exp(muBar + sigmaBar * sigmaBar * 0.5) * NormalDist(0,1).cdf(quantileForLambda - sigmaBar)
 
         RiskFactorShort = NegativeLogNormalEs - 1
         RiskFactorLong = LogNormalEs + 1
         # CorrectOrder
         assert RiskFactorShort > RiskFactorLong
-        # Leverage todo: do we need these leverage values here?
-        Short = 1 / RiskFactorShort
-        Long = 1 / RiskFactorLong
 
         return RiskFactorLong, RiskFactorShort
 
-    @staticmethod
-    def exit_price(market):
-        pass
+    @property
+    def all_buy_orders(self):
+        buy_side = self.market_depth[0]["buy"]
+        volume_scaled = sum([int(each["volume"]) for each in buy_side])
+        buy_volume = volume_scaled / 10**int(self.market_details[0]["decimalPlaces"])
+        return buy_volume
 
-    @staticmethod
-    def open_volume(market):
-        open_volume = None  # todo replace with calculation
+    @property
+    def all_sell_orders(self):
+        sell_side = self.market_depth[0]["sell"]
+        volume_scaled = sum([int(each["volume"]) for each in sell_side])
+        sell_volume = volume_scaled / 10 ** int(self.market_details[0]["decimalPlaces"])
+        return sell_volume
+
+    def get_riskiest_long_and_short_positions(self):
+        open_volume = self.get_trader_open_volume()
+        riskiest_long = self.open_volume + self.all_buy_orders
+        riskiest_short = self.open_volume + self.all_sell_orders
+        return riskiest_long, riskiest_short
+
+    @property
+    def exit_price(self):
+        # todo replace with calculation
+        return
+
+    @property
+    def open_volume(self):
+        position = marketsTrading.get_party_market_position(party_id=self.trader, market_id=self.market_id)
+
+        open_volume = 20000  # todo cumulative size of traded orders(positions)
+
         return open_volume
 
     @property
     def market_observable_price(self):
-        if self.market_data["marketTradingMode"] == "TRADING_MODE_CONTINUOUS":
-            market_observable = int(self.market_data["markPrice"])  #todo make sure this is the same as "settlement_mark_price"
+        if self.market_data[0]["marketTradingMode"] == "TRADING_MODE_CONTINUOUS":
+            market_observable = int(self.market_data[0]["markPrice"])  # todo make sure this is the same as "settlement_mark_price" Roman to check
         else:
-            market_observable = int(self.market_data["indicativePrice"])
+            market_observable = int(self.market_data[0]["indicativePrice"])
         return market_observable
 
-    # def maintenance_for_riskiest_long(self):
-    #     # this will be returned by the class object and can be used for assertions in tests
-    #     # todo figure out what of the below is retrievable through API or network params
-    #     riskiest_long, _ = self.get_risk_factors()
-    #     buy_orders = None  # take from position record param
-    #     open_volume = self.open_volume()
-    #     Product = None  # todo where is this?
-    #     # slippage_per_unit = None
-    #     if open_volume > 0:
-    #         slippage_per_unit = Product.value(self.market_observable_price) - Product.value(self.exit_price()),
-    #     else:
-    #         slippage_per_unit = 0
-    #
-    #     slippage_volume = max(open_volume, 0)
-    #     quantitative_model = None
-    #
-    #     risk_factors_long = None  # todo where is this?
-    #
-    #     maintenance_margin_long_open_position = max(slippage_volume * slippage_per_unit, 0) + slippage_volume * [
-    #         quantitative_model.risk_factors_long] * [Product.value(self.market_observable_price)]
-    #     maintenance_margin_long_open_orders = buy_orders * [quantitative_model.risk_factors_long] * [
-    #         Product.value(self.market_observable_price)]
-    #
-    #     if riskiest_long == 0:
-    #         maintenance_margin_long = 0
-    #     else:
-    #         maintenance_margin_long = maintenance_margin_long_open_position + maintenance_margin_long_open_orders
-    #
-    #     return maintenance_margin_long
-    #
-    # def maintenance_for_riskiest_short(self):
-    #     _, riskiest_short = self.calculate_risk_factors(self.market)
-    #     sell_orders = None  # todo
-    #     slippage_volume = min(self.open_volume, 0)
-    #     slippage_per_unit = -1 * (Product.value(self.market_observable) - Product.value(self.exit_price))
-    #     maintenance_margin_short_open_position = max(abs(slippage_volume) * slippage_per_unit, 0) + abs(slippage_volume
-    #                                                                                                     ) * [
-    #                                                  quantitative_model.risk_factors_short] * [
-    #                                                  Product.value(self.market_observable)]
-    #
-    #     maintenance_margin_short_open_orders = abs(sell_orders) * [quantitative_model.risk_factors_short] * [
-    #         Product.value(self.market_observable)]
-    #
-    #     if riskiest_short == 0:
-    #         maintenance_margin_short = 0
-    #     else:
-    #         maintenance_margin_short = maintenance_margin_short_open_position + maintenance_margin_short_open_orders
-    #
-    #     return maintenance_margin_short
+    def maintenance_for_riskiest_long(self):
+        # this will be returned by the class object and can be used for assertions in tests
+        # todo figure out what of the below is retrievable through API or network params
+        risk_factors_long, _ = self.get_risk_factors()
+        riskiest_long, _ = self.get_riskiest_long_and_short_positions()
+
+        if self.open_volume > 0:
+            slippage_per_unit = self.market_observable_price - self.exit_price,
+        else:
+            slippage_per_unit = 0
+        slippage_volume = max(self.open_volume, 0)
+
+        maintenance_margin_long_open_position = max(slippage_volume * slippage_per_unit, 0) + slippage_volume * risk_factors_long * self.market_observable_price
+        maintenance_margin_long_open_orders = self.all_buy_orders * risk_factors_long * self.market_observable_price
+
+        if riskiest_long == 0:
+            maintenance_margin_long = 0
+        else:
+            maintenance_margin_long = maintenance_margin_long_open_position + maintenance_margin_long_open_orders
+        return maintenance_margin_long
+
+    def maintenance_for_riskiest_short(self):
+        _, riskiest_short = self.get_riskiest_long_and_short_positions()
+        _, risk_factors_short = self.get_risk_factors()
+
+        slippage_volume = min(self.open_volume, 0)
+        slippage_per_unit = -1 * (self.market_observable_price - self.exit_price)
+
+        maintenance_margin_short_open_position = max(abs(slippage_volume) * slippage_per_unit, 0) + abs(slippage_volume) * risk_factors_short * self.market_observable_price
+        maintenance_margin_short_open_orders = abs(self.all_sell_orders) * risk_factors_short * self.market_observable_price
+
+        if riskiest_short == 0:
+            maintenance_margin_short = 0
+        else:
+            maintenance_margin_short = maintenance_margin_short_open_position + maintenance_margin_short_open_orders
+
+        return maintenance_margin_short
 
     @property
     def scaling_factors(self) -> dict:
-        return self.market_details["tradableInstrument"]["marginCalculator"]["scalingFactors"]
+        return self.market_details[0]["tradableInstrument"]["marginCalculator"]["scalingFactors"]
 
     @property
     def maintenance_margin(self):
-        return 100 #max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
+        return 100 # max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
 
     @property
     def collateral_search_level(self):
