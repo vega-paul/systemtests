@@ -217,6 +217,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 def test_quantum_is_a_required_parameter(context, proposer):
     """
     quantum is a required parameter (0027-ASSP-004)
+    Every asset must specify quantum and this must be an integer strictly greater than 0 (0040-ASSF-008)
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)

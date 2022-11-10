@@ -162,3 +162,4 @@
 - [1324](https://github.com/vegaprotocol/system-tests/pull/1324) - Tests for GraphQL queries
 - [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1400](https://github.com/vegaprotocol/system-tests/pull/1400) - Tests for `0017-PART-party.md`
+- [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`
