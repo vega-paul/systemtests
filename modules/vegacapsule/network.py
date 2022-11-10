@@ -413,6 +413,9 @@ class Node:
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]
 
+    def get_datanode_home(self):
+        return self._payload["DataNode"]["HomeDir"]
+
     def read_vega_config(self):
         """
         Return the vega config file for this node as a nested dictionary
@@ -458,6 +461,26 @@ class Node:
         """
         cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
         with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
+
+    def get_datanode_config_path(self):
+        return self._payload["DataNode"]["ConfigFilePath"]
+
+    def read_datanode_config(self):
+        """
+        Return the datanode config file for this node as a nested dictionary
+        """
+        return toml.load(self.get_datanode_config_path())
+
+    def write_datanode_config(self, new_cfg):
+        """
+        Write the given dictionary to the datanode config file. To be used in conjunction with
+        read_tm_config. Example:
+        cfg = node.read_tm_config()
+        cfg["field"] = new_value
+        node.write_tm_config(cfg)
+        """
+        with open(self.get_datanode_config_path(), "w") as f:
             f.write(toml.dumps(new_cfg))
 
     def get_vega_passphrase_file(self):

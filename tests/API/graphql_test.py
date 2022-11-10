@@ -51,12 +51,13 @@ def test_Assets():
             assert False, "No assets from GraphQL query"
 
 
-def test_graphql_front_end_queries(context, input_params=None):
+def test_graphql_front_end_queries(context, input_params=None, restored_datanode=None):
     try:
         utils.fetch_latest_fe_graphql_queries_file()
     except Exception:
         assert False, "Failed to fetch latest graphql queries file"
 
+    restored_datanode = RESTORED_DATANODE
     graphql_queries = utils.get_graphql_queries_from_file()
     total_queries = 0
     total_queries_run = 0
@@ -104,7 +105,7 @@ def test_graphql_front_end_queries(context, input_params=None):
             if "subscription" in query:
                 apiMod.API.execute_graphql_subscription(subscription=query)
             else:
-                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params)
+                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params, restored_datanode=restored_datanode)
 
             if "Error - " not in resp:
                 # Query ran successfully and returned data
