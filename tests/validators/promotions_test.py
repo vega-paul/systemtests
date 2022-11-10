@@ -279,9 +279,9 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     # first get some stake for out new nodes and wait for them to be alive
     from_epoch = announce_nodes_in_preparation(new_nodes, "100", 2)
 
-    # we've not hit from_epoch yet so they should not show up as pending
-    logging.info(f"checking new nodes haven't appeared yet....")
-    utils.wait_for_node_types(5, 0, 0)
+    # we've not hit from_epoch yet but the new nodes should still be shown
+    logging.info(f"checking new nodes are visible on the data-node")
+    utils.wait_for_node_types(5, 0, 2)
 
     # now undelegate from one of the 4 tendermint nodes
     chosen_node = networkMod.get_node_details()[-1]

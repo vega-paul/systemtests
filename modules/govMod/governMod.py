@@ -778,6 +778,7 @@ class Market(Proposal):
         self.pos_dec = pos_dec
         if self.assetId is None:
             self.assetId = context['AssetID']
+
         if self.liqProv is None:
             logging.info(f"No liquidity profile submitted (will use default)")
             self.liqProv = marketsTrading.default_liq_profile(self.assetId)
@@ -2332,10 +2333,10 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, 
-                 keyChange, 
-                 valChange, 
-                 proposer=None, 
+def param_change(context,
+                 keyChange,
+                 valChange,
+                 proposer=None,
                  voter=None,
                  reset_param=True,
                  **kwargs):
@@ -2386,7 +2387,8 @@ def market(context,
            reset=False,
            price_monitoring_triggers: dict | list = None,
            proposal_exception_expected=None,
-           oracle=None):
+           oracle=None
+           ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")

@@ -5,11 +5,12 @@ import logging
 
 import pytest
 import math
+import json
 
 from modules.govMod import governMod
 from modules.networkMod import networkMod
 
-from modules.vegacapsule.network import Network
+from modules.vegacapsule.network import Network, Token
 from modules.vegacapsule.vega_commands import announce_node
 from modules.utils import utils
 from .validator_utils import get_epoch, assert_node_status
@@ -147,23 +148,33 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     Node announces using same keys as existing node via announce node command
     Should be rejected (0069-VCBS-052)
     """
-    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
 
     node_generator = new_node_generator
 
     # add new node and announce it
     new_node = node_generator()
+
+    # first announce when we've not got enough stake and check we fail due to spam
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(Token().erc20_token_formatter(1)))
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
+    code, _, stderr = announce_node(new_node["network_node"], from_epoch)
+    assert code != 0, f"expected CLI call `vega announce_node` to fail"
+    assert stderr.startswith("party has insufficient associated governance tokens in their staking account")
+
+    # now announce properly
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
     # Then once again announce the same node
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'],
-                                                    assert_results=False)
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
+    code, output, _ = announce_node(new_node["network_node"], from_epoch)
+    assert code == 0, f"expected CLI call `vega announce_node` to work, got code {code}"
+    txHash = json.loads(output)['txHash']
 
     # Error event should be generated
-    tx_error_event = utils.find_tx_errors(new_node['id'])
-    logging.info(f"Duplicate node announce error event is {tx_error_event}")
-    assert "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event[0], \
+    tx_error_event = utils.find_tx_error_event_by_hash(txHash=txHash)
+    assert tx_error_event != "", f"expected a txerror event but found nothing"
+    assert "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event, \
         f"Expected error event not found, instead found {tx_error_event}"
 
 
