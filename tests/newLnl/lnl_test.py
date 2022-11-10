@@ -388,7 +388,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
 
     # submit default liquidity and pricing orders to move market to continuous
     ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
-    marketsTrading.wait_for_market_params(market, params={'fees':{'factors': {'liquidityFee': '0.3'}}})
+    marketsTrading.wait_for_market_details_update(market, ['fees', 'factors', 'liquidityFee'], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]

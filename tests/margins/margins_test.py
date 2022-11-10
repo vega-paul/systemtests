@@ -1465,17 +1465,13 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     initial_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
     initial_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
 
-
     logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
     logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
 
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, market.id, proposer, **{risk_param_name: new_value})
     updated_market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    curr_risk_param = get_item(market_details, datanode_risk_path)
-    assert curr_risk_param == new_value, f"risk param {datanode_risk_path} was not changed to {new_value}"
+    marketsTrading.wait_for_market_details_update(market.id, datanode_risk_path, new_value)
     logging.info(f'Updated {risk_param_name}  - after risk factor update - {new_value=}')
 
     updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id, wait=60)
