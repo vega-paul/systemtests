@@ -456,7 +456,7 @@ def test_recurring_rewards_transfer(context):
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (restart_epoch - start_epoch) + 6
+    epochs_since_start = (restart_epoch - start_epoch) + 7
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
