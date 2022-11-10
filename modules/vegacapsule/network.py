@@ -335,9 +335,10 @@ class Network:
             vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
             # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
             vegacapsule.ethereum_wait()
-            os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
+            if not ERC20_CONTRACT_ADDRESS_FILE.parent.exists():
+                os.mkdir(ERC20_CONTRACT_ADDRESS_FILE.parent)
             addresses = vegacapsule.get_smart_contract_addresses()
-            with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
+            with open(ERC20_CONTRACT_ADDRESS_FILE, 'w+') as addr_file:
                 addr_file.write(addresses)
 
             # Supposed to do something similar for validators:
