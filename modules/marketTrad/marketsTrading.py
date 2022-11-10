@@ -2116,7 +2116,7 @@ def get_party_market_position(party_id, market_id, timeout=10):
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             positions = jsons["positions"]["edges"]
             if positions:
-                return positions
+                return positions[0]["node"]
             else:
                    time.sleep(1)
         except grpc.RpcError as e:

@@ -211,7 +211,7 @@ def test_margin_calculator(context, market, traders):
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=1,
-                                                           price=961,
+                                                           price=988,
                                                            side="Buy",
                                                            trader=traders[0],
                                                            tforce='GTC'
@@ -219,7 +219,7 @@ def test_margin_calculator(context, market, traders):
     ord_ref_buy4, ord_id_buy2 = ordersMod.limit_order_submit(context,
                                                              market=market,
                                                              size=1,
-                                                             price=961,
+                                                             price=988,
                                                              side="Sell",
                                                              trader=traders[2],
                                                              tforce='GTC')
@@ -241,4 +241,4 @@ def test_margin_calculator(context, market, traders):
     positions = marketsTrading.get_positions(traders[0])
     logging.info(f'POSITIONS1{positions}')
 
-    logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(traders[0], market)}')
+    logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(context["pubkeys"][traders[0]], market)}')
