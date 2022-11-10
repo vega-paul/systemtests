@@ -126,7 +126,6 @@ class MarginCalculator:
 
     @property
     def open_volume(self):
-        """Retrieve and downscale the volume on trader's position on the market"""
         position = marketsTrading.get_party_market_position(party_id=self.trader_pubkey, market_id=self.market_id)
         open_volume = int(position["openVolume"])
         # open_volume = open_volume_scaled / 10 ** int(self.market_details[0]["decimalPlaces"])
@@ -141,8 +140,6 @@ class MarginCalculator:
         return market_observable
 
     def maintenance_for_riskiest_long(self):
-        # this will be returned by the class object and can be used for assertions in tests
-        # todo figure out what of the below is retrievable through API or network params
         risk_factors_long, _ = self.get_risk_factors()
         riskiest_long, _ = self.get_riskiest_long_and_short_positions()
 
@@ -184,7 +181,7 @@ class MarginCalculator:
 
     @property
     def maintenance_margin(self):
-        return 100 # max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
+        return max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
 
     @property
     def collateral_search_level(self):
