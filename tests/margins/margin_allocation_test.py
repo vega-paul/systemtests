@@ -187,7 +187,7 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
 
 
-@pytest.mark.margin_calc
+@pytest.mark.positions_empty
 def test_margin_calculator(context, market, traders):
     from modules.utils.margin_calculator import MarginCalculator
 
