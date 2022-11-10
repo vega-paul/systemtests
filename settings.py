@@ -46,6 +46,7 @@ INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc1
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
 
+
 # Override solc_binary path before we attempt to import it in networkMod.
 solc_binary_path=f"{ROOT_DIR}/solc_binary"
 if not os.path.exists(solc_binary_path):
@@ -158,6 +159,8 @@ def get_base_urls():
     }
 
 BASE_URL = get_base_urls()
+# Hardcoded for testing purposes, to be changed in the next PR
+RESTORED_DATANODE = "http://127.0.0.1:3028/query"
 
 api_v2_url = "/api/v2"
 

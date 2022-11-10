@@ -123,7 +123,7 @@ class API:
     def posturl(self, url, data):
         return requests.post(url=url, json=data)
 
-    def execute_graphql_query(query=None, input_params=None):
+    def execute_graphql_query(query=None, input_params=None, restored_datanode=None):
         # Select your transport with a defined url endpoint
         transport = AIOHTTPTransport(url=BASE_URL["data_gql_node"])
 
@@ -136,7 +136,20 @@ class API:
             result = client.execute(query, variable_values=input_params)
         except gqlExceptions.TransportQueryError as error:
             logging.info(f"Error details {error}")
-            return "Error - " + error.errors[0]["message"]
+            result = "Error - " + error.errors[0]["message"]
+
+        if restored_datanode is not None:
+            transport_restored_node = AIOHTTPTransport(url=restored_datanode)
+            client = Client(transport=transport_restored_node, fetch_schema_from_transport=False)
+            try:
+                result_restored_node = client.execute(query, variable_values=input_params)
+            except gqlExceptions.TransportQueryError as error:
+                logging.info(f"Error details {error}")
+                result_restored_node = "Error - " + error.errors[0]["message"]
+
+            if result != result_restored_node:
+                logging.info(f"Source Datanode Result {result}, Restored Datanode Result {result_restored_node}")
+            assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
 
         logging.info(f"Query Result with new library is {result}")
         return result

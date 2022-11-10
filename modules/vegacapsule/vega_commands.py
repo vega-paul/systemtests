@@ -530,4 +530,37 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_w
     return trx_sig
 
 
+def datanode_decentralised_history_list_history_segments(node_home):
+    """
+    Return History Segments available for the datanode
+    """
 
+    command = [VEGA_BIN, "datanode", "dehistory", "show", "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
+    history_segments = output.stdout
+    logging.info(f"History Segments: {history_segments}")
+    return history_segments
+
+
+def datanode_decentralised_history_fetch_history_segments(node_home, history_segment, block_count):
+    """
+    Fetch History Segments into the datanode
+    """
+
+    command = [VEGA_BIN, "datanode", "dehistory", "fetch",
+               history_segment, str(block_count),
+               "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
+    history_segments = output.stdout
+    logging.info(f"History Segments: {history_segments}")
+    return history_segments
