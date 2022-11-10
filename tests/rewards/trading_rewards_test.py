@@ -1991,5 +1991,5 @@ def test_graphql_queries(context):
         break
 
     # Call the test to run all the existing frontend graphql queries
-    test_graphql_front_end_queries(context=context, input_params=input_params)
+    test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=RESTORED_DATANODE)
 
