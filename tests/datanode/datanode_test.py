@@ -23,6 +23,12 @@ def test_datanode_list_history_segments(context):
 
     # Retrieve the network param to calculate the expected number of history segments
     dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+
+    # If the network has just been started , then there won't be enough / any history segments in the datanode
+    # In that case wait for at least 5 history segments to be created and then continue with the test
+    if curr_block_height < dehistory_snapshot_interval * 5:
+        utils.pause_for_n_blocks((dehistory_snapshot_interval * 5) - curr_block_height)
+        curr_block_height = int(stats.statistics.block_height)
     # Calculate expected number of history segments
     count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
 
@@ -36,9 +42,10 @@ def test_datanode_list_history_segments(context):
         # Check if all history segments are available without a break
         logging.info(f"History Segments retrieved are {history_segments}")
         # Assert if the number history segments retrieved matches the expected count
-        if count_of_history_segments_expected == history_segments.count("from_height"):
-            assert count_of_history_segments_expected == history_segments.count("from_height")
-            assert count_of_history_segments_expected == history_segments.count("to_height")
+        # Its possible that the latest histroy segments isn't produced yet - so we may see one less history segment
+        if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
+            assert count_of_history_segments_expected - history_segments.count("from_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
+            assert count_of_history_segments_expected - history_segments.count("to_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
             logging.info(f"Found the golden data node with all history segments.")
             all_history_found = True
             break
@@ -68,9 +75,9 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     datanode_home = new_datanode.get_datanode_home()
     logging.info(f"Data Node Home path is {datanode_home}")
     new_datanode.start()
-    # Wait for a couple of epoch for the datanode to start fully
-    # TODO - Change this logic to something robust to check if the datanode is up and running
-    utils.pause_until_new_epoch(no_epochs=2)
+    # Wait for a couple of blocks after starting the datanode
+    utils.pause_for_n_blocks(n_blocks=5)
+
     # List of history segments in new datanode
     history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
         node_home=datanode_home)
@@ -159,6 +166,7 @@ def get_history_segment_to_fetch():
     hist_seg_to_fetch = history_segments[len(history_segments) - 5]
     hist_seg_to_fetch = hist_seg_to_fetch.replace('"', "")
     hist_seg_to_fetch = hist_seg_to_fetch.split("  ")
+    logging.info(f"Hist Segment to fetch {hist_seg_to_fetch}")
     hist_seg_to_fetch = hist_seg_to_fetch[3].split(":")
     hist_seg_to_fetch = hist_seg_to_fetch[1]
 
