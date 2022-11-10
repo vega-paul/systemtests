@@ -59,7 +59,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 # logging.info('Setup traders/Create Wallets')
 # tradersDict = {}
 # for trader in traders:
-#     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+#     pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
 #     tradersDict[trader] = pubKey
 #     context["walletsPubKeys"][trader] = pubKey
 #
@@ -89,8 +89,8 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
 #     logging.info("Setup tradersDict")
 #     for trader in traders:
-#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-#         r = wcli.login(trader, good_pass)
+#         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
+#         r = wcli.login(trader, good_wallet_pass())
 #         assert r.status_code == 200
 #         context["walletsPubKeys"][trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
@@ -105,7 +105,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #
 #
 #     # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
-#     # pubKey  = walletsMod.wallet_create_auth("nfg_1", good_pass)
+#     # pubKey  = walletsMod.wallet_create_auth("nfg_1", good_wallet_pass())
 #     # context["walletsPubKeys"]["nfg_1"] = pubKey
 #     # astsMod.DepositAsset(context,partyId="nfg_1", pubKey=pubKey, assetId="VOTE", amount=0)
 #     # tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="VOTE")
@@ -123,8 +123,8 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #     tradersDict = {}
 #     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
 #     for trader in smalltraders:
-#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-#         r = wcli.login(trader, good_pass)
+#         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
+#         r = wcli.login(trader, good_wallet_pass())
 #         assert r.status_code == 200
 #         context["walletsPubKeys"][trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
@@ -134,7 +134,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #
 #
 #     astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1)
-#     pubKey  = walletsMod.wallet_create_auth("stok_1", good_pass)
+#     pubKey  = walletsMod.wallet_create_auth("stok_1", good_wallet_pass())
 #     context["walletsPubKeys"]["stok_1"] = pubKey
 #     astsMod.DepositAsset(context,partyId="stok_1", pubKey=pubKey, assetId="VOTE", amount=1)
 #
@@ -159,8 +159,8 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #     tradersDict = {}
 #     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
 #     for trader in mediumtraders:
-#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-#         r = wcli.login(trader, good_pass)
+#         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
+#         r = wcli.login(trader, good_wallet_pass())
 #         assert r.status_code == 200
 #         context["walletsPubKeys"][trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
@@ -1051,7 +1051,7 @@ def test_Vote_TopUpSmallDuringVote(
         assert governMod.SubmitVoteForProposal(context, trader=vote[0], propID=prop_id, voteYN=vote[1])
     tradersDict = {}
     for trader in ["pt_7", "pt_8", "pt_9"]:
-        pubKey = walletsMod.wallet_create_auth(trader, good_pass)
+        pubKey = walletsMod.wallet_create_auth(trader, good_wallet_pass())
         tradersDict[trader] = pubKey
     astsMod.deposit_asset(context, t_dict=tradersDict, asset_id="VOTE", amount=200)
     votersList = [
@@ -1074,7 +1074,7 @@ def test_Vote_YN_NoFunds_Proposal(
     """
     global liqProvDict
     ref = utils.stringRand(15)
-    pubKey = walletsMod.wallet_create_auth(ref, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ref, good_wallet_pass())
     context["walletsPubKeys"][ref] = pubKey
     astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     tm = calendar.timegm(time.gmtime())
@@ -1521,7 +1521,7 @@ def test_Vote_No_Stake_OpenProposal(
     Vote is rejected.
     """
     ref = utils.stringRand(15)
-    pubKey = walletsMod.wallet_create_auth(ref, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ref, good_wallet_pass())
     context["walletsPubKeys"][ref] = pubKey
     astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="N")
@@ -1539,7 +1539,7 @@ def test_Vote_No_Stake_AddFunds(
     Vote is accepted.
     """
     ref = utils.stringRand(15)
-    pubKey = walletsMod.wallet_create_auth(ref, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ref, good_wallet_pass())
     context["walletsPubKeys"][ref] = pubKey
     astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=0)
     governMod.SubmitVoteForProposal(context, trader=ref, propID=context["ProposalID_Open"], voteYN="N")
@@ -1558,7 +1558,7 @@ def test_ProposeMarketWithdrawTokens(
     """
     global liqProvDict
     ref = utils.stringRand(15)
-    pubKey = walletsMod.wallet_create_auth(ref, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ref, good_wallet_pass())
     context["walletsPubKeys"][ref] = pubKey
     astsMod.deposit_asset(context, trader_id=ref, pubKey=pubKey, asset_id="VOTE", amount=10)
     astsMod.deposit_asset(context,
@@ -1717,10 +1717,10 @@ def test_Vote_Y_TaintedKey(
     with the tainted key in the wallet.
     Vote is rejected
     """
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(context["valid_proposer"][0], good_pass)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(context["valid_proposer"][0], good_wallet_pass())
     assert r.status_code == 200
-    wcli.taintkey(context["walletsPubKeys"][context["valid_proposer"][0]], good_pass)
+    wcli.taintkey(context["walletsPubKeys"][context["valid_proposer"][0]], good_wallet_pass())
     assert governMod.SubmitVoteForProposal(context,
                                            trader=context["valid_proposer"][0], propID=context["ProposalID_Open"],
                                            voteYN="Y"
@@ -1739,7 +1739,7 @@ def test_SubmitProposalVote_Y_TaintKey(
     """
     global liqProvDict
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
@@ -1771,10 +1771,10 @@ def test_SubmitProposalVote_Y_TaintKey(
                                                   )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open")
     assert governMod.SubmitVoteForProposal(context, trader=ruser, propID=prop_id, voteYN="Y")
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(ruser, good_pass)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(ruser, good_wallet_pass())
     assert r.status_code == 200
-    wcli.taintkey(context["walletsPubKeys"][ruser], good_pass)
+    wcli.taintkey(context["walletsPubKeys"][ruser], good_wallet_pass())
     assert governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Enacted", tmout=tm + 7) is not None
 
 
@@ -1902,7 +1902,7 @@ def test_HundredYesVoteProposal(
         voters.add(utils.stringRand(10))
     tradersDict = {}
     for voter in voters:
-        pubKey = walletsMod.wallet_create_auth(voter, good_pass)
+        pubKey = walletsMod.wallet_create_auth(voter, good_wallet_pass())
         tradersDict[voter] = pubKey
     astsMod.deposit_asset(context, t_dict=tradersDict, asset_id="VOTE", amount=1000)
     ref = utils.stringRand(15)
@@ -2014,15 +2014,15 @@ def test_DeclineNoMajorityStake(
     """
     global liqProvDict
     token_holder = utils.stringRand(15)
-    pubKey = walletsMod.wallet_create_auth(token_holder, good_pass)
+    pubKey = walletsMod.wallet_create_auth(token_holder, good_wallet_pass())
     context["walletsPubKeys"][token_holder] = pubKey
 
     deposit_logs = stakingMod.erc20_contract_workflow(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=pubKey,
-        test_eth_account=stakingMod.w3.eth.get_accounts()[1],
-        main_eth_account=stakingMod.w3.eth.get_accounts()[0]
+        test_eth_account=get_w3().eth.get_accounts()[1],
+        main_eth_account=get_w3().eth.get_accounts()[0]
     )
 
     now = time.time()
@@ -2093,14 +2093,14 @@ def test_WithdrawYesVoteFundsDuringVote(
     tokens = 100
     for token_holder in range(9):
         token_holder = utils.stringRand(15)
-        pubKey = walletsMod.wallet_create_auth(token_holder, good_pass)
+        pubKey = walletsMod.wallet_create_auth(token_holder, good_wallet_pass())
         context["walletsPubKeys"][token_holder] = pubKey
         deposit_logs = stakingMod.erc20_contract_workflow(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
             wallet_public_key=pubKey,
-            test_eth_account=stakingMod.w3.eth.get_accounts()[1],
-            main_eth_account=stakingMod.w3.eth.get_accounts()[0],
+            test_eth_account=get_w3().eth.get_accounts()[1],
+            main_eth_account=get_w3().eth.get_accounts()[0],
             no_of_tokens_to_mint_override=tokens
         )
         now = time.time()
@@ -2329,31 +2329,31 @@ def test_CloseOutMarketExpire(
     """
     global liqProvDict
     ruser_4 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_4, good_wallet_pass())
     context["walletsPubKeys"][ruser_4] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
                           )
     ruser_5 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_5, good_wallet_pass())
     context["walletsPubKeys"][ruser_5] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=100
                           )
     ruser_6 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_6, good_wallet_pass())
     context["walletsPubKeys"][ruser_6] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
                           )
     ruser_10 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_10, good_wallet_pass())
     context["walletsPubKeys"][ruser_10] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
     ruser_11 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_11, good_wallet_pass())
     context["walletsPubKeys"][ruser_11] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000

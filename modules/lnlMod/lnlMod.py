@@ -122,7 +122,7 @@ def setup_users_and_wallets(context, users_to_create=1):
     pubkeys = {}
     for u in range(users_to_create):
         r_user = utils.stringRand(10)
-        pubKey = walletsMod.wallet_create_auth(r_user, good_pass)
+        pubKey = walletsMod.wallet_create_auth(r_user, good_wallet_pass())
         pubkeys[r_user] = pubKey
         logging.info("Setup User %s pubkey %s" % (r_user, pubKey))
     context["pubkeys"] = pubkeys
@@ -643,7 +643,7 @@ def sync_with_genesis(node_id):
     assert details is not None, f"trying to update {node_id} in genesis file but it does not exist"
 
     # update it
-    details['ethereum_address'] = w3.toChecksumAddress(node_detail['ethereumAddress'])
+    details['ethereum_address'] = get_w3().toChecksumAddress(node_detail['ethereumAddress'])
     details['vega_pub_key'] = node_detail['pubKey']
 
     # save it

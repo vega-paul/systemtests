@@ -1348,7 +1348,7 @@ def test_SubmitInvalidPreparePeggedOrders(
     if "Market" in order_param:
         otype = "Market"
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     ordersMod.Exception_Pegged_Order_Submit(
         context,

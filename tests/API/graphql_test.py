@@ -34,7 +34,7 @@ def test_Assets():
     }
     """
 
-    r = requests.post(BASE_URL["data_gql_node"], json={"query": query})
+    r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):
@@ -135,7 +135,7 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
 
 def test_gql_query_new():
     # Select your transport with a defined url endpoint
-    transport = AIOHTTPTransport(url=BASE_URL["data_gql_node"])
+    transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
 
     # Create a GraphQL client using the defined transport
     client = Client(transport=transport, fetch_schema_from_transport=False)
@@ -202,7 +202,7 @@ def test_gql_query_new():
 def test_gql_subscription_new():
     from gql.transport.websockets import WebsocketsTransport
 
-    transport = WebsocketsTransport(url=BASE_URL["data_gql_node_wss"])
+    transport = WebsocketsTransport(url=get_base_url()["data_gql_node_wss"])
 
     client = Client(
         transport=transport,

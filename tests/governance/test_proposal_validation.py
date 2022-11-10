@@ -6,7 +6,7 @@ import pytest
 import requests
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.walletMod import walletsMod
@@ -17,7 +17,7 @@ from modules.utils import utils
 from decorators import *
 from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_state, UpdateMarket
 
-api = API()
+api = get_api()
 
 
 @timefunc
@@ -245,11 +245,11 @@ def test_vote_y_tainted_key(
     Vote is declined
     0028-GOVE-005
     """
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     trader = marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='tainted')[0]
-    assert wcli.login(trader, good_pass).status_code == 200
+    assert wcli.login(trader, good_wallet_pass()).status_code == 200
     taint_key = context["pubkeys"][trader]
-    wcli.taintkey(taint_key, good_pass)
+    wcli.taintkey(taint_key, good_wallet_pass())
     logging.info(f"{taint_key} has been tainted")
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4')
@@ -274,8 +274,8 @@ def test_proposal_vote_y_taintKey(
     """
     proposer = context['threshold_proposer_traders'][0]
     voter_to_taint = context['threshold_proposer_traders'][3]
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    assert wcli.login(voter_to_taint, good_pass).status_code == 200
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    assert wcli.login(voter_to_taint, good_wallet_pass()).status_code == 200
 
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes',
                             valChange=context[network_params]['spam.protection.max.votes'])
@@ -284,7 +284,7 @@ def test_proposal_vote_y_taintKey(
     proposal.vote(vote_profile=['Y'], voter_profile=[voter_to_taint],
                   vote_closure_time=proposal.closeTimeOffset)
     assert proposal.vote_wallet_exception is None, f"Vote failed {proposal.vote_wallet_exception}"
-    wcli.taintkey(voter_to_taint, good_pass)
+    wcli.taintkey(voter_to_taint, good_wallet_pass())
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=proposal.id, max_wait=60)
 
 
@@ -800,7 +800,7 @@ def test_graphQl_CheckMetaData():
   }
 }
     """
-    r = requests.post(BASE_URL["data_gql_node"], json={"query": query})
+    r = requests.post(get_base_url()["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     keyfields = ['id', 'reference', 'state', 'party', 'datetime', 'terms', 'votes', 'rejectionReason', 'errorDetails']
     terms_fields = ['change', 'closingDatetime', 'enactmentDatetime']

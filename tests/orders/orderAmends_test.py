@@ -14,9 +14,9 @@ from modules.walletMod import walletsMod
 from modules.walletMod import walletsMod as Wallet
 from settings import *
 from tests import conftest
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -941,7 +941,7 @@ def test_AmendInsuffFees(
         is not None
     )
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
@@ -1975,8 +1975,8 @@ context
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    wcli.login(traders[0], good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli.login(traders[0], good_wallet_pass())
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
         market=context["MarketID"],
         size=21,
@@ -1996,7 +1996,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ord_id, str)
-    wcli.taintkey(context["pubkeys"]["traders"][0], good_pass)
+    wcli.taintkey(context["pubkeys"]["traders"][0], good_wallet_pass())
     request = trd.PrepareAmendOrderRequest(
         amendment=cmd.OrderAmendment(
             market_id=context["MarketID"],
@@ -5117,7 +5117,7 @@ def test_AmendAfterWithdraw(
     User attempts to Amend the order and it fails.
     """
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000

@@ -107,7 +107,7 @@ def test_WithdrawAllUnParkPegged(
     Order is Rejected.
     """
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
@@ -975,7 +975,7 @@ def test_RejectedGTT_InsufficientFees(
       """
 
     ruser_a = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_a, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_a, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser_a, pubKey=pubKey, asset_id=context["AssetID"], amount=1000
                           )
@@ -1006,7 +1006,7 @@ def test_RejectedGTT_InsufficientFees(
     )
 
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
                           )
@@ -1074,7 +1074,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
                                          )
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
                           )
@@ -1143,7 +1143,7 @@ def test_RejectMarketOrd_InsufficientFees(
     )
 
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
                           )
@@ -1803,7 +1803,7 @@ def test_WithdrawAllFilledGTTOrder(
     after party has withdrawn all funds. markPrice is updated.
     """
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
@@ -1880,7 +1880,7 @@ def test_WithdrawAllRejectGTCOrder(
     Order is Rejected.
     """
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
@@ -2038,7 +2038,7 @@ def test_StopLimitOrderOnCloseout(
     """
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=3200
                           )
@@ -2123,7 +2123,7 @@ def test_StopLimitOrderOnCloseout(
     time.sleep(2)
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "30000")
     ruser_a = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_a, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_a, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser_a, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
@@ -2911,7 +2911,7 @@ def test_StopActivePeggedOnCloseOut(
     time.sleep(2)
 
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=15800
                           )
@@ -3072,7 +3072,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                                  tforce="GTC",
                                  )
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
                           )
@@ -3153,7 +3153,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
             is not None
     )
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=3200
                           )
@@ -3200,7 +3200,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
             assert False, f"Gen acc bal: {accbal}, Exp: 0"
     ruser_4 = utils.stringRand(10)
     print("ruser_4")
-    pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_4, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser_4] = pubKey
     astsMod.deposit_asset(context,
@@ -3208,32 +3208,32 @@ def test_WithdrawAllCloseOutPeggedOrders(
                           )
     ruser_5 = utils.stringRand(10)
     print("ruser_5")
-    pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_5, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser_5] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=1000
                           )
     ruser_x = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_x, good_wallet_pass())
     context["pubkeys"][ruser_x] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_x, pubKey=pubKey, asset_id=context["AssetID"], amount=1000
                           )
     ruser_6 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_6, good_wallet_pass())
     context["pubkeys"][ruser_6] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
                           )
     ruser_y = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_y, good_wallet_pass())
     context["pubkeys"][ruser_y] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_y, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
                           )
     ruser_10 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_10, good_wallet_pass())
     print("ruser_10")
     print(pubKey)
     context["pubkeys"][ruser_10] = pubKey
@@ -3241,7 +3241,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                           trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
                           )
     ruser_11 = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser_11, good_wallet_pass())
     print("ruser_11")
     print(pubKey)
     context["pubkeys"][ruser_11] = pubKey

@@ -86,7 +86,7 @@ context
     tradersDict = {}
     for trader in traders:
         if trader not in tradersDict:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
             tradersDict[trader] = pubKey
     astsMod.deposit_asset(context, t_dict=tradersDict, asset_id=context["AssetID"], amount=100000000)
     liqProvDict = dict()

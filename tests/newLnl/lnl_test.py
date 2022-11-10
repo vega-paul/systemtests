@@ -19,7 +19,7 @@ from modules.walletMod import walletsMod
 from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
-from settings import w3
+from settings import get_w3
 
 pytestmark = pytest.mark.network_infra
 
@@ -873,7 +873,7 @@ def test_checkpoint_after_key_rotations(context):
     node_detail = networkMod.get_node_details(node_id)
     assert node_detail[
                'pubKey'] == vega_rotator.rotate_to, f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
-    assert w3.toChecksumAddress(node_detail['ethereumAddress']) == w3.toChecksumAddress(ethereum_rotator.rotate_to), \
+    assert get_w3().toChecksumAddress(node_detail['ethereumAddress']) == get_w3().toChecksumAddress(ethereum_rotator.rotate_to), \
         f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
 
     # now try a snapshot restore

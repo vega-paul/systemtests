@@ -1,6 +1,7 @@
 import os
 import shutil
 import socket
+import threading
 
 from vega import (
     governance_pb2 as gov,
@@ -122,7 +123,12 @@ def get_base_urls():
             if check_network(network_addr, str(3008 + (i * 10))):
                 offset = int(i)
                 break
-        assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
+        logging.info(f"Doing things on {threading.current_thread().name}")
+        if threading.current_thread().name == "MainThread":
+            # Don't abort if we're on a child thread. Let whatever is destined to fail, fail later. This would indicate
+            # that we previously had a network, and it is now dead for some reason. Currently, this check is run at
+            # import time, which causes an infinite loop of dying worker threads if we error here.
+            assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
 
         wallet_service_grpc_hosts = get_wallet_service_grpc_hosts()
         ports_definition = {
@@ -138,7 +144,7 @@ def get_base_urls():
 
 
 
-    return {
+    urls = {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
         "data_gql_node": f"http://{network_addr}:{ports_definition['data_gql_node']}/query",
         "data_gql_node_ws": f"ws://{network_addr}:{ports_definition['data_gql_node']}/query",
@@ -157,6 +163,37 @@ def get_base_urls():
         "network_addr": network_addr,
         "wallet_service_grpc_hosts": wallet_service_grpc_hosts,
     }
+    return urls
+
+
+BASE_URL = None
+
+
+def get_base_url():
+    """Retrieves the base URLs"""
+    assert BASE_URL is not None, "You have called this function before base urls are ready."
+    return BASE_URL
+
+
+w3 = None
+
+
+def get_w3():
+    assert w3 is not None, "w3 not set up. Have you called too early?"
+    return w3
+
+
+def setup_base_urls():
+    """Allow delayed setup so that we can be sure network should be available when we call. Also means worker threads
+    don't hang at import time if the network has died."""
+    global BASE_URL
+    BASE_URL = get_base_urls()
+    global w3
+    w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
+
+
+def good_wallet_pass():
+    return get_base_url()["walletpass"]
 
 BASE_URL = get_base_urls()
 # Hardcoded for testing purposes, to be changed in the next PR
@@ -205,7 +242,6 @@ max_prop_retry = 3
 max_vote_retry = 3
 max_ord_retry = 3
 max_mint_retry = 20
-good_pass = BASE_URL["walletpass"]
 bad_pass = "Iambad1$"
 
 proposalStateDict = {
@@ -1166,7 +1202,7 @@ vegaNodeSignatureKind = {
     },
 }
 
-w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
+
 network_params = 'app_state.network_parameters'
 test_level_param_changes = 'param_changes'
 

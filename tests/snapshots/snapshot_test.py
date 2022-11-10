@@ -122,7 +122,7 @@ def assert_snapshot_restore(restored_node):
     # read tenderming port from config
     config = restored_node.read_tm_config()
     port = config["rpc"]["laddr"].split(":")[2]
-    url = "http://" + BASE_URL["network_addr"] + ":" + port + "/block?height=1"
+    url = "http://" + get_base_url()["network_addr"] + ":" + port + "/block?height=1"
 
     # asking it about block height 1
     logging.info(f"Making request to: {url}")

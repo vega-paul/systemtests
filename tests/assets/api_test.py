@@ -4,13 +4,13 @@ import json
 import pytest
 from google.protobuf.json_format import MessageToDict
 from modules import exceptionHandler
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 import logging
 
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 
-api = API()
+api = get_api()
 
 
 @pytest.fixture(autouse=True, scope='module')

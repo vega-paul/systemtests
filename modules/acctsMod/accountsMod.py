@@ -12,7 +12,7 @@ from modules.networkMod import networkMod
 from settings import *
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=None):
     account_filter = trd_v2.AccountFilter()

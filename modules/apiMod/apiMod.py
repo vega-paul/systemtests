@@ -7,7 +7,7 @@ import requests
 import yaml
 
 from vega.api.v1 import corestate_pb2 as crs
-from settings import BASE_URL
+from settings import get_base_url
 from data_node.api.v1 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 from vega.api.v1 import core_pb2_grpc as trading_grpc, corestate_pb2_grpc as crs_grpc
@@ -16,14 +16,16 @@ from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
 import gql.transport.exceptions as gqlExceptions
 
+api = None
+
 
 class API:
 
     def __init__(self):
-        self._core_channel = None
-        self._data_channel_v2 = None
-        self._data_channel = None
-        self.refresh_channels()
+        assert api is None, "Please call apiMod.get_api() to get the current API instance, or create if necessary"
+        self.core_channel = None
+        self.data_channel_v2 = None
+        self.data_channel = None
         self._crs = crs
         self._trd = trd
         self._trd_v2 = trd_v2
@@ -68,44 +70,44 @@ class API:
     def open_data_channel(self):
         """Opens a channel to a data node."""
         # global data_channel
-        logging.info(f"Establishing grpc connection with {BASE_URL['data_grpc_node']}")
-        self.data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+        logging.info(f"Establishing grpc connection with {get_base_url()['data_grpc_node']}")
+        self.data_channel = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
             sys.exit(1)
 
     def open_v2_data_channel(self):
         """Opens a channel to a v2 data node"""
-        self.data_channel_v2 = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+        self.data_channel_v2 = grpc.insecure_channel(get_base_url()["data_grpc_node"])
         try:
             grpc.channel_ready_future(self.data_channel_v2).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
             sys.exit(1)
 
     def open_core_channel(self):
         """Opens a channel to a core node."""
-        self.core_channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
+        self.core_channel = grpc.insecure_channel(get_base_url()["core_grpc_node"])
         try:
             grpc.channel_ready_future(self.core_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to core node at: {BASE_URL['core_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to core node at: {get_base_url()['core_grpc_node']}. Was this the IP/port you meant?")
             sys.exit("Error connecting to server")
 
     def refresh_channels(self):
         """Closes the old core and data channels, and opens new ones."""
         logging.info("Restarting core and data channels.")
-        if self._data_channel:
-            self._data_channel.close()
-        if self._data_channel_v2:
-            self._data_channel_v2.close()
-        if self._core_channel:
-            self._core_channel.close()
+        if self.data_channel:
+            self.data_channel.close()
+        if self.data_channel_v2:
+            self.data_channel_v2.close()
+        if self.core_channel:
+            self.core_channel.close()
         self.open_data_channel()
         self.open_v2_data_channel()
         self.open_core_channel()
@@ -125,7 +127,7 @@ class API:
 
     def execute_graphql_query(query=None, input_params=None, restored_datanode=None):
         # Select your transport with a defined url endpoint
-        transport = AIOHTTPTransport(url=BASE_URL["data_gql_node"])
+        transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
 
         # Create a GraphQL client using the defined transport
         client = Client(transport=transport, fetch_schema_from_transport=False)
@@ -157,7 +159,7 @@ class API:
     def execute_graphql_subscription(subscription=None):
         from gql.transport.websockets import WebsocketsTransport
 
-        transport = WebsocketsTransport(url=BASE_URL["data_gql_node_wss"])
+        transport = WebsocketsTransport(url=get_base_url()["data_gql_node_wss"])
 
         client = Client(
             transport=transport,
@@ -199,3 +201,12 @@ class API:
             selectors[item.get("selector")] = item.get("get")
 
         return selectors
+
+def get_api():
+    """Return a single instance of the API so that we can refresh channels from all modules at once."""
+    global api
+    if api is not None:
+        return api
+    else:
+        api = API()
+        return api
