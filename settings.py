@@ -123,9 +123,9 @@ def get_base_urls():
                 offset = int(i)
                 break
         logging.info(f"Doing things on {threading.current_thread().name}")
-        if threading.current_thread().name != "MainThread":
+        if threading.current_thread().name == "MainThread":
             # Don't abort if we're on a child thread. Let whatever is destined to fail, fail later. This would indicate
-            # that we previously had a network, and it is now dead for some reason. Currently this check is run at
+            # that we previously had a network, and it is now dead for some reason. Currently, this check is run at
             # import time, which causes an infinite loop of dying worker threads if we error here.
             assert int(offset) > 0, f"Network not running - unable to establish port offsets - check capsule"
 

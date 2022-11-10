@@ -247,7 +247,7 @@ def test_vote_y_tainted_key(
     """
     wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     trader = marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='tainted')[0]
-    assert wcli.login(trader, get_base_url()).status_code == 200
+    assert wcli.login(trader, good_wallet_pass()).status_code == 200
     taint_key = context["pubkeys"][trader]
     wcli.taintkey(taint_key, good_wallet_pass())
     logging.info(f"{taint_key} has been tainted")
