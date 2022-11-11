@@ -3,6 +3,7 @@ import logging
 import math
 import time
 from decimal import Decimal
+from functools import reduce
 from typing import Tuple
 
 import grpc
@@ -523,6 +524,22 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
         except Exception as e:
             raise e
     raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
+
+
+
+def wait_for_market_depth_shape(market_id, side, shape, wait = 20):
+    now = time.time()
+    while now + wait > time.time():
+        market_depth = get_market_depth(marketId=market_id)
+        logging.info(f'Market depth {market_depth}')
+        logging.info(f'While waiting for shape {shape}')
+        for item in market_depth.get(side):
+            if shape == item:
+                logging.info(f'Found market depth shape for {side=} and {shape=}.')
+                return
+        logging.info(f'Market shape depth for {side=} and {shape=} not found. Waiting with current {wait=}.')
+        time.sleep(0.2)
+    raise AssertionError(f"Did not find market depth for {side=} and {shape=}.")
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
@@ -1573,19 +1590,39 @@ def order_by_id(ord_Id, timeout=30):
     return order
 
 
-def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
+def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
+    market_details = get_market(market_id)
+    exp_value = str(exp_value)
+    if type(param) == list:
+        path_value = reduce(dict.get, param, market_details)
+    else:
+        path_value = market_details[param]
 
+    logging.info(f'{market_id=} and {market_details=}')
+    logging.info(f"Param value is currently: {path_value}")
+
+    start = time.time()
+    while time.time() <= start + timeout:
+        market_details = get_market(market_id)
+        if type(param) == list:
+            path_value = reduce(dict.get, param, market_details)
+        else:
+            path_value = param
+        if path_value == exp_value: break
+        logging.info(f"Market param {param} is currently: {path_value=}")
+        time.sleep(0.2)
+    assert path_value == exp_value, f"Unable to match market param '{path_value=} with expected value {exp_value}"
+
+def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
-
     start = time.time()
     while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
         if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-
     assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
 
 
@@ -1651,35 +1688,6 @@ def wait_for_market_terminated(market_id, timeout=10):
 
 def wait_for_market_settled(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
-
-
-def wait_for_market_params(market_id, params):
-    """
-    Waits for the data returned by the market API to match those provided. (Do not need to provide all expected state,
-    but will assert that of the state provided, the market matches).
-
-    params:    A dictionary of expected market state.
-    """
-    def params_equal(ps, compare):
-        for p in ps.keys():
-            # If it's a sub-dictionary, check any child elements. Whole dictionaries need not be matching, but the
-            # elements they contain should.
-            if isinstance(ps.get(p), dict):
-                if not params_equal(ps.get(p), compare.get(p)):
-                    return False
-            else:
-                if ps.get(p) != compare.get(p):
-                    return False
-        return True
-    now = time.time()
-    timeout = 5
-    while time.time() < now + timeout:
-        market = get_market(market_id)
-        if params_equal(params, market):
-            break
-        time.sleep(0.2)
-    assert params_equal(params, market)
-
 
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
     now = time.time()

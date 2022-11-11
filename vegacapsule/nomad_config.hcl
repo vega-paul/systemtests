@@ -13,3 +13,9 @@ client {
 	cpu_total_compute = 20000
 	memory_total_mb = 20000
 }
+
+server {
+  deployment_gc_threshold = "168h"
+  eval_gc_threshold = "168h"
+  job_gc_threshold = "168h"
+}

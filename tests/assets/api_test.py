@@ -61,25 +61,25 @@ def test_Markets(context):
                 "signers"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]
+                ]['data']['external']['oracle']
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]
+                ]['data']['external']['oracle']
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
 
         assert (
@@ -92,25 +92,25 @@ def test_Markets(context):
                 "signers"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForTradingTermination"
-                ]["config"]
+                ]["data"]['external']['oracle']
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForTradingTermination"
-                ]["config"]
+                ]["data"]['external']['oracle']
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForTradingTermination"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForTradingTermination"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
         assert (
                 "dataSourceSpecBinding"

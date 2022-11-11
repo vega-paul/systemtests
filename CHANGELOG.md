@@ -162,6 +162,7 @@
 - [1323](https://github.com/vegaprotocol/system-tests/pull/1323) - Tests for `0020-APIS-core_api.md`
 - [1333](https://github.com/vegaprotocol/system-tests/pull/1333) - Additional tests for `0039-MKTD-market_depth_calculation.md`
 - [1324](https://github.com/vegaprotocol/system-tests/pull/1324) - Tests for GraphQL queries
-- [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1400](https://github.com/vegaprotocol/system-tests/pull/1400) - Tests for `0017-PART-party.md`
+- [1405](https://github.com/vegaprotocol/system-tests/pull/1405) - Tests for `AC 010 of 0039-MKTD-market_depth_calculation.md`
+- [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`

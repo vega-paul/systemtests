@@ -76,6 +76,7 @@ EOT
       resources {
         cpu = 1000
         memory = 6048
+        memory_max = 16000
       }
 
       volume_mounts = ["${network_home_path}:${network_home_path}"]

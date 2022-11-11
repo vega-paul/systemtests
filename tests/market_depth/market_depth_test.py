@@ -707,27 +707,19 @@ async def test_gtt_order_that_expires(context):
     assert len([item for item in updated_depth.get('sell') if item.get('price') == str(gtt_order_sell_price * 100000)]) == 0
 
 
-@pytest.mark.asyncio
 @pytest.mark.full
 @pytest.mark.market_depth
-async def test_amend_order_market_depth(context):
+def test_amend_order_cancel_replace(context):
     """
-    Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given price to be reduced in the market depth view (0039-MKTD-009)
+    Amending an order such that a cancel replace is performed will cause the volume in the market depth
+    to be updated correctly (0039-MKTD-010)
     """
 
     traders = marketsTrading.traders(context, 2)
-    market_id = governMod.market(context, create_new=True, continuous=False)
+    market_id = governMod.market(context, create_new=True, continuous=True)
 
     market_creation_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {market_creation_depth=}')
-
-    market_creation_depth = marketsTrading.get_market_depth(market_id)
-    logging.info(f'Market creation depth - {market_creation_depth=}')
-
-    assert market_creation_depth.get('buy') == []
-    assert market_creation_depth.get('sell') == []
-
-    assert market_creation_depth.get('sequenceNumber')
 
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market_id,
@@ -737,35 +729,135 @@ async def test_amend_order_market_depth(context):
                                                            trader=traders[0],
                                                            tforce="GTC",
                                                            )
-    ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
+
+    ordersMod.limit_order_submit(context,
+                                                           market=market_id,
+                                                           size=10,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce="GTC",
+                                                           )
+
+
+    # wait for market shape - delay in market depth getting updated
+    market_depth_before_amend_shape = {'price': '96000000', 'numberOfOrders': '2', 'volume': '2000000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_before_amend_shape)
+
+    market_depth_before_amend = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth before amending half of the first Buy order - {market_depth_before_amend=}')
+
+    #amend the order by increasing volume so that we would get a cancel and replace
+    ordersMod.amend_order(context,
+                          market=context["MarketID"],
+                          trader=traders[0],
+                          orderId=ord_id_buy,
+                          price=960,
+                          sizeDelta=5,
+                          )
+
+
+    # wait for market shape - delay in market depth getting updated
+    market_depth_after_amend_shape = {'price': '96000000', 'numberOfOrders': '2', 'volume': '2500000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_after_amend_shape)
+
+    market_depth_after_amend = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth after amending half of the first Buy order - {market_depth_after_amend=}')
+
+
+    ordersMod.limit_order_submit(context,
                                                              market=market_id,
                                                              size=10,
-                                                             price=965,
+                                                             price=960,
                                                              side="Sell",
                                                              trader=traders[1],
                                                              tforce="GTC",
                                                              confirm_datanode=True
                                                              )
+
+
+    # wait for market shape - delay in market depth getting updated
+    market_depth_after_sell_shape_buy = {'price': '96000000', 'numberOfOrders': '1', 'volume': '1500000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_after_sell_shape_buy)
+
+
+    market_depth_after_sell_submit = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth after matching Sell order with first Buy order - {market_depth_after_sell_submit=}')
+
+@pytest.mark.full
+@pytest.mark.market_depth
+def test_amend_order_in_place(context):
+    """
+    Amending an order in place (price stays the same but the volume is reduced) will cause the volume at the given
+    price to be reduced in the market depth view (0039-MKTD-009)
+    """
+
+    traders = marketsTrading.traders(context, 2)
+    market_id = governMod.market(context, create_new=True, continuous=True)
+
+    market_creation_depth = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market creation depth - {market_creation_depth=}')
+
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=market_id,
+                                                           size=10,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce="GTC",
+                                                           )
+
+    ordersMod.limit_order_submit(context,
+                                                           market=market_id,
+                                                           size=10,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=traders[0],
+                                                           tforce="GTC",
+                                                           )
+
+
+    #wait for market shape - delay in market depth getting updated
+    market_depth_before_amend_shape = {'price': '96000000', 'numberOfOrders': '2', 'volume': '2000000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_before_amend_shape)
+
+    market_depth_before_amend = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth before amending half of the first Buy order - {market_depth_before_amend=}')
+
+    #amend the order by decreasing volume so that we would get an in place amend
     ordersMod.amend_order(context,
                           market=context["MarketID"],
-                          trader=traders[1],
-                          orderId=ord_id_sell,
-                          price=965,
-                          sizeDelta=-3,
+                          trader=traders[0],
+                          orderId=ord_id_buy,
+                          price=960,
+                          sizeDelta=-5,
                           )
-    order_data = ordersMod.Get_Order_ByRef(ord_ref_buy)
-    logging.info(f'{order_data=}')
 
 
+    # wait for market shape - delay in market depth getting updated
+    market_depth_after_amend_shape = {'price': '96000000', 'numberOfOrders': '2', 'volume': '1500000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_after_amend_shape)
 
-    amended_order_depth = marketsTrading.get_market_depth(market_id)
-    logging.info(f'Market creation depth - {amended_order_depth=}')
-    assert len([item for item in amended_order_depth.get('buy') if item.get('price') == '96000000']) == 1
-    assert len([item for item in amended_order_depth.get('buy') if item.get('volume') == '1000000']) == 1
+    market_depth_after_amend = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth after amending half of the first Buy order - {market_depth_after_amend=}')
+
+    ordersMod.limit_order_submit(context,
+                                                             market=market_id,
+                                                             size=10,
+                                                             price=960,
+                                                             side="Sell",
+                                                             trader=traders[1],
+                                                             tforce="GTC",
+                                                             confirm_datanode=True
+                                                             )
 
 
-    assert len([item for item in amended_order_depth.get('sell') if item.get('price') == '96500000']) == 1
-    assert len([item for item in amended_order_depth.get('sell') if item.get('volume') == '700000']) == 1
+    # wait for market shape - delay in market depth getting updated
+    market_depth_after_sell_shape_buy = {'price': '96000000', 'numberOfOrders': '1', 'volume': '500000'}
+    marketsTrading.wait_for_market_depth_shape(market_id=market_id, side="buy", shape=market_depth_after_sell_shape_buy)
+
+    market_depth_after_sell_submit = marketsTrading.get_market_depth(market_id)
+    logging.info(f'Market depth after matching Sell order with first Buy order - {market_depth_after_sell_submit=}')
 
 
 @pytest.mark.asyncio
@@ -853,3 +945,5 @@ async def test_pegged_order_market_depth(context):
     logging.info(f'Updated market data - {updated_market_data=}')
     updated_market_depth = marketsTrading.get_market_depth(market_id)
     logging.info(f'Market creation depth - {updated_market_depth=}')
+
+
