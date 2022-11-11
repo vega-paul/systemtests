@@ -20,6 +20,7 @@ from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import get_w3
+from tests.rewards.test_rewards import fund_global_reward_account
 
 pytestmark = pytest.mark.network_infra
 
@@ -315,6 +316,7 @@ def test_rejected_market_proposal_not_restored(context,
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
+
 @pytest.mark.network_infra_smoke
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders, asset):
     """
@@ -325,8 +327,10 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     price monitoring bounds (0073-LIMN-071)
     oracle settings (0073-LIMN-072)
     margin scaling factors (0073-LIMN-073)
+
     """
     # Work out what the beginning balances are
+
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
     order_profile_dict = [
         {
@@ -376,9 +380,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     pre_cp_market_info = marketsTrading.get_market(market)
-
     network.Network.restart_network_from_checkpoint()
-
     expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
     accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
     market_after = marketsTrading.get_market(marketId=market)
@@ -1217,3 +1219,65 @@ def test_oracle_terminate_during_checkpoint(context,
     resp = oracle.send_message({oracle.settlement_key_name: "130"})
     assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")
+
+
+
+def test_rewards_moved_to_treasury(context, market, traders, asset):
+    """
+    The LP fees that were not distributed have been transferred to the Vega treasury for the asset. (0073-LIMN-032)
+    The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-033)
+    """
+
+    networkMod.stakeholders(context, force_new=True, stakeholder_type=('rewards_trader', 1, 2000000000000000000000))
+    network.ERC20Bridge().erc20_deposits(context, network.Token(), context["rewards_trader"][0][0],
+                                         networkMod.get_eth_accounts()[8], 1000, True, True)
+
+    utils.reset_epoch(context, '30s')
+    # Work out what the beginning balances are
+    fund_global_reward_account(context=context, token_amount=10)
+
+    order_profile_dict = [
+        {
+            # Trader 1 will have a fully filled order.
+            "market": market,
+            "size": 2,
+            "price": 920,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            # Trader 2 will have a partially filled order
+            "market": market,
+            "size": 3,
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        # Traders 3 & 4 will have orders on the book.
+        {
+            "market": market,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+        {
+            "market": market,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_order": False,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    before_restart_account_balance = networkMod.get_api_asset_reward_pool(asset)
+    network.Network.restart_network_from_checkpoint()
+    after_restart_account_balance = networkMod.get_api_asset_reward_pool(asset)
