@@ -9,11 +9,13 @@ https://github.com/vegaprotocol/specs/blob/master/protocol/0018-RSKM-quant_risk_
 https://github.com/vegaprotocol/specs/blob/master/protocol/0019-MCAL-margin_calculator.md
 https://github.com/vegaprotocol/specs/blob/master/protocol/0010-MARG-margin_orchestration.md
 """
+import logging
 
 from modules.marketTrad import marketsTrading
 
 
 class MarginCalculator:
+    """Quickly estimate all margin levels"""
 
     def __init__(self,
                  market,
@@ -25,7 +27,7 @@ class MarginCalculator:
         self.market_depth = marketsTrading.get_market_depth(market)
         self.trader_pubkey = trader_pubkey
 
-    def get_risk_factors(self):
+    def get_long_and_short_risk_factors(self):
         risk_factors = marketsTrading.get_risk_factors(self.market_id)
         risk_factor_long = float(risk_factors["long"])
         risk_factor_short = float(risk_factors["short"])
@@ -33,38 +35,46 @@ class MarginCalculator:
 
     @property
     def open_volume(self):
-        position = marketsTrading.get_party_market_position(party_id=self.trader_pubkey, market_id=self.market_id)
-        open_volume = int(position["openVolume"])
+        """Retrieve the position size of the trader, if one exists"""
+        try:
+            position = marketsTrading.get_party_market_position(party_id=self.trader_pubkey, market_id=self.market_id)
+            open_volume = int(position["openVolume"])
+        except:
+            open_volume = 0
         return open_volume
 
     @property
     def buy_orders_volume(self):
+        """Total volume for bids orders on the book"""
         buy_side = self.market_depth["buy"]
-        volume_scaled = sum([int(each["volume"]) for each in buy_side])
-        return volume_scaled
+        volume = sum([int(each["volume"]) for each in buy_side])
+        return volume
 
     @property
     def sell_orders_volume(self):
+        """Total volume for asks on the book"""
         sell_side = self.market_depth["sell"]
-        volume_scaled = sum([int(each["volume"]) for each in sell_side])
-        return volume_scaled
+        volume = sum([int(each["volume"]) for each in sell_side])
+        return volume
 
     def calculate_weighted_price(self, prices_and_volumes):
-        covered_volume = 0
-        total_price_for_volume = 0
-
-        for price, volume in prices_and_volumes:
-            if volume + covered_volume <= self.open_volume:
-                covered_volume += volume
-                total_price_for_volume += volume * price
-            elif volume + covered_volume > self.open_volume:
-                remaining_required_volume = self.open_volume - covered_volume
-                total_price_for_volume += remaining_required_volume * price
-        weighted_price = total_price_for_volume / self.open_volume
-        return weighted_price
+        """Potential weighted price against what would it take to close open volume"""
+        if self.open_volume > 0:
+            covered_volume = 0
+            total_price_for_volume = 0
+            for price, volume in prices_and_volumes:
+                if volume + covered_volume <= self.open_volume:
+                    covered_volume += volume
+                    total_price_for_volume += volume * price
+                elif volume + covered_volume > self.open_volume:
+                    remaining_required_volume = self.open_volume - covered_volume
+                    total_price_for_volume += remaining_required_volume * price
+            weighted_price = total_price_for_volume / self.open_volume
+            return weighted_price
 
     @property
     def buy_side_weighted_price(self):
+        """Get weighted price for the best priced buy side volume equivalent to existing open volume"""
         buy_side = self.market_depth["buy"]
         all_prices_and_volumes = sorted([(int(each["price"]), int(each["volume"])) for each in buy_side])
         all_prices_and_volumes.reverse()  # best buy price is biggest price, so we need them descending
@@ -74,6 +84,8 @@ class MarginCalculator:
 
     @property
     def sell_side_weighted_price(self):
+        """Get weighted price for the best priced sell side volume equivalent to existing open volume"""
+
         sell_side = self.market_depth["sell"]
         all_prices_and_volumes = sorted([(int(each["price"]), int(each["volume"])) for each in sell_side])
 
@@ -81,12 +93,14 @@ class MarginCalculator:
         return weighted_price_for_buy_side
 
     def get_riskiest_long_and_short_positions(self):
+        """Return calculated riskiest positions"""
         riskiest_long = self.open_volume + self.buy_orders_volume
         riskiest_short = self.open_volume - self.sell_orders_volume
         return riskiest_long, riskiest_short
 
     @property
     def exit_price(self):
+        """Calculate exit price according to MCAL 004-007 specs"""
         riskiest_long, riskiest_short = self.get_riskiest_long_and_short_positions()
         if riskiest_long > 0 and self.buy_orders_volume == 0:
             exit_price = self.market_data[0]["markPrice"]
@@ -100,6 +114,7 @@ class MarginCalculator:
 
     @property
     def market_observable_price(self):
+        """Choose between indicative and settlement price"""
         if self.market_data[0]["marketTradingMode"] == "TRADING_MODE_CONTINUOUS":
             market_observable = int(self.market_data[0]["markPrice"])  # todo make sure this is the same as "settlement_mark_price" Roman to check
         else:
@@ -107,12 +122,13 @@ class MarginCalculator:
         return market_observable
 
     def maintenance_for_riskiest_long(self):
-        risk_factors_long, _ = self.get_risk_factors()
+        risk_factors_long, _ = self.get_long_and_short_risk_factors()
         riskiest_long, _ = self.get_riskiest_long_and_short_positions()
 
-        slippage_per_unit = 0
         if self.open_volume > 0:
             slippage_per_unit = self.market_observable_price - self.exit_price
+        else:
+            slippage_per_unit = 0
 
         slippage_volume = max(self.open_volume, 0)
 
@@ -127,7 +143,7 @@ class MarginCalculator:
 
     def maintenance_for_riskiest_short(self):
         _, riskiest_short = self.get_riskiest_long_and_short_positions()
-        _, risk_factors_short = self.get_risk_factors()
+        _, risk_factors_short = self.get_long_and_short_risk_factors()
 
         slippage_volume = min(self.open_volume, 0)
         slippage_per_unit = -1 * (self.market_observable_price - self.exit_price)
@@ -144,10 +160,12 @@ class MarginCalculator:
 
     @property
     def scaling_factors(self) -> dict:
+        logging.info(f'Retrieving scaling factors...')
         return self.market_details[0]["tradableInstrument"]["marginCalculator"]["scalingFactors"]
 
     @property
     def maintenance_margin(self):
+        """Base margin value to calculate the other levels"""
         return max(self.maintenance_for_riskiest_long(), self.maintenance_for_riskiest_short())
 
     @property

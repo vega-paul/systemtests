@@ -187,14 +187,13 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
 
 
-@pytest.mark.positions_empty
 def test_margin_calculator(context, market, traders):
     from modules.utils.margin_calculator import MarginCalculator
 
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=1,
-                                                           price=960,
+                                                           price=1000,
                                                            side="Buy",
                                                            trader=traders[0],
                                                            tforce='GTC'
@@ -202,7 +201,7 @@ def test_margin_calculator(context, market, traders):
     ord_ref_buy2, ord_id_buy2 = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=1,
-                                                           price=960,
+                                                           price=1000,
                                                            side="Sell",
                                                            trader=traders[1],
                                                            tforce='GTC')
@@ -211,7 +210,7 @@ def test_margin_calculator(context, market, traders):
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
                                                            size=1,
-                                                           price=988,
+                                                           price=1000,
                                                            side="Buy",
                                                            trader=traders[0],
                                                            tforce='GTC'
@@ -219,7 +218,7 @@ def test_margin_calculator(context, market, traders):
     ord_ref_buy4, ord_id_buy2 = ordersMod.limit_order_submit(context,
                                                              market=market,
                                                              size=1,
-                                                             price=988,
+                                                             price=1000,
                                                              side="Sell",
                                                              trader=traders[2],
                                                              tforce='GTC')
@@ -228,16 +227,27 @@ def test_margin_calculator(context, market, traders):
     trader_pubkey = context["pubkeys"][traders[0]]
     margin_calc = MarginCalculator(market, trader_pubkey)
 
+    logging.info(f'RISKFACTORS: {marketsTrading.get_risk_factors(market)}')
+    logging.info(f'RISKIEST POSITIONS: {margin_calc.get_riskiest_long_and_short_positions()}')
+
     logging.info(f'{margin_calc.market_details=}')
     logging.info(f'{margin_calc.market_data=}')
     logging.info(f'{margin_calc.market_depth=}')
     logging.info(f'{margin_calc.scaling_factors=}')
+
     logging.info(f'{margin_calc.maintenance_margin=}')
     logging.info(f'{margin_calc.market_observable_price=}')
     logging.info(f'{margin_calc.collateral_search_level=}')
     logging.info(f'{margin_calc.collateral_release_level=}')
     logging.info(f'{margin_calc.initial_level=}')
 
-    logging.info(f'RISKFACTORS: {marketsTrading.get_risk_factors(market)}')
-
     logging.info(f'POSITIONS2\n{marketsTrading.get_party_market_position(trader_pubkey, market)}')
+    api_margin_levels = marketsTrading.get_margin_levels(market, trader_pubkey)
+    levels = api_margin_levels["marginLevels"]["edges"][0]["node"]
+    logging.info(f'MARGIN LEVELS FORM API:{levels}')
+
+    # validate that our calculator works
+    assert int(levels["maintenanceMargin"]) == margin_calc.maintenance_margin, 'you failed miserably'
+    assert int(levels["collateralReleaseLevel"]) == margin_calc.collateral_release_level
+    assert int(levels["initialMargin"]) == margin_calc.initial_level
+    assert int(levels["searchLevel"]) == margin_calc.collateral_search_level
