@@ -526,6 +526,22 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
     raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
 
 
+
+def wait_for_market_depth_shape(market_id, side, shape, wait = 20):
+    now = time.time()
+    while now + wait > time.time():
+        market_depth = get_market_depth(marketId=market_id)
+        logging.info(f'Market depth {market_depth}')
+        logging.info(f'While waiting for shape {shape}')
+        for item in market_depth.get(side):
+            if shape == item:
+                logging.info(f'Found market depth shape for {side=} and {shape=}.')
+                return
+        logging.info(f'Market shape depth for {side=} and {shape=} not found. Waiting with current {wait=}.')
+        time.sleep(0.2)
+    raise AssertionError(f"Did not find market depth for {side=} and {shape=}.")
+
+
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
     """
     Check marketdepth
