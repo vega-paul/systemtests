@@ -2105,27 +2105,3 @@ def traders(
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")
     return [trader[0] for trader in build_list]
-
-
-def get_party_market_position(party_id, market_id, timeout=10):
-    request = trd_v2.ListPositionsRequest(party_id=party_id, market_id=market_id)
-    now = time.time()
-    while time.time() <= now + timeout:
-        try:
-            response = api.grpc_stub_trd_data_v2.ListPositions(request)
-            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-            positions = jsons["positions"]["edges"]
-            if positions:
-                return positions[0]["node"]
-            else:
-                   time.sleep(1)
-        except grpc.RpcError as e:
-            raise e
-    raise AssertionError(f"Unable to retrieve positions for trader: {party_id}, response: {jsons} ")
-
-
-def get_risk_factors(market_id):
-    request = trd_v2.GetRiskFactorsRequest(market_id=market_id)
-    response = api.grpc_stub_trd_data_v2.GetRiskFactors(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))["riskFactor"]
-    return jsons
