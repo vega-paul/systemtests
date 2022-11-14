@@ -1,24 +1,10 @@
-import json
-import logging
-import time
-
 import pytest
-from google.protobuf.json_format import MessageToJson, MessageToDict
+
 from modules.acctsMod import accountsMod
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.govMod.governMod import Market
 from modules.marketTrad import marketsTrading
-from modules.networkMod import networkMod
-from modules.networkMod.networkMod import get_network_param
 from modules.orderMod import ordersMod
-from modules.orderMod.ordersMod import limit_order_submit
-from modules.utils import utils
-from modules.utils.utils import wait_for_epoch
-from modules.walletMod import walletsMod
 from settings import *
-from tests import conftest
-from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 
 @pytest.mark.full
@@ -115,10 +101,9 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     ('GTT', 300),
 ])
 def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
-                                                                         proposer,
-                                                                         tif,
-                                                                         duration
-                                                                         ):
+                                                                proposer,
+                                                                tif,
+                                                                duration):
     """
     Margin is correctly calculated for all pegged order types in continuous trading:
     Pegged GTT (0011-MARA-010)
@@ -158,9 +143,9 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 
     ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-999)
     successful_attempt = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order,
-                                                                              trader=tr1,
-                                                                              type="ACCOUNT_TYPE_MARGIN",
-                                                                              asset=asset, market=market, wait=10)
+                                                          trader=tr1,
+                                                          type="ACCOUNT_TYPE_MARGIN",
+                                                          asset=asset, market=market, wait=10)
 
 
 @pytest.mark.full
@@ -214,8 +199,8 @@ def test_margin_changes_in_auction_for_pegged_orders(context, proposer, tif, dur
     ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-990)
     with pytest.raises(AssertionError):
         margin_after_amend2 = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
-                                                              type="ACCOUNT_TYPE_MARGIN",
-                                                              asset=asset, market=market, wait=10)
+                                                               type="ACCOUNT_TYPE_MARGIN",
+                                                               asset=asset, market=market, wait=10)
 
 
 @pytest.mark.full
