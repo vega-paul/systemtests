@@ -36,13 +36,13 @@ context
 ):
     # tradersDict = {}
     # for trader in traders[:3]:
-    #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+    #     pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
     #     tradersDict[trader] = pubKey
     # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=100)
     # context["AssetID"] = governMod.NewAsset(context,traders[0], traders[1])
     # for trader in traders:
     #     if trader not in tradersDict:
-    #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+    #         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
     #         tradersDict[trader] = pubKey
     # astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID"], amount=50000000)
     # liqProvDict = dict()
@@ -193,7 +193,7 @@ context
     LP orders are Deployed after Liq. Mon. Auction
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -247,7 +247,7 @@ context
     GFA orders do not count towards LP obligations.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -340,7 +340,7 @@ context
     No Buy Pegged orders are deployed.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -414,7 +414,7 @@ context
     it doesn't contributes to the party's LP.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -482,7 +482,7 @@ context
     towards the party's LP.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -552,7 +552,7 @@ context
     from Opening Auction.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -630,14 +630,14 @@ context
     and party's position is distressed.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=6000
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
@@ -763,7 +763,7 @@ context
     LP Submission is Rejected
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
@@ -790,7 +790,7 @@ context
     an Opening Auction.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=5000000
@@ -838,13 +838,13 @@ context
     stake threshold.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
                           )
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -910,13 +910,13 @@ context
     Party has sufficient funds for the margin.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
                           )
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -991,13 +991,13 @@ context
     is preserved.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
                           )
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -1071,13 +1071,13 @@ context
     New LP submission is Accepted and Active.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
                           )
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -1151,7 +1151,7 @@ context
     LP Submission is Rejected.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -1206,7 +1206,7 @@ context
     LP Submission is Rejected
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
@@ -1266,7 +1266,7 @@ def test_ZeroFee(
     LP Submission is Accepted
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -1335,14 +1335,14 @@ def test_MultiTraderLPSameFees(
     Both LP Submissions are Active.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -1404,20 +1404,20 @@ def test_MultiTraderLPDiffFees(
     different fees.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     ruser_2 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     context["pubkeys"][ruser_2] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -1509,7 +1509,7 @@ def test_LargeShapesProportions(
     LP Submission is accepted.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=5000000
@@ -1698,7 +1698,7 @@ def test_WithdrawGenAccTradeLps(
     LP orders are being traded
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -1773,7 +1773,7 @@ def test_InsufficientCommitment(
     LP Submission is Rejected
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1)
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
@@ -1853,13 +1853,13 @@ def test_TradeReplenishLP(
     LP orders are constantly being replenished.
     """
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=140000
@@ -1951,7 +1951,7 @@ def test_LPValidThenInvalid(
     Initial submission is still Active.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
@@ -2026,13 +2026,13 @@ def test_CloseOutLPWithLimitTrades(
     by placing Limit Orders.
     """
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
                           )
     ruser_2 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     context["pubkeys"][ruser_2] = pubKey
     print(pubKey)
     astsMod.deposit_asset(context,
@@ -2040,7 +2040,7 @@ def test_CloseOutLPWithLimitTrades(
                           )
     astsMod.deposit_asset(context, trader_id=ruser_2, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_3 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_3, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_3, good_wallet_pass())
     context["pubkeys"][ruser_3] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_3, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
@@ -2172,7 +2172,7 @@ def test_CancelAllOrdersMarketLiqMon(
     """
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -2228,7 +2228,7 @@ def test_CancelAllOrdersPartyCont(
     """
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -2278,7 +2278,7 @@ def test_WashTradeTradeLP(
     will create a Wash Trade.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=95500000
@@ -2341,14 +2341,14 @@ def test_MarginCheckFailLPAfterUncross(
     All of the LP orders should be Rejected or Cancelled.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=550
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_2 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     context["pubkeys"][ruser_2] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_2,
@@ -2406,7 +2406,7 @@ def test_CloseOutWithLPOrder(
     LP orders.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     print(pubKey)
     astsMod.deposit_asset(context,
@@ -2440,7 +2440,7 @@ def test_CloseOutWithLPOrder(
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=2178
@@ -2502,7 +2502,7 @@ def test_InvalidAssetLP(
     """
     assetId = governMod.NewAsset(context,traders[0], traders[1])
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=assetId, amount=50000)
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
@@ -2545,7 +2545,7 @@ def test_OnlyMidPriceProbTrad(
     LP submission is Active and Pegged midPrice orders created.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -2611,7 +2611,7 @@ def test_FullProbTradingShape(
     4 LP orders will be created.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -2716,7 +2716,7 @@ def test_NoTxferFeeToInactiveLP(
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -2834,7 +2834,7 @@ def test_MultiMarketOneLP(
     Both LP Submissions are Active.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -2899,7 +2899,7 @@ def test_DeclinedMarket(
         context
 ):
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -2960,11 +2960,11 @@ def test_BondSlashParty(
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
             tradersDict[trader] = pubKey
     astsMod.deposit_asset(context, t_dict=tradersDict, asset_id=context["AssetID"], amount=50000000)
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
@@ -3111,11 +3111,11 @@ def test_MultiPartyBondSlash(
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
             tradersDict[trader] = pubKey
     astsMod.deposit_asset(context, t_dict=tradersDict, asset_id=context["AssetID"], amount=170000)
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=108000
@@ -3320,14 +3320,14 @@ def test_CeaseCommitKeepPegged(
     the book and the LP submission is Active.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=10000)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
@@ -3458,7 +3458,7 @@ def test_AmendCancelPeggedDeployLP(
     created to replenish the amended size.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -3594,7 +3594,7 @@ def test_MarketOrderFromLP(
     contribute to the LP obligations.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -3691,20 +3691,20 @@ def test_LPFeeFactorFromMany(
     to withdraw stake that would fall below the target stake.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
                           )
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
                           )
     ruser_2 = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     context["pubkeys"][ruser_2] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
@@ -3880,7 +3880,7 @@ def test_LowCollateralLP(
     margin requirements.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1200
@@ -3905,7 +3905,7 @@ def test_LowCollateralLP(
         liqProv=liqProvDict,
     )
     ruser_1 = utils.stringRand(10)
-    pubKey_1  = walletsMod.wallet_create_auth(ruser_1, good_pass)
+    pubKey_1  = walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey_1
     astsMod.deposit_asset(context,
                           trader_id=ruser_1,
@@ -3972,13 +3972,13 @@ def test_DeployMultiPartyLP(
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
             tradersDict[trader] = pubKey
     astsMod.deposit_asset(context,
                           t_dict=tradersDict, asset_id=context["AssetID"], amount=50000000
                           )  # 50000000
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=900000

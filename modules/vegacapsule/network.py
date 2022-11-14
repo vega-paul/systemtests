@@ -21,7 +21,7 @@ import conftest
 import modules.vegacapsule.commands as vegacapsule
 import settings
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.genMod.genesis import Genesis
 from modules.govMod import governMod
 from modules.lnlMod import lnlMod
@@ -33,7 +33,7 @@ from settings import *
 from vega.api.v1 import core_pb2_grpc as trading_grpc
 from vega.api.v1 import corestate_pb2_grpc as trading_state_grpc
 
-api = API()
+api = get_api()
 
 
 class Network:
@@ -378,7 +378,7 @@ class Node:
 
         logging.info(f"connecting to {self.get_name()}")
         cfg = self.read_vega_config()
-        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn = trading_grpc.CoreServiceStub(core_channel)
@@ -396,7 +396,7 @@ class Node:
 
         logging.info(f"connecting to {self.get_name()}")
         cfg = self.read_vega_config()
-        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
         core_channel = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(core_channel).result(timeout=10)
         self._conn_state = trading_state_grpc.CoreStateServiceStub(core_channel)
@@ -412,6 +412,9 @@ class Node:
 
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]
+
+    def get_datanode_home(self):
+        return self._payload["DataNode"]["HomeDir"]
 
     def read_vega_config(self):
         """
@@ -458,6 +461,26 @@ class Node:
         """
         cfg_path = os.path.join(self.get_tm_home(), "config", "config.toml")
         with open(cfg_path, "w") as f:
+            f.write(toml.dumps(new_cfg))
+
+    def get_datanode_config_path(self):
+        return self._payload["DataNode"]["ConfigFilePath"]
+
+    def read_datanode_config(self):
+        """
+        Return the datanode config file for this node as a nested dictionary
+        """
+        return toml.load(self.get_datanode_config_path())
+
+    def write_datanode_config(self, new_cfg):
+        """
+        Write the given dictionary to the datanode config file. To be used in conjunction with
+        read_tm_config. Example:
+        cfg = node.read_tm_config()
+        cfg["field"] = new_value
+        node.write_tm_config(cfg)
+        """
+        with open(self.get_datanode_config_path(), "w") as f:
             f.write(toml.dumps(new_cfg))
 
     def get_vega_passphrase_file(self):
@@ -608,12 +631,12 @@ class Token:
             'from': from_eth_acc,
             'nonce': nonce,
             'to': to_eth_account,
-            'value': w3.toWei(100, 'ether'),
+            'value': get_w3().toWei(100, 'ether'),
             'gas': 6721975,
-            'gasPrice': w3.toWei('50', 'gwei')
+            'gasPrice': get_w3().toWei('50', 'gwei')
         }
-        signed_tx = w3.eth.account.signTransaction(tx, private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
-        txn_hash = w3.eth.sendRawTransaction(signed_tx.rawTransaction)
+        signed_tx = get_w3().eth.account.signTransaction(tx, private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
+        txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
         if tokens > 0:
             balance_main_acc = self.instance.functions.balanceOf(networkMod.get_eth_accounts()[0]).call()
             dps = self.instance.functions.decimals().call()
@@ -680,7 +703,7 @@ class Token:
             logging.debug("No receipt")
             try:
                 count += 1
-                txn_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                txn_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 break
             except:
                 pass
@@ -749,11 +772,11 @@ class Token:
             if signer_key is not None:  # Ganache, or hosted key case.
                 txn = self.instance.functions.approve(contract_address, tokens_to_approve).buildTransaction(
                     {'from': ethereum_wallet,
-                     'nonce': w3.eth.get_transaction_count(ethereum_wallet),
+                     'nonce': get_w3().eth.get_transaction_count(ethereum_wallet),
                      'gas': 75000,  # Apparently a reasonable upper limit for this transaction
                      })
-                signed_txn = w3.eth.account.signTransaction(txn, signer_key)
-                txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+                signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
+                txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
             else:
                 txn_hash = self.instance.functions.approve(contract_address, tokens_to_approve).transact(
                     {'from': ethereum_wallet})
@@ -772,13 +795,13 @@ class Token:
             logging.debug("No receipt")
             try:
                 count += 1
-                approve_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                approve_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 break
             except exceptions.SolidityError as error:
-                logging.info(f"w3.eth.getTransactionReceipt {txn_hash.hex()} produces SolidityError {error}")
+                logging.info(f"get_w3().eth.getTransactionReceipt {txn_hash.hex()} produces SolidityError {error}")
                 pass
             except Exception as err:
-                logging.info(f"w3.eth.getTransactionReceipt wia{txn_hash.hex()} produces error {err}")
+                logging.info(f"get_w3().eth.getTransactionReceipt wia{txn_hash.hex()} produces error {err}")
                 pass
             time.sleep(0.2)
         assert approve_receipt is not None, f"No contract receipt found for txn_hash {txn_hash.hex()}"
@@ -855,7 +878,7 @@ class StakingBridge:
         while stake_receipt_status == 0 and (count < 10):
             logging.debug("No Receipt")
             try:
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
             except:
                 pass
@@ -891,12 +914,12 @@ class StakingBridge:
                         {'from': target_account})
                 else:
                     txn = fnc.buildTransaction({'from': target_account,
-                                                'nonce': w3.eth.get_transaction_count(target_account),
+                                                'nonce': get_w3().eth.get_transaction_count(target_account),
                                                 'gas': 75000,
                                                 # Apparently a reasonable upper limit for this transaction
                                                 })
-                    signed_txn = w3.eth.account.signTransaction(txn, signer_key)
-                    txn_hash = w3.eth.sendRawTransaction(signed_txn.rawTransaction)
+                    signed_txn = get_w3().eth.account.signTransaction(txn, signer_key)
+                    txn_hash = get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
                 if isinstance(txn_hash, bytes):
                     # logging.info("bytes txn_hash %s" % txn_hash)
                     break
@@ -908,7 +931,7 @@ class StakingBridge:
         while c < timeout * 5:
             c += 1
             try:
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 if stake_receipt.status == 1:
                     break
             except:
@@ -943,7 +966,7 @@ class StakingBridge:
         stake_receipt = None
         while stake_receipt_status == 0 and (count < 30):
             try:
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
                 logging.debug(stake_receipt_status)
             except:
@@ -1000,7 +1023,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1039,7 +1062,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1085,7 +1108,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass
@@ -1124,7 +1147,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1414,7 +1437,7 @@ class ERC20Bridge:
             count = 0
             while deposit_receipt_status == 0 and (count < 15):
                 try:
-                    deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                    deposit_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                     deposit_receipt_status = deposit_receipt.status
                 except:
                     pass
@@ -1452,7 +1475,7 @@ class ERC20Bridge:
         now = time.time()
         while time.time() < now + 15:
             try:
-                withdrawal_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                withdrawal_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
             except:
                 pass
@@ -1502,7 +1525,7 @@ class ERC20Bridge:
         count = 0
         while trx_receipt == 0 and (count < 15):
             try:
-                trx_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                trx_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
             except:
                 pass
             time.sleep(0.2)
@@ -1521,7 +1544,7 @@ class ERC20Bridge:
         count = 0
         while trx_receipt == 0 and (count < 15):
             try:
-                trx_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                trx_receipt = get_w3().eth.getTransactionReceipt(txn_hash)
             except:
                 pass
             time.sleep(0.2)
@@ -1565,7 +1588,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1602,7 +1625,7 @@ class ERC20Bridge:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
 
             except:
@@ -1654,8 +1677,8 @@ class MultiSigControlContract:
 
     @staticmethod
     def sanitise_address(address):
-        assert w3.isAddress(address), f"is not a valid eth address {address}"
-        return w3.toChecksumAddress(address)
+        assert get_w3().isAddress(address), f"is not a valid eth address {address}"
+        return get_w3().toChecksumAddress(address)
 
     @staticmethod
     def _send_raw_transaction(account, txn):
@@ -1663,15 +1686,15 @@ class MultiSigControlContract:
         Sign and send the given transaction, waiting for it to be minted.
         """
         signed_txn = account.signTransaction(txn)
-        w3.eth.sendRawTransaction(signed_txn.rawTransaction)
-        txn_hash = w3.toHex(w3.keccak(signed_txn.rawTransaction))
+        get_w3().eth.sendRawTransaction(signed_txn.rawTransaction)
+        txn_hash = get_w3().toHex(get_w3().keccak(signed_txn.rawTransaction))
 
         logging.info("waiting for eth-transaction receipt...")
         receipt = None
         count = 0
         while count < 15:
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 break
             except:
                 pass
@@ -1700,7 +1723,7 @@ class MultiSigControlContract:
             'gas': 1000000,
             'gasPrice': 0,
             'from': account.address,
-            'nonce': w3.eth.getTransactionCount(account.address)
+            'nonce': get_w3().eth.getTransactionCount(account.address)
         })
         self._send_raw_transaction(account, transaction)
 
@@ -1730,7 +1753,7 @@ class MultiSigControlContract:
             'gas': 1000000,
             'gasPrice': 0,
             'from': account.address,
-            'nonce': w3.eth.getTransactionCount(account.address)
+            'nonce': get_w3().eth.getTransactionCount(account.address)
         })
         self._send_raw_transaction(account, transaction)
 
@@ -1769,7 +1792,7 @@ class MultiSigControlContract:
         count = 0
         while receipt_status == 0 and (count < 15):
             try:
-                receipt = w3.eth.getTransactionReceipt(txn_hash)
+                receipt = get_w3().eth.getTransactionReceipt(txn_hash)
                 receipt_status = receipt.status
             except:
                 pass

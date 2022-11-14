@@ -29,7 +29,7 @@ import settings
 from decorators import timefunc
 from modules import exceptionHandler
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -38,9 +38,9 @@ from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
 from settings import get_context, network_params, busEventTypeDict, proposalVoteDict, test_level_param_changes, \
-    oracleCondOper, w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
+    oracleCondOper, get_w3, max_prop_retry, oraclePropKeyType, max_wait, proposalErrDict, USE_CACHE
 
-api = API()
+api = get_api()
 
 
 def define_price_monitoring_trigger(triggers: list | dict):
@@ -778,6 +778,7 @@ class Market(Proposal):
         self.pos_dec = pos_dec
         if self.assetId is None:
             self.assetId = context['AssetID']
+
         if self.liqProv is None:
             logging.info(f"No liquidity profile submitted (will use default)")
             self.liqProv = marketsTrading.default_liq_profile(self.assetId)
@@ -1174,7 +1175,7 @@ class ERC20Asset(BaseAsset):
                                                                       total_supply=self.totalSupply,
                                                                       faucet_amount=self.faucet_amount)
         self.token = network.Token(erc20_token=self.name, contract_instance=token)
-        self.deployer_eth = w3.eth.accounts[0]
+        self.deployer_eth = get_w3().eth.accounts[0]
         self.contract_address = tx_receipt.contractAddress
 
     def list_asset(self):
@@ -1298,7 +1299,7 @@ class ERC20Asset(BaseAsset):
         the account used to deploy the contract if not specified). By default, adds decimal precision to listed amount.
         """
         if from_eth_acc is None:
-            from_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
+            from_eth_acc = get_w3().eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
         logging.info(
             f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
         if add_precision:
@@ -1330,7 +1331,7 @@ class ERC20Asset(BaseAsset):
         the account used to deploy the contract if not specified). By default adds decimal precision to listed amount.
         """
         if to_eth_acc is None:
-            to_eth_acc = w3.eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
+            to_eth_acc = get_w3().eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
         logging.info(
             f"Withdrawing {amount} of asset {self.vega_asset_id} from vega wallet: {from_vega_wallet} to eth account: {to_eth_acc}")
         if add_precision:
@@ -2332,10 +2333,10 @@ def token_threshold(type='NetworkParam'):
     return int(threshold)
 
 
-def param_change(context, 
-                 keyChange, 
-                 valChange, 
-                 proposer=None, 
+def param_change(context,
+                 keyChange,
+                 valChange,
+                 proposer=None,
                  voter=None,
                  reset_param=True,
                  **kwargs):
@@ -2386,7 +2387,8 @@ def market(context,
            reset=False,
            price_monitoring_triggers: dict | list = None,
            proposal_exception_expected=None,
-           oracle=None):
+           oracle=None
+           ):
     create_new = create_new and not USE_CACHE
     marketKey = f"{prefix}"
     logging.info(f"Create [Market] - {marketKey} - force new {create_new}")

@@ -9,3 +9,9 @@ plugin "docker" {
     }
   }
 }
+
+server {
+  deployment_gc_threshold = "168h"
+  eval_gc_threshold = "168h"
+  job_gc_threshold = "168h"
+}

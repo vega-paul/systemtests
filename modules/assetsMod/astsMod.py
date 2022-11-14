@@ -16,11 +16,11 @@ from settings import *
 from vega.commands.v1 import commands_pb2 as cmd
 
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 
 def faucet_mint(pub_key: str, asset: str, amount: str, add_precision=True):
-    faucet_url = BASE_URL["faucetserver"]
+    faucet_url = get_base_url()["faucetserver"]
     if add_precision:
         prec_amount = scale_to_asset_decimal_places(asset, amount)
     else:

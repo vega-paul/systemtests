@@ -16,7 +16,7 @@ from solcx import install_solc, compile_source, set_solc_version
 import settings
 from decorators import timefunc
 from modules.acctsMod import accountsMod
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules import exceptionHandler
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from google.protobuf.empty_pb2 import Empty
@@ -29,15 +29,15 @@ from modules.utils import utils
 from modules.vegacapsule import network, vega_commands
 from modules.vegacapsule.network import Network
 from modules.walletMod import walletsMod
-from settings import get_context, BASE_URL, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
-    NETWORK_HOME_PATH, good_pass, USE_CACHE, w3, ERC20_CONTRACT_ADDRESS_FILE
+from settings import get_context, get_base_url, network_params, busEventTypeDict, VALIDATOR_CONSTANTS, \
+    NETWORK_HOME_PATH, USE_CACHE, get_w3, ERC20_CONTRACT_ADDRESS_FILE
 
 from vega.events.v1 import events_pb2
 from vega.commands.v1 import commands_pb2 as cmd
 from vega.commands.v1 import validator_commands_pb2 as validator_cmd
 import vega.commands.v1.signature_pb2 as signature_proto
 
-api = API()
+api = get_api()
 
 CURR_DIR = pathlib.Path(__file__).parent
 BASE_TOKEN_SOL_SOURCE = pathlib.Path(CURR_DIR, "Base_Faucet_Token.sol")
@@ -49,20 +49,20 @@ def eth_create_account(token, tokens=0):
     trx signed by main eth account private key
     issues tokens to new acc
     """
-    new_eth_acc = w3.eth.account.create()
+    new_eth_acc = get_w3().eth.account.create()
     main_eth_acc = get_eth_accounts()[0]
     nonce = make_nonce()
     tx = {
         'from': main_eth_acc,
         'nonce': nonce,
         'to': new_eth_acc.address,
-        'value': w3.toWei(100, 'ether'),
+        'value': get_w3().toWei(100, 'ether'),
         'gas': 6721975,
-        'gasPrice': w3.toWei('50', 'gwei')
+        'gasPrice': get_w3().toWei('50', 'gwei')
     }
-    signed_tx = w3.eth.account.signTransaction(tx,
+    signed_tx = get_w3().eth.account.signTransaction(tx,
                                                private_key='0xa37f4c2a678aefb5037bf415a826df1540b330b7e471aa54184877ba901b9ef0')
-    eth_txn_hash = w3.eth.sendRawTransaction(signed_tx.rawTransaction)
+    eth_txn_hash = get_w3().eth.sendRawTransaction(signed_tx.rawTransaction)
 
     if tokens > 0:
         dps = token.instance.functions.decimals().call()
@@ -80,7 +80,7 @@ def eth_generate_keypair():
     """
     import secrets
     eth_priv_key = "0x" + secrets.token_hex(32)
-    eth_account = w3.eth.account.from_key(eth_priv_key)
+    eth_account = get_w3().eth.account.from_key(eth_priv_key)
     logging.info(f"generated new ethereum keys, address: {eth_account.address}, private-key: {eth_priv_key}")
     return eth_priv_key, eth_account.address
 
@@ -300,7 +300,7 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     # Store the contract interface and abi
     bytecode = contract_interface['bin']
     abi = contract_interface['abi']
-    TokenContract = w3.eth.contract(abi=abi, bytecode=bytecode)
+    TokenContract = get_w3().eth.contract(abi=abi, bytecode=bytecode)
     logging.info("Deploying token contract")
     tx_hash = TokenContract.constructor(
         name,
@@ -309,12 +309,12 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
         total_supply,
         faucet_amount,
     ).transact({
-        'from': w3.eth.accounts[0],
+        'from': get_w3().eth.accounts[0],
     })
-    tx_receipt = w3.eth.waitForTransactionReceipt(tx_hash)
+    tx_receipt = get_w3().eth.waitForTransactionReceipt(tx_hash)
     logging.info(f"Receipt for deploying token contract: {tx_receipt}")
     assert "contractAddress" in tx_receipt
-    token = w3.eth.contract(
+    token = get_w3().eth.contract(
         address=tx_receipt.contractAddress,
         abi=abi
     )
@@ -464,7 +464,7 @@ def get_ethereum_addresses(contract: str) -> str:
     if ERC20_CONTRACT_ADDRESS_FILE.is_file():
         data = ERC20_CONTRACT_ADDRESS_FILE.read_text()
     else:
-        url = "{}/data/files/addresses.json".format(BASE_URL["smart_contracts"])
+        url = "{}/data/files/addresses.json".format(get_base_url()["smart_contracts"])
         r = api.geturl(url)
         if r.status_code != 200:
             assert False, "Unable to retrieve contract addresses"
@@ -487,7 +487,7 @@ def get_contract_ABI(contract):
 def web3_instance(address, contract_abi):
     _abi = get_contract_ABI(contract=contract_abi)
     _address_checksum = Web3.toChecksumAddress(address)
-    instance = w3.eth.contract(_address_checksum, abi=_abi)
+    instance = get_w3().eth.contract(_address_checksum, abi=_abi)
     logging.info(f"Setting Up web3 instances for {address} {contract_abi}")
     return instance, _address_checksum
 
@@ -498,7 +498,7 @@ def make_nonce():
 
 
 def get_eth_accounts():
-    return w3.eth.accounts
+    return get_w3().eth.accounts
 
 
 def GetNetworkParams():
@@ -759,7 +759,7 @@ def get_api_voting_power(tm_pub_key=None, expected_value=None):
     Get voting power for all validators if no tendermint public key passed.
     Returns dict.
     """
-    url = f"{BASE_URL['tendermint_node']}/validators"
+    url = f"{get_base_url()['tendermint_node']}/validators"
     now = time.time()
     while time.time() <= now + 90:
         response = api.geturl(url)
@@ -918,7 +918,7 @@ def wallet_rpc_network_nodes():
     """
     wallet_nodes = []
 
-    ports = set([a.split(":")[1] for a in BASE_URL['wallet_service_grpc_hosts']])
+    ports = set([a.split(":")[1] for a in get_base_url()['wallet_service_grpc_hosts']])
     all_nodes = Network.list_nodes()
     for n in all_nodes:
         port = n.read_vega_config()['API']['Port']
@@ -1186,7 +1186,7 @@ def delegate_stake_to_nodes(context, delegation_profile, proposers):
 
 def get_validator_details_from_nodewallet():
     # Try logging on to the wallet
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(VALIDATOR_CONSTANTS["validator_node0_wallet"],
                    VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"])
     keys = wcli.listkeys()
@@ -1203,15 +1203,15 @@ def get_validator_details_from_nodewallet():
 
 
 def wallet_return_token(node_id):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     ruser = utils.stringRand(10)
     network_node = Network.get_node(node_id)
     assert network_node is not None, f"could not find {node_id} in capsule network, cannot import wallet"
 
     node_mnemonic = network_node.get_vega_wallet_recovery_phrase()
-    r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+    r = wcli.importMnemonic(ruser, get_base_url()["walletpass"], node_mnemonic)
     assert r.status_code == 200
-    key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+    key_pairs = wcli.generatekey(get_base_url()["walletpass"], metadata=[]).text
     pubkey = json.loads(key_pairs)['key']['pub']
     return ruser, pubkey
 
@@ -1482,7 +1482,7 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     """
 
     logging.info(f"adding account for eth-address: {eth_priv_key}")
-    account = w3.eth.account.from_key(eth_priv_key)
+    account = get_w3().eth.account.from_key(eth_priv_key)
 
     # sanity check: ganache will derive the public-key/address from the private-key
     # if it mismatches it means the underlying cryptography has changed in eth but not in
@@ -1490,24 +1490,24 @@ def ensure_eth_account_is_imported(eth_priv_key, eth_address):
     assert account.address == eth_address, f"address mismatch {account.address} {eth_address}"
 
     # check we have enough balance for at least one transaction (1000000 is the max block gas)
-    if w3.eth.get_balance(eth_address) > 1000000:
-        logging.info(f"account already exists with enough balance: {w3.eth.get_balance(eth_address)}")
+    if get_w3().eth.get_balance(eth_address) > 1000000:
+        logging.info(f"account already exists with enough balance: {get_w3().eth.get_balance(eth_address)}")
         return account
 
     # find builtin account with the most balance to spare
-    builtin_account = max(get_eth_accounts(), key=w3.eth.get_balance)
-    value = w3.toWei(1, "ether")
+    builtin_account = max(get_eth_accounts(), key=get_w3().eth.get_balance)
+    value = get_w3().toWei(1, "ether")
     txn = {
         "from": builtin_account,
         "to": eth_address,
         "value": value,
         "gas": 21000,
         "gasPrice": 0}
-    txn_hash = w3.eth.send_transaction(txn)
-    receipt = w3.eth.wait_for_transaction_receipt(txn_hash)
+    txn_hash = get_w3().eth.send_transaction(txn)
+    receipt = get_w3().eth.wait_for_transaction_receipt(txn_hash)
     assert receipt['status'] == 1, f"failed to transfer ether to new account"
 
-    logging.info(f"balance of newly imported address: {w3.eth.get_balance(eth_address)}")
+    logging.info(f"balance of newly imported address: {get_w3().eth.get_balance(eth_address)}")
     return account
 
 
@@ -2088,7 +2088,7 @@ def get_current_delegation_total(context,
 
 
 def return_core_validators():
-    url = f"{BASE_URL['core_rest_url']}/validators"
+    url = f"{get_base_url()['core_rest_url']}/validators"
     response = api.geturl(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
     validators = response.json()['validators']
@@ -2098,7 +2098,7 @@ def return_core_validators():
 
 def return_clef_accounts():
     data = {"id": 1, "jsonrpc": "2.0", "method": "account_list"}
-    url = BASE_URL['clef']
+    url = get_base_url()['clef']
     response = api.posturl(url, data)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
     accounts = response.json()['result']
@@ -2149,8 +2149,8 @@ def submit_ethereum_key_rotation(
     context = get_context()
 
     ethereum_key_rotation_req = validator_cmd.EthereumKeyRotateSubmission(
-        new_address=w3.toChecksumAddress(ethereum_new_key),
-        current_address=w3.toChecksumAddress(ethereum_original_key),
+        new_address=get_w3().toChecksumAddress(ethereum_new_key),
+        current_address=get_w3().toChecksumAddress(ethereum_original_key),
         target_block=target_block,
         submitter_address=submitter,
         ethereum_signature=signature_proto.Signature(
@@ -2401,4 +2401,70 @@ def get_key_node_details():
     block_hash = node_statistics.statistics.block_hash
     chain_id = node_statistics.statistics.chain_id
     return block_height, block_hash, chain_id
+
+
+def get_history_segments_from_node(golden_node=False, datanode_home=None):
+    # Retrieve the current block height to calculate expected number of history segments
+    stats = get_api_statistics()
+    curr_block_height = int(stats.statistics.block_height)
+
+    # Retrieve the network param to calculate the expected number of history segments
+    dehistory_snapshot_interval = int(return_network_param('snapshot.interval.length'))
+    # Calculate expected number of history segments
+    count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
+
+    # Retrieve all history segments for a node
+    if golden_node:
+        for n in Network.list_nodes(mode='full'):
+            datanode_home = n.get_datanode_home()
+            logging.info(f"Data Node Home path is {datanode_home}")
+            # Retrieve all history segments for the data node
+            history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+                node_home=datanode_home)
+            # Check if all history segments are available without a break
+            logging.info(f"History Segments retrieved are {history_segments}")
+            # Assert if the number history segments retrieved matches the expected count
+            if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
+                assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
+                assert count_of_history_segments_expected - history_segments.count("to_height") <= 1
+                logging.info(f"Found the golden data node with all history segments.")
+                break
+    else:
+        # Retrieve all history segments for the data node
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
+
+    history_segments = history_segments.replace("\n\n", "\n")
+    history_segments = history_segments.split("\n")
+    return history_segments
+
+
+def compare_history_segments_across_nodes(source_hist_segments=None,target_hist_segments=None):
+    for hist_segment in target_hist_segments:
+        if " block " not in hist_segment:
+            assert hist_segment in source_hist_segments
+
+
+def update_datanode_configs(datanode=None):
+    dehistory_datanode_config = datanode.read_datanode_config()
+    # Make the config changes to initialise datanode from dehistory
+    dehistory_datanode_config["AutoInitialiseFromDeHistory"] = True
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
+
+
+def wait_for_datanode_to_start(datanode_home=None, wait=60):
+
+    now = time.time()
+    while time.time() <= now + wait:
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
+        if "datanode must be running for this command to work" in history_segments or history_segments == "":
+            time.sleep(0.2)
+        else:
+            return history_segments
+
+    raise AssertionError(
+        f"Timeout reached when waiting for new datanode to start"
+    )
 

@@ -19,7 +19,7 @@ from modules.walletMod import walletsMod
 from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
-from settings import w3
+from settings import get_w3
 
 pytestmark = pytest.mark.network_infra
 
@@ -169,9 +169,9 @@ def test_restored_pending_market_can_leave_pending(context,
     """
     A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
     """
-    # Set market up with 60 second enactment time.
+    # Set market up with 80 second enactment time.
     now = time.time()  # Record time so we can be sure we restart fast enough
-    market = governMod.Market(context, proposer=proposer, enactTimeOffset=60)
+    market = governMod.Market(context, proposer=proposer, enactTimeOffset=80)
     market.propose(proposer, state="Passed")
     market_before = marketsTrading.get_market(marketId=market.id)
     assert market_before["state"] == "STATE_PENDING"
@@ -216,12 +216,12 @@ def test_restored_pending_market_can_leave_pending(context,
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     market_before = marketsTrading.get_market(marketId=market.id)
-    assert time.time() < now + 60, "Network didn't restart fast enough to do this test. Will need to allow more time."
+    assert time.time() < now + 80, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
     ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active",
                                           trader=trader)
     marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE",
-                                         timeout=((now + 60) - time.time()) + 5)
+                                         timeout=((now + 80) - time.time()) + 5)
     ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
 
 
@@ -388,7 +388,7 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
 
     # submit default liquidity and pricing orders to move market to continuous
     ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
-    marketsTrading.wait_for_market_params(market, params={'fees':{'factors': {'liquidityFee': '0.3'}}})
+    marketsTrading.wait_for_market_details_update(market, ['fees', 'factors', 'liquidityFee'], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]
@@ -456,7 +456,7 @@ def test_recurring_rewards_transfer(context):
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
     # checkpoint. Choose a time point some epochs in the future, since checkpoint takes time, and data node can be slow
     # catching up. First check we didn't reach that balance already
-    epochs_since_start = (restart_epoch - start_epoch) + 6
+    epochs_since_start = (restart_epoch - start_epoch) + 7
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
     accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
@@ -844,7 +844,7 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
 def test_checkpoint_after_key_rotations(context):
     """
     0067-KEYS-008
-    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these 
+    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these
     can successfully be used for node restarts and network restoring respectively
     """
 
@@ -873,7 +873,7 @@ def test_checkpoint_after_key_rotations(context):
     node_detail = networkMod.get_node_details(node_id)
     assert node_detail[
                'pubKey'] == vega_rotator.rotate_to, f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
-    assert w3.toChecksumAddress(node_detail['ethereumAddress']) == w3.toChecksumAddress(ethereum_rotator.rotate_to), \
+    assert get_w3().toChecksumAddress(node_detail['ethereumAddress']) == get_w3().toChecksumAddress(ethereum_rotator.rotate_to), \
         f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
 
     # now try a snapshot restore

@@ -4,16 +4,19 @@ import logging
 import subprocess
 import sys
 
+
 try:
-    from settings import ROOT_DIR, VEGATOOLS, BASE_URL, VEGA_BIN
+    import settings
 except ModuleNotFoundError:
     # Our package structure means we can't import settings from outside of test runs. Work around that.
     path_to_settings = str(pathlib.Path(__file__).resolve().parent.parent.parent)
     sys.path.append(path_to_settings)
-    from settings import ROOT_DIR, VEGATOOLS, BASE_URL, VEGA_BIN
+    import settings
+from settings import ROOT_DIR, get_base_url, VEGA_BIN
 
-
-url = BASE_URL["local_vegatools"]
+settings.setup_base_urls()
+url = get_base_url()["local_vegatools"]
+logging.getLogger().setLevel(logging.INFO)
 
 
 def launch_event_scanner(events_to_filter):

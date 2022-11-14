@@ -229,7 +229,7 @@ def list_wallet_keys(node_details=None):
     """
     Return list of all pub keys for the wallet
     """
-    wallet_passphrase = BASE_URL['walletpass']
+    wallet_passphrase = get_base_url()['walletpass']
 
     command = [f"{NETWORK_HOME_PATH}/../vegawallet",  "list", "--home", f"{NETWORK_HOME_PATH}/wallet", "--output", "json"]
     logging.info(" ".join(command))
@@ -323,7 +323,7 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    clef_address = BASE_URL['clef']
+    clef_address = get_base_url()['clef']
     command = [VEGA_BIN, "nodewallet", "--home", node_home, "--passphrase-file", nodewallet_passphrase, "import", "-c", "ethereum",
                "--ethereum-clef-address", clef_address, "--ethereum-clef-account", ethereum_key, "--force", "--output", "json"]
 
@@ -412,7 +412,7 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
     key_rotation_txn = key_rotation_txn["encodedTransaction"]
 
     # Submit the Transaction
-    node_address = BASE_URL["core_grpc_node"]
+    node_address = get_base_url()["core_grpc_node"]
 
     command = [VEGA_BIN, "wallet", "tx", "send",
                "--node-address", node_address, key_rotation_txn]
@@ -433,7 +433,7 @@ def announce_node(node, from_epoch):
 
    # if we're inside the container we need the address of the outside so change the config
    cfg = node.read_vega_config()
-   network_addr = BASE_URL["network_addr"] 
+   network_addr = get_base_url()["network_addr"]
    port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
    cfg["API"]["IP"] = network_addr
@@ -464,7 +464,7 @@ def rotate_eth_key(node, old_address, target_block, submitter):
 
    # if we're inside the container we need the address of the outside so change the config
    cfg = node.read_vega_config()
-   network_addr = BASE_URL["network_addr"] 
+   network_addr = get_base_url()["network_addr"]
    port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
    cfg["API"]["IP"] = network_addr
@@ -530,4 +530,38 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_w
     return trx_sig
 
 
+def datanode_decentralised_history_list_history_segments(node_home):
+    """
+    Return History Segments available for the datanode
+    """
 
+    command = [VEGA_BIN, "datanode", "dehistory", "show", "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    if "datanode must be running for this command to work" not in output.stderr:
+        assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
+    history_segments = output.stdout
+    logging.info(f"History Segments: {history_segments}")
+    return history_segments
+
+
+def datanode_decentralised_history_fetch_history_segments(node_home, history_segment, block_count):
+    """
+    Fetch History Segments into the datanode
+    """
+
+    command = [VEGA_BIN, "datanode", "dehistory", "fetch",
+               history_segment, str(block_count),
+               "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
+    history_segments = output.stdout
+    logging.info(f"History Segments: {history_segments}")
+    return history_segments

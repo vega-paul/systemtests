@@ -3,6 +3,7 @@ import logging
 import math
 import time
 from decimal import Decimal
+from functools import reduce
 from typing import Tuple
 
 import grpc
@@ -22,7 +23,7 @@ from modules.assetsMod import astsMod
 from types import SimpleNamespace
 from settings import *
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 
 def CheckSubMarginLevels(
@@ -54,7 +55,7 @@ def CheckSubMarginLevels(
         return False
 
 
-def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
+def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_scaled=False):
     liqProvDict = dict()
     if assetId == INVALID_TEST_ASSET_ID:
         already_scaled = True
@@ -62,7 +63,7 @@ def default_liq_profile(assetId=None, commitment=3905000, already_scaled=False):
         liqProvDict["commitment"] = commitment
     else:
         liqProvDict["commitment"] = astsMod.scale_to_asset_decimal_places(assetId, commitment)
-    liqProvDict["fee"] = "0.3"
+    liqProvDict["fee"] = fee
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
     ]
@@ -523,6 +524,22 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
         except Exception as e:
             raise e
     raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
+
+
+
+def wait_for_market_depth_shape(market_id, side, shape, wait = 20):
+    now = time.time()
+    while now + wait > time.time():
+        market_depth = get_market_depth(marketId=market_id)
+        logging.info(f'Market depth {market_depth}')
+        logging.info(f'While waiting for shape {shape}')
+        for item in market_depth.get(side):
+            if shape == item:
+                logging.info(f'Found market depth shape for {side=} and {shape=}.')
+                return
+        logging.info(f'Market shape depth for {side=} and {shape=} not found. Waiting with current {wait=}.')
+        time.sleep(0.2)
+    raise AssertionError(f"Did not find market depth for {side=} and {shape=}.")
 
 
 def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
@@ -1571,19 +1588,39 @@ def order_by_id(ord_Id, timeout=30):
     return order
 
 
-def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
+def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
+    market_details = get_market(market_id)
+    exp_value = str(exp_value)
+    if type(param) == list:
+        path_value = str(reduce(dict.get, param, market_details))
+    else:
+        path_value = str(market_details[param])
 
+    logging.info(f'{market_id=} and {market_details=}')
+    logging.info(f"Param value is currently: {path_value}")
+
+    start = time.time()
+    while time.time() <= start + timeout:
+        market_details = get_market(market_id)
+        if type(param) == list:
+            path_value = reduce(dict.get, param, market_details)
+        else:
+            path_value = param
+        if str(path_value) == str(exp_value): break
+        logging.info(f"Market param {param} is currently: {path_value=}")
+        time.sleep(0.2)
+    assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
+
+def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
-
     start = time.time()
     while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
         if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-
     assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
 
 
@@ -1649,35 +1686,6 @@ def wait_for_market_terminated(market_id, timeout=10):
 
 def wait_for_market_settled(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
-
-
-def wait_for_market_params(market_id, params):
-    """
-    Waits for the data returned by the market API to match those provided. (Do not need to provide all expected state,
-    but will assert that of the state provided, the market matches).
-
-    params:    A dictionary of expected market state.
-    """
-    def params_equal(ps, compare):
-        for p in ps.keys():
-            # If it's a sub-dictionary, check any child elements. Whole dictionaries need not be matching, but the
-            # elements they contain should.
-            if isinstance(ps.get(p), dict):
-                if not params_equal(ps.get(p), compare.get(p)):
-                    return False
-            else:
-                if ps.get(p) != compare.get(p):
-                    return False
-        return True
-    now = time.time()
-    timeout = 5
-    while time.time() < now + timeout:
-        market = get_market(market_id)
-        if params_equal(params, market):
-            break
-        time.sleep(0.2)
-    assert params_equal(params, market)
-
 
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
     now = time.time()
@@ -2001,7 +2009,7 @@ def get_core_rest_api_markets():
     """
     Retrieve all markets from Core Rest API endpoint
     """
-    url = BASE_URL["core_rest_url"]
+    url = get_base_url()["core_rest_url"]
     url = f"{url}/markets"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2013,7 +2021,7 @@ def get_datanode_rest_api_markets():
     """
     Retrieve all markets from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2025,7 +2033,7 @@ def get_datanode_rest_api_market(market_id=None):
     """
     Retrieve market from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets/{market_id}"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2037,7 +2045,7 @@ def get_datanode_rest_api_market_data(market_id=None):
     """
     Retrieve market data from Datanode Rest API endpoint
     """
-    url = BASE_URL["data_rest_url"]
+    url = get_base_url()["data_rest_url"]
     url = f"{url}/markets-data/{market_id}"
     response = requests.get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
@@ -2084,7 +2092,7 @@ def traders(
         deposit = True if deposit is None else deposit
         for tr in range(count - len(context[trader_type])):
             user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
+            pubKey = walletsMod.wallet_create_auth(user, good_wallet_pass())
             context["pubkeys"][user] = pubKey
             context[trader_type].append(user)
     users_to_top_up = context[trader_type][:count]

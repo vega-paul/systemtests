@@ -24,11 +24,20 @@ from modules.walletMod import walletsMod as Wallet
 import vega.commands.v1.signature_pb2 as signature_proto
 
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 
-rest_base_url = BASE_URL['data_rest_url']
-core_rest_base_url = BASE_URL['core_rest_url']
+rest_base_url = None
+core_rest_base_url = None
+
+@pytest.fixture(scope="session", autouse=True)
+def core_api_test_session_setup():
+    # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
+    # TODO: Rework so that they grab it a more sensible way.
+    global rest_base_url
+    global core_rest_base_url
+    rest_base_url = get_base_url()['data_rest_url']
+    core_rest_base_url = get_base_url()['core_rest_url']
 
 def get_new_test_asset_symbol():
     return "tUSDC"
@@ -692,8 +701,8 @@ def test_submit_transaction_grpc(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
     logging.info(f"Signature is {r.text}")
@@ -821,8 +830,8 @@ def test_submit_transaction_rest(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
-    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet_name, good_pass)
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
     logging.info(f"Signature is {r.text}")

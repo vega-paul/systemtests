@@ -5,13 +5,13 @@ import pathlib
 import random
 import sys
 import time
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from web3 import Web3
 
 from modules.vegacapsule import network
 from settings import GLOBAL_REWARDS_ACCOUNT_NUMBER
 
-api = API()
+api = get_api()
 
 # Override addresses.json environment variable before we import settings.py, to force using the stagnet contracts
 from modules.networkMod import networkMod
@@ -78,7 +78,7 @@ def generate_extra_wallets(wallet_dict):
     for i in range(len(wallet_dict.keys()), 100):
         name = f"stagnet_user_{i}"
         logging.info(f"Adding wallet: {name}")
-        pubkey = walletsMod.wallet_create_auth(name, settings.good_pass)
+        pubkey = walletsMod.wallet_create_auth(name, settings.good_wallet_pass())
         logging.info(pubkey)
         wallet_dict[name] = pubkey
     logging.info(f"{wallet_dict}")
@@ -111,13 +111,6 @@ def arrange_library_env():
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
         # "local_vegatools": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}"
     }
-    # Also have to update the imported version of this variable for walletsMod & modules, so that it points to the right place.
-    # TODO: Make these places call **functions** so that we only have to update one place, and everything else benefits.
-    walletsMod.BASE_URL = settings.BASE_URL
-    modules.BASE_URL = settings.BASE_URL
-    # And networkMod already made its choice about where the ethereum gateway is.
-    networkMod.w3 = Web3(Web3.HTTPProvider(settings.BASE_URL["ganache_url"]))
-    settings.w3 = networkMod.w3
     # Update the gas strategy
     # settings.w3.eth.setGasPriceStrategy(gas_strategies.time_based.construct_time_based_gas_price_strategy(max_wait_seconds=90))
     api.refresh_channels()

@@ -4,8 +4,6 @@ import sys
 # processes will import this file first, since worker_init lives here.
 from typing import List
 
-import requests
-
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
@@ -20,7 +18,7 @@ from google.protobuf.empty_pb2 import Empty
 import threading
 import settings
 from decorators import timefunc
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
 from settings import *
 from modules.networkMod import networkMod
@@ -32,6 +30,8 @@ from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
 import git
+from modules.vegacapsule import network
+
 import random
 import datetime
 
@@ -40,7 +40,7 @@ queue_listener = None
 worker_init_lock = multiprocessing.Lock()
 worker_init_exception = None
 
-api = API()
+api = get_api()
 
 
 def return_queue_listener():
@@ -166,7 +166,7 @@ def convert_kwargs(kwargs):
 
 def setup_quick_user(context):
     user = stringRand(10)
-    pub_wallet = walletsMod.wallet_create_auth(user, good_pass)
+    pub_wallet = walletsMod.wallet_create_auth(user, good_wallet_pass())
     context["pubkeys"][user] = pub_wallet
     return user, pub_wallet
 
@@ -191,6 +191,7 @@ def worker_init(q, context):
         # can do nothing.
         settings.context = context  # ensures worker streams have access to context state
         if api.data_channel is None:
+            settings.setup_base_urls()
             handler = QueueHandler(q)
             logger.handlers.clear()
             logger.addHandler(handler)
@@ -202,8 +203,7 @@ def worker_init(q, context):
     except BaseException as e:
         worker_init_exception = e
         logging.exception(
-            f"Error initialising worker thread. Python would normally attempt to auto-retry. Storing error so that we stop trying to initialise. Tasks will likely fail.")
-        raise
+            f"Error initialising worker thread. Python would normally attempt to auto-retry if we raise exception, so just logging. Tasks will likely fail.")
     finally:
         worker_init_lock.release()
 
@@ -251,6 +251,7 @@ def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=No
             logger.addHandler(handler)
             logger.setLevel(logging.INFO)
             logging.info(f"Logging set up for worker threads")
+            logging.info(f"Doing things on {threading.current_thread().name}")
     finally:
         worker_init_lock.release()
     logging.info(f"Running wrapped worker")
@@ -1061,7 +1062,7 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     """
     Find any validator updates that happen
     """
-    eth_address = w3.toChecksumAddress(eth_address)
+    eth_address = get_w3().toChecksumAddress(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
 
     signer_events = scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"],
@@ -1102,7 +1103,8 @@ def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
     tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
-    networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
+    if tokens != "0":
+        networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
     network_node.wait_until_ready()
 
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
@@ -1199,21 +1201,21 @@ class ThreadWithResult(threading.Thread):
 def create_generic_wallet():
     logging.info("Creating test wallet for all traders")
     recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.importMnemonic("test_wallets_for_all", BASE_URL['walletpass'], recovery_phrase)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.importMnemonic("test_wallets_for_all", get_base_url()['walletpass'], recovery_phrase)
     assert r.status_code == 200
 
 
 def new_trader():
     # generatr randome traderId
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     ruser = stringRand(10)
-    pubkey = wcli.generatekey(passphrase=good_pass, metadata=[{'name':ruser}])
+    pubkey = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[{'name':ruser}])
     return ruser, pubkey
 
 
 def trader_from_pubkey(pubkey):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     keys = wcli.listkeys()['keys']
     for k in keys:
         if k['key'] == pubkey:
@@ -1235,8 +1237,8 @@ def find_wallet(party):
 
 
 def check_wallet(wallet, party):
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(wallet, good_pass)
+    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    r = wcli.login(wallet, good_wallet_pass())
     if r.status_code == 200:
         try:
             wallet_pubkey = json.loads(wcli.listkeys().text)['keys'][0]['pub']
@@ -1313,6 +1315,7 @@ def fetch_latest_fe_graphql_queries_file():
     # Remove the zip file and clean up after ourselves
     if os.path.exists(zip_file_path):
         os.remove(zip_file_path)
+
 
 def get_graphql_queries_from_file():
     # All the graphql queries used by the front end team are generated as a file by a script
@@ -1400,9 +1403,12 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
                                 "side": "SIDE_BUY",
                                 "timeInForce": "TIME_IN_FORCE_GTC",
                                 "type": "TYPE_LIMIT",
-                                "price": "100"
+                                "price": "100",
+                                "nodeId": "SomeNodeID",
         }
 
     update_param = {param_key: param_value}
     input_param_values.update(update_param)
     return input_param_values
+
+

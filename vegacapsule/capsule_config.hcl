@@ -67,15 +67,16 @@ EOT
       env = {
         POSTGRES_USER="vega"
         POSTGRES_PASSWORD="vega"
-        POSTGRES_DBS="vega"
+        POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8"
       }
       static_port {
-        value = 5232
+        value = 5532
         to = 5432
       }
       resources {
         cpu = 1000
         memory = 6048
+        memory_max = 16000
       }
 
       volume_mounts = ["${network_home_path}:${network_home_path}"]
@@ -183,7 +184,7 @@ EOT
 		"market.stake.target.timeWindow": "10s",
 		"market.value.windowLength": "60s",
 		"network.validators.tendermint.number": "30",
-		"snapshot.interval.length": "12",
+		"snapshot.interval.length": "50",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",
@@ -405,7 +406,7 @@ EOT
 
     pre_start_probe {
       postgres {
-        connection = "user=vega dbname=vega password=vega port=5232 sslmode=disable"
+        connection = "user=vega dbname=vega{{ .NodeNumber }} password=vega port=5532 sslmode=disable"
         query = "select 10 + 10"
       }
     }
@@ -557,7 +558,7 @@ EOT
 // ============================
 // ===== DataNode Config ======
 // ============================
-      data_node_file = "./net_configs/data_node_full.tmpl"
+      data_node_file = "./net_configs/data_node_full_multi_db.tmpl"
 
 // ============================
 // ==== Tendermint Config =====

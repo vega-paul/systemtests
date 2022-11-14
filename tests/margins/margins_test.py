@@ -16,9 +16,9 @@ from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 global mdstream
 
@@ -79,7 +79,7 @@ context
     ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID"], bestBid=1, bestAsk=2000000)
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
@@ -143,7 +143,7 @@ context
     """
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
@@ -211,7 +211,7 @@ context
     Margin acc balance remain the same.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
@@ -284,7 +284,7 @@ context
     # )
 
     ruser = utils.stringRand(10)
-    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
@@ -851,7 +851,7 @@ def test_InsuffMarginUnParkedPegged(
     )
 
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
@@ -965,7 +965,7 @@ context
     """
 
     ruser_a = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_a, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_a, good_wallet_pass())
     astsMod.deposit_asset(context,
                           trader_id=ruser_a, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
                           )
@@ -996,7 +996,7 @@ context
         ebusOrdList=orders
     )
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     print(pubKey)
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
@@ -1013,7 +1013,7 @@ context
         pegOffset=1,
     )
     ruser_b = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser_b, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser_b, good_wallet_pass())
     print(pubKey)
     astsMod.deposit_asset(context,
                           trader_id=ruser_b, pubKey=pubKey, asset_id=context["AssetID"], amount=100000
@@ -1287,7 +1287,7 @@ def test_PosCloseNoCollateral(
     Trader should be able to close the position.
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context,
                           trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=17000
@@ -1465,17 +1465,13 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     initial_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
     initial_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
 
-
     logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
     logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
 
     # update market and check new trigger is added
     updated_market = governMod.UpdateMarket(context, market.id, proposer, **{risk_param_name: new_value})
     updated_market.propose(proposer)
-    market_details = marketsTrading.get_market(marketId=market.id)
-
-    curr_risk_param = get_item(market_details, datanode_risk_path)
-    assert curr_risk_param == new_value, f"risk param {datanode_risk_path} was not changed to {new_value}"
+    marketsTrading.wait_for_market_details_update(market.id, datanode_risk_path, new_value)
     logging.info(f'Updated {risk_param_name}  - after risk factor update - {new_value=}')
 
     updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id, wait=60)

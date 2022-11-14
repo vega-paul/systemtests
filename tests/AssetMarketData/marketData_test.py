@@ -17,9 +17,9 @@ from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from settings import *
 import logging
-from modules.apiMod.apiMod import API
+from modules.apiMod.apiMod import get_api
 
-api = API()
+api = get_api()
 
 
 global mdstrm
@@ -329,25 +329,25 @@ def test_get_markets_by_id(context):
                 "signers"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]
+                ]["data"]['external']['oracle']
         )
         assert (
                 "filters"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]
+                ]["data"]['external']['oracle']
         )
         assert (
                 "conditions"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
         assert (
                 "key"
                 in market["tradableInstrument"]["instrument"]["future"][
                     "dataSourceSpecForSettlementData"
-                ]["config"]["filters"][0]
+                ]["data"]['external']['oracle']["filters"][0]
         )
         assert "logNormalRiskModel" in market["tradableInstrument"]
         assert (

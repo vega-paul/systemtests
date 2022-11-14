@@ -25,7 +25,7 @@ from settings import sideDict, tifDict, orderTypeDict, peggOrdRef, busEventTypeD
 last_order_ref = None
 last_order_time = None
 
-api = apiMod.API()
+api = apiMod.get_api()
 
 def limit_order_submit(context,
                        market,
@@ -1428,6 +1428,7 @@ def LiqProvisionSubmission(
         )
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f'Liquidity submission response was: {wallet_response=} ')
     if "txHash" not in wallet_response:
         return wallet_response
 
