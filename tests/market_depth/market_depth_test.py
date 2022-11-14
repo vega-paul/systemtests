@@ -47,11 +47,11 @@ async def test_multiple_clients_can_listen_to_stream(context):
 @pytest.mark.full
 @pytest.mark.market_depth
 @pytest.mark.parametrize('order_type, expiry, new_depth_items_count', [
-    # ('GTC', None, 2),
-    # ("GTT", 300, 2),
-    # ("FOK", None, 0),
-    # ("IOC", None, 0),
-    # ("GFN", None, 2),
+    ('GTC', None, 2),
+    ("GTT", 300, 2),
+    ("FOK", None, 0),
+    ("IOC", None, 0),
+    ("GFN", None, 2),
     ("GFA", None, 2)])
 async def test_orders_created_updates_via_api_and_stream(context, order_type, expiry, new_depth_items_count):
     """0039-MKTD-001 - The market depth builder must be able to handle all available order types"""
