@@ -844,7 +844,7 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
 def test_checkpoint_after_key_rotations(context):
     """
     0067-KEYS-008
-    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these 
+    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these
     can successfully be used for node restarts and network restoring respectively
     """
 

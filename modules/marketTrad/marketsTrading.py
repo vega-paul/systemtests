@@ -1594,9 +1594,9 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     market_details = get_market(market_id)
     exp_value = str(exp_value)
     if type(param) == list:
-        path_value = reduce(dict.get, param, market_details)
+        path_value = str(reduce(dict.get, param, market_details))
     else:
-        path_value = market_details[param]
+        path_value = str(market_details[param])
 
     logging.info(f'{market_id=} and {market_details=}')
     logging.info(f"Param value is currently: {path_value}")
@@ -1608,10 +1608,10 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
             path_value = reduce(dict.get, param, market_details)
         else:
             path_value = param
-        if path_value == exp_value: break
+        if str(path_value) == str(exp_value): break
         logging.info(f"Market param {param} is currently: {path_value=}")
         time.sleep(0.2)
-    assert path_value == exp_value, f"Unable to match market param '{path_value=} with expected value {exp_value}"
+    assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
