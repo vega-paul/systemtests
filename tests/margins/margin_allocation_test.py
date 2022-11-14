@@ -19,9 +19,6 @@ from modules.walletMod import walletsMod
 from settings import *
 from tests import conftest
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from modules.apiMod.apiMod import API
-
-api = API()
 
 """
  If an order is partially filled and if this leads to a reduced position and reduced riskiest long / short then the margin requirements are seen to be reduced and if margin balance is above release level then the excess amount is transferred to the general account. (0011-MARA-006)
@@ -67,7 +64,6 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
     tr1, tr2, tr3, tr4 = traders
     start_margin_balances = accountsMod.get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
     assert start_margin_balances == [0, 0, 0, 0], f"Start margin balances are: {start_margin_balances}"
-    logging.info(f'Margin balance for trader1 before any order is placed: {start_margin_balances[0]}')
 
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
@@ -78,14 +74,10 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                            tforce=tif,
                                                            expireInSecs=duration
                                                            )
-    balance_after_order = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1,
-                                                           type="ACCOUNT_TYPE_MARGIN",
-                                                           asset=asset, market=market, wait=10)
-    logging.info(f'Margin balance for trader1 after one order is placed {balance_after_order}')
     # partially fill an order from trader1 to see margin balance going up
     ord_ref_sell, ord_id_sell = ordersMod.limit_order_submit(context,
                                                              market=market,
-                                                             size=500,
+                                                             size=900,
                                                              # this will fill only half the order from trader 1
                                                              price=960,
                                                              side="Sell",
@@ -94,40 +86,37 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                              expireInSecs=duration
                                                              )
     ordersMod.WaitOrderFilled(ord_ref_sell)
-    margin_balance_after_trade = accountsMod.wait_for_balance_not(balance_after_order, trader=tr1,
+    margin_balance_after_trade = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1,
                                                                   type="ACCOUNT_TYPE_MARGIN",
                                                                   asset=asset, market=market, wait=10)
-    logging.info(f'Margin balance for trader1 after partial trade {margin_balance_after_trade}')
 
     assert margin_balance_after_trade > start_margin_balances[0]
-    assert margin_balance_after_trade < balance_after_order
 
-    # trade again, with other traders, at a lower price, to see margin of trader1 going lower
+    # trade again, with other traders, at a lower price, to see margin of trader1 changing again
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
-                                                           size=10,
+                                                           size=1000,
                                                            price=930,
                                                            side="Buy",
                                                            trader=tr3,
                                                            tforce=tif,
                                                            expireInSecs=duration
                                                            )
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+    ord_ref_sell2, ord_id_sell2 = ordersMod.limit_order_submit(context,
                                                            market=market,
-                                                           size=10,
+                                                           size=1000,
                                                            price=930,
                                                            side="Sell",
                                                            trader=tr4,
                                                            tforce=tif,
                                                            expireInSecs=duration
                                                            )
+    ordersMod.WaitOrderFilled(ord_ref_sell2)
     margin_balance_after_second_trade = accountsMod.wait_for_balance_not(margin_balance_after_trade, trader=tr1,
                                                                          type="ACCOUNT_TYPE_MARGIN",
                                                                          asset=asset, market=market)
-    logging.info(
-        f'Margin balance for trader1 after other trade with different traders {margin_balance_after_second_trade}')
 
-    assert margin_balance_after_second_trade < margin_balance_after_trade
+    assert margin_balance_after_second_trade > margin_balance_after_trade
 
 
 @pytest.mark.full
@@ -186,6 +175,14 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders_activity(context
                                                                           type="ACCOUNT_TYPE_MARGIN",
                                                                           asset=asset, market=market, wait=10)
     logging.info(f'Margin after pegged order is amended {margin_balance_tr1_after_amendment}')
+
+
+def test_margin_changes_in_auction_mode_for_limit_orders(context):
+    pass
+
+
+
+
 
 
 def test_margin_calculator(context, market, traders):
