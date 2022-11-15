@@ -158,8 +158,8 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 def test_margin_changes_in_auction_for_pegged_orders(context, proposer, tif, duration):
     """
     Margin is correctly calculated for all order types in auction mode:
-    Pegged GTT (parked in auction *) (0011-MARA-016)
-    Pegged GTC (parked in auction * ) (0011-MARA-017)
+    Pegged GTT (parked in auction *) (MARA-016)
+    Pegged GTC (parked in auction * ) (MARA-017)
     """
     asset = context['AssetID']
 
