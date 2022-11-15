@@ -150,7 +150,7 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 
 @pytest.mark.full
 @pytest.mark.mara
-@pytest.mark.skip(reason='Figuring out why these two fail to amend in auction')
+@pytest.mark.skip(reason='Figure out why pegged order fails to amend in auction')
 @pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
     ('GTT', 300),
@@ -191,14 +191,18 @@ def test_margin_changes_in_auction_for_pegged_orders(context, proposer, tif, dur
                                                                       asset=asset, market=market, wait=10)
     # go into auction mode
     ordersMod.reset_market(context, market, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    # ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=1000)
-    # margin_after_amend = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
-    #                                                   type="ACCOUNT_TYPE_MARGIN",
-    #                                                   asset=asset, market=market, wait=10)
+    ordersMod.wait_for_order_status(peg_ref, "STATUS_PARKED")
+
+    # increase size of the pegged order
+    ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=1000)
+    margin_after_amend = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
+                                                      type="ACCOUNT_TYPE_MARGIN",
+                                                      asset=asset, market=market, wait=10)
 
     ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-990)
+    # make sure margin balance is not decreased in auction mode
     with pytest.raises(AssertionError):
-        margin_after_amend2 = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
+        margin_after_amend2 = accountsMod.wait_for_balance_not(margin_after_amend, trader=tr1,
                                                                type="ACCOUNT_TYPE_MARGIN",
                                                                asset=asset, market=market, wait=10)
 
@@ -246,7 +250,7 @@ def test_margin_changes_in_auction_mode_for_limit_orders(context, proposer, tif,
                                                           type="ACCOUNT_TYPE_MARGIN",
                                                           asset=asset,
                                                           market=market)
-    # move to auction mode for other order types
+    # move to auction mode later for other order types
     if tif != 'GFA':
         ordersMod.reset_market(context, market, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
