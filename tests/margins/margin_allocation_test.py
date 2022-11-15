@@ -150,7 +150,7 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 
 @pytest.mark.full
 @pytest.mark.mara
-@pytest.mark.skip(reason='Figure out why pegged order fails to amend in auction')
+# @pytest.mark.skip(reason='Figure out why pegged order fails to amend in auction')
 @pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
     ('GTT', 300),
