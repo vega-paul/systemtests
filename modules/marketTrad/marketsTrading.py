@@ -376,7 +376,7 @@ def get_positions(party, timeout=10):  # not used anywhere
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.ListPositions(request)
+            response = api.grpc_stub_trd_data_v2.ListPositions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons:
                 return jsons
@@ -588,8 +588,6 @@ def AssertPositions(
 
 
 def get_market(marketId=None, wait=10):
-    # request = trd.MarketByIDRequest(market_id=marketId)
-    # response = api.grpc_stub_trd_data.MarketByID(request)
     request = trd_v2.GetMarketRequest(market_id=marketId)
     now = time.time()
     while now + wait > time.time():
@@ -599,7 +597,6 @@ def get_market(marketId=None, wait=10):
             time.sleep(0.2)
         else:
             return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
-            break
     raise AssertionError(f"Failed to retrieve markets using GetMarket")
 
 
