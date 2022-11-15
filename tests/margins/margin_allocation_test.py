@@ -150,65 +150,6 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 
 @pytest.mark.full
 @pytest.mark.mara
-# @pytest.mark.skip(reason='Figure out why pegged order fails to amend in auction')
-@pytest.mark.parametrize('tif, duration', [
-    ('GTC', None),
-    ('GTT', 300),
-])
-def test_margin_changes_in_auction_for_pegged_orders(context, proposer, tif, duration):
-    """
-    Margin is correctly calculated for all order types in auction mode:
-    Pegged GTT (parked in auction *) (MARA-016)
-    Pegged GTC (parked in auction * ) (MARA-017)
-    """
-    asset = context['AssetID']
-
-    market_setup = governMod.Market(context, proposer)
-    market_setup.propose(proposer)
-    market = market_setup.id
-    ordersMod.reset_market(context, market)
-
-    tr1 = marketsTrading.traders(context, count=4, new_trader_set=True)[0]
-    start_margin_balance = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)[0]
-    assert start_margin_balance == 0, f"Start margin balances are: {start_margin_balance}"
-
-    # place a pegged order and record margin
-    peg_ref, peg_id = ordersMod.pegged_order_submit(context,
-                                                    market=market,
-                                                    size=1000,
-                                                    side="Buy",
-                                                    trader=tr1,
-                                                    pegRef="bestBidPrice",
-                                                    pegOffset=0,
-                                                    tforce=tif,
-                                                    expireInSecs=duration,
-                                                    confirm_order=True,
-                                                    confirm_status="Active"
-                                                    )
-
-    margin_balance_tr1_after_order = accountsMod.wait_for_balance_not(start_margin_balance, trader=tr1,
-                                                                      type="ACCOUNT_TYPE_MARGIN",
-                                                                      asset=asset, market=market, wait=10)
-    # go into auction mode
-    ordersMod.reset_market(context, market, keep_orders=True, state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    ordersMod.wait_for_order_status(peg_ref, "STATUS_PARKED")
-
-    # increase size of the pegged order
-    ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=1000)
-    margin_after_amend = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order, trader=tr1,
-                                                      type="ACCOUNT_TYPE_MARGIN",
-                                                      asset=asset, market=market, wait=10)
-
-    ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-990)
-    # make sure margin balance is not decreased in auction mode
-    with pytest.raises(AssertionError):
-        margin_after_amend2 = accountsMod.wait_for_balance_not(margin_after_amend, trader=tr1,
-                                                               type="ACCOUNT_TYPE_MARGIN",
-                                                               asset=asset, market=market, wait=10)
-
-
-@pytest.mark.full
-@pytest.mark.mara
 @pytest.mark.parametrize('tif, duration', [
     ('GTC', None),
     ('GFA', None),
