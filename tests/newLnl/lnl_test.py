@@ -20,7 +20,6 @@ from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import get_w3
-from tests.rewards.test_rewards import fund_global_reward_account
 
 pytestmark = pytest.mark.network_infra
 
@@ -316,7 +315,6 @@ def test_rejected_market_proposal_not_restored(context,
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
-
 @pytest.mark.network_infra_smoke
 def test_orders_and_positions_not_maintained_across_checkpoints(context, market, traders, asset):
     """
@@ -327,10 +325,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     price monitoring bounds (0073-LIMN-071)
     oracle settings (0073-LIMN-072)
     margin scaling factors (0073-LIMN-073)
-
     """
     # Work out what the beginning balances are
-
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
     order_profile_dict = [
         {
@@ -380,7 +376,9 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
     pre_cp_market_info = marketsTrading.get_market(market)
+
     network.Network.restart_network_from_checkpoint()
+
     expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
     accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
     market_after = marketsTrading.get_market(marketId=market)
@@ -846,7 +844,7 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
 def test_checkpoint_after_key_rotations(context):
     """
     0067-KEYS-008
-    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these 
+    After both a Vega and Ethereum key rotation the node still can generate snapshots and checkpoints and these
     can successfully be used for node restarts and network restoring respectively
     """
 
