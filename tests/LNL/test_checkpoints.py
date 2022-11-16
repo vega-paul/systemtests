@@ -137,6 +137,9 @@ def check_network_params(network_params):
         "governance.proposal.updateAsset.requiredParticipation",
         "rewards.marketCreationQuantumMultiple",
         "spam.protection.max.batchSize",
+        "limits.markets.maxPeggedOrders",
+        "network.transaction.defaultgas",
+        "network.transactions.maxgasperblock"
     ]
 
     # With that done, we can compare, and keep a list of the different params
