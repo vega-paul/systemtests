@@ -166,3 +166,4 @@
 - [1405](https://github.com/vegaprotocol/system-tests/pull/1405) - Tests for `AC 010 of 0039-MKTD-market_depth_calculation.md`
 - [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`
+- [1443](https://github.com/vegaprotocol/system-tests/pull/1443) - Added test for `0028-GOVE-060`
