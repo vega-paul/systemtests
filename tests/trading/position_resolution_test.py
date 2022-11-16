@@ -2,6 +2,7 @@ import time
 
 import pytest
 
+from modules.govMod import governMod
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -187,12 +188,19 @@ def test_position_resolution(
     assert party_margin_acc_bal1 != party_margin_acc_bal3
 
 
-def test_staking_account_not_used_for_posr(context, market):
+@pytest.mark.full
+@pytest.mark.position_resolution
+def test_staking_account_not_used_for_position_resolution(context, proposer):
     """
     0012-POSR-006
     When a distressed party has a staking account with the same currency as the settlement currency of the market where
     it's distressed the staking account is NOT used in margin search and liquidation.
     """
+
+    new_market = governMod.Market(context, proposer)
+    new_market.propose(proposer)
+    market = new_market.id
+    ordersMod.reset_market(context, market, keep_orders=True)
 
     # create a trader with low balance, to be distressed
     trader = networkMod.stakeholders(context=context,
@@ -216,7 +224,7 @@ def test_staking_account_not_used_for_posr(context, market):
 
     # Get the initial party balances
     party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
-    # Assert that the acc balance of party is equal to the initial deposit
+    # Assert that the acc balance of party is equal to the initial deposit and margin is zero
     assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
     assert party_margin_acc_bal == 0
 
@@ -283,18 +291,88 @@ def test_staking_account_not_used_for_posr(context, market):
                                                    tforce="GTC"
                                                    )
 
-    # Get the market mark price and store to assert later
-    mark_price = get_mark_price(marketId=market, expectedPrice="4000")
-
     # The above orders should have executed and the party would be distressed by now
     # Check for Settle Distressed Event for the Party
-    check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed])
+    check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed], market=market)
 
     # doublecheck the stake balance value and make sure it is intact
     stake = networkMod.get_parties_stake(partyId=trader[0][1])
     final_stake_balance = int(stake["currentStakeAvailable"])
 
     assert initial_stake_balance == final_stake_balance
+
+
+@pytest.mark.full
+@pytest.mark.position_resolution
+def test_party_is_closed_out_if_distressed_at_auction_exit(context, proposer):
+    """
+    0012-POSR-007
+    When a party is distressed at the point of leaving an auction it should get closed out immediately.
+    """
+    # A trader with very low balance is created as part of test set up
+    party_to_be_distressed = marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True, trader_type='distressed')[0]
+    tr1, tr2 = marketsTrading.traders(context, count=2, new_trader_set=True)
+
+    # Get the initial party balances
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
+    # Assert that the acc balance of party is equal to the initial deposit and margin is zero
+    assert party_gen_acc_bal == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1300)
+    assert party_margin_acc_bal == 0
+
+    new_market = governMod.Market(context, proposer)
+    new_market.propose(proposer)
+    market = new_market.id
+    ordersMod.reset_market(context, market)
+
+    # Place an order for the trader to be distressed - this order will be filled
+    ord_ref1, ord_id1 = ordersMod.limit_order_submit(context,
+                                                     market=market,
+                                                     size=2,
+                                                     price=105,
+                                                     side="Sell",
+                                                     trader=party_to_be_distressed,
+                                                     tforce="GTC"
+                                                     )
+    ordersMod.reset_market(context, market, state_reqd='TRADING_MODE_MONITORING_AUCTION', keep_orders=True)
+
+    # Place another order - this order will NOT be filled but will be cancelled when the trader is distressed
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(context,
+                                                     market=market,
+                                                     size=1,
+                                                     price=5000,
+                                                     side="Sell",
+                                                     trader=party_to_be_distressed,
+                                                     tforce="GTC"
+                                                     )
+
+    # Place matching orders with other parties which fill when market is continuous and distress the above trader
+    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=200,
+                                                   price=4000,
+                                                   side="Sell",
+                                                   trader=tr1,
+                                                   tforce="GTC"
+                                                   )
+
+    ord_ref2, ord_id = ordersMod.limit_order_submit(context,
+                                                   market=market,
+                                                   size=200,
+                                                   price=4000,
+                                                   side="Buy",
+                                                   trader=tr2,
+                                                   tforce="GTC"
+                                                   )
+    # Leave auction
+    ordersMod.reset_market(context, market, keep_orders=True)
+    ordersMod.WaitOrderFilled(ord_ref2)
+
+    # Get the final balances for distressed party
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
+    assert party_gen_acc_bal == 0
+    assert party_margin_acc_bal == 0
+    # Check for Distressed Event for the Party
+    check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed], market=market)
 
 
 def check_trades_for_network(trades=None):
@@ -385,12 +463,13 @@ def get_mark_price(marketId=None, expectedPrice=None):
     return mark_price
 
 
-def check_settle_distressed_event(context, pubKey=None):
+def check_settle_distressed_event(context, pubKey=None, market=None):
+    market_id = context["MarketID"] if market is None else market
     evtBusTypeList = [busEventTypeDict.get("Distressed")["Name"]]
 
     events = utils.scan_events(evts=evtBusTypeList,
                                tmout=time.time() + 10,
-                               marketId=context["MarketID"],
+                               marketId=market_id,
                                pubkey=pubKey
                                )
     assert len(events) == 1, f"Expected 1 BUS_EVENT_TYPE_SETTLE_DISTRESSED event, got {len(events)}"

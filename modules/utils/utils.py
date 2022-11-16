@@ -29,7 +29,7 @@ from modules.transferMod.transferMod import Transfers
 from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
-import git
+# import git
 from modules.vegacapsule import network
 
 import random
