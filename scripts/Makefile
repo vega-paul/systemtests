@@ -247,7 +247,7 @@ vegacapsule-rebuild: vegacapsule-check \
 .PHONE: vegacapsule-start-nomad
 vegacapsule-start-nomad: vegacapsule-rebuild
 	@echo "Starting nomad server"
-	cd "${TESTS_DIR}" && ./vegacapsule nomad
+	cd "${TESTS_DIR}" && ./vegacapsule nomad --nomad-config-path "${SYSTEM_TEST_DIR}/vegacapsule/nomad_config.hcl"
 
 .PHONE: vegacapsule-build
 vegacapsule-build: vegacapsule-rebuild
