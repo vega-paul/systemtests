@@ -541,7 +541,8 @@ def datanode_decentralised_history_list_history_segments(node_home):
                             capture_output=True,
                             universal_newlines=True,
                             encoding='UTF-8')
-    assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
+    if "datanode must be running for this command to work" not in output.stderr:
+        assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
     history_segments = output.stdout
     logging.info(f"History Segments: {history_segments}")
     return history_segments

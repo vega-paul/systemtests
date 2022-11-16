@@ -376,7 +376,7 @@ def get_positions(party, timeout=10):  # not used anywhere
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.ListPositions(request)
+            response = api.grpc_stub_trd_data_v2.ListPositions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons:
                 return jsons
@@ -588,8 +588,6 @@ def AssertPositions(
 
 
 def get_market(marketId=None, wait=10):
-    # request = trd.MarketByIDRequest(market_id=marketId)
-    # response = api.grpc_stub_trd_data.MarketByID(request)
     request = trd_v2.GetMarketRequest(market_id=marketId)
     now = time.time()
     while now + wait > time.time():
@@ -599,7 +597,6 @@ def get_market(marketId=None, wait=10):
             time.sleep(0.2)
         else:
             return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
-            break
     raise AssertionError(f"Failed to retrieve markets using GetMarket")
 
 
@@ -1594,9 +1591,9 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     market_details = get_market(market_id)
     exp_value = str(exp_value)
     if type(param) == list:
-        path_value = reduce(dict.get, param, market_details)
+        path_value = str(reduce(dict.get, param, market_details))
     else:
-        path_value = market_details[param]
+        path_value = str(market_details[param])
 
     logging.info(f'{market_id=} and {market_details=}')
     logging.info(f"Param value is currently: {path_value}")
@@ -1608,10 +1605,10 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
             path_value = reduce(dict.get, param, market_details)
         else:
             path_value = param
-        if path_value == exp_value: break
+        if str(path_value) == str(exp_value): break
         logging.info(f"Market param {param} is currently: {path_value=}")
         time.sleep(0.2)
-    assert path_value == exp_value, f"Unable to match market param '{path_value=} with expected value {exp_value}"
+    assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)

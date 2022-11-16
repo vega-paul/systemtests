@@ -30,6 +30,7 @@ from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
 import git
+from modules.vegacapsule import network
 
 import random
 import datetime
@@ -1409,3 +1410,5 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
     update_param = {param_key: param_value}
     input_param_values.update(update_param)
     return input_param_values
+
+
