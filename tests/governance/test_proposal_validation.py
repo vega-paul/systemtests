@@ -1424,3 +1424,4 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context,
                                   rmodp_r=r,
                                   rmodp_sgm=sigma)
         market.propose(proposer)
+
