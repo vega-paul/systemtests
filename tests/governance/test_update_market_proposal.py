@@ -22,9 +22,15 @@ def update_market_setup(context):
         governMod.param_change(context, 'validators.epoch.length', '5s')
 
     vote_token = governMod.token_threshold(type='UpdateMarket')
-    stake_holder_profiles = [('valid_proposer', 2, vote_token),
+
+    min_proposal_token = governMod.token_threshold(type='NetworkParam')
+    stake_holder_profiles = [('threshold_proposer', 4, min_proposal_token),
+                            ('threshold_voter', 3, min_proposal_token),
+                            ('valid_proposer', 2, vote_token),
                              ('less_threshold_voter', 1, vote_token - (1 * (10 ** 18)))]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
+    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
     context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
     marketsTrading.traders(context, 2, trader_type='mktupd_traders', deposit=True)
@@ -306,5 +312,42 @@ def test_upd_mkt_targetstake_timewindow(context):
     assert second_oi == '1000000'
 
 
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_upd_mkt_minEquityLikeShare(context):
+    """
+    Verify that if governance.proposal.market.minEquityLikeShare = 0 and if a party meets the
+    governance.proposal.updateMarket.minProposerBalance threshold then said party can submit
+    a market change proposal. (0028-GOVE-060)
+    """
+    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0')
+
+    proposer = context['valid_proposer_traders'][0]
+    proposer2 = context['valid_proposer_traders'][1]
+    market = Market(context, proposer)
+    market.propose(proposer)
+    updated_market = UpdateMarket(context, market.id, proposer2)
+
+    updated_market.propose(proposer2)
+    wait_for_proposal_state(prop_id=updated_market.id, state="STATE_ENACTED")
 
 
+@pytest.mark.updatemarket
+@pytest.mark.full
+def test_upd_mkt_positive_minEquityLikeShare(context):
+    """
+    Verify that if governance.proposal.market.minEquityLikeShare = 0 and if a party meets the
+    governance.proposal.updateMarket.minProposerBalance threshold then said party can submit
+    a market change proposal. (0028-GOVE-060)
+    negative case when governance.proposal.updateMarket.minProposerEquityLikeShare is > 0
+    """
+    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.5')
+
+    proposer = context['threshold_proposer_traders'][0]
+    proposer2 = context['threshold_proposer_traders'][1]
+    market = Market(context, proposer)
+    market.propose(proposer)
+    updated_market = UpdateMarket(context, market.id, proposer2)
+
+    updated_market.propose(proposer2, state='Rejected', proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
