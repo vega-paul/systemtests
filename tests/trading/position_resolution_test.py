@@ -294,7 +294,10 @@ def test_staking_account_not_used_for_position_resolution(context, proposer):
     # The above orders should have executed and the party would be distressed by now
     # Check for Settle Distressed Event for the Party
     check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed], market=market)
-
+    # make sure the remaining order of this party has been stopped
+    ordersMod.wait_for_order_status(ord_ref2, 'STATUS_STOPPED')
+    remaining_position = marketsTrading.GetPartyPosition(context, party_to_be_distressed)
+    assert int(remaining_position['openVolume']) == 0
     # doublecheck the stake balance value and make sure it is intact
     stake = networkMod.get_parties_stake(partyId=trader[0][1])
     final_stake_balance = int(stake["currentStakeAvailable"])
