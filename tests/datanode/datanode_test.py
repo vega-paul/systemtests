@@ -139,7 +139,7 @@ def test_datanode_history_segments_are_deterministic(context):
     new_datanode = Network.add_node(mode="full")
     new_datanode.start()
     new_datanode_home = new_datanode.get_datanode_home()
-
+    
     # Create another data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
