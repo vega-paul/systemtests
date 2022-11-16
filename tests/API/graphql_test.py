@@ -57,8 +57,7 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
     except Exception:
         assert False, "Failed to fetch latest graphql queries file"
 
-    restored_datanode = RESTORED_DATANODE
-    graphql_queries = utils.get_graphql_queries_from_file()
+    graphql_queries = apiMod.get_graphql_queries_from_file()
     total_queries = 0
     total_queries_run = 0
     total_successful_queries = 0
@@ -68,12 +67,14 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
     failing_queries = {}
 
     if input_params is None:
-        input_params = utils.get_graphql_input_param_values()
+        input_params = apiMod.get_graphql_input_param_values()
 
     for query in graphql_queries:
         if query == "":
             continue
-        query = " ".join(query.split())
+        # Eliminate the extend as they are used only by frontend
+        query = query.split("extend ")
+        query = " ".join(query[0].split())
         run_query = True
         total_queries += 1
 
@@ -88,14 +89,14 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
         else:
             query = "query " + query
 
-        # Skipping the AccountFields query as its not working and the Erc20Approval is run elsewhere
-        if run_query and ("AccountFields" in query or "Erc20Approval" in query):
+        # Skipping the Erc20Approval and AssetListBundle queries as they are run elsewhere
+        if run_query and ( "Erc20Approval" in query or "AssetListBundle" in query):
             total_queries_skipped += 1
             run_query = False
             logging.info(f" Query NOt RUN = {query}")
 
         if "..." in query:
-            query = utils.append_graphql_fragment_with_query(query=query)
+            query = apiMod.append_graphql_fragment_with_query(query=query)
 
         if run_query:
             total_queries_run += 1

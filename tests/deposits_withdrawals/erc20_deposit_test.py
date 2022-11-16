@@ -47,17 +47,15 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
 
     # Check that the withdrawal can be retrieved via graphql
     withdrawal_id = withdrawal_logs.get("withdrawal_id")
-    # Input parameters for the graphql query
-    input_params = utils.get_graphql_input_param_values(param_key="withdrawalId", param_value=withdrawal_id)
-    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="partyId",
-                                                        param_value=pubkey)
-    # Retrieve the graphql query from the frond end graphql queries file
-    wd_graphql_query = utils.get_graphql_query_by_name(query_name="Erc20Approval")
-    resp = apiMod.API.execute_graphql_query(query=wd_graphql_query, input_params=input_params)
-    assert "Error" not in resp
 
-    # Retrieve the graphql query from the frond end graphql queries file
-    wd_graphql_query = utils.get_graphql_query_by_name(query_name="Withdrawals")
-    resp = apiMod.API.execute_graphql_query(query=wd_graphql_query, input_params=input_params)
-    assert "Error" not in resp
+    # List of graphql queries to be executed
+    graphql_queries_to_execute = ["Erc20Approval", "Withdrawals", "AssetListBundle"]
+
+    # Input values required for the above graphql queries to run
+    graphql_input_params = {"withdrawalId": withdrawal_id, "partyId": pubkey,
+                            "assetId": networkMod.return_VEGA_asset_id()}
+
+    apiMod.execute_graphql_queries(query_list=graphql_queries_to_execute, input_params=graphql_input_params)
+
+
 
