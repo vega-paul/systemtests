@@ -139,7 +139,7 @@ def test_datanode_history_segments_are_deterministic(context):
     new_datanode = Network.add_node(mode="full")
     new_datanode.start()
     new_datanode_home = new_datanode.get_datanode_home()
-
+    
     # Create another data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
@@ -176,13 +176,9 @@ def test_datanode_history_segments_are_deterministic(context):
                  f"New Dehistory Datanode {count_hist_segments_dehistory_datanode}")
 
     # Now create some transactions and then test and see if the history segments are the same
-    astsMod.create_asset(context=context, asset_name="DeHist_AssetID")
-
-    marketsTrading.traders(context=context, count=2, deposit=True, trader_type="dehist_trader",
-                           update_balance=True,
-                           asset_to_deposit="DeHist_AssetID", new_trader_set=True)
-
-    governMod.market(context=context, prefix="DeHist_MarketID", create_new=True, asset_to_use="DeHist_AssetID")
+    astsMod.create_asset(context=context)
+    marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
+    governMod.market(context=context)
 
     # Now wait for at least a couple of new snapshots to be produced after the data has been created
     utils.pause_for_n_blocks(n_blocks=5 * dehistory_snapshot_interval)

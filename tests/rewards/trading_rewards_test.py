@@ -4,9 +4,11 @@ import time
 
 import pytest
 
+import settings
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
 from modules.transferMod import transferMod
 from modules.acctsMod import accountsMod
@@ -15,6 +17,7 @@ from modules.utils import utils
 from modules.vegacapsule import network
 from settings import *
 from modules.orderMod.ordersMod import limit_order_submit
+from modules.vegacapsule.network import Network
 
 from tests.API.graphql_test import test_graphql_front_end_queries
 
@@ -1969,27 +1972,27 @@ def test_transfer_rejected(context):
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 def test_graphql_queries(context):
+    # Create a new data node from dehistory using latest segment and let it begin processing new blocks
+    new_dehistory_datanode = Network.add_node(mode="full")
+    networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
+    # Start the data node
+    new_dehistory_datanode.start()
+    restored_dehistory_node_url = settings.get_restored_datanode_url(datanode_index=new_dehistory_datanode.get_index())
+
+    utils.pause_until_new_epoch()
 
     # Set the input parameters required to run the graphql queries
-    input_params = utils.get_graphql_input_param_values(param_key="partyId", param_value=context["valid_proposer"][0][1])
-    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="marketId",
-                                                        param_value=context["MarketID"])
-    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="assetId",
-                                                        param_value=context["AssetID"])
-    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="proposalId",
-                                                        param_value=context["MarketID"])
-
-    input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="partyId",
-                                                        param_value=context["valid_proposer"][0][1])
-
     node_details = networkMod.get_node_details()
-
     for n in node_details:
         # We'll just take the first one if it exists
         n_id = n["id"]
-        input_params = utils.get_graphql_input_param_values(input_param_values=input_params, param_key="nodeId", param_value=n_id)
         break
 
-    # Call the test to run all the existing frontend graphql queries
-    test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=RESTORED_DATANODE)
+    input_params = {"partyId": context["valid_proposer"][0][1], "marketId": context["MarketID"],
+                    "assetId": context["AssetID"], "proposalId": context["MarketID"], "nodeId": n_id}
+
+    input_params = apiMod.get_graphql_input_param_values(param_dict=input_params)
+
+    # Call the test to run all the existing frontend graphql queries for all the restored datanodes
+    test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=restored_dehistory_node_url)
 
