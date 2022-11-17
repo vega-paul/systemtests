@@ -165,6 +165,9 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     utils.wait_for_node_types(5, 0, 1)
 
+    # can only announce once per epoch, so make sure we enter a new one
+    utils.pause_until_new_epoch()
+
     # Then once again announce the same node
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
     code, output, _ = announce_node(new_node["network_node"], from_epoch)

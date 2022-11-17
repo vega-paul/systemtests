@@ -1234,20 +1234,19 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
         tokens = token.erc20_token_formatter(tokens)
 
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
-    func_calls = []
+    results = []
     already_scaled = True
 
+    procs = []
     for node_detail in node_details:
-        pool.apply_async(self_delegate, (context, node_detail['id'], tokens, True))
-
-    results = []
-    for r in func_calls:
-        results.append(r.get())
+        r = pool.apply_async(self_delegate, (context, node_detail['id'], tokens, True))
+        procs.append(r)
     pool.close()
     pool.join()
-    for r in func_calls:
-        logging.info("Getting results")
-        results.append(r.get())
+    
+    logging.info("Getting results from async self-delegations")
+    for p in procs:
+        results.append(p.get())
     return results
 
 @timefunc

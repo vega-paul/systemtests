@@ -386,7 +386,7 @@ def test_no_signatures_for_non_tendermint(context, require_five_nodes, new_node_
     governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8")
     _, non_tendermints, _ = utils.wait_for_node_types(5, 1, 0) 
     assert non_tendermints[0]['id'] == new_node['id']
-    
+
     logging.info("attempting key rotation as a ersatz validator")
     key_rotator.rotate_to_new_key()
     key_rotator.confirm_rotation_events()
