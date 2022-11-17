@@ -1,4 +1,6 @@
 # Makefile
+unquote = $(patsubst "%,%,$(patsubst %",%,$(1)))
+
 
 SHELL := /usr/bin/env bash
 
@@ -10,7 +12,6 @@ WSL2_DETECTED=$(shell uname -a | grep WSL)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_DIR ?= "${WORK_DIR}/vega"
-DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 VEGACAPSULE_DIR ?= "${WORK_DIR}/vegacapsule"
 VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
@@ -35,12 +36,7 @@ GID=$(shell id -g)
 
 SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/tests/LNL/system_state"
 
-# set value only if not set
-DOCKER_GOCACHE ?= "${SYSTEM_TEST_DIR}/go/cache"
-
 # always compile for docker containers
-export GO111MODULE=on
-export CGO_ENABLED=0
 export GOOS=linux
 export GOARCH=$(shell go env GOARCH)
 
@@ -56,9 +52,6 @@ else
 endif
 TEST_FUNCTION ?= ""
 
-ifeq ($(MAINNET_TEST_CASE),true)
-	smartcontractsmount=
-endif
 
 # Vegacapsule requires GOBIN to install binaries, sometimes we can deduct it from GOPATH
 ifeq ($(GOBIN),"")
@@ -68,23 +61,8 @@ endif
 endif
 
 # Jenkins
-SYSTEM_TESTS_PORTBASE ?= 1000
-SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
-VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
-VEGA_WALLET_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
-DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 TESTNET_NAME ?= "testnet"
-
 NETWORK_HOME_PATH ?= "${TESTS_DIR}/${TESTNET_NAME}"
-
-
-# In the mainnet case, we have no smartcontracts file to mount.
-define smartcontractsmount
--v "${NETWORK_HOME_PATH}/smartcontracts:/workspace/smartcontracts" \
--e "SMART_CONTRACTS_ADDRESSES=/workspace/smartcontracts/addresses.json"
-endef
-
-
 VEGA_LOG_LEVEL ?= Info
 
 # https://www.gnu.org/software/make/manual/make.html#Variables_002fRecursion
@@ -99,23 +77,14 @@ check:
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
 	@echo "VEGA_DIR=${VEGA_DIR}"
-	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
-	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
 	@echo "GOPATH=${GOPATH}"
-	@echo "GOPRIVATE=${GOPRIVATE}"
-	@echo "GO111MODULE=${GO111MODULE}"
-	@echo "CGO_ENABLED=${CGO_ENABLED}"
 	@echo "GOOS=${GOOS}"
 	@echo "GOARCH=${GOARCH}"
 	@echo "GOPROXY=${GOPROXY}"
 	@echo "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
-	@echo "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}"
-	@echo "SYSTEM_TESTS_DOCKER_IMAGE_TAG=${SYSTEM_TESTS_DOCKER_IMAGE_TAG}"
-	@echo "VEGA_CORE_IMAGE_TAG=${VEGA_CORE_IMAGE_TAG}"
-	@echo "DATA_NODE_IMAGE_TAG=${DATA_NODE_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "TEST_MARK=${TEST_MARK}"
@@ -126,8 +95,10 @@ check:
 	@echo "VEGACAPSULE_CONFIG_FILENAME=${VEGACAPSULE_CONFIG_FILENAME}"
 	@echo "TESTS_DIR=${TESTS_DIR}"
 	@echo "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}"
-	@echo "smartcontractsmount=${smartcontractsmount}"
 	@echo "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}"
+	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
+	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
+	@echo "GOBIN=${GOBIN}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -137,20 +108,10 @@ check:
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_DIR}.\n"; \
 		exit 1; \
 	fi
-	@if [ ! -d "${DEVOPS_DIR}" ]; then \
-		echo -e "\n\tError: missing devops-infra repo.\n\tPlease checkout devops-infra into ${DEVOPS_DIR}.\n"; \
+	@if ! which poetry; then \
+		echo -e "\n\tError: No poetry installed. Install it manually on your computer.\n"; \
 		exit 1; \
 	fi
-	@echo "=== Check Successful ==="
-	@echo "Check local environment: End"
-
-
-.PHONY: vegacapsule-check
-vegacapsule-check: check
-	@echo "Additional check steps for vegacapsule: Start"
-	@echo "VEGACAPSULE_DIR=${VEGACAPSULE_DIR}"
-	@echo "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}"
-	@echo "GOBIN=${GOBIN}"
 	@if [ ! -d "${VEGACAPSULE_DIR}" ]; then \
 		echo -e "\n\tError: missing vegacapsule directory. \n\tPlease checkout vegacapsule into ${VEGACAPSULE_DIR}.\n"; \
 		exit 1; \
@@ -163,12 +124,11 @@ vegacapsule-check: check
 		echo -e "\n\tError: the GOBIN environment variable is not set.\n\tPlease set it to your go binaries path(usually: <home-path>/go/bin)"; \
 		exit 1; \
 	fi;
+	@echo "=== Check Successful ==="
+	@echo "Check local environment: End"
 
-	@echo "=== Check successful ==="
-	@echo "Additional check steps for vegacapsule: End"
 
-
-.PHONE: vegacapsule-prepare
+.PHONY: vegacapsule-prepare
 vegacapsule-prepare:
 	@echo "Preparing environment for vegacapsule: Start"
 	@mkdir -p "${TESTS_DIR}"
@@ -188,7 +148,7 @@ vegacapsule-build-vegacapsule:
 .PHONY: vegacapsule-build-vega-tools
 vegacapsule-build-vega-tools:
 	@echo "Build vegatools: Start"
-	@cd "${VEGATOOLS_DIR}" && GOOS="" go build -o ./vegatools-linux-${GOARCH} ./main.go
+	@cd "${VEGATOOLS_DIR}" && GOOS="" go build -o ./vegatools-${GOARCH} ./main.go
 	@echo "Build vegatools: End"
 
 
@@ -205,55 +165,51 @@ vegacapsule-build-visor:
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
 	@echo "Build visor core: End"
 
-.PHONY: vegacapsule-build-data-node
-vegacapsule-build-data-node:
-	@echo "Build data-node: Start"
-	@cd "${VEGA_DIR}" && GOOS="" go build -o "./data-node-${GOARCH}" ./cmd/data-node
-	@echo "Build data-node: End"
-
-.PHONY: vegacapsule-build-vega-wallet
-vegacapsule-build-vega-wallet:
-	@echo "Build vega wallet: Start"
-	@cd "${VEGA_DIR}" && GOOS="" go build -o "./vegawallet-${GOARCH}" ./cmd/vegawallet
-	@echo "Build vega wallet: End"
-
-.PHONE: vegacapsule-rebuild
-vegacapsule-rebuild: vegacapsule-check \
+.PHONY: vegacapsule-rebuild
+vegacapsule-rebuild: check \
 		 vegacapsule-prepare \
 		 vegacapsule-build-vegacapsule \
 		 vegacapsule-build-vega-core \
 		 vegacapsule-build-visor \
-		 vegacapsule-build-data-node \
-		 build-vega-tools \
-		 vegacapsule-build-vega-wallet \
-		 prepare-test-docker-image \
-		 build-test-proto
+		 vegacapsule-build-vega-tools \
+		 build-test-proto \
+		 poetry-install
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: Start"
-	@rm "${VEGACAPSULE_BIN}" > /dev/null || echo "OK";
+	@rm "${VEGACAPSULE_BIN}" 2> /dev/null || echo "$(call unquote,$(VEGACAPSULE_BIN)) does not need to be removed. Ignoring...";
 	@cd "${TESTS_DIR}" \
-		&& rm vegacapsule vega visor data-node vegawallet > /dev/null || echo "OK" \
+		&& rm vegacapsule vega visor data-node vegawallet 2> /dev/null || echo "Network binaries do not need to be removed. Ignoring..." \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "./vegacapsule" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-linux" "${VEGACAPSULE_BIN_LINUX}" \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
-		&& cp "${VEGA_DIR}/data-node-${GOARCH}" "./data-node" \
-		&& cp "${VEGA_DIR}/vegawallet-${GOARCH}" "./vegawallet"
+		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools"
 	@echo "=== Prepare successful ==="
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: End"
 
+.PHONY: poetry-install
+poetry-install: 
+	@echo "Poetry install: Start"
+	@cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
+		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
+	@echo "Poetry install: End"
 
-.PHONE: vegacapsule-start-nomad
-vegacapsule-start-nomad: vegacapsule-rebuild
+# The vegacapsule-start-nomad-only has no dependencies because we do not want to run them in jenkins file.
+# We need to start nomad as a daemon
+.PHONY: vegacapsule-start-nomad-only
+vegacapsule-start-nomad-only:
 	@echo "Starting nomad server"
 	cd "${TESTS_DIR}" && ./vegacapsule nomad --nomad-config-path "${SYSTEM_TEST_DIR}/vegacapsule/nomad_config.hcl"
 
-.PHONE: vegacapsule-build
-vegacapsule-build: vegacapsule-rebuild
+.PHONY: vegacapsule-start-nomad
+vegacapsule-start-nomad: \
+	vegacapsule-rebuild \
+	vegacapsule-start-nomad-only
 
-.PHONE: vegacapsule-cleanup
-vegacapsule-cleanup: vegacapsule-check
+
+.PHONY: vegacapsule-cleanup
+vegacapsule-cleanup: check
 	@echo "Cleanup vegacapsule: Start"
 	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
 	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
@@ -269,124 +225,50 @@ vegacapsule-cleanup: vegacapsule-check
 	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"
 	@echo "Cleanup vegacapsule: End"
 
-.PHONE: vegacapsule-start-network
-vegacapsule-start-network: vegacapsule-check
-	@if [ -e "${NETWORK_HOME_PATH}" ]; then \
-		cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
-		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}"; \
-	else \
-		cd "${TESTS_DIR}" && ./vegacapsule network bootstrap \
+# The start network step(generate, start network, setup multisig) is split into multiple steps because
+# we are calling them in the jenkins separatelly. More over, the setup-multisig is not called in all of the
+# pipelines (for example we do not call it in the mainnet checkpoint test)
+.PHONY: vegacapsule-generate-network
+vegacapsule-generate-network: check
+	@echo "Generate network: Start"
+	@if [ ! -e "${NETWORK_HOME_PATH}" ]; then \
+		cd "${TESTS_DIR}" && ./vegacapsule network generate \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
 			--home-path ${NETWORK_HOME_PATH} ; \
 	fi;
+	@echo "Generate network: End"
 
+.PHONY: vegacapsule-start-network-only
+vegacapsule-start-network-only: check
+	@echo "Start network: Start"
+	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}" 2> /dev/null; \
+		./vegacapsule network start --home-path "${NETWORK_HOME_PATH}" --do-not-stop-on-failure;
+
+	@cd "${TESTS_DIR}" && mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
+	&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \
+		> "${NETWORK_HOME_PATH}/smartcontracts/addresses.json" \
+	&& ./vegacapsule nodes ls-validators --home-path "${NETWORK_HOME_PATH}/" > "${NETWORK_HOME_PATH}/validators.json"
+	@echo "Start network: End"
+
+.PHONY: vegacapsule-setup-multisig
+vegacapsule-setup-multisig:
+	@echo "Setup network multisig: Start"
 	@cd "${TESTS_DIR}" && ./vegacapsule ethereum wait \
-		&& mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
-		&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \
-			> "${NETWORK_HOME_PATH}/smartcontracts/addresses.json" \
-		&& ./vegacapsule nodes ls-validators --home-path "${NETWORK_HOME_PATH}/" > "${NETWORK_HOME_PATH}/validators.json" \
-	\
-	&& ./vegacapsule ethereum multisig init --home-path "${NETWORK_HOME_PATH}"
+	   && ./vegacapsule ethereum multisig init --home-path "${NETWORK_HOME_PATH}"
+	@echo "Setup network multisig: End"
+
+.PHONY: vegacapsule-start-network
+vegacapsule-start-network: \
+	vegacapsule-generate-network \
+	vegacapsule-start-network-only \
+	vegacapsule-setup-multisig
 
 
-.PHONE: vegacapsule-stop-network
-vegacapsule-stop-network: vegacapsule-check
+.PHONY: vegacapsule-stop-network
+vegacapsule-stop-network: check
 	@echo "Stop vegacapsule network: Start"
 	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}"
 	@echo "Stop vegacapsule network: End"
-
-
-.PHONY: prepare-docker-pull
-prepare-docker-pull:
-	@echo "Pull docker images: Start"
-	@for pkg in \
-		ghcr.io/vegaprotocol/devops-infra/cipipeline:1.16.2 \
-		ghcr.io/vegaprotocol/devops-infra/cipipeline:latest \
-		ghcr.io/vegaprotocol/devops-infra/geth:1.10.8 \
-		ghcr.io/vegaprotocol/devops-infra/grpc-plugins:1.41.0 \
-		ghcr.io/vegaprotocol/devops-infra/dlv:1.6.1 \
-		ghcr.io/vegaprotocol/vega/vega:develop \
-		ghcr.io/vegaprotocol/data-node/data-node:develop ; \
-	do \
-		echo ">> Pulling $$pkg" ; \
-		docker pull "$$pkg" || exit 1 ; \
-	done
-	@echo "Pull docker images: End"
-
-
-.PHONY: prepare-go-dirs
-prepare-go-dirs:
-	@echo "Prepare Go directories: Start"
-	@mkdir -p "${DOCKER_GOCACHE}"
-	@echo "Prepare Go directories: End"
-
-
-.PHONY: prepare-test-docker-image
-# NB: This shouldn't really depend on build-vega-tools, but the Jenkins pipeline currently
-#     doesn't call 'make build-vega-tools'. TODO: add that once this has bedded in.
-prepare-test-docker-image: build-vega-tools
-	@echo "Build test docker image: Start"
-	@docker build \
-		--build-arg UID=${UID} --build-arg GID=${GID} \
-		--cache-from ghcr.io/vegaprotocol/system-tests:latest \
-		-f "${SYSTEM_TEST_DIR}/docker/test.dockerfile" \
-		-t "system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-		"${SYSTEM_TEST_DIR}"
-	@echo "Build test docker image: End"
-
-
-.PHONY: prepare
-prepare: check \
-		 prepare-docker-pull \
-		 prepare-go-dirs \
-		 prepare-test-docker-image
-
-.PHONY: build-vega-tools
-build-vega-tools:
-	@echo "Build vegatools: Start"
-	@cd "${VEGATOOLS_DIR}" && go build -o ./vegatools-linux-${GOARCH} ./main.go
-	@echo "Build vegatools: End"
-
-
-.PHONY: build-vega-core
-build-vega-core:
-	@echo "Build vega core: Start"
-	@cd "${VEGA_DIR}" && go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
-	@echo "Build vega core: End"
-
-
-.PHONY: build-vega-core-docker-image
-build-vega-core-docker-image:
-	@echo "Build vega core docker image: Start"
-	@rm -rf "${VEGA_DIR}/docker/bin"
-	@mkdir -p "${VEGA_DIR}/docker/bin"
-	@cp "${VEGA_DIR}/cmd/vega/vega-linux-${GOARCH}" "${VEGA_DIR}/docker/bin/vega"
-	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_DIR}/docker"
-	@docker run --rm --entrypoint "" "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
-	@echo "Build vega core docker image: End"
-
-
-.PHONY: build-data-node
-build-data-node:
-	@echo "Build data-node: Start"
-	@cd "${VEGA_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
-	@echo "Build data-node: End"
-
-
-.PHONY: build-data-node-docker-image
-build-data-node-docker-image:
-	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/data-node.dockerfile" "${VEGA_DIR}"
-	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
-	@echo "Build data-node docker image: End"
-
-
-.PHONY: build-vega-wallet-docker-image
-build-vega-wallet-docker-image:
-	@echo "Build vega wallet docker image: Start"
-	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" -f "${VEGA_DIR}/docker/vegawallet.dockerfile" "${VEGA_DIR}"
-	@docker run --rm "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" version
-	@echo "Build vega wallet docker image: End"
-
 
 .PHONY: build-test-proto
 build-test-proto:
@@ -399,69 +281,31 @@ build-test-proto:
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_DIR}:/workspace/vega" \
 		-w "/workspace/system-tests" \
-		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "git config --global --add safe.directory /workspace/vega && make proto"
+		vegaprotocol/gprc-plugins:latest \
+			make proto
 	@echo "Build test proto: End"
 
 
-.PHONY: build
-build: check \
-		 build-vega-core \
-		 build-vega-core-docker-image \
-		 build-vega-wallet-docker-image \
-		 build-data-node \
-		 build-data-node-docker-image \
-		 build-test-proto \
-		 build-vega-tools
-
+.PHONY: vegacapsule-build
+vegacapsule-build: vegacapsule-rebuild
 
 .PHONY: rebuild
 rebuild: check \
-		 build-vega-core \
-		 build-vega-core-docker-image \
-		 build-data-node \
-		 build-data-node-docker-image
-
+		 vegacapsule-build-vega-core
 
 .PHONY: run-tests
-run-tests: vegacapsule-check
-	@touch "${VEGACAPSULE_BIN}"
+run-tests: check
 	@echo "Run tests: Start"
-	docker run --rm -t \
-		-u "${UID}:${GID}" \
-		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
-		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
-		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
-		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
-		-e "SYSTEM_TESTS_LNL_LOAD_TIMEOUT=${SYSTEM_TESTS_LNL_LOAD_TIMEOUT}" \
-		-e "NETWORK_HOME_PATH=${NETWORK_HOME_PATH}" \
-		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
-		-e "VEGACAPSULE_NET_ADDR=${VEGACAPSULE_NET_ADDR}" \
-		-e "MAINNET_TEST_CASE=${MAINNET_TEST_CASE}" \
-		-e "USE_CACHE=${USE_CACHE}" \
-		-e "VEGACAPSULE_BIN=/usr/local/bin/vegacapsule" \
-		-e "GITHUB_API_TOKEN=${GITHUB_API_TOKEN}" \
-		-v "${SYSTEM_TEST_DIR}:/workspace" \
-		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
-		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/usr/local/bin/vegatools" \
-		-v "${VEGACAPSULE_BIN_LINUX}:/usr/local/bin/vegacapsule" \
-		-v "${VEGA_BIN_LINUX}:/usr/local/bin/vega" \
-		-v "${TESTS_DIR}:${TESTS_DIR}" \
-		${smartcontractsmount} \
-		-v "${NETWORK_HOME_PATH}:${NETWORK_HOME_PATH}" \
-		-w "/workspace" \
-		--network="host" \
-		-t \
-		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-			bash -c "set -x; poetry run pytest -v \
-				-rs \
-				--instafail \
-				--junitxml /workspace/build/test-reports/system-test-results.xml \
-				${TEST_EXTRA_PYTEST_ARGS} \
-				-k \"${TEST_FUNCTION}\" \
-				-m \"${TEST_MARK}\" \
-				${TEST_DIRECTORY}"
-	@echo "See the detailed results in: ${SYSTEM_TEST_DIR}/build/test-reports/system-test-results.xml"
+	cd "$(call unquote,$(SYSTEM_TEST_DIR))" \
+		&& poetry run pytest -v \
+			-rs \
+			--instafail \
+			--junitxml "$(call unquote,$(SYSTEM_TEST_DIR))/build/test-reports/system-test-results.xml" \
+			$(call unquote,$(TEST_EXTRA_PYTEST_ARGS)) \
+			-k "$(call unquote,$(TEST_FUNCTION))" \
+			-m "$(call unquote,$(TEST_MARK))" \
+			$(call unquote,$(TEST_DIRECTORY)) 
+	@echo "See the detailed results in: $(call unquote,$(SYSTEM_TEST_DIR))/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
 
@@ -479,6 +323,9 @@ print-docker-containers-logs:
 		done
 	@echo "Print Docker Container Logs: End"
 
+.PHONY: build-binaries
+build-binaries: vegacapsule-rebuild
+
 
 test: run-tests
 tests: test
@@ -489,3 +336,5 @@ cleanup: vegacapsule-cleanup
 start-network: vegacapsule-start-network
 stop-network: vegacapsule-stop-network
 start-nomad: vegacapsule-start-nomad
+build: vegacapsule-build
+prepare: check
