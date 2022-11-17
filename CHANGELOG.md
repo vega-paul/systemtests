@@ -168,3 +168,4 @@
 - [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`
 - [1443](https://github.com/vegaprotocol/system-tests/pull/1443) - Added test for `0028-GOVE-060`
+- [1461](https://github.com/vegaprotocol/system-tests/pull/1461) - Tests for `0019-MCAL-009`
