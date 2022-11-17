@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
 - [1381](https://github.com/vegaprotocol/system-tests/pull/1381) - more coverage for 0011MARA
 - [1356](https://github.com/vegaprotocol/system-tests/pull/1356) - Negative decimals tests
@@ -167,3 +168,4 @@
 - [1377](https://github.com/vegaprotocol/system-tests/pull/1377) - Tests for `0044-LIME-lp_mechanics.md`
 - [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`
 - [1443](https://github.com/vegaprotocol/system-tests/pull/1443) - Added test for `0028-GOVE-060`
+- [1461](https://github.com/vegaprotocol/system-tests/pull/1461) - Tests for `0019-MCAL-009`

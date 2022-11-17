@@ -349,6 +349,7 @@ def test_GFN_OrdersCancelledIntoAuction(
 ):
     """
     0068-MATC-027
+    0026-AUCT-015
     When a market moves into an auction:
     All GFN orders are cancelled..
     """

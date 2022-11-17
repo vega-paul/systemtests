@@ -73,7 +73,7 @@ def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_sca
     return liqProvDict
 
 
-def get_margin_levels(market, pubkey):  # used in CheckMarginLevels which is obsolete
+def get_margin_levels(market, pubkey):
     margin_lev_req = trd_v2.ListMarginLevelsRequest(
         market_id=market,
         party_id=pubkey)

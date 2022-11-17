@@ -8,7 +8,7 @@ import yaml
 
 from vega.api.v1 import corestate_pb2 as crs
 from settings import get_base_url, ROOT_DIR
-from data_node.api.v1 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
+from data_node.api.v2 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 from vega.api.v1 import core_pb2_grpc as trading_grpc, corestate_pb2_grpc as crs_grpc
 
