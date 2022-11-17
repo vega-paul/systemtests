@@ -281,10 +281,10 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
 
     # we've not hit from_epoch yet but the new nodes should still be shown
     logging.info(f"checking new nodes are visible on the data-node")
-    utils.wait_for_node_types(5, 0, 2)
+    tm_nodes, _, _ = utils.wait_for_node_types(5, 0, 2)
 
     # now undelegate from one of the 4 tendermint nodes
-    chosen_node = networkMod.get_node_details()[-1]
+    chosen_node = tm_nodes[-1]
     logging.info(f"chosen node: {chosen_node}")
     networkMod.self_undelegate(context, chosen_node['id'], 145, already_scaled=False)
 
@@ -362,6 +362,7 @@ def test_two_empty_spots_only_one_available_replace(context, require_five_nodes,
     new_node2 = node_generator()
 
     # delegate to all the nodes to get it to 7
+    networkMod.all_nodes_undelegate()
     networkMod.all_nodes_self_delegate(context, tokens=10)
 
     governMod.param_change(context=context, keyChange=key_change_tendermint_number, valChange=7)

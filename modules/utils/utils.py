@@ -635,6 +635,13 @@ def scan_events(
                                 add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
+                            if len(search_list) > 0 and not all(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
                             add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
@@ -1079,24 +1086,26 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     assert len(signer_events) > 0
 
 
-def wait_for_validator_update(node_wallet_pk, from_epoch, assert_results=True):
+def wait_for_validator_update(vega_pubkey, from_epoch, assert_results=True):
     """
-    Find any validator updates that happen
+    Find a validator-update event for the given vega key being in the given epoch.
+    There should only ever be one per epoch.
     """
-    logging.info(f"looking for validator update for {node_wallet_pk} in epoch {from_epoch}")
-    update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"])
+    logging.info(f"looking for validator update for {vega_pubkey} in epoch {from_epoch}")
+    update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"],
+                                tmout=time.time() + 20,
+                                search_list=[
+                                                vega_pubkey,
+                                                str(from_epoch),
+                                            ], rows_reqd=1
+    )
     logging.info(f"found {len(update_events)} update events")
     update_events = [json.loads(e) for e in update_events]
     for evt in update_events:
         logging.info(f"{evt}")
-    evts = [e for e in update_events if
-            e['validatorUpdate']['vegaPubKey'] == node_wallet_pk and e['validatorUpdate']['fromEpoch'] == str(
-                from_epoch)]
     if assert_results:
-        assert len(evts) == 1, f"should only have one validator update for epoch, got {len(evts)}"
-        return evts[-1]
-    else:
-        return evt
+        assert len(update_events) == 1, f"should only have one validator update for epoch, got {len(update_events)}"
+    return update_events[0]
 
 
 def announce_node_to_pending(network_node, pubkey, index, assert_results=True):

@@ -18,6 +18,7 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 
 from modules.vegacapsule.network import Network
+from modules.vegacapsule.vega_commands import vega_tools_snapshot
 from settings import *
 
 
@@ -85,9 +86,7 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
 
     # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
-    network_height = networkMod.get_api_statistics().statistics.block_height
-    node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
+    new_node.wait_until_ready()
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
@@ -103,10 +102,8 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
     
-    # check that we haven't fallen out of consensus, we can tell this has happened because the new node will stop making blocks
-    network_height = networkMod.get_api_statistics().statistics.block_height
-    node_height = new_node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < 3, f"restored node has fallen out of consensus node height is {node_height} networkMod height is {network_height}"
+    # check that the node is still in consensus
+    new_node.wait_until_ready()
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
@@ -138,27 +135,9 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     keep expected_snapshots_kept old snapshots
     Note: the node *must* be stopped before we can do this check
     """
-    # path to the snapshot database for this node 
-    snapshotdb = os.path.join(restored_node.get_vega_home(), "state", "node", "snapshots")
-    # TODO - the below is still using vegatools , tried changing it to use vega tools
-    # however the response structure changes , will look into it later
-    # output when using - vegatools snapshotdb --db-path=/Users/muthupandianvadivelu/muthu/vega/repos/networkdata/testnet/vega/node3/state/node/snapshots/
-    # is {"snapshots":[{"version":1710,"height":20509,"size":86},{"version":1711,"height":20521,"size":86},{"version":1712,"height":20533,"size":86}]}
-    # output whe using - ./vega tools snapshotdb --db-path=/Users/muthupandianvadivelu/muthu/vega/repos/networkdata/testnet/vega/node3/state/node/snapshots/
-    # Snapshots available: 3
-    # 	Height 20533, Version: 1712, Size 86, Hash: fecf9d7bd2439f8507a1665a018257092d0e5a71eb2fe70b3e70b259e8cd4ea9
-    # 	Height 20521, Version: 1711, Size 86, Hash: 49494d17208d1a39484d80c73b4dec2e80e4ee469f8166abd4aba790b2eceaeb
-    # 	Height 20509, Version: 1710, Size 86, Hash: f40a6de1e1ff9b8c095069b9410485c7754a07fb169a39328cfca7b851418d8f
-
-    cmd = [VEGATOOLS, "snapshotdb",  f"--db-path={snapshotdb}"]
-    
-    logging.info(" ".join(cmd))
-    out = subprocess.check_output(cmd)
-    logging.info(f"Output of the restore command {cmd} is {out}")
-
-    # check how many snapshots we have
-    snapshot_data = json.loads(out)
+    snapshot_data = vega_tools_snapshot(restored_node.get_vega_home())
     snapshot_data = snapshot_data.get("snapshots", None)
+    
     for data in snapshot_data: logging.info(data)
     assert snapshot_data, f"{restored_node.get_name()}: snapshot_data does not exist"
     assert len(snapshot_data) == expected_snapshots_kept, f"{restored_node.get_name()}: expected {expected_snapshots_kept} snapshots, got {len(snapshot_data)}"
@@ -206,12 +185,6 @@ def switch_on_tendermint_state_sync(node):
     return config
 
 
-def check_node_not_fallen_out_of_consensus(node, diff=None):
-    network_height = networkMod.get_api_statistics().statistics.block_height
-    node_height = node.statistics().block_height
-    assert abs(int(network_height) - int(node_height)) < diff, f"restored node has fallen out of consensus. node height is {node_height} networkMod height is {network_height}"
-
-
 @pytest.mark.snapshot
 @pytest.mark.network_infra
 def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
@@ -235,14 +208,14 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
 
     # keep the new node running until it has generated enough snapshots
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep+1)
-    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+    new_node.wait_until_ready()
 
     # restart the network from checkpoint
     network.Network.restart_network_from_checkpoint()
 
     # keep the new node running until it has generated enough snapshots
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
-    check_node_not_fallen_out_of_consensus(node=new_node, diff=snapshots_to_keep)
+    new_node.wait_until_ready()
 
     # stop the node and check the snapshot it has produced
     new_node.stop()
@@ -255,7 +228,7 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, s
     # check node continues to produce snapshots after restore
     new_snapshots_to_keep = 3
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * new_snapshots_to_keep+1)
-    check_node_not_fallen_out_of_consensus(node=new_node, diff=new_snapshots_to_keep)
+    new_node.wait_until_ready()
 
     # stop the node and check the snapshots it has produced
     new_node.stop()

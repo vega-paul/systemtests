@@ -9,6 +9,24 @@ from settings import *
 from modules.apiMod import apiMod
 from modules.utils import utils
 
+
+def vega_tools_snapshot(node_home):
+    """
+    Calls vega tools snapshot to list all the available snapshots and their block-heights that the given node has 
+    on disk
+    """
+    command = [VEGA_BIN, "tools", "snapshot", "--home", node_home, "--output=json"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    assert output.returncode == 0
+    return json.loads(output.stdout)
+
+
 def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to
@@ -458,33 +476,34 @@ def announce_node(node, from_epoch):
 
 
 def rotate_eth_key(node, old_address, target_block, submitter):
-   """
-   Call the vega binary after importing a new ethereum key to send a signed rotation command to core
-   """
+    """
+    Call the vega binary after importing a new ethereum key to send a signed rotation command to core
+    """
 
-   # if we're inside the container we need the address of the outside so change the config
-   cfg = node.read_vega_config()
-   network_addr = get_base_url()["network_addr"]
-   port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
-   cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
-   cfg["API"]["IP"] = network_addr
-   node.write_vega_config(cfg)
+    # if we're inside the container we need the address of the outside so change the config
+    cfg = node.read_vega_config()
+    network_addr = get_base_url()["network_addr"]
+    port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
+    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
+    cfg["API"]["IP"] = network_addr
+    node.write_vega_config(cfg)
 
-   command = [ VEGA_BIN, "rotate_eth_key", 
-      "--home", node.get_vega_home(),
-      "--passphrase-file", node.get_vega_passphrase_file(),
-      "--output", "json",
-      "--target-block", str(target_block),
-      "--rotate-from", old_address,
-      "--submitter-address", submitter,
-   ]
+    command = [ VEGA_BIN, "rotate_eth_key", 
+        "--home", node.get_vega_home(),
+        "--passphrase-file", node.get_vega_passphrase_file(),
+        "--output", "json",
+        "--target-block", str(target_block),
+        "--rotate-from", old_address,
+        "--submitter-address", submitter,
+    ]
 
-   logging.info(" ".join(command))
-   output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
-   logging.info(output.stdout)
-   logging.info(output.stderr)
-   assert output.returncode == 0
-   return json.loads(output.stdout)
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    assert output.returncode == 0
+    lines = output.stdout.split("\n")
+    return json.loads(lines[-2])
 
 
 def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, node_wallet_pass):
