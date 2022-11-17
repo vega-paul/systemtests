@@ -921,6 +921,7 @@ def test_GFACancelledExitAuction(
 ):
     """
     0068-MATC-031
+    0026-AUCT-016
     When a market market exits an auction:
     All GFA orders are cancelled.
     """
