@@ -56,7 +56,7 @@ def propstate(in_state):
 
 
 def wait_for_epoch(target_epoch, max_wait=30):
-    epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+    epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
     epoch_expiry = (
             float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     )  # billionths of a second
@@ -71,7 +71,7 @@ def wait_for_epoch(target_epoch, max_wait=30):
 
     while time.time() <= wait_time:
 
-        epoch_data = api.grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
 

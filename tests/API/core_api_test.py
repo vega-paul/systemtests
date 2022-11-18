@@ -60,7 +60,7 @@ def get_random_asset_name():
     return ''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(10))
 
 def get_url_selector(selector, selector_parameters):
-    final_selector = selector.format(**selector_parameters)
+    final_selector = selector + "/" + urllib.parse.urlencode(selector_parameters)
     return final_selector
 
 
@@ -105,12 +105,12 @@ def test_List_Governance_Proposals(context, traders, proposer):
         proposal_ids.append(erc20_asset.id)
 
     # List all proposals via REST
-    proposals_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v1.TradingDataService.GetProposals"])
+    proposals_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListGovernanceData"])
     response = api.get_rest(rest_base_url=rest_base_url, urls=[proposals_url])
-    proposals = response.json()["data"]
-    
+    proposals = response.json()["connection"]["edges"]
+
     # get proposals from the GRPC endpoint
-    grpc_response = api.grpc_stub_trd_data.GetProposals(Empty())
+    grpc_response = api.grpc_stub_trd_data_v2.ListGovernanceData(Empty())
     grpc_proposals = MessageToDict(grpc_response, including_default_value_fields=True)
 
     # core grpc
@@ -123,11 +123,11 @@ def test_List_Governance_Proposals(context, traders, proposer):
 
     for id in proposal_ids:
         # id matches only one proposal where proposal.proposal.id == id
-        proposal = list(filter(lambda proposal: proposal["proposal"]["id"] == id, proposals))
+        proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, proposals))
         assert len(proposal) == 1
 
         # id matches only one proposal from grpc_response where proposal.proposal.id == id
-        grpc_proposal = list(filter(lambda proposal: proposal["proposal"]["id"] == id, grpc_proposals["data"]))
+        grpc_proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals['connection']['edges']))
         assert len(grpc_proposal) == 1
 
         core_grpc_proposal = list(filter(lambda proposal: proposal["id"] == id, core_grpc_proposals["proposals"]))
@@ -164,15 +164,15 @@ def test_List_Governance_Proposals_By_Party(context, traders, proposer):
     proposer_pubkey = context["pubkeys"][proposer]
 
     # List all proposals via REST
-    selector = get_url_selector(selector=selectors["datanode.api.v1.TradingDataService.GetProposalsByParty"], 
-                                selector_parameters={"party_id": proposer_pubkey})
+    selector = selectors["datanode.api.v2.TradingDataService.ListGovernanceData"]
+    selector_parameters={"proposer_party_id": proposer_pubkey}
     proposals_url = urllib.parse.urljoin(api_v2_url, selector)
-    response = api.get_rest(rest_base_url=rest_base_url, urls=[proposals_url])
-    proposals = response.json()["data"]
+    response = api.get_rest(rest_base_url=rest_base_url, urls=[proposals_url], params=selector_parameters)
+    proposals = response.json()["connection"]["edges"]
     
     # get proposals from the GRPC endpoint
-    request = api.trd.GetProposalsByPartyRequest(party_id=proposer_pubkey)
-    grpc_response = api.grpc_stub_trd_data.GetProposalsByParty(request)
+    request = api.trd_v2.ListGovernanceDataRequest(proposer_party_id=proposer_pubkey)
+    grpc_response = api.grpc_stub_trd_data_v2.ListGovernanceData(request)
     grpc_proposals = MessageToDict(grpc_response, including_default_value_fields=True)
 
     # core grpc
@@ -186,10 +186,10 @@ def test_List_Governance_Proposals_By_Party(context, traders, proposer):
 
     for id in proposal_ids:
         # id matches only one proposal where proposal.proposal.id == id
-        proposal = list(filter(lambda proposal: proposal["proposal"]["id"] == id, proposals))
+        proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, proposals))
         assert len(proposal) == 1
         # id matches only one proposal from grpc_response where proposal.proposal.id == id
-        grpc_proposal = list(filter(lambda proposal: proposal["proposal"]["id"] == id, grpc_proposals["data"]))
+        grpc_proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals["connection"]["edges"]))
         assert len(grpc_proposal) == 1
 
         core_grpc_proposal = list(filter(lambda proposal: proposal["id"] == id, core_grpc_proposals["proposals"]))
@@ -223,14 +223,14 @@ def test_List_Governance_Proposal_By_ID(context, traders, proposer):
         erc20_asset.propose(proposer, state="Open") # submit_only=True)
         id = erc20_asset.id
 
-        selector = get_url_selector(selector=selectors["datanode.api.v1.TradingDataService.GetProposalByID"], 
-                                    selector_parameters={"proposal_id": id})
+        selector = selector=selectors["datanode.api.v2.TradingDataService.GetGovernanceData"]
+        selector_parameters={"proposal_id": id}
         proposal_url = urllib.parse.urljoin(api_v2_url, selector)
-        response = api.get_rest(rest_base_url=rest_base_url, urls=[proposal_url])
+        response = api.get_rest(rest_base_url=rest_base_url, urls=[proposal_url], params=selector_parameters)
         proposal = response.json()["data"]
         
-        request = api.trd.GetProposalByIDRequest(proposal_id=id)
-        grpc_response = api.grpc_stub_trd_data.GetProposalByID(request)
+        request = api.trd_v2.GetGovernanceDataRequest(proposal_id=id)
+        grpc_response = api.grpc_stub_trd_data_v2.GetGovernanceData(request)
         grpc_proposal = MessageToDict(grpc_response, including_default_value_fields=True)
        
         # core grpc

@@ -2004,7 +2004,7 @@ context
         )
     )
     request.amendment.price.value = 15
-    response = api.grpc_stub_trd_data.PrepareAmendOrder(request)
+    response = api.grpc_stub_trd_data_v2.PrepareAmendOrder(request)
     r = wcli.signtx(
         base64.b64encode(response.blob).decode("ascii"),
         context["pubkeys"]["traders"][0],

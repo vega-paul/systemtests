@@ -117,10 +117,10 @@ class API:
     def geturl(self, url):
         return requests.get(url=url)
 
-    def get_rest(self, rest_base_url: str, urls: list, headers={}, payload={}):
+    def get_rest(self, rest_base_url: str, urls: list, headers={}, payload={}, params={}):
         url = urllib.parse.urljoin(rest_base_url, "/".join(urls))
-        logging.info(f"REST API request url {url}")
-        response = requests.request("GET", url, headers=headers, data=payload)
+        logging.info(f"REST API request {url=} {params=} {payload=}")
+        response = requests.request("GET", url, headers=headers, data=payload, params=params)
         logging.info(f"REST API response status {response.status_code}")
         return response
 

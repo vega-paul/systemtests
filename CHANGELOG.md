@@ -73,8 +73,6 @@
 - [1351](https://github.com/vegaprotocol/system-tests/pull/1351) - Fix LNL test scenario and add docs
 - [1355](https://github.com/vegaprotocol/system-tests/pull/1355) - Enable De-History
 - [1384](https://github.com/vegaprotocol/system-tests/pull/1384) - Fetch Front End `GraphQL` queries from `GitHub` when running `GraphQL` tests
-- [1434](https://github.com/vegaprotocol/system-tests/pull/1434) - Remove support for docker and repository cleanup
-
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
@@ -170,3 +168,4 @@
 - [1426](https://github.com/vegaprotocol/system-tests/pull/1426) - Added tag for `0040-ASSF-008`
 - [1443](https://github.com/vegaprotocol/system-tests/pull/1443) - Added test for `0028-GOVE-060`
 - [1461](https://github.com/vegaprotocol/system-tests/pull/1461) - Tests for `0019-MCAL-009`
+

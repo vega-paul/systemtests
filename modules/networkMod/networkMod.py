@@ -670,7 +670,7 @@ def wait_for_asset_reward_account(asset) -> int:
     now = time.time()
     while time.time() <= now + 10:
         asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
-        asset_pool_resp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(asset_pool_req)
+        asset_pool_resp = api.grpc_stub_trd_data_v2.GlobalRewardPoolAccounts(asset_pool_req)
         accounts = [account for account in asset_pool_resp.accounts if account.asset == asset]
         if len(accounts) == 0:
             time.sleep(0.2)
