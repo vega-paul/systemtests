@@ -408,7 +408,7 @@ def test_net_param_controls_votes_required(context, require_five_nodes):
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
                                      release_tag=tag)
 
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 60
     # Set up a profile where 4 nodes vote for the upgrade. This upgrade should be rejected because we require 100%
     # agreement
     profile = [{
@@ -451,7 +451,7 @@ def test_net_param_votes_required_checked_at_upgrade_block(context, proposer):
                                      release_tag=tag)
 
     # Need to allow sufficient time to propose the upgrade, and enact a network param proposal
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 50
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 80
     # Set up a profile where 4 nodes vote for the upgrade. This upgrade should be rejected because we require 100%
     # agreement
     profile = [{
@@ -491,7 +491,7 @@ def test_only_last_vote_counted(context, require_five_nodes):
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
                                      release_tag=tag)
 
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 60
     # Initially set up all nodes to propose the upgrade.
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     # Now change the block heights for two of the nodes. Check that no upgrade happens.

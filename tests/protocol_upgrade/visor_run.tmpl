@@ -20,5 +20,6 @@ name = "genesis"
     path = "../../../../vega-v99.99.0+dev"
     args = ["datanode", "node",
       "--home", "{{ .NodeSet.DataNode.HomeDir }}", "--sqlstore.wipe-on-startup=false",
+      "--dehistory.wipe-on-startup=false",
     ]
 {{ end }}
