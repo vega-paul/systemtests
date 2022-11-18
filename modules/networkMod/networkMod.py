@@ -2481,3 +2481,23 @@ def get_active_peers_for_node(datanode_home=None):
     active_peers = active_peers.split("\n")
     return active_peers
 
+
+def wait_for_restored_datanode_to_catchup(datanode_home=None, wait=120):
+    now = time.time()
+    while time.time() <= now + wait:
+        # Retrieve the current block height to calculate expected number of history segments
+        stats = get_api_statistics()
+        curr_block_height = int(stats.statistics.block_height)
+
+        hist_segments = get_history_segments_from_node(datanode_home=datanode_home)
+        hist_segment_result = hist_segments[len(hist_segments)-2]
+        hist_segment_block_reached = int(hist_segment_result.split(" to ")[1])
+        logging.info(f"Current block is {curr_block_height}, restored data node block {hist_segment_block_reached}")
+        if curr_block_height - hist_segment_block_reached < 2:
+            return
+        else:
+            time.sleep(0.2)
+    raise AssertionError(
+        f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test"
+    )
+

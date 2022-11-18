@@ -1997,6 +1997,9 @@ def test_graphql_queries(context):
     active_peers = networkMod.get_active_peers_for_node(datanode_home=new_dehistory_datanode_home)
     logging.info(f"Active peers for datanode {new_dehistory_datanode_home} is {active_peers}")
 
+    # Wait for the restored datanode to catch up
+    networkMod.wait_for_restored_datanode_to_catchup(datanode_home=new_dehistory_datanode_home)
+
     # Set the input parameters required to run the graphql queries
     node_details = networkMod.get_node_details()
     for n in node_details:
