@@ -329,7 +329,7 @@ def new_node_generator():
     new_nodes = []
     def _add_new_node():
         new_node = Network.add_node()
-        logging.info(f"new node {new_node.get_name()} added but not starts")
+        logging.info(f"new node {new_node.get_name()} added but not started")
 
 
         # we need to remove the RPC address of any nodes we've already added as there is no guarentee
