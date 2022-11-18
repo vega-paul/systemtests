@@ -73,7 +73,7 @@ def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_sca
     return liqProvDict
 
 
-def get_margin_levels(market, pubkey):  # used in CheckMarginLevels which is obsolete
+def get_margin_levels(market, pubkey):
     margin_lev_req = trd_v2.ListMarginLevelsRequest(
         market_id=market,
         party_id=pubkey)
@@ -376,7 +376,7 @@ def get_positions(party, timeout=10):  # not used anywhere
     now = time.time()
     while time.time() <= now + timeout:
         try:
-            response = api.grpc_stub_trd_data.ListPositions(request)
+            response = api.grpc_stub_trd_data_v2.ListPositions(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons:
                 return jsons
@@ -588,8 +588,6 @@ def AssertPositions(
 
 
 def get_market(marketId=None, wait=10):
-    # request = trd.MarketByIDRequest(market_id=marketId)
-    # response = api.grpc_stub_trd_data.MarketByID(request)
     request = trd_v2.GetMarketRequest(market_id=marketId)
     now = time.time()
     while now + wait > time.time():
@@ -599,7 +597,6 @@ def get_market(marketId=None, wait=10):
             time.sleep(0.2)
         else:
             return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
-            break
     raise AssertionError(f"Failed to retrieve markets using GetMarket")
 
 
@@ -996,15 +993,15 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
 
 
 def GetFeeFactorForMarket(marketId=None):
-    response = api.grpc_stub_trd_data.Markets(Empty())
+    response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        for i in range(0, len(jsons["markets"])):
-            if marketId == jsons["markets"][i]["id"]:
-                # print(jsons['markets'][i])
-                mfee = jsons["markets"][i]["fees"]["factors"]["makerFee"]
-                lfee = jsons["markets"][i]["fees"]["factors"]["liquidityFee"]
-                ifee = jsons["markets"][i]["fees"]["factors"][
+        for market_row in jsons["markets"]['edges']:
+            if marketId == market_row['node']["id"]:
+                market_node_row = market_row['node']
+                mfee = market_node_row["fees"]["factors"]["makerFee"]
+                lfee = market_node_row["fees"]["factors"]["liquidityFee"]
+                ifee = market_node_row["fees"]["factors"][
                     "infrastructureFee"
                 ]  # noqa E501
                 if mfee == "":
@@ -1594,9 +1591,9 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     market_details = get_market(market_id)
     exp_value = str(exp_value)
     if type(param) == list:
-        path_value = reduce(dict.get, param, market_details)
+        path_value = str(reduce(dict.get, param, market_details))
     else:
-        path_value = market_details[param]
+        path_value = str(market_details[param])
 
     logging.info(f'{market_id=} and {market_details=}')
     logging.info(f"Param value is currently: {path_value}")
@@ -1608,10 +1605,10 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
             path_value = reduce(dict.get, param, market_details)
         else:
             path_value = param
-        if path_value == exp_value: break
+        if str(path_value) == str(exp_value): break
         logging.info(f"Market param {param} is currently: {path_value=}")
         time.sleep(0.2)
-    assert path_value == exp_value, f"Unable to match market param '{path_value=} with expected value {exp_value}"
+    assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
     market_data = get_market_data(market_id)
@@ -1730,7 +1727,7 @@ def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):  # not used a
         market_id=market, party_id=pubKey, asset_id=asset
     )
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data.ObserveAccounts(accounts_sub_req, timeout=20)
+    return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=20)
 
 
 def marginlevs_sub(market, pubKey):  # not used anywhere
@@ -1738,7 +1735,7 @@ def marginlevs_sub(market, pubKey):  # not used anywhere
         market_id=market, party_id=pubKey
     )
 
-    return api.grpc_stub_trd_data.ObserveAccounts(margins_sub_req, timeout=15)
+    return api.grpc_stub_trd_data_v2.ObserveAccounts(margins_sub_req, timeout=15)
 
 
 def acc_sub(market, pubKey, asset, accttype):  # not used anywhere
@@ -1746,45 +1743,45 @@ def acc_sub(market, pubKey, asset, accttype):  # not used anywhere
         market_id=market, party_id=pubKey, asset_id=asset
     )
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
-    return api.grpc_stub_trd_data.ObserveAccounts(accounts_sub_req, timeout=40)
+    return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=40)
 
 
 def trades_subscribe_req(marketId, pubKey):  # not used anywhere
     trd_sub_req = trd_v2.ObserveTradesRequest(market_id=marketId, party_id=pubKey)
-    return api.grpc_stub_trd_data.ObserveTrades(trd_sub_req, timeout=60)
+    return api.grpc_stub_trd_data_v2.ObserveTrades(trd_sub_req, timeout=60)
 
 
 def party_votes_sub(pubKey):  # not used anywhere
     votes_sub_req = trd_v2.ObserveVotesRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data.ObserveVotes(votes_sub_req, timeout=10)
+    return api.grpc_stub_trd_data_v2.ObserveVotes(votes_sub_req, timeout=10)
 
 
 def party_positions_sub(pubKey):  # not used anywhere
     ppos_req = trd_v2.ObservePositionsRequest(party_id=pubKey)
-    return api.grpc_stub_trd_data.ObservePositions(ppos_req, timeout=20)
+    return api.grpc_stub_trd_data_v2.ObservePositions(ppos_req, timeout=20)
 
 
 def mdepth_sub(marketId, timeout=30):
     # mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
+    # return api.grpc_stub_trd_data_v2.MarketDepthSubscribe(mdepth_sub_req, timeout=timeout)
     mdepth_sub_req = trd_v2.ObserveMarketsDepthRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepth(mdepth_sub_req, timeout=timeout)
 
 
 def mdepth_update_sub(marketId, timeout=30):
     # mdepth_upd_req = trd.MarketDepthUpdatesSubscribeRequest(market_id=marketId)
-    # return api.grpc_stub_trd_data.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
+    # return api.grpc_stub_trd_data_v2.MarketDepthUpdatesSubscribe(mdepth_upd_req, timeout=timeout)
     mdepth_upd_req = trd_v2.ObserveMarketsDepthUpdatesRequest(market_ids=[marketId])
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
 
 
 def transfers_subscribe_req(): # not used anywhere
-    return api.grpc_stub_trd_data.TransferResponsesSubscribe(Empty(), timeout=90)
+    return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
 
 def get_oracle_spec(id):
     request = trd_v2.GetOracleSpecRequest(oracle_spec_id=id)
-    return api.grpc_stub_trd_data.OracleSpec(request)
+    return api.grpc_stub_trd_data_v2.GetOracleSpec(request)
 
 
 def apply_market_precision(market=None, price=None, market_precision=None, override_market_precision=None):

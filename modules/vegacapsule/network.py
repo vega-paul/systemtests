@@ -217,12 +217,13 @@ class Network:
                     break
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.UNAVAILABLE:
-                    logging.exception(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
+                    logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
                 else:
                     logging.exception(f"Network not ready due to Data node RPC error.")
             time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
+        logging.info("Network is ready.")
 
     @staticmethod
     def node_up(network_node):

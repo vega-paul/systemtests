@@ -7,14 +7,16 @@ import requests
 import yaml
 
 from vega.api.v1 import corestate_pb2 as crs
-from settings import get_base_url
-from data_node.api.v1 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
+from settings import get_base_url, ROOT_DIR
+from data_node.api.v2 import trading_data_pb2 as trd, trading_data_pb2_grpc as trading_data_grpc
 from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 from vega.api.v1 import core_pb2_grpc as trading_grpc, corestate_pb2_grpc as crs_grpc
 
 from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
 import gql.transport.exceptions as gqlExceptions
+
+from modules.utils import utils
 
 api = None
 
@@ -115,10 +117,10 @@ class API:
     def geturl(self, url):
         return requests.get(url=url)
 
-    def get_rest(self, rest_base_url: str, urls: list, headers={}, payload={}):
+    def get_rest(self, rest_base_url: str, urls: list, headers={}, payload={}, params={}):
         url = urllib.parse.urljoin(rest_base_url, "/".join(urls))
-        logging.info(f"REST API request url {url}")
-        response = requests.request("GET", url, headers=headers, data=payload)
+        logging.info(f"REST API request {url=} {params=} {payload=}")
+        response = requests.request("GET", url, headers=headers, data=payload, params=params)
         logging.info(f"REST API response status {response.status_code}")
         return response
 
@@ -131,7 +133,12 @@ class API:
 
         # Create a GraphQL client using the defined transport
         client = Client(transport=transport, fetch_schema_from_transport=False)
-
+        # If the graphql query has got the field timestamp , its retrieving the current timestamp
+        # and it makes comparing data retrieved across multiple datanodes to be different
+        # Hence , don't retrieve the field timestamp for now
+        # if " timestamp " in query:
+        #     query = query.replace(" timestamp ", " ")
+        input_query = query
         query = gql(query)
         # Execute the query on the transport
         try:
@@ -141,6 +148,8 @@ class API:
             result = "Error - " + error.errors[0]["message"]
 
         if restored_datanode is not None:
+            logging.info(
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
             transport_restored_node = AIOHTTPTransport(url=restored_datanode)
             client = Client(transport=transport_restored_node, fetch_schema_from_transport=False)
             try:
@@ -150,8 +159,15 @@ class API:
                 result_restored_node = "Error - " + error.errors[0]["message"]
 
             if result != result_restored_node:
-                logging.info(f"Source Datanode Result {result}, Restored Datanode Result {result_restored_node}")
-            assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+                logging.info(f"Query is {input_query} Source Datanode Result {result}, Restored Datanode Result {result_restored_node}")
+                if "markets" in result:
+                    for result_restored in result_restored_node["markets"]:
+                        assert result_restored in result["markets"]
+                if "party" in result:
+                    for order in result_restored_node["party"]["ordersConnection"]["edges"]:
+                        assert order in result["party"]["ordersConnection"]["edges"]
+            else:
+                assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
 
         logging.info(f"Query Result with new library is {result}")
         return result
@@ -210,3 +226,123 @@ def get_api():
     else:
         api = API()
         return api
+
+
+def get_graphql_queries_from_file():
+    # All the graphql queries used by the front end team are generated as a file by a script
+    # A copy of that file is available in the below location
+    # That file is read and then massaged to separate out the individual graphql queries
+
+    graphql_file = f'{ROOT_DIR}/tests/API/queries.graphql'
+    graphql_queries = ""
+    f = open(graphql_file, "r")
+    for x in f:
+        if "# Query:" not in x and "# File:" not in x and "@client" not in x:
+            graphql_queries = graphql_queries + x
+    # print(graphql_queries)
+    f.close()
+    # TODO: To be deleted once the front end query is updated
+    graphql_queries = graphql_queries.replace("oracleSpecForSettlementPrice", "oracleSpecForSettlementData")
+    graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
+    graphql_queries = graphql_queries.replace("\n", "")
+    graphql_queries = graphql_queries.replace(" timestamp ", " ")
+    graphql_queries = graphql_queries.replace("epoch { id }", " ")
+    graphql_queries = graphql_queries.replace("subscription", "query subscription")
+    graphql_queries = graphql_queries.replace("fragment", "query fragment")
+    graphql_queries = " ".join(graphql_queries.split())
+    # Now split the string to produce the individual queries
+    graphql_queries = graphql_queries.split("query ")
+    return graphql_queries
+
+
+def get_graphql_query_by_name(query_name=None):
+    graphql_queries = get_graphql_queries_from_file()
+    for query in graphql_queries:
+        if query_name in query:
+            # Eliminate the extend as they are used only by frontend
+            query = query.split("extend ")
+            query = "query " + query[0]
+            break
+
+    if "..." in query:
+        query = append_graphql_fragment_with_query(query=query)
+
+    logging.info(f"QUERY IS {query}")
+    return query
+
+
+def get_graphql_fragment(fragment_name=None):
+    fragment = ""
+    all_queries = get_graphql_queries_from_file()
+    for query in all_queries:
+        if " " + fragment_name + " " in query:
+            fragment = query
+            break
+
+    assert fragment != "", "Fragment Not Found"
+
+    if "..." in fragment:
+        fragment = append_graphql_fragment_with_query(query=fragment)
+
+    return fragment
+
+
+def append_graphql_fragment_with_query(query=None):
+    fragment_name = ""
+    fragment_list = []
+    for fragment_count in range(query.count("...")):
+        fragment = query.split("...")
+        if fragment[fragment_count + 1][0] != " ":
+            fragment_name = fragment[fragment_count + 1].split(" ")[0]
+
+        if fragment_name != "" and fragment_name not in fragment_list:
+            fragment_query = get_graphql_fragment(fragment_name=fragment_name)
+            query = fragment_query + " " + query
+            fragment_list.append(fragment_name)
+            fragment_name = ""
+
+    return query
+
+
+def get_graphql_input_param_values(input_param_values=None, param_key=None, param_value=None, param_dict=None):
+    # List of some dummy values for graphql input parameters
+    if input_param_values is None:
+        input_param_values = {
+                                "partyId": "SomePartyID",
+                                "marketId": "SomeMarketID",
+                                "proposalId": "SomeProposalID",
+                                "assetId": "SomeAssetID",
+                                "withdrawalId": "SomeWDID",
+                                "CandleSince": "2022-04-13T14:34:23.111142Z",
+                                "interval": "INTERVAL_I1M",
+                                "since": "2022-04-13T14:34:23.111142Z",
+                                "key": "governance.proposal.asset.maxClose",
+                                "size": "1",
+                                "side": "SIDE_BUY",
+                                "timeInForce": "TIME_IN_FORCE_GTC",
+                                "type": "TYPE_LIMIT",
+                                "price": "100",
+                                "nodeId": "SomeNodeID",
+        }
+
+    if param_dict is not None:
+        input_param_values.update(param_dict)
+    else:
+        update_param = {param_key: param_value}
+        input_param_values.update(update_param)
+    return input_param_values
+
+
+def execute_graphql_queries(query_list=None, input_params=None, assert_data=True):
+    input_param_values = get_graphql_input_param_values(param_dict=input_params)
+    # Retrieve the latest frontend graphql queries
+    try:
+        utils.fetch_latest_fe_graphql_queries_file()
+    except Exception:
+        assert False, "Failed to fetch latest graphql queries file"
+
+    for query_name in query_list:
+        graphql_query = get_graphql_query_by_name(query_name=query_name)
+        resp = API.execute_graphql_query(query=graphql_query, input_params=input_param_values)
+        if assert_data:
+            assert "Error" not in resp, f"Graphql query {graphql_query} not returning valid data, response is {resp}"

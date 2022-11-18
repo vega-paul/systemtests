@@ -6,6 +6,9 @@
 0016-PFUT-007 Settlement at expiry works correctly - covered in test_balance_adjustment_by_market_status
 0016-PFUT-009 - A market that has already settled and is in trading terminated status never processes any more
  lifecycle events, even if the data source sends more valid data - covered in test_settlement_with_simple_oracle
+
+ 0051-PROD-003 - The settlement asset / settlement assets cannot be changed on a product via governance  - currently protos
+ do not allow update of asset so this is implied by proto config.
 """
 
 
@@ -79,42 +82,6 @@ def market_oracle(context, csf_proposer, csf_asset):
     _market.propose(csf_proposer, state="Enacted")
     ordersMod.reset_market(context, _market.id)
     return oracle, _market.id
-
-
-@pytest.mark.skip("Cannot change the asset currently, as it is immutable. Test body preserved if later changes will allow for this")
-@pytest.mark.csf
-def test_asset_cannot_be_changed_by_gov(context, csf_available_stakeholders):
-    """
-    0051-PROD-003 - The settlement asset / settlement assets cannot be changed on a product via governance
-    """
-    # create asset
-    asset1 = astsMod.create_asset(context)
-    # create proposer
-    proposer = csf_available_stakeholders[0][0]
-    a = list(context.keys())[list(context.values()).index(asset1)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer], asset=a)
-    # create oracle
-    oracle1 = governMod.Oracle(context,
-                               proposer,
-                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                               settlement_condition="GtThanEqual",
-                               settlement_value="0",
-                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                               termination_value="True"
-                               )
-    _market = governMod.Market(context, proposer=proposer, assetId=asset1, oracle=oracle1)
-    _market.propose(proposer, state="Enacted")
-
-    astsMod.create_asset(context, asset_name="newasset", create_new=True)
-
-    _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer)
-    _update.assetId = "somecrapkeyhere"
-    logging.info(_update.assetId)
-
-    # todo: revise this test when updating asset becomes testable
-    marketId2, end_state2 = _update.propose(proposer)
-
-
 
 @pytest.mark.full
 @pytest.mark.csf

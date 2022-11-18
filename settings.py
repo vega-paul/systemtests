@@ -22,7 +22,6 @@ from web3 import Web3
 # Below values should keep default values for local testing(e.g. with pyCharm)
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
-PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 default_home_path = f"{ROOT_DIR}/../networkdata/testnet"
@@ -57,7 +56,6 @@ if not os.path.exists(solc_binary_path):
     os.mkdir(solc_binary_path)
 os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
 
-assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
 
 def check_network(net_host, port=3003):
@@ -199,8 +197,6 @@ def good_wallet_pass():
     return get_base_url()["walletpass"]
 
 BASE_URL = get_base_urls()
-# Hardcoded for testing purposes, to be changed in the next PR
-RESTORED_DATANODE = "http://127.0.0.1:3028/query"
 
 api_v2_url = "/api/v2"
 
@@ -1213,3 +1209,11 @@ test_level_param_changes = 'param_changes'
 context = None
 def get_context():
     return context
+
+
+def get_restored_datanode_url(datanode_index=None):
+    datanode_gql_url = get_base_url()["data_gql_node"]
+    datanode_base_url = datanode_gql_url.split(":3")
+    restored_datanode_port = str(3000 + (10 * datanode_index) + 8)
+    restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}/query"
+    return restored_datanode_url

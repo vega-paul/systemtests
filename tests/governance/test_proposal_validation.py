@@ -762,41 +762,45 @@ def test_graphQl_CheckMetaData():
     """
     logging.info(f"Validating graphql full proposal query....")
     query = """
-    {
-  proposals {
-    id
-    reference
-    state
-    party {
-      id
-    }
-    datetime
-    terms {      
-      change{
-        ... on UpdateNetworkParameter {
-          networkParameter {
-            key
-            value
+  {
+  proposalsConnection {
+    edges {
+      node {
+        id
+        reference
+        state
+        party {
+          id
+        }
+        datetime
+        terms {      
+          change{
+            ... on UpdateNetworkParameter {
+              networkParameter {
+                key
+                value
+              }
+            }
+          }
+          closingDatetime
+          enactmentDatetime
+        }
+        votes {
+          no {
+            totalNumber
+            totalWeight
+            totalTokens
+          }
+          yes {
+            totalNumber
+            totalWeight
+            totalTokens
           }
         }
-      }
-      closingDatetime
-      enactmentDatetime
-    }
-    votes {
-      no {
-        totalNumber
-        totalWeight
-        totalTokens
-      }
-      yes {
-        totalNumber
-        totalWeight
-        totalTokens
+        rejectionReason
+        errorDetails
       }
     }
-    rejectionReason
-    errorDetails
   }
 }
     """
@@ -805,12 +809,13 @@ def test_graphQl_CheckMetaData():
     keyfields = ['id', 'reference', 'state', 'party', 'datetime', 'terms', 'votes', 'rejectionReason', 'errorDetails']
     terms_fields = ['change', 'closingDatetime', 'enactmentDatetime']
     votes_fields = ['totalNumber', 'totalWeight', 'totalTokens']
-    for prop in json_data["data"].get("proposals"):
-        if prop:
-            assert all([prop.get(field, 'missing') != 'missing' for field in keyfields])
-            assert all([prop['terms'].get(field, 'missing') != 'missing' for field in terms_fields])
-            assert all([prop['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
-            assert all([prop['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
+    for prop in json_data["data"]["proposalsConnection"]['edges']:
+        prop_node = prop ['node']
+        if prop_node:
+            assert all([prop_node.get(field, 'missing') != 'missing' for field in keyfields])
+            assert all([prop_node['terms'].get(field, 'missing') != 'missing' for field in terms_fields])
+            assert all([prop_node['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
+            assert all([prop_node['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
 
 
@@ -1424,3 +1429,4 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context,
                                   rmodp_r=r,
                                   rmodp_sgm=sigma)
         market.propose(proposer)
+

@@ -75,7 +75,11 @@ EOT
       }
       resources {
         cpu = 1000
-        memory = 6048
+        // The `memory` parameter is used only to determine if postgresql task can be allocated on the nomad node.
+        // It does not determine how much memory can be used when the `memory_max` parameter is present
+        memory = 2048
+        // The `memory_max` parameter is used to define how much memory can be used by the task before it is killed
+        // with the OOM error (ref: https://developer.hashicorp.com/nomad/docs/job-specification/resources#memory_max)
         memory_max = 16000
       }
 

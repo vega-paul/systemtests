@@ -350,11 +350,15 @@ class EthereumKeyRotator:
         self.submitter_priv = None
 
 
-    def rotate_to_new_key(self, block_offset=20, expected_error=None, wait_until_target=True):
+    def rotate_to_new_key(self, block_offset=30, expected_error=None, wait_until_target=True):
         """
         Perform the Ethereum rotation workflow asserting things along the way. `block_offset` is the number of blocks into the future
         where the rotation will take place
         `expected error` is the error string of a txn error that is we expect to see when trying to rotate.
+        `block_offset` is how many blocks in the future the key-rotation will be staged for before the network swicthes the keys. 
+        Its default is driven by the `vega rotate_eth_key` command seen to take a variable amount of time which seems to depend on
+        how happy Jenkins happens to be that day. There is a lot of filesystem decrypting/reading that happens which on average takes
+        only a few seconds but on occassion can take much much more.
         """
         self._refresh()
 
@@ -371,16 +375,22 @@ class EthereumKeyRotator:
         self.target_block = curr_block_height + block_offset
         logging.info(f"Sending in rotation submission: current-block {curr_block_height} target-block {self.target_block}")
 
+        # rotate_eth_key calls a vega CLI that has to do a lot of work on the filesystem decrypting and reading files
+        # and has been seen to take a variable about of time depending on how happy Jenkins is that day
         output = vega_commands.rotate_eth_key(self.network_node, self.rotate_from, self.target_block, get_w3().toChecksumAddress(self.submitter))
         self.rotate_to = get_w3().toChecksumAddress(output['rotateTo'])
 
+        # check for tx-errors
+        tx_error = utils.find_tx_error_event_by_hash(output['txHash'])
+
         if expected_error:
-            logging.info(f"looking for tx error: {expected_error}")
-            tx_error = utils.find_tx_error_event_by_hash(output['txHash'])
+            logging.info(f"looking for tx error: {expected_error} in {tx_error}")
             assert len(tx_error) != 0
             assert expected_error in tx_error
             return
 
+        
+        assert len(tx_error) == 0, f"did not expect a transaction error, got {tx_error}"
         if wait_until_target:
             logging.info(f"waiting until target block {self.target_block}...")
             utils.pause_for_n_blocks(n_blocks=None, target_block=self.target_block)

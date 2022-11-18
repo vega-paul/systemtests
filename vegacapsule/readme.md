@@ -70,3 +70,18 @@ The `NodeIndex` for the data node is 13. So example ports are:
 - `127.0.0.1:3013` - Core GRPC
 - `127.0.0.1:3313` - Core rest
 - `127.0.0.1:26613` - Tendermint proxy app
+
+## Default allocations for vegacapsule tasks
+
+Each task started in the vegacapsule runs in nomad, which enforces you to define the resource limits. Vegacapsule has hardcoded default task limits. You can find hardcoded values in the [vegacapsule source code](https://github.com/vegaprotocol/vegacapsule/blob/main/nomad/job_runner_defaults.go).
+If you do not specify custom resources, vegacapsule will use the following:
+
+| Task | Memory allocation | CPU allocation |
+| ---- | ----------------- | -------------- |
+| pre-start docker | `512MB` | `500` |
+| clef | `1000MB` | `1000` |
+| wallet | `1024MB` | `1000` |
+| faucet | `1024MB` | `1000` |
+| data-node | `1536MB` | `1500` |
+| validator without visor | `1024MB` | `1000` |
+| validator with visor | `1536MB` | `1500` |

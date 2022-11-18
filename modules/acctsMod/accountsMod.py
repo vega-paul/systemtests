@@ -37,7 +37,7 @@ def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=Non
     except Exception as e:
         raise e
 
-    accounts = [edge.account for edge in response.accounts.edges]
+    accounts = [edge.node for edge in response.accounts.edges]
     return accounts
 
 def accounts_subscribe_req(market, pubKey, asset, type="General"):

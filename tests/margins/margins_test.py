@@ -1489,3 +1489,34 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     assert updated_margin_account_trader2 > initial_margin_account_trader2, f'Failed to update margin levels for participant {tr2}'
     assert reduced_general_account_trader1 < initial_general_account_trader1, f'Failed to update general levels for participant {tr1}'
     assert reduced_general_account_trader2 < initial_general_account_trader2, f'Failed to update general levels for participant {tr2}'
+
+@pytest.mark.full
+def test_api_returns_margin_levels(context):
+    """ For each market and each party which has either orders or positions on the market, 
+    the API provides the 4 margin levels. 0019-MCAL-009
+    """
+    (tr1, tr2) = marketsTrading.traders(
+        context,
+        count=2,
+        deposit=True,
+        deposit_amount=10000,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="unique",
+    )
+    market = context["MarketID"]
+
+    #orders and trade to trigger first margin account balance
+    order_profile_dict = [
+        {"market": market, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+    ]
+    orders = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    marketsTrading.wait_for_trade(market, orders[0][1], orders[1][1])
+    
+    margins_1 = marketsTrading.get_margin_levels(market=market, pubkey=context['pubkeys'][tr1])['marginLevels']['edges'][0]['node']
+    margins_2 = marketsTrading.get_margin_levels(market=market, pubkey=context['pubkeys'][tr2])['marginLevels']['edges'][0]['node']
+    
+    for key in ['maintenanceMargin', 'searchLevel', 'initialMargin', 'collateralReleaseLevel']:
+        assert key in margins_1
+        assert key in margins_2

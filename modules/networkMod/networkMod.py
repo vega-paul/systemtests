@@ -670,7 +670,7 @@ def wait_for_asset_reward_account(asset) -> int:
     now = time.time()
     while time.time() <= now + 10:
         asset_pool_req = api.trd.GlobalRewardPoolAccountsRequest()
-        asset_pool_resp = api.grpc_stub_trd_data.GlobalRewardPoolAccounts(asset_pool_req)
+        asset_pool_resp = api.grpc_stub_trd_data_v2.GlobalRewardPoolAccounts(asset_pool_req)
         accounts = [account for account in asset_pool_resp.accounts if account.asset == asset]
         if len(accounts) == 0:
             time.sleep(0.2)
@@ -1234,20 +1234,19 @@ def all_nodes_self_delegate(context, initial_only=False, tokens=None, already_sc
         tokens = token.erc20_token_formatter(tokens)
 
     logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
-    func_calls = []
+    results = []
     already_scaled = True
 
+    procs = []
     for node_detail in node_details:
-        pool.apply_async(self_delegate, (context, node_detail['id'], tokens, True))
-
-    results = []
-    for r in func_calls:
-        results.append(r.get())
+        r = pool.apply_async(self_delegate, (context, node_detail['id'], tokens, True))
+        procs.append(r)
     pool.close()
     pool.join()
-    for r in func_calls:
-        logging.info("Getting results")
-        results.append(r.get())
+    
+    logging.info("Getting results from async self-delegations")
+    for p in procs:
+        results.append(p.get())
     return results
 
 @timefunc
@@ -2425,3 +2424,83 @@ def get_key_node_details():
     block_hash = node_statistics.statistics.block_hash
     chain_id = node_statistics.statistics.chain_id
     return block_height, block_hash, chain_id
+
+
+def get_history_segments_from_node(golden_node=False, datanode_home=None):
+    # Retrieve the current block height to calculate expected number of history segments
+    stats = get_api_statistics()
+    curr_block_height = int(stats.statistics.block_height)
+
+    # Retrieve the network param to calculate the expected number of history segments
+    dehistory_snapshot_interval = int(return_network_param('snapshot.interval.length'))
+    # Calculate expected number of history segments
+    count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
+
+    # Retrieve all history segments for a node
+    if golden_node:
+        for n in Network.list_nodes(mode='full'):
+            datanode_home = n.get_datanode_home()
+            logging.info(f"Data Node Home path is {datanode_home}")
+            # Retrieve active peers for the data node
+            active_peers = get_active_peers_for_node(datanode_home=datanode_home)
+            # Retrieve all history segments for the data node
+            history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+                node_home=datanode_home)
+            # Check if all history segments are available without a break
+            logging.info(f"History Segments retrieved are {history_segments}")
+            # Assert if the number history segments retrieved matches the expected count
+            if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
+                assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
+                assert count_of_history_segments_expected - history_segments.count("to_height") <= 1
+                logging.info(f"Found the golden data node with all history segments.")
+                break
+    else:
+        # Retrieve all history segments for the data node
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
+
+    history_segments = history_segments.replace("\n\n", "\n")
+    history_segments = history_segments.split("\n")
+    return history_segments
+
+
+def compare_history_segments_across_nodes(source_hist_segments=None,target_hist_segments=None):
+    for hist_segment in target_hist_segments:
+        if " block " not in hist_segment:
+            assert hist_segment in source_hist_segments
+
+
+def update_datanode_configs(datanode=None):
+    dehistory_datanode_config = datanode.read_datanode_config()
+    # Make the config changes to initialise datanode from dehistory
+    dehistory_datanode_config["AutoInitialiseFromDeHistory"] = True
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
+
+
+def wait_for_datanode_to_start(datanode_home=None, wait=60):
+
+    now = time.time()
+    while time.time() <= now + wait:
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
+        # active_peers = network.vega_commands.datanode_decentralised_history_list_active_peers(node_home=datanode_home)
+        # logging.info(f"Active peers for {datanode_home} while waiting for node to start {active_peers}")
+        if "datanode must be running for this command to work" in history_segments or history_segments == "":
+            time.sleep(0.2)
+        else:
+            return history_segments
+
+    raise AssertionError(
+        f"Timeout reached when waiting for new datanode to start"
+    )
+
+
+def get_active_peers_for_node(datanode_home=None):
+
+    # Retrieve active peers for the data node
+    active_peers = network.vega_commands.datanode_decentralised_history_list_active_peers(node_home=datanode_home)
+
+    active_peers = active_peers.replace("\n\n", "\n")
+    active_peers = active_peers.split("\n")
+    return active_peers
