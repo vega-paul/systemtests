@@ -27,6 +27,22 @@ def vega_tools_snapshot(node_home):
     return json.loads(output.stdout)
 
 
+def vega_datanode_last_block(node_home):
+    """
+    Calls a datanode utility that reads from the last-block seen by the datanode from the postgres database
+    """
+    command = [VEGA_BIN, "datanode", "last-block", "--home", node_home, "--output=json"]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    assert output.returncode == 0
+    return json.loads(output.stdout)
+
+
 def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_address, node_wallet_pass):
     """
     This function returns the hash of the trx bundle to

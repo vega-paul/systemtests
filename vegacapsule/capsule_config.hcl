@@ -188,7 +188,7 @@ EOT
 		"market.stake.target.timeWindow": "10s",
 		"market.value.windowLength": "60s",
 		"network.validators.tendermint.number": "30",
-		"snapshot.interval.length": "50",
+		"snapshot.interval.length": "52",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",

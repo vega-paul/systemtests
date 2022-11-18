@@ -3,12 +3,14 @@ Test set for a core node's snapshotting functionality
 '''
 import json
 import logging
+import time
 
 import requests
 
 import pytest
 import subprocess
 
+from modules.vegacapsule.vega_commands import vega_tools_snapshot, vega_datanode_last_block
 from modules.networkMod import networkMod
 from modules.utils import tendermint, utils
 from modules.apiMod import apiMod
@@ -16,25 +18,12 @@ from modules.govMod import governMod
 from modules.vegacapsule import network
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
-
 from modules.vegacapsule.network import Network
-from modules.vegacapsule.vega_commands import vega_tools_snapshot
+
+from google.protobuf.json_format import MessageToDict
 from settings import *
 
-
-@pytest.fixture
-def set_snapshot_interval(context):
-    """
-    Set the networkMod parameter snapshot.interval.length to the value required by the test, which is 2
-    """
-
-    required_snapshot_interval = "20"
-    old_value = networkMod.return_network_param("snapshot.interval.length")
-    governMod.param_change(context, "snapshot.interval.length", required_snapshot_interval)
-
-    yield int(required_snapshot_interval)
-
-    governMod.param_change(context, "snapshot.interval.length", old_value)
+api = apiMod.get_api()
 
 
 @pytest.fixture
@@ -48,10 +37,21 @@ def with_new_node():
     Network.remove_node(new_node)
 
 
+@pytest.fixture
+def with_new_data_node():
+    """
+    Add and then remove a new node non-validating data-node, and then remove it afterwards
+    """
+    new_node = Network.add_node(mode="full")
+    logging.info(f"new node {new_node.get_name()} initialised, but not started")
+    yield new_node
+    Network.remove_node(new_node)
+
+
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.snapshot
-def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
+def test_snapshot_restore(context, with_new_node):
     """
     0077-SNAP-001
     A node can be started up so that it generates snapshots at given block intervals
@@ -66,7 +66,9 @@ def test_snapshot_restore(context, with_new_node, set_snapshot_interval):
     """
 
     new_node = with_new_node
-    snapshot_interval = set_snapshot_interval
+
+    snapshot_interval = 20
+    governMod.param_change(context, "snapshot.interval.length", snapshot_interval)
 
     # set the number of snapshots the new node will keep so we can check it later
     snapshots_to_keep = 3 
@@ -187,13 +189,15 @@ def switch_on_tendermint_state_sync(node):
 
 @pytest.mark.snapshot
 @pytest.mark.network_infra
-def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node, set_snapshot_interval):
+def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node):
     """
     0077-SNAP-005
     Post a checkpoint restore we see snapshots continue to be produced as before and can be used to add a node to the network
     """
     new_node = with_new_node
-    snapshot_interval = set_snapshot_interval
+
+    snapshot_interval = 20
+    governMod.param_change(context, "snapshot.interval.length", snapshot_interval)
     snapshots_to_keep = 3
 
     # set number of snaps to keep
@@ -289,3 +293,92 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_pr
     new_node.start(snapshot="local")
     new_node.wait_until_ready()
 
+
+
+@pytest.mark.snapshot
+@pytest.mark.network_infra
+def test_snapshot_performance_scores_restored(context, with_new_data_node):
+    """
+    0064-VALP-006 Scores are restored after a snapshot restart
+    """
+
+    epoch_length = 45
+
+    new_node = with_new_data_node
+    new_node.start(snapshot=None) 
+    
+    # shorter snapshot interval so we get one that lands in the epoch
+    governMod.param_change(context, "snapshot.interval.length", 10)
+    utils.reset_epoch(context, epoch_len=str(epoch_length)+'s')
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
+
+    new_node.wait_until_ready()
+    start_block = networkMod.get_api_statistics().statistics.block_height
+
+    # we need to stop the node in a quarter into the epoch with the aim it will be fully stopped (takes time in capsule) by the middle of the epoch
+    logging.info(f"waiting {epoch_length//4} seconds for a quarter into the epoch")
+    time.sleep(epoch_length//4)
+    new_node.stop(keep_pre_generated=True)
+
+    # wait out the rest of the epoch
+    utils.pause_until_new_epoch()
+    end_block = networkMod.get_api_statistics().statistics.block_height
+
+    # check the last block the data-node saw was within the epoch and then find a snapshot in the middle of the epoch
+    last_block = int(vega_datanode_last_block(new_node.get_datanode_home())['last_block'])
+    assert int(last_block) > start_block and int(last_block) < int(end_block), f"expected last datanode block to be int ({start_block}, {end_block}) but was {last_block}"
+    mid_epoch_height = find_mid_snapshot(new_node, start_block, end_block)
+   
+
+    # set options to start the vega node from the mid epoch snapshot
+    vega_config = new_node.read_vega_config()
+    vega_config["Snapshot"]["StartHeight"] = mid_epoch_height
+    new_node.write_vega_config(vega_config)
+
+    # tell data-node to keep postgresdata
+    vega_config = new_node.read_datanode_config()
+    vega_config["SQLStore"]["WipeOnStartup"] = False
+    new_node.write_datanode_config(vega_config)
+
+    new_node.start(snapshot="manual")
+    new_node.wait_until_ready()
+
+    # get expected scores from the original datanode
+    epoch_data = networkMod.get_api_epoch_data(id=int(epoch_seq))
+    expected_scores = {v['id']: v for v in epoch_data["validators"]}
+
+    # get scores from the snapshot restored datanode and check they are the same
+    conn = new_node.datanode_connection()
+    req = api.trd_v2.GetEpochRequest(id=int(epoch_seq))
+    response = conn.GetEpoch(req)
+    epoch_data = MessageToDict(response.epoch, including_default_value_fields=True)
+
+    for v in epoch_data['validators']:
+        expected = expected_scores[v['id']]['rewardScore']
+        have = v['rewardScore']
+        assert expected == v['rewardScore'], f"performance score mismatch with restored datanode, expected {expected} got {have}"
+
+
+
+def find_mid_snapshot(new_node, start_block, end_block):
+    """
+    Return a snapshot height that is strictly between start_block and end_block
+    """
+    mid_epoch = (int(start_block) + int(end_block)) // 2
+    logging.info(f"looking for a snapshot between {start_block} and {end_block}, mid_epoch {mid_epoch}")
+
+    # ask the node for its snapshot data
+    snapshot_data = vega_tools_snapshot(new_node.get_vega_home())
+    snapshot_data = snapshot_data.get("snapshots", None)
+    assert snapshot_data is not None, " found not snapshot data!"
+
+    mid_snapshot = None
+
+    for height in sorted([int(s['height']) for s in snapshot_data]):
+        mid_snapshot = height
+        if mid_snapshot > mid_epoch:
+            break
+
+    assert mid_snapshot is not None, f"could not find a snapshot between {start_block} and {end_block}"
+    assert mid_snapshot < int(end_block) and mid_snapshot > int(start_block), f"{mid_snapshot} is not in ({start_block}, {end_block})"
+    return mid_snapshot

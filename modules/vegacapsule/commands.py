@@ -88,13 +88,16 @@ def start_node(to_start):
     logging.info(output.stderr)
 
 
-def stop_node(to_stop):
+def stop_node(to_stop, keep_pre_generated=False):
     """
     Stop the given node
     parameters:
         to_stop(Node): node to stop
     """
     command = [VEGACAPSULE_BIN, "nodes", "stop", "--name", to_stop, "--home-path", str(NETWORK_HOME_PATH)]
+    if keep_pre_generated:
+        command.append("--with-pre-generate=false")
+
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,

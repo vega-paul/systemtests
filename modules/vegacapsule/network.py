@@ -32,6 +32,7 @@ from settings import *
 
 from vega.api.v1 import core_pb2_grpc as trading_grpc
 from vega.api.v1 import corestate_pb2_grpc as trading_state_grpc
+from data_node.api.v2 import trading_data_pb2 as trd_v2, trading_data_pb2_grpc as trading_data_grpc_v2
 
 api = get_api()
 
@@ -367,6 +368,7 @@ class Node:
         self._payload = payload
         self._conn = None
         self._conn_state = None
+        self._conn_datanode = None
 
     def core_connection(self):
         """
@@ -404,6 +406,25 @@ class Node:
 
         return self._conn_state
 
+    def datanode_connection(self):
+        """
+        Return a connection to the datanode rpc endpoint for this node. We only attempt to connect on the
+        first time this method is called and it is cache afterwards. Unless the node is stopped and then
+        it is reset.
+        """
+
+        assert self.get_mode() == "full", f"cannot not get data-node connection for node type {self.get_mode()}"
+        if self._conn_datanode is not None:
+            return self._conn_datanode
+
+        cfg = self.read_datanode_config()
+        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        logging.info(f"connecting to datanode {self.get_name()} at {network_addr}")
+        data_channel_v2 = grpc.insecure_channel(network_addr)
+        grpc.channel_ready_future(data_channel_v2).result(timeout=10)
+        self._conn_datanode = trading_data_grpc_v2.TradingDataServiceStub(data_channel_v2)
+
+        return self._conn_datanode
 
     def get_name(self):
         return self._payload["Name"]
@@ -516,7 +537,7 @@ class Node:
         """
         Start the node
         """
-        assert snapshot in { None, "local", "statesync"}, f"unsupported snapshot start type {snapshot}"
+        assert snapshot in { None, "local", "statesync", "manual"}, f"unsupported snapshot start type {snapshot}"
 
         tm_config = self.read_tm_config()
         vega_config = self.read_vega_config()
@@ -531,6 +552,9 @@ class Node:
             tm_config["statesync"]["enable"] = "false"
             vega_config["Snapshot"]["StartHeight"] = -1
 
+        if snapshot == "manual":
+            logging.info("caller has set custom snapshot options")
+
         if snapshot is None:
             # switch off all snapshot options
             tm_config["statesync"]["enable"] = "false"
@@ -540,11 +564,11 @@ class Node:
         self.write_vega_config(vega_config)
         vegacapsule.start_node(self.get_name())
 
-    def stop(self):
+    def stop(self, keep_pre_generated=False):
         """
         Stop the node
         """
-        vegacapsule.stop_node(self.get_name())
+        vegacapsule.stop_node(self.get_name(), keep_pre_generated=keep_pre_generated)
         self._conn = None
 
     def statistics(self, as_json=False):
