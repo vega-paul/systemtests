@@ -102,18 +102,18 @@ def get_scanners():
     scanners = [s for s in scanners if "eventscanner_generic.py" not in s and s.endswith(".py")]
     return scanners
 
+def get_vega_stream_processes():
+    processes = []
+    for p in psutil.process_iter(['name']):
+        if "vega" in p.name() and "stream" in p.cmdline():
+            processes.append(p)
+    return processes
 
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
     #  owner. That way we don't risk blowing away any other vega streams in use on the machine.
-    def get_stream_processes():
-        processes = []
-        for p in psutil.process_iter(['name']):
-            if "vega" in p.name() and "stream" in p.cmdline():
-                processes.append(p)
-        return processes
 
-    for p in get_stream_processes():
+    for p in get_vega_stream_processes():
         try:
             logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
             p.kill()
@@ -122,7 +122,7 @@ def kill_vegatools():
 
     now = time.time()
     timeout = 5
-    while len(get_stream_processes()) > 0 and time.time() < now + timeout:
+    while len(get_vega_stream_processes()) > 0 and time.time() < now + timeout:
         logging.info(f"Waiting for killed processes to die.")
         time.sleep(0.2)
     assert time.time() < now + timeout, f"Old stream processes did not die within timeout."
@@ -135,15 +135,28 @@ def check_scanners_for_errors(popens):
     # Firstly, wait up to 1 second to see if we've opened a log file for each scanner. The scanners can't really be
     # considered opened Until this has happened.
     scanner_log_files = glob.glob(eventscanner_path + "*")
+    ps = None
     logging.info(f"Waiting up to {timeout} seconds for scanners to start. Waiting for all log files to appear.")
+    logged_found_all = False
     while time.time() <= now + timeout:
-        if len(scanner_log_files) == len(popens):
-            break
-        else:
+        scanner_log_files = glob.glob(eventscanner_path + "*")
+        ps = get_vega_stream_processes()
+        if len(ps) < len(popens):
+            logging.info(f"Waiting for {len(popens)} vega stream processes. Found: {len(ps)}")
             time.sleep(0.2)
-            scanner_log_files = glob.glob(eventscanner_path + "*")
-    all_logs_found = len(scanner_log_files) == len(popens)
-    logging.info(f"Found all logs: {all_logs_found}. Now checking error states of scanner processes.")
+            continue
+        elif not logged_found_all:
+            logged_found_all = True
+            logging.info(f"Found all expected vega stream processes.")
+        if len(scanner_log_files) < len(popens):
+            logging.info(f"Waiting for {len(popens)} event log files. Found: {len(scanner_log_files)}")
+            time.sleep(0.2)
+            continue
+        else:
+            logging.info(f"Found all expected log files.")
+            break
+    all_found = len(scanner_log_files) == len(popens) and len(ps) >= len(popens)
+    logging.info(f"Found all logs and vegatools stream processes: {all_found}. Now checking error states of scanner processes.")
     # Save this result, but first check all the popens, since their stdout/err gives more useful logging.
     any_failed = False
     for popen in popens:
@@ -152,7 +165,7 @@ def check_scanners_for_errors(popens):
             out, err = popen.communicate()
             logging.error(f"Error starting scanner: \n{out}\n{err}")
     assert not any_failed, "Failed to start all scanners. Please check the logs."
-    assert all_logs_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
+    assert all_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
     logging.info(f"All scanners started successfully.")
 
 
