@@ -48,6 +48,13 @@ def rewards_asset_setup(context):
 
     governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
     utils.pause_until_new_epoch()
+    context["restored_datanodes"] = []
+    yield
+    for node in Network.list_nodes("full"):
+        logging.info(f"Node details while tearing down {node}")
+        if node.get_name() in context["restored_datanodes"]:
+            Network.remove_node(node=node)
+            logging.info(f"Full node removed {node}")
 
 
 @pytest.mark.full
@@ -1971,15 +1978,24 @@ def test_transfer_rejected(context):
 
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
+@pytest.mark.dehistory
 def test_graphql_queries(context):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
     # Start the data node
     new_dehistory_datanode.start()
+    # Add the restored data node to the context so we can remove the node it when tearing down
+    context["restored_datanodes"].append(new_dehistory_datanode.get_name())
+    new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
+    # Wait for the datanode to start properly before proceeding with the test
+    networkMod.wait_for_datanode_to_start(datanode_home=new_dehistory_datanode_home)
     restored_dehistory_node_url = settings.get_restored_datanode_url(datanode_index=new_dehistory_datanode.get_index())
 
     utils.pause_until_new_epoch()
+    # Retrieve active peers for the data node
+    active_peers = networkMod.get_active_peers_for_node(datanode_home=new_dehistory_datanode_home)
+    logging.info(f"Active peers for datanode {new_dehistory_datanode_home} is {active_peers}")
 
     # Set the input parameters required to run the graphql queries
     node_details = networkMod.get_node_details()

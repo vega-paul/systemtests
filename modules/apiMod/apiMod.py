@@ -136,8 +136,8 @@ class API:
         # If the graphql query has got the field timestamp , its retrieving the current timestamp
         # and it makes comparing data retrieved across multiple datanodes to be different
         # Hence , don't retrieve the field timestamp for now
-        if " timestamp " in query:
-            query = query.replace(" timestamp ", " ")
+        # if " timestamp " in query:
+        #     query = query.replace(" timestamp ", " ")
         input_query = query
         query = gql(query)
         # Execute the query on the transport
@@ -164,7 +164,8 @@ class API:
                     for result_restored in result_restored_node["markets"]:
                         assert result_restored in result["markets"]
                 if "party" in result:
-                    assert result["party"] == result_restored_node["party"]
+                    for order in result_restored_node["party"]["ordersConnection"]["edges"]:
+                        assert order in result["party"]["ordersConnection"]["edges"]
             else:
                 assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
 
@@ -243,8 +244,9 @@ def get_graphql_queries_from_file():
     # TODO: To be deleted once the front end query is updated
     graphql_queries = graphql_queries.replace("oracleSpecForSettlementPrice", "oracleSpecForSettlementData")
     graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
-
     graphql_queries = graphql_queries.replace("\n", "")
+    graphql_queries = graphql_queries.replace(" timestamp ", " ")
+    graphql_queries = graphql_queries.replace("epoch { id }", " ")
     graphql_queries = graphql_queries.replace("subscription", "query subscription")
     graphql_queries = graphql_queries.replace("fragment", "query fragment")
     graphql_queries = " ".join(graphql_queries.split())

@@ -2417,6 +2417,8 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
         for n in Network.list_nodes(mode='full'):
             datanode_home = n.get_datanode_home()
             logging.info(f"Data Node Home path is {datanode_home}")
+            # Retrieve active peers for the data node
+            active_peers = get_active_peers_for_node(datanode_home=datanode_home)
             # Retrieve all history segments for the data node
             history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
                 node_home=datanode_home)
@@ -2458,6 +2460,8 @@ def wait_for_datanode_to_start(datanode_home=None, wait=60):
     while time.time() <= now + wait:
         history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
             node_home=datanode_home)
+        # active_peers = network.vega_commands.datanode_decentralised_history_list_active_peers(node_home=datanode_home)
+        # logging.info(f"Active peers for {datanode_home} while waiting for node to start {active_peers}")
         if "datanode must be running for this command to work" in history_segments or history_segments == "":
             time.sleep(0.2)
         else:
@@ -2466,4 +2470,14 @@ def wait_for_datanode_to_start(datanode_home=None, wait=60):
     raise AssertionError(
         f"Timeout reached when waiting for new datanode to start"
     )
+
+
+def get_active_peers_for_node(datanode_home=None):
+
+    # Retrieve active peers for the data node
+    active_peers = network.vega_commands.datanode_decentralised_history_list_active_peers(node_home=datanode_home)
+
+    active_peers = active_peers.replace("\n\n", "\n")
+    active_peers = active_peers.split("\n")
+    return active_peers
 

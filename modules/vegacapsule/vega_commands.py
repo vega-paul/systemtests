@@ -582,5 +582,24 @@ def datanode_decentralised_history_fetch_history_segments(node_home, history_seg
                             encoding='UTF-8')
     assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
     history_segments = output.stdout
-    logging.info(f"History Segments: {history_segments}")
+    logging.info(f"History Segments for node {node_home}: {history_segments}")
     return history_segments
+
+
+def datanode_decentralised_history_list_active_peers(node_home):
+    """
+    Return active peers available for the datanode
+    """
+
+    command = [VEGA_BIN, "datanode", "dehistory", "list-active-peers", "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command,
+                            capture_output=True,
+                            universal_newlines=True,
+                            encoding='UTF-8')
+
+    assert output.stderr == "", f"Error retrieving active peers for node {output.stderr}"
+    active_peers_for_node = output.stdout
+    logging.info(f"Active Peers for datanode {node_home}: {active_peers_for_node}")
+    return active_peers_for_node
+

@@ -53,9 +53,8 @@ GatewayEnabled = true
     TimeOut = "1m0s"
     ToSegment = ""
   [DeHistory.Store]
-    IdSeed = "{{ b64enc "system-tests" }}-3479-439f-b7b7-{{.NodeNumber}}"
-    UseIpfsDefaultPeers = true
-    BootstrapPeers = []
+    UseIpfsDefaultPeers = false
+    BootstrapPeers = ["/ip4/127.0.0.1/tcp/4025", "/ip4/127.0.0.1/tcp/4035", "/ip4/127.0.0.1/tcp/4045"]
     SwarmPort = 40{{.NodeNumber}}5
     StartWebUI = false
     WebUIPort = 50{{.NodeNumber}}5
