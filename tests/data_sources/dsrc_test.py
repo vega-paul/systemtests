@@ -675,7 +675,7 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
 def test_oracle_spec_unregisters_after_trading_termination(context,
                                                            o_proposer, o_traders):
     """
-    0016-PFUT-013
+    0045-DSRC-019
     After trading termination has been triggered the trading terminated data source is no longer active (assuming it is
     not used anywhere else) and data from that source is no longer processed
     """
@@ -722,7 +722,7 @@ def test_oracle_spec_unregisters_after_trading_termination(context,
 def test_termination_and_settlement_in_one_message(context,
                                                    o_proposer, o_traders):
     """
-    0016-PFUT-017
+    0045-DSRC-021
     Where the same oracle definition is used for trading terminated and settlement, and data has been received.
     Trading is terminated and the market is settled with the same data event (a single message does both). The data
     source is no longer active (assuming it is not used anywhere else) and data from that source is no longer processed.
