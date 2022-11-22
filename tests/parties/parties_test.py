@@ -12,7 +12,7 @@ from modules.govMod import governMod
 @pytest.mark.full
 def test_party_with_no_balance_no_transactions(context, market, proposer):
     """
-    A party with no balance in any account must have their transactions rejected. (0017-PART-005)
+    A party with no balance in any account must have their transactions rejected. (0049-TVAL-006)
     """
     # Grab a trader with no balance.
     trader = marketsTrading.traders(context, deposit=False, deposit_amount=0, asset_to_deposit=None, update_balance=False,

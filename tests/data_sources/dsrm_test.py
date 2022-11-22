@@ -147,7 +147,7 @@ def test_oracle_from_settled_market(context,
     """
     0046-DSRM-015
     Fail to reuse the oracle from an already settled market to settle another market
-    0016-PFUT-014
+    0045-DSRC-020
     After settlement data has been recieved and the market has settled, the settlement data source is no longer active
     (assuming it is not used anywhere else) and data from that source is no longer processed
     """

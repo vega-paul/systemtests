@@ -21,7 +21,7 @@ def freeform_setup(context):
 def test_NewFreeFormProposal_Enacted(context):
     """
     Create a new Free Form Proposal and proposal is in status ENACTED
-    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
+    Test to satisfy Acceptance Criteria 0028-GOVE-023
     """
     logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = context["freeform_proposer"]
@@ -39,7 +39,7 @@ def test_NewFreeFormProposal_Enacted(context):
 def test_NewFreeFormProposal_Declined(context):
     """
     Create a new Free Form Proposal and proposal is in status Declined
-    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
+    Test to satisfy Acceptance Criteria 0028-GOVE-023
     """
     logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = context["freeform_proposer"]
@@ -57,7 +57,6 @@ def test_NewFreeFormProposal_Declined(context):
 def test_NewFreeFormProposal_Open(context):
     """
     Create a new Free Form Proposal and proposal is in status Open
-    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021
     """
     logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = context["freeform_proposer"]

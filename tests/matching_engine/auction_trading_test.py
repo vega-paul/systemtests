@@ -735,7 +735,6 @@ def test_update_cancelled_orders_rejected_auction(
 @pytest.mark.matching_engine
 def test_create_new_market_opening_auction(context):
     """
-    0026-AUCT-001
     As a user, I can configure a market through the market configuration to use auction mode
     """
     # Create a standard Market
@@ -760,7 +759,6 @@ def test_create_new_market_opening_auction(context):
 @pytest.mark.matching_engine
 def test_create_new_market_opening_auction_duration(context):
     """
-    0026-AUCT-002
     Create a new market and check for Opening Auction and Opening Auction Duration
     """
     # Create a standard Market with the enactment time offset set to the auction call duration

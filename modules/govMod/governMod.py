@@ -2433,6 +2433,8 @@ def market(context,
         logging.info(f"Create [Market] - {marketKey} - found existing")
         found_market = context[marketKey]
         state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+        if continuous and int(marketsTrading.get_market_data(found_market)['suppliedStake']) == 0:
+            ordersMod.provide_default_liquidity(context, found_market, proposer=context['valid_proposer'][0][0])
         if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
             logging.info(f"Create [Market] - {marketKey} - resetting order book and price data")
             ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)

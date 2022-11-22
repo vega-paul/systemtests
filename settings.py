@@ -196,8 +196,6 @@ def setup_base_urls():
 def good_wallet_pass():
     return get_base_url()["walletpass"]
 
-BASE_URL = get_base_urls()
-
 api_v2_url = "/api/v2"
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
