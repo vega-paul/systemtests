@@ -1847,24 +1847,6 @@ def wait_for_order_status(order_ref, status, timeout=10):
             logging.info(f"Waiting for order to be {status}... {order}")
     assert order_status == status
 
-def wait_for_order_reason(order_ref, reason, timeout=10):
-    order_reason = False
-
-    order = Get_Order_ByRef(order_ref)
-    if "reason" in order:
-        order_reason = order["reason"]
-    logging.info(order)
-    c = 1
-    start = time.time()
-    while time.time() <= start + timeout and order_reason != reason:
-        c += 1
-        time.sleep(0.2)
-        order = Get_Order_ByRef(order_ref)
-        if "reason" in order:
-            order_reason = order["reason"]
-        if c % 5 == 0:
-            logging.info(f"Waiting for order to be {reason}... {order}")
-    assert order_reason == reason
 
 def wait_for_order_price_to_equal(ord_ref, expected_price, timeout=10):
     order_price = Get_Order_ByRef(ord_ref)['price']
