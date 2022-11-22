@@ -545,53 +545,6 @@ def test_only_last_vote_counted(context, require_five_nodes):
 
 
 @pytest.mark.network_infra
-def test_proposals_not_stored_in_checkpoint(context):
-    """
-    (0075-PLUP-026) Validator proposals should not be stored in the checkpoints and restored into the network
-    (0075-PLUP-027) Upgrade will not occur after a post checkpoint restore until new proposals are made and block height reached
-    """
-    tag = FUTURE_VERSION_TAG
-
-    # First thing we need to do, is reboot this network. We want to schedule a protocol upgrade, restart from
-    # checkpoint, and then make sure that a) we can't see the upgrade listed anywhere, and b) no upgrade takes place
-    # at the block height it was supposed to take place. However, since checkpoints reset to block 0, really we want
-    # a clean network with block height near zero when the test starts to avoid waiting forever...
-    network.Network.reset_network()
-    nodes = network.Network.list_nodes(mode="validator")
-    start_version = nodes[0].statistics().app_version
-
-    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
-    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
-                                     release_tag=tag)
-
-    # Let's go for a short checkpoint creation time, so that we can definitely restart again before the upgrade block
-    if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
-        governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
-
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 30
-    # Initially set up all nodes to propose the upgrade.
-    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
-
-    network.Network.restart_network_from_checkpoint()
-
-    logging.info(f"Waiting to reach original planned upgrade block height post checkpoint restore")
-    # Confirm blocks being generated, and new version active.
-    utils.wait_for_block_height(upgrade_block_height + 1)
-    for node in nodes:
-        assert node.statistics().app_version == start_version
-    raise AssertionError(f"TODO: Add a check of the data node API that there are no proposals. Need one added.")
-
-    # Now check that an upgrade can actually take place still
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 20
-    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
-
-    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
-
-    # Confirm blocks being generated, and new version active.
-    utils.wait_for_block_height(upgrade_block_height + 1)
-
-
-@pytest.mark.network_infra
 def test_proposal_for_current_version_cancels_proposals():
     """
     (0075-PLUP-034) A proposal made to upgrade to the currently running version will retract previous proposals.
@@ -665,46 +618,3 @@ def test_rejected_proposal_does_not_override_valid_proposal():
 
     # Confirm blocks being generated, and new version active.
     utils.wait_for_block_height(upgrade_block_height + 1)
-
-
-@pytest.mark.network_infra
-def test_protocol_upgrade_from_ersatz_or_non_validator_rejected(context, new_node_generator):
-    """
-    0075-PLUP-004 Non-validator attempts to propose upgrade
-    0075-PLUP-005 Ersatz validator attempts to propose upgrade
-    """
-    tag = FUTURE_VERSION_TAG
-
-    # Make sure we're on the right version for the test
-    nodes = network.Network.list_nodes(mode="validator")
-    start_version = nodes[0].statistics().app_version
-    assert start_version != tag
-
-    # spin up and announce a new nodes and make it ersatz
-    new_node_details = new_node_generator()
-    ersatz_node = new_node_details["network_node"]
-    new_node_details['id'] = utils.announce_node_to_pending(ersatz_node, ersatz_node.get_vega_pub_key(),
-                                                            ersatz_node.get_index())
-    networkMod.self_delegate(context, new_node_details['id'], 1)
-
-    # wait until we have the configuration we expect
-    utils.pause_until_new_epoch()
-    utils.wait_for_node_types(5, 1, 0)
-
-    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
-    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
-                                     release_tag=tag)
-
-    past_upgrade_block_height = networkMod.get_api_statistics().statistics.block_height
-    upgrade_block_height = past_upgrade_block_height + 40
-    # Initially set up 3 nodes to propose the upgrade. 3 nodes because 1 more valid vote would cause the upgrade to
-    # succeed.
-    networkMod.submit_upgrade_proposal_for_nodes(nodes[:3], upgrade_block_height, tag)
-    # Now attempt with the ersatz machine.
-    with pytest.raises(Exception, match="only tendermint validator can propose a protocol upgrade"):
-        networkMod.submit_upgrade_proposal_for_nodes([ersatz_node], upgrade_block_height, tag)
-    with pytest.raises(Exception, match="only tendermint validator can propose a protocol upgrade"):
-        non_valid = network.Network.list_nodes(mode="full")[0]
-        networkMod.submit_upgrade_proposal_for_nodes([non_valid], upgrade_block_height, tag)
-    utils.wait_for_block_height(upgrade_block_height + 1)
-    check_proposal_rejected(upgrade_block_height, tag)
