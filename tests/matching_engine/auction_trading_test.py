@@ -61,6 +61,12 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
     """
     0068-MATC-021, 0026-AUCT-additional-tests
     Incoming orders have their status set to REJECTED and are not processed further
+
+    Order reason of "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"
+    when the market is in auction and a GFN order is sent in (0024-OSTA-013)
+
+    Order reason of "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"
+    when trying to send a FOK order during auction (0024-OSTA-015)
     """
     ordersMod.reset_market(context, market=context["MarketID"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
@@ -74,15 +80,15 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
                                                confirm_status="Rejected",
                                                reason=order_param[1])
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Buy',
-                                                 status="Rejected",
-                                                 ordRef=ord_ref,
-                                                 tforce=order_param[0],
-                                                 ordtype="Limit"
-                                                 )
+    # assert ordersMod.find_and_verify_order_event(context,
+    #                                              market=context["MarketID"],
+    #                                              trader=context["traders"][1],
+    #                                              side='Buy',
+    #                                              status="Rejected",
+    #                                              ordRef=ord_ref,
+    #                                              tforce=order_param[0],
+    #                                              ordtype="Limit"
+    #                                              )
 
 
 @pytest.mark.parametrize(

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
@@ -296,64 +298,45 @@ def test_wash_trade_existing_fills_status(context):
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
 
-
 @pytest.mark.full
 @pytest.mark.orderstatus
 def test_wash_trade_during_auction_uncrossing(context):
     """
     Wash trading is allowed on auction uncrossing. (0024-OSTA-008)
-
-    Order reason of "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"
-    when trying to send an IOC order during auction (0024-OSTA-014)
     """
     market_id = context['order_status_market']
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd="TRADING_MODE_MONITORING_AUCTION")
     tr1 = context['order_status_traders'][0]
 
     order_profile_dict = [
-        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'IOC',
-         'ord_ref': 'cannot_send_ioc'},
         {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'buy_allowed_wash_trade'},
         {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'sell_allowed_wash_trade'},
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_REJECTED")
-    assert ordersMod.Get_Order_ByRef(results[0][0])['reason'] == "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
     ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_ACTIVE")
-    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_ACTIVE")
 
 
-@pytest.mark.parametrize('tforce, rejection_reason, state_reqd', [
-    ("GFN", "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION", "TRADING_MODE_MONITORING_AUCTION"),
-    ("FOK", "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION", "TRADING_MODE_MONITORING_AUCTION"),
-    ("GFA", "ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING", "TRADING_MODE_CONTINUOUS"),
-    ])
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_send_order_during_auction(context, tforce, rejection_reason, state_reqd):
+def test_send_order_during_auction(context):
     """
-    Order reason of "ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION"
-    when the market is in auction and a GFN order is sent in (0024-OSTA-013)
-
-    Order reason of "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"
-    when trying to send a FOK order during auction (0024-OSTA-015)
-
     Order reason of "ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING"
     when trying to send a GFA order during normal trading (0024-OSTA-016)
 
     """
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd=state_reqd)
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
     tr1 = context['order_status_traders'][0]
 
     order_profile_dict = [
-        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': tforce,
-         'ord_ref': 'cannot_send_' + tforce},
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GFA',
+         'ord_ref': 'cannot_send_GFA'},
     ]
 
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_REJECTED")
-    assert ordersMod.Get_Order_ByRef(results[0][0])['reason'] == rejection_reason
+    assert ordersMod.Get_Order_ByRef(results[0][0])['reason'] == 'ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING'
 
 
 @pytest.mark.full
@@ -367,11 +350,12 @@ def test_invalid_order_type(context):
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
     tr1 = context['order_status_traders'][0]
 
-    with pytest.raises(Exception, match="is required"):
-        ordersMod.limit_order_submit(context=context, market=market_id,
-                                     side='Buy', price=1000, trader=tr1,
-                                     tforce='Unspecified', size=10, ord_ref='buy_rejected_invalid_type')
-
+    # with pytest.raises(Exception, match="is required"):
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                    side='Buy', price=1000, trader=tr1,
+                                                    tforce='Unspecified', size=10, ord_ref='buy_rejected_invalid_type',
+                                                    confirm_order=False)
+    assert 'order_submission.time_in_force' and 'is required' in wallet_response
 
 @pytest.mark.full
 @pytest.mark.orderstatus
@@ -384,10 +368,11 @@ def test_invalid_market_id(context):
     tr1 = context['order_status_traders'][0]
 
 
-    with pytest.raises(Exception, match="Failed to retrieve markets using GetMarket"):
-        ordersMod.limit_order_submit(context=context, market='99999999999999',
-                                     side='Buy', price=1000, trader=tr1,
-                                     tforce='GTC', size=10, ord_ref='buy_rejected_invalid_market')
+    wallet_response = ordersMod.limit_order_submit(context=context, market='99999999999999',
+                                 side='Buy', price=1000, trader=tr1,
+                                 tforce='GTC', size=10, ord_ref='buy_rejected_invalid_market',
+                                 confirm_order=False, already_scaled=True)
+    assert 'order_submission.market_id' and 'should be a valid vega ID' in wallet_response
 
 
 @pytest.mark.parametrize('tforce, rejection_reason, state_reqd', [
@@ -405,8 +390,7 @@ def test_pegged_order_gtc_or_gtt(context, tforce, rejection_reason, state_reqd):
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd=state_reqd)
     tr1 = context['order_status_traders'][0]
 
-    with pytest.raises(AssertionError, match="is expected to have a time in force of type GTT, GTC or GFN when the order is pegged"):
-        ordersMod.pegged_order_submit(context,
+    wallet_response = ordersMod.pegged_order_submit(context,
                                         market=market_id,
                                         size=10,
                                         side="Sell",
@@ -415,5 +399,6 @@ def test_pegged_order_gtc_or_gtt(context, tforce, rejection_reason, state_reqd):
                                         pegRef="bestOfferPrice",
                                         pegOffset=10,
                                         ord_ref='peggedNotGTTorGTC',
-                                        confirm_order=True
+                                        confirm_order=False
                                         )
+    assert 'is expected to have a time in force of type GTT, GTC or GFN when the order is pegged' in wallet_response
