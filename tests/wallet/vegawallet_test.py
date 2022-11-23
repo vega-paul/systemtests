@@ -1,8 +1,8 @@
 import binascii
 import json
 import logging
-import time
 
+import uuid
 import pytest
 
 from modules.apiMod.apiMod import get_api
@@ -11,7 +11,7 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
 from modules.govMod import governMod
-from modules.utils import utils
+from modules.utils import utils, tendermint
 from settings import *
 
 from vega.api.v1 import core_pb2_grpc as trading_grpc
@@ -1178,6 +1178,8 @@ def test_submit_transaction_to_node_with_no_signature(context):
 def test_submit_transaction_to_node_invalid_party_id(context):
     """
     A partyId that is not a valid public key is inherently invalid, and should be rejected (0022-AUTH-015)
+    
+    Transaction is with wrong / missing key is rejected (0049-TVAL-002)
     """
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
@@ -1251,6 +1253,14 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     # Expect the transaction to fail stating invalid signature
     assert int(resp.code) == 60
     assert resp.data == "tx.from.pub_key (should be a valid vega public key)"
+
+    # send it again with the key fully missing, expect the same error
+    trans.pub_key = ""
+    resp = api.grpc_stub_trd_core.SubmitTransaction(request)
+    logging.info(f"Resp is {resp}")
+    assert int(resp.code) == 60
+    assert resp.data == "tx.from.pub_key (should be a valid vega public key)"
+
     utils.pause_until_new_epoch(no_epochs=5)
 
     # Get the Proposal Status - the vote with invalid signature is not accepted and the proposal is declined
@@ -1418,6 +1428,61 @@ def test_submit_transaction_to_tendermint_invalid_signature(context):
     assert txn_block is False, f"Expected NOT to find transaction , but found transaction with hash {txn_hash}"
 
 
+@pytest.mark.full
+def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
+    """
+    0049-TVAL-001 Transaction is included in the block if signed with a non-validator key, includes correct PoW data and is not a governance transaction.
+
+    Essentially we want to check that there is no preconsensus check (e.g spam) other than the need for PoW when a brand new party that the network has not
+    seen before sends in a transaction that isn't a proposal/vote e.g an order.
+    """
+
+    block_height, block_hash, chain_id = networkMod.get_key_node_details()
+    input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(context=context,
+                                                                             block_height=block_height,
+                                                                             chain_id=chain_id,
+                                                                             txn_type_to_prepare="ORDER",
+                                                                             order_ref=str(uuid.uuid4()))
+
+
+    # create a fresh new party that we *know* will have 0 of all assets, including vega
+    user = utils.stringRand(10)
+    pub_key = Wallet.wallet_create_auth(user, good_wallet_pass())
+    logging.info(f"created fresh asset-less user with pubkey {pub_key}")
+
+    # sign the transaction with the new user
+    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    assert wcli.login(user, good_wallet_pass()).status_code == 200
+    r = wcli.signtx(base64_input_data, pub_key)
+    hex_signature = json.loads(r.text)["hexSignature"]
+    logging.info(f"transaction signed: {hex_signature}")
+
+    # attach pow
+    pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
+    tx_id = utils.get_new_transaction_identifier()
+    # Perform proof of work calculations to get the nonce value
+    nonce, _ = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
+                                            hashFunction="sha3_24_rounds", exact_nonce=True)
+
+    # godspeed
+    resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature,
+                                        pub_key=pub_key, tx_id=tx_id,
+                                        nonce=nonce)
+    logging.info(f"transaction submission response: {resp}")
+    assert resp.code == 0
+
+    # we have no funds so our order shold be rejected, check for it
+    tx_hash = resp.tx_hash
+    logging.info(f"transaction success, checking for a tx-error event....")
+    evt = utils.find_tx_error_event_by_hash(tx_hash)
+    assert len(evt) > 0, f"expected a transactions error for {tx_hash} but found nothing"
+    assert "party does not exist" in evt, f"could not find expected error in {evt}"
+
+    logging.info(f"now checking it made it into a tendermint block, txHash: {tx_hash}")
+    assert tendermint.transaction_in_block(str(resp.tx_hash)), f"expected to find tx_hash {tx_hash} in tendermint blocks, but didn't"
+
+
 def create_valid_proposal(context):
     # Create a new valid proposal
     proposer = context['valid_proposer'][0][0]
@@ -1428,8 +1493,3 @@ def create_valid_proposal(context):
     # Retrieve and save the proposal ID
     logging.info(f"Test Proposal ID is {proposal.id}")
     return proposal.id
-
-
-
-
-
