@@ -89,7 +89,6 @@ def protocol_upgrade_set_up_tear_down(request):
 
 
 @pytest.mark.network_infra
-@pytest.mark.network_infra_smoke
 def test_protocol_upgrade_from_current_version_with_visor():
     """
     (0075-PLUP-011) Visor automatically upgrades validators to proposed version if required majority has been reached
@@ -313,7 +312,6 @@ def check_proposal_rejected(block_height, tag, approvers=None):
 
 # @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6164 & https://github.com/vegaprotocol/devops-infra/issues/1521")
 @pytest.mark.network_infra
-@pytest.mark.network_infra_smoke
 def test_all_validators_upgrade_when_not_all_vote():
     """
     (0075-PLUP-018) When majority reached during the process of upgrading, those validators which didnt propose will
