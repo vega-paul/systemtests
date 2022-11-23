@@ -139,7 +139,9 @@ def check_network_params(network_params):
         "spam.protection.max.batchSize",
         "limits.markets.maxPeggedOrders",
         "network.transaction.defaultgas",
-        "network.transactions.maxgasperblock"
+        "network.transactions.maxgasperblock",
+        "network.transactions.minBlockCapacity",
+        "network.markPriceUpdateMaximumFrequency"
     ]
 
     # With that done, we can compare, and keep a list of the different params
