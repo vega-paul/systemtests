@@ -93,7 +93,7 @@
       "network.validators.minimumEthereumEventsForNewValidator": "3",
       "network.validators.multisig.numberOfSigners": "13",
       "network.validators.tendermint.number": "13",
-      "network.markPriceUpdateMaximumFrequency ": "0s",
+      "network.markPriceUpdateMaximumFrequency": "0s",
       "reward.asset": "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2",
       "reward.staking.delegation.competitionLevel": "1.3",
       "reward.staking.delegation.delegatorShare": "0.883",
