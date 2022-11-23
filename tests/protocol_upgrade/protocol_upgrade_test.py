@@ -227,7 +227,6 @@ def test_protocol_downgrade_rejected():
         networkMod.submit_upgrade_proposal(node.get_vega_pub_key(), future_upgrade_block, tag)
 
 
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6767")
 @pytest.mark.network_infra
 def test_proposal_counted_at_block_height(require_five_nodes):
     """
