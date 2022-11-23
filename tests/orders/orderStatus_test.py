@@ -297,6 +297,7 @@ def test_wash_trade_existing_fills_status(context):
     ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
     ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
+    assert ordersMod.Get_Order_ByRef(results[3][0])['reason'] == 'ORDER_ERROR_SELF_TRADING'
 
 @pytest.mark.full
 @pytest.mark.orderstatus
