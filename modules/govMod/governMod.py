@@ -2170,7 +2170,7 @@ def check_network_param(key, val, wait=20):
     assert matched, f"Param not set as expected in {wait} seconds. Found: {paramVal[0]}, expected={val}"
 
 
-def network_param_equals(key, val):
+def network_param_equals(key, val: str):
     """
     Returns whether the provided network parameter is equal to the provided value.
     """

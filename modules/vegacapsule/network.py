@@ -384,9 +384,6 @@ class Network:
         for node in Network.list_nodes(mode="validator"):
             ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
             c['pubkeys'][ruser] = node_wallet_pk
-        # for node in Network.list_nodes(mode="full"):
-        #     ruser, node_wallet_pk = networkMod.wallet_return_token(node.get_node_id())
-        #     c['pubkeys'][ruser] = node_wallet_pk
 
 
 class Node:
