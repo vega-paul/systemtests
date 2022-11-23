@@ -50,7 +50,7 @@ def test_lnl_create(context):
          "reward.staking.delegation.maxPayoutPerParticipant", "1000"),
     ]
     # Also make sure we set/reset the epoch length to what the test expects, if needed.
-    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
+    if not governMod.network_param_equals('validators.epoch.length', '5s'):
         network_params_proposals.append((proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"))
     np_proposal_ids = governMod.pool_np_proposals(context, network_params_proposals, a_sync=False)
     logging.info(f"NP proposals completed - {np_proposal_ids}")

@@ -2331,35 +2331,59 @@ def wait_for_voting_power_eq(n_tm_pub_key, expected_voting_power=None, timeout=2
     assert False, f"Tendermint node voting power never equalled expected value {expected_voting_power}"
 
 
-def submit_upgrade_proposal(node, block_height, version):
+def submit_upgrade_proposal_for_nodes(nodes=None, block_height=None, version=None, profile=None):
+    """
+
+    """
+    if profile:
+        assert not (nodes or block_height or version), "If you specify a profile, specify block_height and version args explicitly."
+    else:
+        profile = [{"pubkey": node.get_vega_pub_key(), "block_height": block_height, "version": version} for node in nodes]
+    return utils.submit_to_pool(settings.get_context(), submit_upgrade_proposal, profile_dict=profile,
+                                   send_context=False)
+
+
+def submit_upgrade_proposal(pubkey, block_height, version, confirm_proposal=True):
     """Submit a transaction proposing an upgrade to the given version, at the given block height."""
+    logging.info(f"Submitting transaction for: {pubkey} to upgrade at block {block_height} to version {version}")
     submission = validator_cmd.ProtocolUpgradeProposal(upgrade_block_height=int(block_height), vega_release_tag=version)
     req = {
         'protocolUpgradeProposal': MessageToDict(submission, including_default_value_fields=True)
     }
     logging.info("ProtocolUpgradeProposal %s" % req)
-    ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=node.get_vega_pub_key())
+    ruser = utils.inverse_trader_lookup(settings.get_context(), pubkey=pubkey)
     resp = walletsMod.wallet_sign_submit_txn_v2(settings.get_context(), ruser, req)
     logging.info("Wallet signing %s" % resp)
     logging.info("ProtocolUpgradeProposal transaction signed" % req)
 
     try:
         txHash = resp['txHash']
-        evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=resp["txHash"])
-        assert len(evts) > 0
-        # TODO: Check some details of event
-        # TODO: Check for tx_error
+        if confirm_proposal:
+            evts = find_protocol_upgrade_events(resp["txHash"], block_height, version)
+            assert len(evts) > 0
+            assert pubkey in json.loads(evts[0])["protocolUpgradeEvent"]["approvers"]
     except (KeyError, TypeError):
         raise Exception(f"Error submitting upgrade proposal: {resp}")
     else:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
-        logging.info(f"Post TX found tx_error---->{txerr_event}")
-    assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
+        if confirm_proposal:
+            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
+            logging.info(f"Post TX found tx_error---->{txerr_event}")
+            assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
+
+
     return resp
 
-def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
-    """Waits until upgrade has taken places."""
 
+def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
+    evts = utils.scan_events("BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL", tx_hash=tx_hash,
+                             search_list=f'upgradeBlockHeight":"{block_height}","vegaReleaseTag":"{version}"',
+                             tmout=None)
+    return evts
+
+
+def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
+    """Waits until upgrade has taken places."""
+    start = time.time()
     def upgrade_done():
         try:
             for node in Network.list_nodes(mode="validator"):
@@ -2379,7 +2403,7 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=60):
         except grpc.FutureTimeoutError as e:
             logging.info(f"Node {node.get_name()} currently unavailable.")
             return False
-        # TODO: Also check data node.
+        Network.wait_for_data_node_ready((now + timeout) - time.time())
         logging.info(f"All nodes report correct version and block height > upgrade block.")
         return True
 
@@ -2500,4 +2524,3 @@ def wait_for_restored_datanode_to_catchup(datanode_home=None, wait=120):
     raise AssertionError(
         f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test"
     )
-

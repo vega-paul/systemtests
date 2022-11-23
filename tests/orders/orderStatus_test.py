@@ -22,7 +22,7 @@ def setup(context):
     low_trs = marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1, new_trader_set=False,
                                      trader_type='order_status_traders_low')
     # Must cancel traders' orders between tests
-    context.setdefault('cancel_traders', []).extend(o_trs)
+    context['cancel_traders'].extend(o_trs)
     context['cancel_traders'].extend(low_trs)
     governMod.market(context, create_new=True, prefix='order_status_market', reset=True)
     marketsTrading.context = context

@@ -21,11 +21,11 @@ def fees_setup(context):
     astsMod.create_asset(context=context, create_new=True)
 
     #reset fees
-    if not governMod.CheckNetworkParam('market.fee.factors.makerFee', '0.004'):
+    if not governMod.network_param_equals('market.fee.factors.makerFee', '0.004'):
         governMod.param_change(context, 'market.fee.factors.makerFee', '0.004')
-    if not governMod.CheckNetworkParam('market.fee.factors.infrastructureFee', '0.001'):
+    if not governMod.network_param_equals('market.fee.factors.infrastructureFee', '0.001'):
         governMod.param_change(context, 'market.fee.factors.infrastructureFee', '0.001')
-    if not governMod.CheckNetworkParam('market.liquidity.maximumLiquidityFeeFactorLevel', '0.3'):
+    if not governMod.network_param_equals('market.liquidity.maximumLiquidityFeeFactorLevel', '0.3'):
         governMod.param_change(context, 'market.liquidity.maximumLiquidityFeeFactorLevel', '0.3')
 
     fee_factors = {'maker_fee': float(context[network_params]['market.fee.factors.makerFee']),
@@ -79,9 +79,9 @@ def fees_test_setup(context):
     yield
     # Tests in this module switch between markets but use the same traders. Let's make sure we cancel these orders after
     # each test.
-    governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
-    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
-    governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
+    governMod.check_network_param("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
+    governMod.check_network_param("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
+    governMod.check_network_param("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
     ordersMod.cancel_traders_orders(context, traders=context['fees_trader_50000'] + context['fees_trader_40000'] + context['fees_trader_30000'] + context['fees_trader_1'])
 
 @pytest.fixture()
@@ -606,7 +606,7 @@ def test_change_network_params(context, order_param, market):
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=str(order_param[0]),
                                  )
-    governMod.CheckNetworkParam("market.fee.factors.makerFee", str(order_param[0]))
+    governMod.check_network_param("market.fee.factors.makerFee", str(order_param[0]))
 
     governMod.param_change(context,
                                  proposer=proposer,
@@ -614,7 +614,7 @@ def test_change_network_params(context, order_param, market):
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=str(order_param[1]),
                                  )
-    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", str(order_param[1]))
+    governMod.check_network_param("market.fee.factors.infrastructureFee", str(order_param[1]))
 
     governMod.param_change(context,
                                  proposer=proposer,
@@ -622,7 +622,7 @@ def test_change_network_params(context, order_param, market):
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=str(order_param[2]),
                                  )
-    governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", str(order_param[2]))
+    governMod.check_network_param("market.liquidity.maximumLiquidityFeeFactorLevel", str(order_param[2]))
     utils.pause_until_new_epoch()
 
     ord_ref, ord_id = ordersMod.limit_order_submit(context,

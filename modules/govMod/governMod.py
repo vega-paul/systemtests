@@ -2148,10 +2148,9 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
 
 
 @timefunc
-def CheckNetworkParam(key, val, wait=20):
+def check_network_param(key, val, wait=20):
     """
-    We need to wait time for node to refresh API data to return expected param
-    value after proposal
+    Asserts that the provided network parameter is equal to the provided value.
     """
     logging.info(f"Checking networkMod param {key} = {val} (waiting max {wait}s)")
     resp = networkMod.GetNetworkParams()
@@ -2166,9 +2165,18 @@ def CheckNetworkParam(key, val, wait=20):
             break
         else:
             time.sleep(0.2)
+    logging.info(f"Found networkMod param set to: {paramVal[0]}, expected={val}")
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    logging.info(f"Found networkMod param set to: {paramVal[0]}, matched expected={matched}")
-    return matched
+    assert matched, f"Param not set as expected in {wait} seconds. Found: {paramVal[0]}, expected={val}"
+
+
+def network_param_equals(key, val: str):
+    """
+    Returns whether the provided network parameter is equal to the provided value.
+    """
+    current = networkMod.get_network_param(key).network_parameter.value
+    logging.info(f"Returning if network param {key} is equal to: {val}. Current: {current}")
+    return current == val
 
 
 def check_network_limits(key, val, wait=0):
@@ -2350,8 +2358,7 @@ def param_change(context,
     proposal = NetworkParam(context, keyChange=keyChange, valChange=str(valChange), **kwargs)
     proposal.reset_param = reset_param
     proposal.propose(proposer, voter_profile=voter_profile, state='Enacted')
-    assert CheckNetworkParam(keyChange, valChange,
-                             wait=30), f"Network param {keyChange} was not updated to {valChange} in 30s?"
+    check_network_param(keyChange, valChange, wait=30)
     return proposal
 
 

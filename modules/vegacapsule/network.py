@@ -154,7 +154,7 @@ class Network:
 
         if check_ready:
             Network.wait_for_network_ready(timeout=timeout, network_nodes=network_nodes)
-            conftest.restart_scanners()
+            conftest.restart_scanners(clean=False)
 
         return lnlMod.convert_to_json(checkpoint_file)
 
@@ -195,26 +195,33 @@ class Network:
                 break
             time.sleep(1)
         assert _network_up()
+        Network.wait_for_data_node_ready(timeout=timeout - (time.time() - start))
+        logging.info("Network is ready.")
 
-        now = int(time.time() * 10000000)
+    @staticmethod
+    def wait_for_data_node_ready(timeout):
+        start = time.time()
         # Data node can be a little slow catching up on epoch data from during checkpoints. Give it a chance.
+        now = int(time.time() * 1000000000)
         epoch_start = None
         epoch_expiry = None
         while time.time() <= start + timeout:
             try:
-                timestamps = networkMod.get_api_epoch_data()["timestamps"]
+                logging.info(f"Starting calls to data node to see if ready.")
+                epoch = networkMod.get_api_epoch_data()
+                timestamps = epoch["timestamps"]
                 now = int(time.time() * 1000000000)
                 epoch_start = int(timestamps['startTime'])
                 epoch_expiry = int(timestamps['expiryTime'])
                 if now > epoch_start and now < epoch_expiry:
+                    logging.info(f"Data node is ready. Epoch details: {epoch}")
                     break
-                time.sleep(0.2)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.UNAVAILABLE:
-                    logging.info(f"Network not ready: Data node RPC 'UNAVAILABLE' error.")
-                    time.sleep(0.2)
+                    logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
                 else:
                     logging.exception(f"Network not ready due to Data node RPC error.")
+            time.sleep(0.2)
         assert epoch_start and epoch_expiry, f"Network did not return epoch data in {timeout} seconds."
         assert now > epoch_start and now < epoch_expiry
         logging.info("Network is ready.")
@@ -240,6 +247,8 @@ class Network:
                 logging.info(f"{network_node.get_name()} Node not ready: RPC 'UNAVAILABLE' error.")
             else:
                 logging.exception(f"{network_node.get_name()} Node not ready due to RPC error.")
+        except grpc.FutureTimeoutError as e:
+            logging.info(f"{network_node.get_name()} Node not ready: FutureTimeoutError.")
         except KeyError:
             logging.info(f"{network_node.get_name()} Node not ready: No block height returned from statistics API.")
         except Exception as e:
@@ -313,43 +322,62 @@ class Network:
         # manually, since vegacapsule doesn't reset visor config cases.
         vegacapsule.stop_network()
         # Temp relocate the logs dir and hcl used to start the network.
-        # TODO: Need to copy the logs back so that they get exported later.!
         logs_dir = str(pathlib.Path(NETWORK_HOME_PATH, "logs"))
         tmp_logs_dir = str(pathlib.Path(NETWORK_HOME_PATH.parent, "tmp_logs"))
 
         if os.path.exists(tmp_logs_dir):
             shutil.rmtree(tmp_logs_dir)
+
         shutil.move(logs_dir, tmp_logs_dir)
         shutil.rmtree(settings.NETWORK_HOME_PATH, ignore_errors=True)
-        # Bootstrap the new network
-        vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
-        # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
-        vegacapsule.ethereum_wait()
-        os.mkdir(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts"))
-        addresses = vegacapsule.get_smart_contract_addresses()
-        with open(pathlib.Path(NETWORK_HOME_PATH, "smartcontracts", "addresses.json"), 'w+') as addr_file:
-            addr_file.write(addresses)
 
-        # Supposed to do something similar for validators:
-        validators = vegacapsule.list_validators(raw=True)
-        with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
-            v_file.write(validators)
+        # No matter what, copy the original logs back so that we can investigate all failures in the run
+        try:
+            # Bootstrap the new network
+            vegacapsule.bootstrap(VEGACAPSULE_CONFIG_FILENAME)
+            # Now need to get contract addresses and write to file, so that they can be used by ST elsewhere.
+            vegacapsule.ethereum_wait()
+            if not ERC20_CONTRACT_ADDRESS_FILE.parent.exists():
+                os.mkdir(ERC20_CONTRACT_ADDRESS_FILE.parent)
+            addresses = vegacapsule.get_smart_contract_addresses()
+            with open(ERC20_CONTRACT_ADDRESS_FILE, 'w+') as addr_file:
+                addr_file.write(addresses)
 
-        # Must also init multisig
-        vegacapsule.multisig_init()
-        # Wipe context object, since nonoe of those pubkeys apply anymore
-        context = settings.get_context()
-        context.clear()
-        context["pubkeys"] = {}
-        Network.add_validators_to_context()
-        # And restart the scanners
-        conftest.restart_scanners()
-        Network.wait_for_network_ready()
+            # Supposed to do something similar for validators:
+            validators = vegacapsule.list_validators(raw=True)
+            with open(pathlib.Path(NETWORK_HOME_PATH, "validators.json"), 'w+') as v_file:
+                v_file.write(validators)
+
+            # Must also init multisig
+            vegacapsule.multisig_init()
+            # Wipe context object, since nonoe of those pubkeys apply anymore
+            context = settings.get_context()
+            context.clear()
+            Network.wait_for_network_ready()
+
+        finally:
+            shutil.copytree(tmp_logs_dir, logs_dir, dirs_exist_ok=True)
+
+        # Now sort supporting test infrastructure to be OK with the new network
+        Network.context_setup(context)
+        conftest.restart_scanners(clean=False)
 
     @staticmethod
-    def add_validators_to_context():
+    def context_setup(context):
+        """Do this setup in a non-fixture function, so that it can be called again by test code if we need to reset context,
+        such as when the network is reset."""
+        context.setdefault('cancel_traders', [])
+        context.setdefault('pubkeys', {})
+        # store all network params from datanode ListNetworkParameters which are our network startup values
+        logging.info(f"Storing startup genesis network params")
+        context[network_params] = {d['key']: d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
+        context['pubkey:eth_address'] = []
+        Network.add_nodes_to_context()
+
+    @staticmethod
+    def add_nodes_to_context():
         """
-        Add validator pubkeys to a context object.
+        Add node pubkeys to a context object.
         """
         c = settings.get_context()
         # Add pubkeys for the validators so that we can send validator transactions.

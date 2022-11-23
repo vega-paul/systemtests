@@ -455,6 +455,8 @@ def scan_events(
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
+    if not isinstance(search_list, list):
+        search_list = [search_list]
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
@@ -780,9 +782,19 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
                         if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
-                            if row_check(row, tx_hash):
-                                add_row
-                                lets_return = True
+                            # If we supplied search list and don't match it, skip this row.
+                            if len(search_list) != 0 and not all(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                            ):
+                                continue
+                            # Or if we don't mach the tx_hash
+                            if not row_check(row, tx_hash):
+                                continue
+                            add_row = True
+                            lets_return = True
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
@@ -934,7 +946,7 @@ def reset_epoch(context, epoch_len="5s"):
             wait_until_epoch_length_updated(int(epoch_len[:-1]) * 60)
         else:
             raise AssertionError(f"Update function to cope with other time periods: {epoch_len[:-1]}")
-        assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
+        governMod.check_network_param("validators.epoch.length", epoch_len)
         return True
     logging.info(f"Epoch length already set to: {epoch_len}")
     return False
@@ -1148,7 +1160,7 @@ def submit_transfers(transfers: List[Transfers],
             executor.submit(transfer.transfer_to_reward_account, market_list)
 
 
-def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwargs):
+def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_context=True, **kwargs):
     profile_dict = profile_dict * duplicate
     logging.info(f"Start - {profile_dict}")
     _now = time.time()
@@ -1160,9 +1172,9 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
         _pool_call = _pool_instance.starmap_async
     else:
         _pool_call = _pool_instance.starmap
+    args = [(func, dict_kwargs, send_context) for dict_kwargs in profile_dict]
 
-    _worker_results = _pool_call(kwarg_map, [(func, context,
-                                              dict_kwargs) for dict_kwargs in profile_dict])
+    _worker_results = _pool_call(kwarg_map, args)
     _pool_instance.close()
     _pool_instance.join()
     logging.info(f"End {(time.time() - _now)}s")
@@ -1170,10 +1182,12 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, **kwa
     return _worker_results
 
 
-def kwarg_map(f, *arg):
-    args, kwargs = arg
+def kwarg_map(f, kwargs, send_context=True):
     logging.info(f"-->Submitting {f} task to pool using {kwargs}")
-    return f(args, **kwargs)
+    if send_context:
+        return f(settings.get_context(), **kwargs)
+    else:
+        return f(**kwargs)
 
 
 class ThreadWithResult(threading.Thread):

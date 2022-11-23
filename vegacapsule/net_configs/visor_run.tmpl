@@ -10,14 +10,14 @@ name = "genesis"
       "--nodewallet-passphrase-file", "{{ .NodeSet.Vega.NodeWalletPassFilePath }}",
     ]
   [vega.rpc]
-    socketPath = "/tmp/vega-{{ .NodeSet.Index }}.sock"
+    socketPath = "{{ .NodeSet.Vega.GeneratedService.HomeDir }}/vega.sock"
     httpPath = "/rpc"
 
 {{ if .NodeSet.DataNode }}
 [data_node]
     [data_node.binary]
-    path = "/workspace/networkdata/data-node"
-    args = ["node",
+    path = "vega"
+    args = ["datanode", "node",
       "--home", "{{ .NodeSet.DataNode.HomeDir }}",
     ]
 {{ end }}
