@@ -224,7 +224,8 @@ def pegged_order_submit(
         confirm_order=True,
         confirm_status=None,
         confirm_datanode=False,
-        ord_ref=None
+        ord_ref=None,
+        ordtype="Limit"
 ):
     pubkey = context["pubkeys"][trader]
     ord_id = None
@@ -237,7 +238,7 @@ def pegged_order_submit(
         if ord_ref is None:
             ord_ref = f"{pubkey}-{uuid.uuid4()}"
         submission = cmd.OrderSubmission(market_id=market)
-        submission.type = orderTypeDict.get("Limit")["Val"]
+        submission.type = orderTypeDict.get(ordtype)["Val"]
         submission.time_in_force = tifDict.get(tforce)["Val"]
         submission.side = sideDict.get(side)["Val"]
         submission.size = int(precision_size)
@@ -280,7 +281,7 @@ def pegged_order_submit(
                 pegOrdOff=precision_offset_price,
                 ordRef=ord_ref,
                 tforce=tforce,
-                ordtype="Limit",
+                ordtype=ordtype,
                 status=confirm_status,
                 already_scaled=True
             )

@@ -342,6 +342,35 @@ def test_send_order_during_auction(context):
 
 @pytest.mark.full
 @pytest.mark.orderstatus
+def test_gtt_expiry_before_creation(context):
+    """
+    Order reason of "ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
+    when sending a GTT with the expiry is before the creation time (0024-OSTA-017)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+
+    ordersMod.limit_order_submit(context=context, market=market_id,
+                                                    side='Buy', price=1000, trader=tr1,
+                                                    tforce='GTT',
+                                                    expireInSecs = -1,
+                                                    size=10, ord_ref='gtt_expiry_before_creation',
+                                                    confirm_order=True)
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_INVALID_EXPIRATION_DATETIME',
+                                          ordRef='gtt_expiry_before_creation',
+                                          tforce='GTT',
+                                          ordtype="Limit")
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
 def test_invalid_order_type(context):
     """
     Order reason of "ORDER_ERROR_INVALID_TYPE" when trying to send an order
@@ -357,6 +386,7 @@ def test_invalid_order_type(context):
                                                     confirm_order=False)
     assert 'order_submission.time_in_force' and 'is required' in wallet_response
 
+
 @pytest.mark.full
 @pytest.mark.orderstatus
 def test_invalid_market_id(context):
@@ -367,12 +397,36 @@ def test_invalid_market_id(context):
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd="TRADING_MODE_CONTINUOUS")
     tr1 = context['order_status_traders'][0]
 
-
     wallet_response = ordersMod.limit_order_submit(context=context, market='99999999999999',
                                  side='Buy', price=1000, trader=tr1,
                                  tforce='GTC', size=10, ord_ref='buy_rejected_invalid_market',
                                  confirm_order=False, already_scaled=True)
     assert 'order_submission.market_id' and 'should be a valid vega ID' in wallet_response
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_pegged_market_order(context):
+    """
+    Order reason of "ORDER_ERROR_MUST_BE_LIMIT_ORDER" when sending a pegged order that is not a LIMIT order
+    (0024-OSTA-021)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side="Sell",
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef="bestOfferPrice",
+                                                    pegOffset=10,
+                                                    ord_ref='pegged_market_order_not_allowed',
+                                                    confirm_order=False,
+                                                    ordtype='Market'
+                                                    )
+    assert 'is expected to be an order of type LIMIT when the order is pegged' in wallet_response
 
 
 @pytest.mark.parametrize('tforce, rejection_reason, state_reqd', [
@@ -402,3 +456,26 @@ def test_pegged_order_gtc_or_gtt(context, tforce, rejection_reason, state_reqd):
                                         confirm_order=False
                                         )
     assert 'is expected to have a time in force of type GTT, GTC or GFN when the order is pegged' in wallet_response
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_pegged_order_wo_reference_price(context):
+    """
+    Order reason of "ORDER_ERROR_WITHOUT_REFERENCE_PRICE" pegged order must have a reference field (0024-OSTA-023)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side="Sell",
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef="Unspecified",
+                                                    pegOffset=10,
+                                                    ord_ref='pegged_order_wo_reference_price',
+                                                    confirm_order=False,
+                                                    )
+    assert 'order_submission.pegged_order.reference' and 'is required' in wallet_response
