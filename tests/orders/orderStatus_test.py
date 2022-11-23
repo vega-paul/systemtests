@@ -350,7 +350,6 @@ def test_invalid_order_type(context):
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
     tr1 = context['order_status_traders'][0]
 
-    # with pytest.raises(Exception, match="is required"):
     wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
                                                     side='Buy', price=1000, trader=tr1,
                                                     tforce='Unspecified', size=10, ord_ref='buy_rejected_invalid_type',

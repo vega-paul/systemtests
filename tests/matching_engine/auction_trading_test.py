@@ -80,17 +80,6 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
                                                confirm_status="Rejected",
                                                reason=order_param[1])
 
-    # assert ordersMod.find_and_verify_order_event(context,
-    #                                              market=context["MarketID"],
-    #                                              trader=context["traders"][1],
-    #                                              side='Buy',
-    #                                              status="Rejected",
-    #                                              ordRef=ord_ref,
-    #                                              tforce=order_param[0],
-    #                                              ordtype="Limit"
-    #                                              )
-
-
 @pytest.mark.parametrize(
     "order_param",
     (
