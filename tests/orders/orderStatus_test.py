@@ -1,8 +1,11 @@
+import json
+
 import pytest
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 import settings
+
 from modules.utils import utils
 
 
@@ -235,3 +238,167 @@ def test_GTC_status(context, filled, resulting_status):
         _,_ = ordersMod.limit_order_submit(context, market_id, 'Sell', 998, tr3, tif, 1, ord_ref='sell_filled')
         ref = ordersMod.limit_order_submit(context, market_id, 'Buy', 998, tr2, tif, 1, ord_ref='buy_filled')[0]
     ordersMod.wait_for_order_status(order_ref=ref, status=resulting_status)
+
+
+@pytest.mark.parametrize('filled, resulting_status, reason', [
+    ("Partial", "STATUS_STOPPED", "ORDER_ERROR_SELF_TRADING"),
+    (True, "STATUS_PARTIALLY_FILLED", "ORDER_ERROR_SELF_TRADING")])
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_wash_trade_status(context, filled, resulting_status, reason):
+    """
+    If, during continuous trading, an order would be filled or partially filled
+    with an existing order from the same party aka "wash" trade, the order is rejected.
+    The reason for rejection should be clear on the order status: "rejected to prevent a wash trade". (0024-OSTA-005)
+    """
+    tif = 'GTC'
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], submit_liquidity=True)
+    tr1 = context['order_status_traders'][0]
+
+    if filled == 'Partial':
+        ref_buy, buy_rejected_partial_wash_trade_id = ordersMod.limit_order_submit(context, market_id, 'Buy', 1100, tr1,
+                                                                                   tif, 1,
+                                                                                   ord_ref='buy_rejected_partial_wash_trade')
+        ref_sell, sell_rejected_partial_wash_trade_id = ordersMod.limit_order_submit(context, market_id, 'Sell', 1100,
+                                                                                     tr1, tif, 10,
+                                                                                     ord_ref='sell_rejected_partial_wash_trade')
+    if filled == True:
+        ref_buy, buy_rejected_wash_trade_id = ordersMod.limit_order_submit(context, market_id, 'Buy', 900, tr1, tif,
+                                                                           10, ord_ref='buy_rejected_wash_trade')
+        ref_sell, sell_rejected_wash_trade_id = ordersMod.limit_order_submit(context, market_id, 'Sell', 900, tr1, tif,
+                                                                            10, ord_ref='sell_rejected_wash_trade')
+
+    ordersMod.wait_for_order_status(order_ref=ref_sell, status=resulting_status, timeout=20)
+    assert ordersMod.Get_Order_ByRef(ref_sell)['reason'] == reason
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_wash_trade_existing_fills_status(context):
+    """
+    Any existing fills that happen before the wash trade is identified will be kept.
+    The orders should be both "partially filled" and "rejected to prevent wash trade" (0024-OSTA-006)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
+    tr1 = context['order_status_traders'][0]
+    tr2 = context['order_status_traders'][1]
+    tr3 = context['order_status_traders'][2]
+
+    order_profile_dict = [
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'buy_partially_filled_trade'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_5'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_3'},
+        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'sell_self_trade_vol_2'},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
+    assert ordersMod.Get_Order_ByRef(results[3][0])['reason'] == 'ORDER_ERROR_SELF_TRADING'
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_wash_trade_during_auction_uncrossing(context):
+    """
+    Wash trading is allowed on auction uncrossing. (0024-OSTA-008)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    tr1 = context['order_status_traders'][0]
+
+    order_profile_dict = [
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'buy_allowed_wash_trade'},
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'sell_allowed_wash_trade'},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_ACTIVE")
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_send_order_during_auction(context):
+    """
+    Order reason of "ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING"
+    when trying to send a GFA order during normal trading (0024-OSTA-016)
+
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+
+    order_profile_dict = [
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GFA',
+         'ord_ref': 'cannot_send_GFA'},
+    ]
+
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_REJECTED")
+    assert ordersMod.Get_Order_ByRef(results[0][0])['reason'] == 'ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING'
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_invalid_order_type(context):
+    """
+    Order reason of "ORDER_ERROR_INVALID_TYPE" when trying to send an order
+    with a non-valid order type (0024-OSTA-019)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                    side='Buy', price=1000, trader=tr1,
+                                                    tforce='Unspecified', size=10, ord_ref='buy_rejected_invalid_type',
+                                                    confirm_order=False)
+    assert 'order_submission.time_in_force' and 'is required' in wallet_response
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_invalid_market_id(context):
+    """
+    Order reason of "ORDER_ERROR_INVALID_MARKET_ID" when sending an order with an invalid market ID (0024-OSTA-020)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd="TRADING_MODE_CONTINUOUS")
+    tr1 = context['order_status_traders'][0]
+
+
+    wallet_response = ordersMod.limit_order_submit(context=context, market='99999999999999',
+                                 side='Buy', price=1000, trader=tr1,
+                                 tforce='GTC', size=10, ord_ref='buy_rejected_invalid_market',
+                                 confirm_order=False, already_scaled=True)
+    assert 'order_submission.market_id' and 'should be a valid vega ID' in wallet_response
+
+
+@pytest.mark.parametrize('tforce, rejection_reason, state_reqd', [
+    ("FOK", "ORDER_ERROR_MUST_BE_GTT_OR_GTC", "TRADING_MODE_CONTINUOUS"),
+    ("IOC", "ORDER_ERROR_MUST_BE_GTT_OR_GTC", "TRADING_MODE_CONTINUOUS"),
+    ("GFA", "ORDER_ERROR_MUST_BE_GTT_OR_GTC", "TRADING_MODE_CONTINUOUS"),
+    ])
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_pegged_order_gtc_or_gtt(context, tforce, rejection_reason, state_reqd):
+    """
+    Order reason of "ORDER_ERROR_MUST_BE_GTT_OR_GTC" pegged order must be either GTC or GTT (0024-OSTA-022)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd=state_reqd)
+    tr1 = context['order_status_traders'][0]
+
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                        market=market_id,
+                                        size=10,
+                                        side="Sell",
+                                        trader=tr1,
+                                        tforce=tforce,
+                                        pegRef="bestOfferPrice",
+                                        pegOffset=10,
+                                        ord_ref='peggedNotGTTorGTC',
+                                        confirm_order=False
+                                        )
+    assert 'is expected to have a time in force of type GTT, GTC or GFN when the order is pegged' in wallet_response
