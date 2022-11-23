@@ -71,7 +71,7 @@ def clean_eventscanner_dir():
         os.remove(f)
 
 
-def start_scanners():
+def start_scanners(clean=True):
     python_command = sys.executable
     scanners_list = get_scanners()
     global event_scanner_list
@@ -80,7 +80,8 @@ def start_scanners():
         working_dir.as_posix(),
         (working_dir / "vegaapiclient" / "generated").as_posix(),
     ])
-    event_scanner_list = [subprocess.Popen([python_command, s],
+    start_args = [[python_command, s] if clean else [python_command, s, "--append"] for s in scanners_list]
+    event_scanner_list = [subprocess.Popen(args,
                                            start_new_session=True,
                                            stdout=subprocess.PIPE,
                                            stderr=subprocess.STDOUT,
@@ -88,7 +89,7 @@ def start_scanners():
                                            cwd=working_dir.as_posix(),
                                            env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath)
                                            )
-                          for s in scanners_list]
+                          for args in start_args]
     pids = [popen.pid for popen in event_scanner_list]
     logging.info(f"Scanners starting {pids}")
     check_scanners_for_errors(event_scanner_list)
@@ -101,18 +102,31 @@ def get_scanners():
     scanners = [s for s in scanners if "eventscanner_generic.py" not in s and s.endswith(".py")]
     return scanners
 
+def get_vega_stream_processes():
+    processes = []
+    for p in psutil.process_iter(['name']):
+        if "vega" in p.name() and "stream" in p.cmdline():
+            processes.append(p)
+    return processes
 
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
     #  owner. That way we don't risk blowing away any other vega streams in use on the machine.
-    for p in psutil.process_iter(['name']):
+
+    for p in get_vega_stream_processes():
         try:
-            if "vega" in p.name() and "stream" in p.cmdline():
-                logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
-                p.kill()
+            logging.info(f"Killing preexisting vega streaming process: {p.cmdline()}")
+            p.kill()
         except psutil.NoSuchProcess as e:
             logging.debug(f"Unable to kill vega streaming process which is already dead: {p}")
 
+    now = time.time()
+    timeout = 5
+    while len(get_vega_stream_processes()) > 0 and time.time() < now + timeout:
+        logging.info(f"Waiting for killed processes to die.")
+        time.sleep(0.2)
+    assert time.time() < now + timeout, f"Old stream processes did not die within timeout."
+    logging.info(f"No outstanding vega stream processes.")
 
 def check_scanners_for_errors(popens):
     timeout = 60
@@ -121,15 +135,28 @@ def check_scanners_for_errors(popens):
     # Firstly, wait up to 1 second to see if we've opened a log file for each scanner. The scanners can't really be
     # considered opened Until this has happened.
     scanner_log_files = glob.glob(eventscanner_path + "*")
+    ps = None
     logging.info(f"Waiting up to {timeout} seconds for scanners to start. Waiting for all log files to appear.")
+    logged_found_all = False
     while time.time() <= now + timeout:
-        if len(scanner_log_files) == len(popens):
-            break
-        else:
+        scanner_log_files = glob.glob(eventscanner_path + "*")
+        ps = get_vega_stream_processes()
+        if len(ps) < len(popens):
+            logging.info(f"Waiting for {len(popens)} vega stream processes. Found: {len(ps)}")
             time.sleep(0.2)
-            scanner_log_files = glob.glob(eventscanner_path + "*")
-    all_logs_found = len(scanner_log_files) == len(popens)
-    logging.info(f"Found all logs: {all_logs_found}. Now checking error states of scanner processes.")
+            continue
+        elif not logged_found_all:
+            logged_found_all = True
+            logging.info(f"Found all expected vega stream processes.")
+        if len(scanner_log_files) < len(popens):
+            logging.info(f"Waiting for {len(popens)} event log files. Found: {len(scanner_log_files)}")
+            time.sleep(0.2)
+            continue
+        else:
+            logging.info(f"Found all expected log files.")
+            break
+    all_found = len(scanner_log_files) == len(popens) and len(ps) >= len(popens)
+    logging.info(f"Found all logs and vegatools stream processes: {all_found}. Now checking error states of scanner processes.")
     # Save this result, but first check all the popens, since their stdout/err gives more useful logging.
     any_failed = False
     for popen in popens:
@@ -138,7 +165,7 @@ def check_scanners_for_errors(popens):
             out, err = popen.communicate()
             logging.error(f"Error starting scanner: \n{out}\n{err}")
     assert not any_failed, "Failed to start all scanners. Please check the logs."
-    assert all_logs_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
+    assert all_found, f"Did not start all scanners. Expected: {len(popens)} files, found: {len(scanner_log_files)}"
     logging.info(f"All scanners started successfully.")
 
 
@@ -177,11 +204,13 @@ def kill_scanners():
     event_scanner_list = []
 
 
-def restart_scanners():
+def restart_scanners(clean=True):
+    logging.info(f"Restarting scanners in clean mode: {clean}")
     kill_scanners()
     kill_vegatools()
-    clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    start_scanners()
+    if clean:
+        clean_eventscanner_dir()  # Can only do this once existing processes have been killed
+    start_scanners(clean=clean)
 
 
 def get_caller_doc():
@@ -234,10 +263,6 @@ def set_up(request, channel_setup, context):
     # Use the same python binary we're using to run the tests.
     start_scanners()
 
-    # store all network params from datanode ListNetworkParameters which are our network startup values
-    logging.info(f"Storing startup genesis network params")
-    context[network_params] = {d['key']:d['value'] for d in networkMod.GetNetworkParams()['networkParameters']}
-    context['pubkey:eth_address'] = []
     yield
     kill_scanners()
     flush_logging()
@@ -356,10 +381,3 @@ def save_logs(request, last_lines=None):
                 os.remove(new_file_path)
             with open(new_file_path, 'w') as new_file:
                 new_file.writelines(lines[start_copy_from:])
-
-
-
-
-
-
-

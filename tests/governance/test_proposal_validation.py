@@ -56,7 +56,7 @@ def test_reached_threshold_proposer(context):
     proposal.propose(proposer)
     assert proposal.enacted
     utils.pause_until_new_epoch()
-    assert governMod.CheckNetworkParam('governance.proposal.updateNetParam.minEnact', "5s")
+    governMod.check_network_param('governance.proposal.updateNetParam.minEnact', "5s")
 
     low_proposer = context['less_stake_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='reward.staking.delegation.maxPayoutPerParticipant', valChange='0')
@@ -839,7 +839,7 @@ def test_proposal_impacted_by_requiredMajority_change(context):
     as they have their own copy of this value. (0028-GOVE-055)
 
     """
-    assert governMod.CheckNetworkParam(key='governance.proposal.market.requiredMajority', val='0.66')
+    governMod.check_network_param(key='governance.proposal.market.requiredMajority', val='0.66')
     proposer = context['threshold_proposer_traders'][0]
     voter1 = context['threshold_voter_traders'][0]
     voter2 = context['threshold_voter_traders'][1]
@@ -1275,8 +1275,8 @@ def test_participation_rate_and_majority_success_can_be_queried_separately_via_a
     participation = proposal_details["requiredParticipation"]
     majority = proposal_details["requiredMajority"]
     # compare to the values from general network parameters
-    governMod.CheckNetworkParam("governance.proposal.asset.requiredMajority", majority)
-    governMod.CheckNetworkParam("governance.proposal.asset.requiredParticipation", participation)
+    governMod.check_network_param("governance.proposal.asset.requiredMajority", majority)
+    governMod.check_network_param("governance.proposal.asset.requiredParticipation", participation)
 
 
 @pytest.mark.full

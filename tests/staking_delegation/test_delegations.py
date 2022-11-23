@@ -43,7 +43,7 @@ def test_delegation_memory_limit(context):
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
-        governMod.CheckNetworkParam('validators.epoch.length', epoch_len)
+        governMod.check_network_param('validators.epoch.length', epoch_len)
 
     utils.pause_until_new_epoch()  # enact epoch len
 

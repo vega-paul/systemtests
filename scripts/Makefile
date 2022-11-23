@@ -136,44 +136,59 @@ vegacapsule-prepare:
 	@echo "Preparing environment for vegacapsule: End"
 
 
-
-.PHONY: vegacapsule-build-vegacapsule
-vegacapsule-build-vegacapsule:
+.PHONY: build-vegacapsule
+build-vegacapsule:
 	@echo "Build vegacapsule: Start"
 	@cd "${VEGACAPSULE_DIR}" && GOOS="" go build -o ./vegacapsule-${GOARCH} ./main.go
 	@cd "${VEGACAPSULE_DIR}" && GOOS="linux" go build -o ./vegacapsule-linux ./main.go
 	@echo "Build vegacapsule: End"
 
 
-.PHONY: vegacapsule-build-vega-tools
-vegacapsule-build-vega-tools:
+.PHONY: build-vega-tools
+build-vega-tools:
 	@echo "Build vegatools: Start"
 	@cd "${VEGATOOLS_DIR}" && GOOS="" go build -o ./vegatools-${GOARCH} ./main.go
 	@echo "Build vegatools: End"
 
 
-.PHONY: vegacapsule-build-vega-core
-vegacapsule-build-vega-core:
+.PHONY: build-vega-core
+build-vega-core:
 	@echo "Build vega core: Start"
+	@cd "${VEGA_DIR}" && echo "Version is"`cat version/version.go | grep 'v[0-9].'` | sed 's/cliVersion = //g'
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-${GOARCH} ./cmd/vega
 	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-linux ./cmd/vega
 	@echo "Build vega core: End"
 
-.PHONY: vegacapsule-build-visor
-vegacapsule-build-visor:
+.PHONY: build-vega-core-upgrade-version
+build-vega-core-upgrade-version:
+	@echo "Building vega core upgrade version: Start"
+	@echo "Modifying vega version.go"
+	@cd "${VEGA_DIR}" && cp version/version.go version/version.go.bk && \
+		sed -i 's/"v0.*"/"v99.99.0+dev"/g' version/version.go
+	@cd "${VEGA_DIR}" && echo "Version is"`cat version/version.go | grep 'v[0-9].'` | sed 's/cliVersion = //g'
+	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-v99.99.0+dev-${GOARCH} ./cmd/vega
+	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-v99.99.0+dev-linux ./cmd/vega
+	@echo "Resetting vega version.go"
+	@cd "${VEGA_DIR}" && mv version/version.go.bk version/version.go
+	@echo "Building vega core upgrade version: Start"
+
+.PHONY: build-visor
+build-visor:
 	@echo "Build visor: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
 	@echo "Build visor core: End"
 
-.PHONY: vegacapsule-rebuild
-vegacapsule-rebuild: check \
+.PHONE: rebuild
+rebuild: check \
 		 vegacapsule-prepare \
-		 vegacapsule-build-vegacapsule \
-		 vegacapsule-build-vega-core \
-		 vegacapsule-build-visor \
-		 vegacapsule-build-vega-tools \
+		 build-vegacapsule \
+		 build-vega-core \
+		 build-vega-core-upgrade-version \
+		 build-visor \
+		 build-vega-tools \
 		 build-test-proto \
 		 poetry-install
+
 	@echo "Preparing directory structure for system-tests in ${TESTS_DIR}: Start"
 	@rm "${VEGACAPSULE_BIN}" 2> /dev/null || echo "$(call unquote,$(VEGACAPSULE_BIN)) does not need to be removed. Ignoring...";
 	@cd "${TESTS_DIR}" \
@@ -183,6 +198,7 @@ vegacapsule-rebuild: check \
 		&& cp "${VEGACAPSULE_DIR}/vegacapsule-${GOARCH}" "${VEGACAPSULE_BIN}" \
 		&& cp "${VEGA_DIR}/vega-linux" "${VEGA_BIN_LINUX}" \
 		&& cp "${VEGA_DIR}/vega-${GOARCH}" "./vega" \
+		&& cp "${VEGA_DIR}/vega-v99.99.0+dev-${GOARCH}" "./vega-v99.99.0+dev" \
 		&& cp "${VEGA_DIR}/visor-${GOARCH}" "./visor" \
 		&& cp "${VEGATOOLS_DIR}/vegatools-${GOARCH}" "./vegatools"
 	@echo "=== Prepare successful ==="
@@ -195,24 +211,23 @@ poetry-install:
 		&& PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring poetry install --no-interaction
 	@echo "Poetry install: End"
 
-# The vegacapsule-start-nomad-only has no dependencies because we do not want to run them in jenkins file.
+# The start-nomad-only has no dependencies because we do not want to run them in jenkins file.
 # We need to start nomad as a daemon
-.PHONY: vegacapsule-start-nomad-only
-vegacapsule-start-nomad-only:
+.PHONY: start-nomad-only
+start-nomad-only:
 	@echo "Starting nomad server"
 	cd "${TESTS_DIR}" && ./vegacapsule nomad --nomad-config-path "${SYSTEM_TEST_DIR}/vegacapsule/nomad_config.hcl"
 
-.PHONY: vegacapsule-start-nomad
-vegacapsule-start-nomad: \
-	vegacapsule-rebuild \
-	vegacapsule-start-nomad-only
+.PHONY: start-nomad
+start-nomad: \
+	rebuild \
+	start-nomad-only
 
 
-.PHONY: vegacapsule-cleanup
-vegacapsule-cleanup: check
-	@echo "Cleanup vegacapsule: Start"
-	@cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
-	@rm -rf "${NETWORK_HOME_PATH}" 2> /dev/null || echo "No need to remove ${NETWORK_HOME_PATH}"
+.PHONY: cleanup
+cleanup: check
+	@echo "Cleanup: Start"
+	@cd "${TESTS_DIR}" && ./vegacapsule network destroy --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
 	@pkill -9 visor || echo "No visor orphan is running"
@@ -226,22 +241,22 @@ vegacapsule-cleanup: check
 	@echo "Cleanup vegacapsule: End"
 
 # The start network step(generate, start network, setup multisig) is split into multiple steps because
-# we are calling them in the jenkins separatelly. More over, the setup-multisig is not called in all of the
+# we are calling them in the jenkins separately. More over, the setup-multisig is not called in all of the
 # pipelines (for example we do not call it in the mainnet checkpoint test)
-.PHONY: vegacapsule-generate-network
-vegacapsule-generate-network: check
+.PHONY: generate-network
+generate-network: check
 	@echo "Generate network: Start"
 	@if [ ! -e "${NETWORK_HOME_PATH}" ]; then \
-		cd "${TESTS_DIR}" && ./vegacapsule network generate \
+		cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" ./vegacapsule network generate \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \
 			--home-path ${NETWORK_HOME_PATH} ; \
 	fi;
 	@echo "Generate network: End"
 
-.PHONY: vegacapsule-start-network-only
-vegacapsule-start-network-only: check
+.PHONY: start-network-only
+start-network-only: check
 	@echo "Start network: Start"
-	@cd "${TESTS_DIR}" && vegacapsule network start --home-path "${NETWORK_HOME_PATH}" --do-not-stop-on-failure;
+	@cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" vegacapsule network start --home-path "${NETWORK_HOME_PATH}" --do-not-stop-on-failure;
 
 	@cd "${TESTS_DIR}" && mkdir -p ${NETWORK_HOME_PATH}/smartcontracts \
 	&& ./vegacapsule state get-smartcontracts-addresses --home-path "${NETWORK_HOME_PATH}/" \
@@ -249,22 +264,21 @@ vegacapsule-start-network-only: check
 	&& ./vegacapsule nodes ls-validators --home-path "${NETWORK_HOME_PATH}/" > "${NETWORK_HOME_PATH}/validators.json"
 	@echo "Start network: End"
 
-.PHONY: vegacapsule-setup-multisig
-vegacapsule-setup-multisig:
+.PHONY: setup-multisig
+setup-multisig:
 	@echo "Setup network multisig: Start"
 	@cd "${TESTS_DIR}" && ./vegacapsule ethereum wait \
 	   && ./vegacapsule ethereum multisig init --home-path "${NETWORK_HOME_PATH}"
 	@echo "Setup network multisig: End"
 
-.PHONY: vegacapsule-start-network
-vegacapsule-start-network: \
-	vegacapsule-generate-network \
-	vegacapsule-start-network-only \
-	vegacapsule-setup-multisig
+.PHONY: start-network
+start-network: \
+	generate-network \
+	start-network-only \
+	setup-multisig
 
-
-.PHONY: vegacapsule-stop-network
-vegacapsule-stop-network: check
+.PHONE: stop-network
+stop-network: check
 	@echo "Stop vegacapsule network: Start"
 	cd "${TESTS_DIR}" && ./vegacapsule network stop --home-path "${NETWORK_HOME_PATH}"
 	@echo "Stop vegacapsule network: End"
@@ -284,13 +298,6 @@ build-test-proto:
 			make proto
 	@echo "Build test proto: End"
 
-
-.PHONY: vegacapsule-build
-vegacapsule-build: vegacapsule-rebuild
-
-.PHONY: rebuild
-rebuild: check \
-		 vegacapsule-build-vega-core
 
 .PHONY: run-tests
 run-tests: check
@@ -323,7 +330,7 @@ print-docker-containers-logs:
 	@echo "Print Docker Container Logs: End"
 
 .PHONY: build-binaries
-build-binaries: vegacapsule-rebuild
+build-binaries: rebuild
 
 
 test: run-tests
@@ -331,9 +338,18 @@ tests: test
 vegacapsule-test: test
 log: print-docker-containers-logs
 logs: log
-cleanup: vegacapsule-cleanup
-start-network: vegacapsule-start-network
-stop-network: vegacapsule-stop-network
-start-nomad: vegacapsule-start-nomad
-build: vegacapsule-build
+vegacapsule-cleanup: cleanup
+vegacapsule-generate-network: generate-network
+vegacapsule-setup-multisig: setup-multisig
+vegacapsule-start-network: start-network
+vegacapsule-start-network-only: start-network-only
+vegacapsule-stop-network: stop-network
+vegacapsule-start-nomad: start-nomad
+vegacapsule-start-nomad-only: start-nomad-only
+vegacapsule-build-vega-core: build-vega-core
+vegacapsule-build-data-node: build-data-node
+vegacapsule-build-vega-wallet: build-vega-wallet
+vegacapsule-build-vegacapsule: build-vegacapsule
+vegacapsule-build-visor: build-visor
+vegacapsule-build: build
 prepare: check

@@ -2,22 +2,24 @@ name = "genesis"
 
 [vega]
   [vega.binary]
-    # Current vega binary is automatically copied to genesis folder by Vegacapsule
-    path = "/workspace/networkdata/vega-55.2-amd64"
+    # Upgrade binary is annoyingly not copied, so have to tell it where it lives.
+    path = "../../../../vega-v99.99.0+dev"
     args = ["node",
       "--home", "{{ .NodeSet.Vega.HomeDir }}",
       "--tendermint-home", "{{ .NodeSet.Tendermint.HomeDir }}",
       "--nodewallet-passphrase-file", "{{ .NodeSet.Vega.NodeWalletPassFilePath }}",
     ]
   [vega.rpc]
-    socketPath = "/tmp/vega-{{ .NodeSet.Index }}.sock"
+    socketPath = "{{ .NodeSet.Vega.GeneratedService.HomeDir }}/vega.sock"
     httpPath = "/rpc"
 
 {{ if .NodeSet.DataNode }}
 [data_node]
     [data_node.binary]
-    path = "/workspace/networkdata/data-node-55.2-amd64"
-    args = ["node",
+    # Upgrade binary is annoyingly not copied, so have to tell it where it lives.
+    path = "../../../../vega-v99.99.0+dev"
+    args = ["datanode", "node",
       "--home", "{{ .NodeSet.DataNode.HomeDir }}", "--sqlstore.wipe-on-startup=false",
+      "--dehistory.wipe-on-startup=false",
     ]
 {{ end }}
