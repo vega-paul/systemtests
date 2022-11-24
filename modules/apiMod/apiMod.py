@@ -250,6 +250,17 @@ def get_graphql_queries_from_file():
     graphql_queries = graphql_queries.replace("subscription", "query subscription")
     graphql_queries = graphql_queries.replace("fragment", "query fragment")
     graphql_queries = " ".join(graphql_queries.split())
+    # TODO: To be deleted once the front end query is updated
+    graphql_queries = graphql_queries.replace("query ExplorerAsset($id: ID!) { asset(id: $id)",
+                                              "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)")
+    graphql_queries = graphql_queries.replace("query ExplorerMarket($id: ID!) { market(id: $id)",
+                                              "query ExplorerMarket($marketId: ID!) { market(id: $marketId)")
+    graphql_queries = graphql_queries.replace("query ExplorerNode($id: ID!) { node(id: $id)",
+                                              "query ExplorerNode($nodeId: ID!) { node(id: $nodeId)")
+    graphql_queries = graphql_queries.replace("query ExplorerNodeVote($id: ID!) { withdrawal(id: $id)",
+                                              "query ExplorerNodeVote($nodeId: ID!) { withdrawal(id: $withdrawalId)")
+    graphql_queries = graphql_queries.replace("deposit(id: $id) ",
+                                              "deposit(id: $depositId) ")
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
