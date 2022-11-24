@@ -39,8 +39,8 @@ def test_datanode_list_history_segments(context):
 
     # If the network has just been started , then there won't be enough / any history segments in the datanode
     # In that case wait for at least 5 history segments to be created and then continue with the test
-    if curr_block_height < dehistory_snapshot_interval * 5:
-        utils.pause_for_n_blocks((dehistory_snapshot_interval * 5) - curr_block_height)
+    if curr_block_height < dehistory_snapshot_interval * 10:
+        utils.pause_for_n_blocks((dehistory_snapshot_interval * 10) - curr_block_height)
         curr_block_height = int(stats.statistics.block_height)
     # Calculate expected number of history segments
     count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
@@ -95,6 +95,7 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     context["restored_datanodes"].append(new_datanode.get_name())
     # Wait for the datanode to start properly before proceeding with the test
     networkMod.wait_for_datanode_to_start(datanode_home=datanode_home)
+    new_datanode.wait_until_ready()
 
     # List of history segments in new datanode
     history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
@@ -170,8 +171,9 @@ def test_datanode_history_segments_are_deterministic(context):
     context["restored_datanodes"].append(new_dehistory_datanode.get_name())
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
 
-    # Wait for some epochs for data node to catch up and start processing new blocks
-    utils.pause_until_new_epoch(no_epochs=5)
+    # Wait for the data nodes to catch up and start processing new blocks
+    new_datanode.wait_until_ready()
+    new_dehistory_datanode.wait_until_ready()
 
     # Next retrieve the history segments golden node and other nodes created above
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
@@ -253,5 +255,4 @@ def get_history_segment_to_fetch():
     hist_seg_to_fetch = hist_seg_to_fetch[1]
 
     return hist_seg_to_fetch
-
 
