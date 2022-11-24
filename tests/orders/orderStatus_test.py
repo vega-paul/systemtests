@@ -277,13 +277,19 @@ def test_wash_trade_status(context, filled, resulting_status, reason):
     ordersMod.wait_for_order_status(order_ref=ref_sell, status=resulting_status, timeout=20)
     assert ordersMod.Get_Order_ByRef(ref_sell)['reason'] == reason
 
-
+@pytest.mark.parametrize('tforce', [
+    ("GTC"),
+    ("FOK")])
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_wash_trade_existing_fills_status(context):
+def test_wash_trade_existing_fills_status(context, tforce):
     """
     Any existing fills that happen before the wash trade is identified will be kept.
     The orders should be both "partially filled" and "rejected to prevent wash trade" (0024-OSTA-006)
+
+    FOK rules still apply for wash trading so if a wash trade
+    is identified before the full amount of the order is complete, the order will be stopped and nothing filled.
+    (0024-OSTA-007)
     """
     market_id = context['order_status_market']
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
@@ -292,10 +298,10 @@ def test_wash_trade_existing_fills_status(context):
     tr3 = context['order_status_traders'][2]
 
     order_profile_dict = [
-        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'buy_partially_filled_trade'},
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_5'},
-        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_3'},
-        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'sell_self_trade_vol_2'},
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': tforce, 'ord_ref':'buy_partially_filled_trade'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': tforce, 'ord_ref':'sell_filled_trade_vol_5'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': tforce, 'ord_ref':'sell_filled_trade_vol_3'},
+        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': tforce, 'ord_ref':'sell_self_trade_vol_2'},
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
@@ -565,14 +571,16 @@ def test_missing_general_account(context):
     Order reason of "ORDER_ERROR_MISSING_GENERAL_ACCOUNT"
     user does not have a general account with the asset required for the market (0024-OSTA-028)
     """
-    traders_wo_general_account = marketsTrading.traders(context, count=1, deposit=False, trader_type='trader_wo_general_account')
+    traders_wo_general_account = marketsTrading.traders(context, count=1, asset_to_deposit='dummy_asset', deposit_amount=1, trader_type='trader_wo_general_account')
     trader_wo_general_account = traders_wo_general_account[0]
 
+    tr1 = context['order_status_traders'][0]
+
     market_id = context['order_status_market']
-    ordersMod.reset_market(context, market_id, traders=trader_wo_general_account, state_reqd='TRADING_MODE_CONTINUOUS')
+    ordersMod.reset_market(context, market_id, traders=tr1, state_reqd='TRADING_MODE_CONTINUOUS')
 
     wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
-                                                   side='Buy', price=1000, trader=context['trader_wo_general_account'],
+                                                   side='Buy', price=1000, trader=trader_wo_general_account,
                                                    tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
                                                    confirm_order=True, already_scaled=True)
     # accountsMod.GetPartyAccountBal(context, trader_wo_general_account, 'General')
