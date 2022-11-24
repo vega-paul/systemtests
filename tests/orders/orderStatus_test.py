@@ -479,3 +479,75 @@ def test_pegged_order_wo_reference_price(context):
                                                     confirm_order=False,
                                                     )
     assert 'order_submission.pegged_order.reference' and 'is required' in wallet_response
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_buy_pegged_order_ask_price(context):
+    """
+    Order reason of "ORDER_ERROR_BUY_CANNOT_REFERENCE_BEST_ASK_PRICE" buy pegged order cannot reference the ask price
+    (0024-OSTA-024)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side="Buy",
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef="bestOfferPrice",
+                                                    pegOffset=10,
+                                                    ord_ref='pegged_order_wo_reference_price',
+                                                    confirm_order=False,
+                                                    )
+    assert 'order_submission.pegged_order.reference' and 'cannot have a reference of type BEST_ASK when on BUY side' in wallet_response
+
+
+@pytest.mark.parametrize('side, peg_ref , reference_type, error_side', [
+    ("Buy", "bestOfferPrice", "BEST_ASK", "BUY"),
+    ("Sell", "bestBidPrice", "BEST_BID", "SELL")])
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_buy_pegged_order_offset(context, side, peg_ref, reference_type, error_side):
+    """
+    Order reason of "ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO" pegged order offset must be >0
+    when referencing MID price (0024-OSTA-025)
+
+    Order reason of "ORDER_ERROR_SELL_CANNOT_REFERENCE_BEST_BID_PRICE" sell pegged order cannot reference the bid price
+    (0024-OSTA-026)
+    """
+
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side=side,
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef=peg_ref,
+                                                    pegOffset=10,
+                                                    ord_ref=side + '_pegged_order_offset_cannot_reference_' + peg_ref,
+                                                    confirm_order=False,
+                                                    )
+    assert 'order_submission.pegged_order.reference' and 'cannot have a reference of type ' + reference_type + ' when on ' + error_side + ' side' in wallet_response
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_insufficient_asset_balance(context):
+    """
+    Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
+    user does not have enough of the asset or does not have an account at all (0024-OSTA-027)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders_low'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders_low'][0]
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                   side='Buy', price=1000, trader=tr1,
+                                                   tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
+                                                   confirm_order=True, already_scaled=True)
+    assert 'not_enough_asset_balance' in wallet_response
