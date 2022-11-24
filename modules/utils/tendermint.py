@@ -13,13 +13,15 @@ def transaction_verify(txHash):
     logging.info(f"Transaction found at block height: {response.json()['result']['height']}")
 
 
-def trusted_block_hash():
+def trusted_block_hash(block_height=None):
     """
     Request the latest block data from tendermint and return the trusted height/hash that can be used
     for tendermint's statesync
     """
-    
-    url = settings.get_base_url()["tendermint_node"] + "/block"
+    if block_height is None:
+        url = settings.get_base_url()["tendermint_node"] + "/block"
+    else:
+        url = settings.get_base_url()["tendermint_node"] + "/block?height=" + str(block_height)
     logging.info(f"Making request to: {url}")
     response = requests.get(url)
     assert "result" in response.json(), f"could not query block information from tendermint"
