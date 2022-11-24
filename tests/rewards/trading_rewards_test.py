@@ -1983,22 +1983,23 @@ def test_graphql_queries(context):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
+
     # Start the data node
-    new_dehistory_datanode.start()
+    new_dehistory_datanode.start(snapshot="old_snapshot")
+
     # Add the restored data node to the context so we can remove the node it when tearing down
     context["restored_datanodes"].append(new_dehistory_datanode.get_name())
+
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
-    # Wait for the datanode to start properly before proceeding with the test
-    networkMod.wait_for_datanode_to_start(datanode_home=new_dehistory_datanode_home)
+
     restored_dehistory_node_url = settings.get_restored_datanode_url(datanode_index=new_dehistory_datanode.get_index())
 
-    utils.pause_until_new_epoch()
-    # Retrieve active peers for the data node
-    active_peers = networkMod.get_active_peers_for_node(datanode_home=new_dehistory_datanode_home)
-    logging.info(f"Active peers for datanode {new_dehistory_datanode_home} is {active_peers}")
+    # Wait for the datanode to start properly before proceeding with the test
+    networkMod.wait_for_datanode_to_start(datanode_home=new_dehistory_datanode_home)
+    new_dehistory_datanode.wait_until_ready()
 
-    # Wait for the restored datanode to catch up
-    networkMod.wait_for_restored_datanode_to_catchup(datanode_home=new_dehistory_datanode_home)
+    # Wait for a fresh epoch to start so that the data retrieved from source and restored data node are the same
+    utils.pause_until_new_epoch()
 
     # Set the input parameters required to run the graphql queries
     node_details = networkMod.get_node_details()

@@ -12,6 +12,9 @@ from modules.marketTrad.marketsTrading import (
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
+from modules.walletMod import walletsMod
+from settings import *
+from modules.acctsMod import accountsMod
 
 
 @pytest.fixture(scope='module')
@@ -164,3 +167,109 @@ def test_market_lifecycle(
     logging.info("Settle the market")
     oracle.send_settlement_data('1300')
     wait_for_market_settled(_market.id)
+
+
+@pytest.mark.full
+@pytest.mark.market_lifecycle
+def test_market_cancelled(
+        context,
+        proposer,       
+        asset,       
+):
+    """
+    0043-MKTL-003 - Market never leaves opening auction, trading terminated trigger rings, market cancelled
+    """
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True,
+                                     deposit=True,
+                                     asset_to_deposit=context["AssetID"])  # Only need three traders for this test
+    oracle = governMod.Oracle(context,
+                              proposer,
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                              # avoid interference with other oracles
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                              termination_value="True",
+                              )
+
+    ruser = utils.stringRand(10)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
+                          )
+    market = governMod.Market(context, 
+        proposer=ruser, 
+        assetId=context["AssetID"], 
+        oracle=oracle,
+        enactTimeOffset=3 * 24 * 60 * 60, 
+    )
+    market.propose(proposer, state="Passed")
+    wait_for_market_state(market.id, 'STATE_PENDING')
+
+    buy_shape = [[2, "bestBidPrice", 50],[7, "midPrice", 100]]
+    sell_shape = [[13, "bestOfferPrice", 50], [5, "midPrice", 150]]  
+
+    # submit LP
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market.id,
+        trader=ruser,
+        commitment=200000,
+        fee="0.01",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10)
+    )
+    # assert result hash is correct
+    assert result.get("txHash") != ""
+   
+    accountsMod.WaitUpdatePartyAccountBal(context,
+        party=ruser, accType="General", assetId=context["AssetID"], expbal=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=49800000)
+    )    
+    assert (
+        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market.id)
+        == astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=200000)
+    )
+
+    # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
+    order_profile_dict = [       
+        {
+            "market": market.id,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market.id,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    assert get_market(marketId=market.id)["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
+    
+    # terminate the market prematurely to get it cancelled
+    oracle.send_message({oracle.termination_key_name: "True"})
+
+    # wait for the market to get cancelled
+    wait_for_market_state(market.id, "STATE_CANCELLED", timeout=10)
+    
+    # expect the general balance of the LP provider to have gone back to what it was
+    accountsMod.WaitUpdatePartyAccountBal(context,
+        party=ruser, accType="General", assetId=context["AssetID"], expbal=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=50000000)
+    )
+    

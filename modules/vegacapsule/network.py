@@ -565,13 +565,30 @@ class Node:
         """
         Start the node
         """
-        assert snapshot in { None, "local", "statesync", "manual"}, f"unsupported snapshot start type {snapshot}"
+        assert snapshot in { None, "local", "statesync", "manual", "old_snapshot"}, f"unsupported snapshot start type {snapshot}"
 
         tm_config = self.read_tm_config()
         vega_config = self.read_vega_config()
         if snapshot == "statesync":
             trust_height, trust_hash = tendermint.trusted_block_hash()
             
+            tm_config["statesync"]["enable"] = "true"
+            tm_config["statesync"]["trust_height"] = trust_height
+            tm_config["statesync"]["trust_hash"] = trust_hash
+
+        if snapshot == "old_snapshot":
+            trust_height, trust_hash = tendermint.trusted_block_hash()
+
+            # Retrieve the network param to calculate the expected number of history segments
+            dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+            # Calculate the block height of a snapshot thats 3 behind
+            snapshot_block_height = int(
+                int(trust_height) / dehistory_snapshot_interval) * dehistory_snapshot_interval - 2 * dehistory_snapshot_interval
+
+            vega_config["Snapshot"]["StartHeight"] = snapshot_block_height
+            # Now retrieve and store the trusted block height and hash for the snapshot block
+            trust_height, trust_hash = tendermint.trusted_block_hash(block_height=snapshot_block_height)
+
             tm_config["statesync"]["enable"] = "true"
             tm_config["statesync"]["trust_height"] = trust_height
             tm_config["statesync"]["trust_hash"] = trust_hash

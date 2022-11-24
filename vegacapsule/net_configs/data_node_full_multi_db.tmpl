@@ -55,7 +55,7 @@ GatewayEnabled = true
   [DeHistory.Store]
     UseIpfsDefaultPeers = false
     IDSeed = "{{.GetDehistoryPeerIDSeed .NodeNumber}}"
-    BootstrapPeers = ["/ip4/127.0.0.1/tcp/4025/ipfs/{{.GetDehistoryPeerID 2}}"]
+    BootstrapPeers = ["/ip4/127.0.0.1/tcp/4025/ipfs/{{.GetDehistoryPeerID 2}}", "/ip4/127.0.0.1/tcp/4055/ipfs/{{.GetDehistoryPeerID 5}}"]
     SwarmPort = 40{{.NodeNumber}}5
     StartWebUI = false
     WebUIPort = 50{{.NodeNumber}}5
