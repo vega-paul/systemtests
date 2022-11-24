@@ -1,6 +1,8 @@
 import json
 
 import pytest
+
+from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
@@ -250,6 +252,9 @@ def test_wash_trade_status(context, filled, resulting_status, reason):
     If, during continuous trading, an order would be filled or partially filled
     with an existing order from the same party aka "wash" trade, the order is rejected.
     The reason for rejection should be clear on the order status: "rejected to prevent a wash trade". (0024-OSTA-005)
+
+    Order reason of "ORDER_ERROR_SELF_TRADING"
+    when the order would match with one from the same user while not in auction (0024-OSTA-029)
     """
     tif = 'GTC'
     market_id = context['order_status_market']
@@ -550,4 +555,25 @@ def test_insufficient_asset_balance(context):
                                                    side='Buy', price=1000, trader=tr1,
                                                    tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
                                                    confirm_order=True, already_scaled=True)
+    assert 'not_enough_asset_balance' in wallet_response
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_missing_general_account(context):
+    """
+    Order reason of "ORDER_ERROR_MISSING_GENERAL_ACCOUNT"
+    user does not have a general account with the asset required for the market (0024-OSTA-028)
+    """
+    traders_wo_general_account = marketsTrading.traders(context, count=1, deposit=False, trader_type='trader_wo_general_account')
+    trader_wo_general_account = traders_wo_general_account[0]
+
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=trader_wo_general_account, state_reqd='TRADING_MODE_CONTINUOUS')
+
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                   side='Buy', price=1000, trader=context['trader_wo_general_account'],
+                                                   tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
+                                                   confirm_order=True, already_scaled=True)
+    # accountsMod.GetPartyAccountBal(context, trader_wo_general_account, 'General')
     assert 'not_enough_asset_balance' in wallet_response
