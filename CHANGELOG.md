@@ -74,6 +74,7 @@
 - [1351](https://github.com/vegaprotocol/system-tests/pull/1351) - Fix LNL test scenario and add docs
 - [1355](https://github.com/vegaprotocol/system-tests/pull/1355) - Enable De-History
 - [1384](https://github.com/vegaprotocol/system-tests/pull/1384) - Fetch Front End `GraphQL` queries from `GitHub` when running `GraphQL` tests
+- [1371](https://github.com/vegaprotocol/system-tests/issues/1371) - Added cover for network wide limits `0078-NWLI spec`
 - [1423](https://github.com/vegaprotocol/system-tests/pull/1423) - Added cover for `0043-MKTL-003`
 
 ### 🔨 Chores
