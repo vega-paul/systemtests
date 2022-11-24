@@ -164,7 +164,8 @@ build-vega-core-upgrade-version:
 	@echo "Building vega core upgrade version: Start"
 	@echo "Modifying vega version.go"
 	@cd "${VEGA_DIR}" && cp version/version.go version/version.go.bk && \
-		sed -i 's/"v0.*"/"v99.99.0+dev"/g' version/version.go
+		cat version/version.go | sed 's/"v0.*"/"v99.99.0+dev"/g' > version/version-up.go && \
+		rm version/version.go && mv version/version-up.go version/version.go
 	@cd "${VEGA_DIR}" && echo "Version is"`cat version/version.go | grep 'v[0-9].'` | sed 's/cliVersion = //g'
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./vega-v99.99.0+dev-${GOARCH} ./cmd/vega
 	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-v99.99.0+dev-linux ./cmd/vega
