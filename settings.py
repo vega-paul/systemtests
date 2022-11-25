@@ -769,6 +769,10 @@ orderErrorDict = {
         "Val": vega_pb2.OrderError.ORDER_ERROR_MARKET_CLOSED,
         "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_MARKET_CLOSED),
     },
+    "TooManyPeggedOrders": {
+        "Val": vega_pb2.OrderError.ORDER_ERROR_TOO_MANY_PEGGED_ORDERS,
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_TOO_MANY_PEGGED_ORDERS),
+    }
 }
 
 proposalErrDict = {
