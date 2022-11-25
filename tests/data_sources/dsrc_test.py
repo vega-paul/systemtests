@@ -15,6 +15,7 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 import settings
+from modules.acctsMod.accountsMod import CheckAccBalances
 
 
 @pytest.fixture(scope='module')
@@ -834,3 +835,144 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
    ordersMod.reset_market(context, market.id, keep_orders=True)
    oracle.send_message({oracle.termination_key_name: "True", oracle.settlement_key_name: "135"})
    wait_for_market_settled(market.id)
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_oracle_update_after_termination(
+        context,
+        proposer,
+        asset,
+        traders
+):
+    """
+    0048-DSRI-013 - change the trading termination oracle to time based after the market is already terminated. 
+    """    
+    oracle = governMod.Oracle(context,
+                              proposer,
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",  
+                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                              termination_value="True",
+                              )
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer)
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+    ordersMod.limit_order_submit(
+        context,
+        market=_market.id,
+        size=5,
+        price=1000,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+    )
+    order2ref, _ = ordersMod.limit_order_submit(
+        context,
+        market=_market.id,
+        size=5,
+        price=1000,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+        confirm_order=True,
+    )
+    WaitOrderFilled(order2ref)
+
+    # terminate the market
+    oracle.send_message({oracle.termination_key_name: "True"})
+    marketsTrading.wait_for_market_terminated(_market.id)
+
+    # market is now terminated. let's update the market and set a time based oracle
+    updated_market = governMod.UpdateMarket(context, _market.id, proposer,
+                                  oracle_termination_key_name='vegaprotocol.builtin.timestamp',
+                                  oracle_termination_condition="GtThanEqual",
+                                  oracle_termination_value=str(int(time.time() + 60)),
+                                )
+    updated_market.propose(proposer)
+
+     # now update again the oracle termination to a time based that's already expired 
+    updated_market = governMod.UpdateMarket(context, _market.id, proposer,
+                                  oracle_termination_key_name='vegaprotocol.builtin.timestamp',
+                                  oracle_termination_condition="GtThanEqual",
+                                  oracle_termination_value=str(int(time.time() + 15)),
+                                )
+    updated_market.propose(proposer)
+
+    # wait for the time based termination to tick
+    time.sleep(15)
+
+    # now try to settle the market. 
+    oracle.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(_market.id)
+
+    # see that all has been tidied up
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=_market.id)    
+    for node in all_lp_for_market.get('liquidityProvisions').get('edges'):
+        assert 'STATUS_STOPPED' == node.get('node').get('status')
+
+    margin_balances = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN", market=_market.id)
+    for m in margin_balances:
+        assert 0 == m
+
+@pytest.mark.full
+@pytest.mark.oracles
+def test_terminating_multiple_time_based_markets(
+        context,
+        proposer,
+        asset,
+        traders
+):
+    """
+    # 0048-DSRI-014
+    Multiple markets with time based termination are terminated at different times and settled successfully
+    """
+    first_termination = str(int(time.time() + 60))
+    second_termination = str(int(time.time() + 90))
+
+    traders = marketsTrading.traders(context, count=3, new_trader_set=True,
+                                     deposit=True,
+                                     deposit_amount=20000000000000) 
+
+    oracle1 = governMod.OracleInternal(context,
+                              traders[0],
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),                                                                              
+                              termination_value=first_termination,
+                              )
+    oracle2 = governMod.OracleInternal(context,
+                            traders[1],
+                            settlement_key_name="oracle.test.settlement" + utils.stringRand(5),                                                                              
+                            termination_value=first_termination,
+                            )
+    
+    oracle3 = governMod.OracleInternal(context,
+                              traders[2],
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                              termination_value=second_termination,
+                              )
+    
+    markets = []
+    for oracle in [oracle1, oracle2, oracle3]:
+        m = governMod.Market(context, proposer=proposer, oracle=oracle)
+        m.propose(proposer)
+        ordersMod.reset_market(context, m.id, keep_orders=True, traders=traders)
+        markets.append(m)        
+
+    wait_for_market_terminated(markets[0].id, timeout=60)
+    market = get_market(markets[1].id)
+    assert market["state"] == "STATE_TRADING_TERMINATED"
+
+    market = get_market(markets[2].id)
+    assert market["state"] != "STATE_TRADING_TERMINATED"
+
+    # now wait for market3 to terminate
+    wait_for_market_terminated(markets[2].id, timeout=60)
+
+    # now settle all markets
+    oracle1.send_settlement_data(500)
+    oracle2.send_settlement_data(500)
+    oracle3.send_settlement_data(500)
+    marketsTrading.wait_for_market_settled(markets[0].id)
+    marketsTrading.wait_for_market_settled(markets[1].id)
+    marketsTrading.wait_for_market_settled(markets[2].id)
+    

@@ -1369,3 +1369,337 @@ def test_bond_penalty_parameter(
 
     assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9523260950415576429059
     assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 5773427261001306541530
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_lp_buy_shape_limits(
+    context,
+    market,
+    traders,
+):
+    """
+    Trying to submit invalid buy shape fails 0078-NWLI-006.
+    Submitting a valid LP shape succeeds 0078-NWLI-005.
+    Lowering the market.liquidityProvision.shapes.maxSize network parameter doesn't affect the existing orders, but a new LP order that exceeds 
+    it gets rejected 0078-NWLI-008.
+    """
+    # initialise the limit to 3
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="3"
+    )
+    # Setup traders
+    (ruser, ruser2, ruser3) = traders[:3]
+    pub_key = context["pubkeys"][ruser]
+    pub_key2 = context["pubkeys"][ruser2]
+    pub_key3 = context["pubkeys"][ruser3]
+
+    # verify that we currently have one LP in the market 
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 1
+
+    # make sure we don't have orders for either of our traders yet
+    for key in [pub_key, pub_key2, pub_key3]:
+        orders = ordersMod.GetOrdersByParty(key)["orders"]
+        assert len(orders) == 0
+
+    # try to provide liquidity with an invalid buy shape (too many orders > 3)
+    buy_shape = [
+        [1, "bestBidPrice", 10],
+        [1, "bestBidPrice", 15],
+        [1, "bestBidPrice", 20],
+        [1, "bestBidPrice", 25],
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 10],
+        [1, "bestOfferPrice", 15],
+        [1, "bestOfferPrice", 20],
+    ]
+
+    # submit LP with invalid buy shape
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+        error_msg="Liquidity Provision Order - SIDE_BUY shape size exceed max (3)"
+    )
+
+    # the transaction will be added to a block 
+    assert result.get("txHash") != ""
+
+    # check that no lp order has been created for our trader providing the LP above
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=0
+    )
+    assert lp_ob_orders is None
+
+    # check that the number of LPs in the market remains 1 as before 
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 1
+
+    # now submit a valid shape
+    buy_shape = buy_shape[:-1]
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    # we expect to get 6 orders 3 per side
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )    
+    assert len(lp_ob_orders) == 6
+
+    # we expect to have now 2 LPs in the market
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 2
+
+    # increase the max to 4
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="4"
+    )
+
+    # submit lp by ruser2 with 4 buys shape, this time it's valid
+    buy_shape = [
+        [1, "bestBidPrice", 10],
+        [1, "bestBidPrice", 15],
+        [1, "bestBidPrice", 20],
+        [1, "bestBidPrice", 25],
+    ]
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+    
+    # we expect ruser2 to have placed 8 LP orders 4 per side
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=7
+    )
+    assert len(lp_ob_orders) == 7 # 4 buys 3 sells
+
+    # we expect to have LPs from 3 parties now
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 3
+
+    # decrease the max to 2
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="2"
+    )
+
+    # expect no changes in LP orders for either trader
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=7
+    )
+    assert len(lp_ob_orders) == 7
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )
+    assert len(lp_ob_orders) == 6
+
+    # however we expect that trying to submit an LP with shape > 2 will now fail, lets try
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser3,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+        error_msg="Liquidity Provision Order - SIDE_BUY shape size exceed max (2)",
+    )
+    
+    # we expect ruser3 to have no lps in the market
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key3, only_first=False, expected_events=0
+    )
+    assert lp_ob_orders is None
+
+
+@pytest.mark.liquidity
+@pytest.mark.full
+def test_lp_sell_shape_limits(
+    context,
+    market,
+    traders,
+):
+    """
+    Trying to submit invalid sell shape fails 0078-NWLI-007.
+    Submitting a valid LP shape succeeds 0078-NWLI-005.
+    Lowering the market.liquidityProvision.shapes.maxSize network parameter doesn't affect the existing orders, but a new LP order that exceeds 
+    it gets rejected 0078-NWLI-008.
+    """
+    # initialise the limit to 3
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="3"
+    )
+    # Setup traders
+    (ruser, ruser2, ruser3) = traders[:3]
+    pub_key = context["pubkeys"][ruser]
+    pub_key2 = context["pubkeys"][ruser2]
+    pub_key3 = context["pubkeys"][ruser3]
+
+    # verify that we currently have one LP in the market 
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 1
+
+    # make sure we don't have orders for either of our traders yet
+    for key in [pub_key, pub_key2, pub_key3]:
+        orders = ordersMod.GetOrdersByParty(key)["orders"]
+        assert len(orders) == 0
+
+    # try to provide liquidity with an invalid sell shape (too many orders > 3)
+    buy_shape = [
+        [1, "bestBidPrice", 10],
+        [1, "bestBidPrice", 15],
+        [1, "bestBidPrice", 20],       
+    ]
+    sell_shape = [
+        [1, "bestOfferPrice", 10],
+        [1, "bestOfferPrice", 15],
+        [1, "bestOfferPrice", 20],
+        [1, "bestOfferPrice", 25],
+    ]
+
+    # submit LP with invalid sell shape
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+        error_msg='Liquidity Provision Order - SIDE_SELL shape size exceed max (3)',
+    )
+
+    # check that no lp order has been created for our trader providing the LP above
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=0
+    )
+    assert lp_ob_orders is None
+
+    # check that the number of LPs in the market remains 1 as before 
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 1
+
+    # now submit a valid shape
+    sell_shape = sell_shape[:-1]
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    # the transaction will be included in a block
+    assert result.get("txHash") != ""
+
+    # we expect to get 6 orders 3 per side
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )    
+    assert len(lp_ob_orders) == 6
+
+    # we expect to have now 2 LPs in the market
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 2
+
+    # increase the max to 4
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="4"
+    )
+
+    # submit lp by ruser2 with 4 buys shape, this time it's valid
+    sell_shape = [
+        [1, "bestOfferPrice", 10],
+        [1, "bestOfferPrice", 15],
+        [1, "bestOfferPrice", 20],
+        [1, "bestOfferPrice", 25],
+    ]
+
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser2,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+    )
+
+    assert result.get("txHash") != ""
+    
+    # we expect ruser2 to have placed 8 LP orders 4 per side
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=7
+    )
+    assert len(lp_ob_orders) == 7 # 3 buys 4 sells
+
+    # we expect to have LPs from 3 parties now
+    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len([node.get('node').get('partyId') for node in all_lp_for_market.get('liquidityProvisions').get('edges')]) == 3
+
+    # decrease the max to 2
+    governMod.param_change(
+        context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="2"
+    )
+
+    # expect no changes in LP orders for either trader
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key2, only_first=False, expected_events=7
+    )
+    assert len(lp_ob_orders) == 7
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key, only_first=False, expected_events=6
+    )
+    assert len(lp_ob_orders) == 6
+
+    # however we expect that trying to submit an LP with shape > 2 will now fail, lets try
+    buy_shape = [
+        [1, "bestBidPrice", 10],
+        [1, "bestBidPrice", 15],     
+    ]
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=market,
+        trader=ruser3,
+        commitment=8000,
+        fee="0.1",
+        buyshape=buy_shape,
+        sellshape=sell_shape,
+        ref=utils.stringRand(10),
+        error_msg='Liquidity Provision Order - SIDE_SELL shape size exceed max (2)'
+    )
+    
+    # we expect ruser3 to have no lps in the market
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
+        market, trader=pub_key3, only_first=False, expected_events=0
+    )
+
+
+    assert lp_ob_orders is None

@@ -446,7 +446,7 @@ class Node:
             return self._conn_datanode
 
         cfg = self.read_datanode_config()
-        network_addr = ":".join([BASE_URL["network_addr"], str(cfg["API"]["Port"])])
+        network_addr = ":".join([get_base_url()["network_addr"], str(cfg["API"]["Port"])])
         logging.info(f"connecting to datanode {self.get_name()} at {network_addr}")
         data_channel_v2 = grpc.insecure_channel(network_addr)
         grpc.channel_ready_future(data_channel_v2).result(timeout=10)
