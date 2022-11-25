@@ -639,13 +639,13 @@ def test_insufficient_asset_balance(context):
                                           tforce='GTC',
                                           ordtype="Limit")
 
-
+@pytest.mark.skip("this needs fixing: https://github.com/vegaprotocol/vega/issues/6951")
 @pytest.mark.full
 @pytest.mark.orderstatus
 def test_missing_general_account(context):
     """
     Order reason of "ORDER_ERROR_MISSING_GENERAL_ACCOUNT"
-    user does not have a general account with the asset required for the market (0024-OSTA-028)
+    user does not have a general account with the asset required for the market
     """
     traders_wo_general_account = marketsTrading.traders(context, count=1, asset_to_deposit='dummy_asset', deposit_amount=1, trader_type='trader_wo_general_account')
     trader_wo_general_account = traders_wo_general_account[0]
@@ -693,7 +693,6 @@ def test_order_market_closed(context, dsrm_proposer):
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer, state="Enacted")
 
-    # Take market into continuous trading so that we can open a position for two traders.
     ordersMod.reset_market(context, _market.id, keep_orders=True)
 
     oracle.send_message({oracle.termination_key_name: "True"})
