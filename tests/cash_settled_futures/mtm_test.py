@@ -1,9 +1,11 @@
+import time
 import uuid
 
 import pytest
 
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 import logging
@@ -12,10 +14,10 @@ from settings import busEventTypeDict
 
 
 @pytest.mark.parametrize('frequency, future_mtm_price', [
-    (0, 115000000),
-    (3, 116000000),
-    (5, 117000000),
-    (10, 118000000)
+    (100, 115000000),
+    (80, 116000000),
+    (50, 117000000),
+    (40, 118000000)
 ])
 @pytest.mark.full
 @pytest.mark.mtm
@@ -36,13 +38,25 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
     # create a continuous market
     new_market = governMod.Market(context, proposer)
     new_market.propose(proposer)
+
     market = new_market.id
     ordersMod.reset_market(context, market)
+    # logging.info(f'net params: {networkMod.GetNetworkParams()}')
+
+
+    mdata1 = marketsTrading.get_market_data(market)
+    next_mtm_timestamp_before_change = mdata1["nextMarkToMarket"]
+    logging.info(f'\nTime now: {time.time()}\nmtm before change: {next_mtm_timestamp_before_change}')
+
     # set the network param to desired value
     logging.info(f'Adjusting markPriceUpdateMaximumFrequency network param to: {frequency} seconds')
     proposal = governMod.NetworkParam(context, keyChange='network.markPriceUpdateMaximumFrequency',
                                       valChange=f'{str(frequency)}s')
     proposal.propose(proposer)
+
+    mdata2 = marketsTrading.get_market_data(market)
+    next_mtm_timestamp_after_change = mdata2["nextMarkToMarket"]
+    logging.info(f'\nTime now: {time.time()}\nmtm after change: {next_mtm_timestamp_after_change}')
 
     # setup data for MRKP-008
     price_to_be_ignored = 100000000
@@ -101,6 +115,10 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
     for order_ref in [ord_ref1, ord_ref2, ord_ref3, ord_ref4]:
         ordersMod.wait_for_order_status(order_ref, 'STATUS_FILLED')
 
+    mdata3 = marketsTrading.get_market_data(market)
+    next_mtm_timestamp_after_trade = mdata3["nextMarkToMarket"]
+    logging.info(f'\nTime now: {time.time()}\nmtm after trades: {next_mtm_timestamp_after_trade}')
+
     expected_block_delta = frequency + 1 if frequency == 0 else frequency
 
     # get the events for the trade changing the MTM and the MTM itself
@@ -110,7 +128,7 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
                                               f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
                                           rows_reqd=1),
         timeout=frequency)
-
+    logging.info(f'TRADE: {trade_event}')
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                           search_list=[
@@ -118,9 +136,36 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
                                           rows_reqd=1),
         timeout=frequency)
 
-    trade_block = utils.get_block_number(trade_event)
-    mtm_update_block = utils.get_block_number(updated_mtm_event)
-    expected_block = trade_block + expected_block_delta
+    logging.info(f'MTM_EVENT: {updated_mtm_event}')
 
-    assert mtm_update_block == expected_block, \
-        f'MTM update happened in block {mtm_update_block}, but expected in block {expected_block}'
+
+# 60:
+# Time now:          1669385664.409277
+# mtm before change: 1669385668 012058000
+# Time now:          1669385680.548026
+# mtm after change:  1669385684 326367000
+# Time now:          1669385685.305959
+# mtm after trades:  1669385739 326367000
+#
+# Time now:         1669385805.74808
+# mtm before change:1669385809 505554000
+# Time now:         1669385821.618431
+# mtm after change: 1669385825 416519000
+# Time now:         1669385826.167521
+# mtm after trades: 1669385860 416519000
+
+# 50
+# Time now:         1669386843.63549
+# mtm before change:1669386847 311832000
+# Time now:         1669386859 .7830038
+# mtm after change: 1669386863 616735000
+# Time now:         1669386864 .196994
+# mtm after trades: 1669386908 616735000
+# "trade timestamp":1669386863 055534000
+#"mtmupd timestamp":1669386761 302147000
+#
+# 1669386921 501876000
+# 1669386937 279185000
+# 1669386972 279185000
+# 1669386936 622187000
+# 1669386761 302147000
