@@ -3,7 +3,10 @@ import json
 import pytest
 
 from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
 from modules.govMod import governMod
+from modules.marketTrad.marketsTrading import wait_for_market_terminated
+from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 import settings
@@ -11,6 +14,14 @@ import settings
 from modules.utils import utils
 
 
+
+
+
+
+@pytest.fixture(autouse=True, scope='module')
+def dsrm_asset(context):
+    new_asset = astsMod.create_asset(context)
+    return new_asset
 def add_mprec(amount, market=None, ovr=None):
     market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
@@ -31,6 +42,27 @@ def setup(context):
     yield
     context['cancel_traders'] = [t for t in context['cancel_traders'] if t not in o_trs and t not in low_trs]
 
+
+
+
+
+
+@pytest.fixture(autouse=True, scope='module')
+def dsrm_available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture(scope='module')
+def dsrm_proposer(context,
+                  dsrm_available_stakeholders,
+                  dsrm_asset,
+                  ):
+    prop = dsrm_available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(dsrm_asset)]
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
 
 @pytest.mark.parametrize('filled, resulting_status', [
     (False, "STATUS_STOPPED"),
@@ -328,6 +360,34 @@ def test_wash_trade_during_auction_uncrossing(context):
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
     ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_ACTIVE")
 
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_ioc_order_during_auction(context):
+    """
+    Order reason of "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"
+    when trying to send an IOC order during auction (0024-OSTA-014)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    tr1 = context['order_status_traders'][0]
+
+    ordersMod.limit_order_submit(context=context, market=market_id,
+                                 side='Buy', price=1000, trader=tr1,
+                                 tforce='IOC',
+                                 size=10, ord_ref='ioc_order_during_auction',
+                                 confirm_order=True)
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION',
+                                          ordRef='ioc_order_during_auction',
+                                          tforce='IOC',
+                                          ordtype="Limit")
+
+
 
 @pytest.mark.full
 @pytest.mark.orderstatus
@@ -553,6 +613,12 @@ def test_insufficient_asset_balance(context):
     """
     Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
     user does not have enough of the asset or does not have an account at all (0024-OSTA-027)
+
+    Order reason of "ORDER_ERROR_MARGIN_CHECK_FAILED" is given if a new order is placed
+    and the user does not have enough collateral to cover the initial margin requirements (0024-OSTA-011)
+
+    Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
+    is given if a position is closed out because they do now hve enough margin to cover the position (0024-OSTA-010)
     """
     market_id = context['order_status_market']
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders_low'], state_reqd='TRADING_MODE_CONTINUOUS')
@@ -560,8 +626,18 @@ def test_insufficient_asset_balance(context):
     wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
                                                    side='Buy', price=1000, trader=tr1,
                                                    tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
-                                                   confirm_order=True, already_scaled=True)
+                                                   confirm_order=True)
     assert 'not_enough_asset_balance' in wallet_response
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_MARGIN_CHECK_FAILED',
+                                          ordRef='not_enough_asset_balance',
+                                          tforce='GTC',
+                                          ordtype="Limit")
 
 
 @pytest.mark.full
@@ -582,6 +658,58 @@ def test_missing_general_account(context):
     wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
                                                    side='Buy', price=1000, trader=trader_wo_general_account,
                                                    tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
-                                                   confirm_order=True, already_scaled=True)
-    # accountsMod.GetPartyAccountBal(context, trader_wo_general_account, 'General')
+                                                   confirm_order=True)
     assert 'not_enough_asset_balance' in wallet_response
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE',
+                                          ordRef='not_enough_asset_balance',
+                                          tforce='GTC',
+                                          ordtype="Limit")
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_order_market_closed(context, dsrm_proposer):
+    """
+    Order reason of "ORDER_ERROR_MARKET_CLOSED" when trying to send an order when the market is closed (0024-OSTA-018)
+    """
+    tr1 = context['order_status_traders'][0]
+    proposer = dsrm_proposer
+
+    oracle = governMod.Oracle(context=context,
+                              public_key=proposer,
+                              settlement_key_name="oracle.test.settlement",
+                              settlement_condition="GtThanEqual",
+                              settlement_value="130",
+                              termination_key_name="oracle.test.termination",
+                              termination_value="True"
+                              )
+
+    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
+    _market.propose(proposer, state="Enacted")
+
+    # Take market into continuous trading so that we can open a position for two traders.
+    ordersMod.reset_market(context, _market.id, keep_orders=True)
+
+    oracle.send_message({oracle.termination_key_name: "True"})
+    wait_for_market_terminated(_market.id)
+
+    ordersMod.limit_order_submit(context=context, market=_market.id,
+                                                   side='Buy', price=1000, trader=tr1,
+                                                   tforce='GTC', size=10, ord_ref='market_closed',
+                                                   confirm_order=True)
+    ordersMod.find_and_verify_order_event(context,
+                                          market=_market.id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_MARKET_CLOSED',
+                                          ordRef='market_closed',
+                                          tforce='GTC',
+                                          ordtype="Limit")
