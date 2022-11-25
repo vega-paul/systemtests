@@ -54,8 +54,15 @@ GatewayEnabled = true
     ToSegment = ""
   [DeHistory.Store]
     UseIpfsDefaultPeers = false
-    IDSeed = "{{.GetDehistoryPeerIDSeed .NodeNumber}}"
-    BootstrapPeers = ["/ip4/127.0.0.1/tcp/4025/ipfs/{{.GetDehistoryPeerID 2}}", "/ip4/127.0.0.1/tcp/4055/ipfs/{{.GetDehistoryPeerID 5}}"]
+    PeerID = "{{.GetDehistoryPeerID .NodeNumber}}"
+    PrivKey = "{{.GetDehistoryPrivKey .NodeNumber}}"
+    
+    {{ $nodeNumber := .NodeNumber }}
+    BootstrapPeers = [{{- range $i, $peerID := .IPSFPeersIDs -}}
+      {{- if ne $i 0 }},{{end -}}
+      "/ip4/127.0.0.1/tcp/40{{$nodeNumber}}5/ipfs/{{ $peerID }}"
+    {{- end -}}]
+
     SwarmPort = 40{{.NodeNumber}}5
     StartWebUI = false
     WebUIPort = 50{{.NodeNumber}}5
