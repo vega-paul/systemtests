@@ -17,11 +17,6 @@ from modules.utils import utils
 
 
 
-
-@pytest.fixture(autouse=True, scope='module')
-def dsrm_asset(context):
-    new_asset = astsMod.create_asset(context)
-    return new_asset
 def add_mprec(amount, market=None, ovr=None):
     market = settings.context['MarketID'] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
@@ -43,26 +38,12 @@ def setup(context):
     context['cancel_traders'] = [t for t in context['cancel_traders'] if t not in o_trs and t not in low_trs]
 
 
-
-
-
-
 @pytest.fixture(autouse=True, scope='module')
 def dsrm_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope='module')
-def dsrm_proposer(context,
-                  dsrm_available_stakeholders,
-                  asset,
-                  ):
-    prop = dsrm_available_stakeholders[0][0]
-    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
-    a = list(context.keys())[list(context.values()).index(asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
-    return prop
 
 @pytest.mark.parametrize('filled, resulting_status', [
     (False, "STATUS_STOPPED"),
@@ -374,8 +355,7 @@ def test_ioc_order_during_auction(context):
     ordersMod.limit_order_submit(context=context, market=market_id,
                                  side='Buy', price=1000, trader=tr1,
                                  tforce='IOC',
-                                 size=10, ord_ref='ioc_order_during_auction',
-                                 confirm_order=True)
+                                 size=10, ord_ref='ioc_order_during_auction')
     ordersMod.find_and_verify_order_event(context,
                                           market=market_id,
                                           trader=tr1,
@@ -674,12 +654,11 @@ def test_missing_general_account(context):
 
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_order_market_closed(context, dsrm_proposer):
+def test_order_market_closed(context, proposer):
     """
     Order reason of "ORDER_ERROR_MARKET_CLOSED" when trying to send an order when the market is closed (0024-OSTA-018)
     """
     tr1 = context['order_status_traders'][0]
-    proposer = dsrm_proposer
 
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
