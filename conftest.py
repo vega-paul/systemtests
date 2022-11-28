@@ -105,8 +105,11 @@ def get_scanners():
 def get_vega_stream_processes():
     processes = []
     for p in psutil.process_iter(['name']):
-        if "vega" in p.name() and "stream" in p.cmdline():
-            processes.append(p)
+        try:
+            if "vega" in p.name() and "stream" in p.cmdline():
+                processes.append(p)
+        except psutil.NoSuchProcess as e:
+            logging.debug(f"Skipping process which disappeared.")
     return processes
 
 def kill_vegatools():
