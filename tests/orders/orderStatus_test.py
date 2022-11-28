@@ -532,7 +532,6 @@ def test_pegged_order_wo_reference_price(context):
     assert 'order_submission.pegged_order.reference' and 'is required' in wallet_response
 
 
-# TODO: check this
 @pytest.mark.full
 @pytest.mark.orderstatus
 def test_buy_pegged_order_ask_price(context):
@@ -556,7 +555,7 @@ def test_buy_pegged_order_ask_price(context):
                                                     )
     assert 'order_submission.pegged_order.reference' and 'cannot have a reference of type BEST_ASK when on BUY side' in wallet_response
 
-# TODO: check this
+
 @pytest.mark.parametrize('side, peg_ref , reference_type, error_side', [
     ("Buy", "bestOfferPrice", "BEST_ASK", "BUY"),
     ("Sell", "bestBidPrice", "BEST_BID", "SELL")])
