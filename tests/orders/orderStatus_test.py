@@ -459,7 +459,7 @@ def test_invalid_market_id(context):
 @pytest.mark.orderstatus
 def test_pegged_market_order(context):
     """
-    Order reason of "ORDER_ERROR_MUST_BE_LIMIT_ORDER" when sending a pegged order that is not a LIMIT order
+        Order reason of "ORDER_ERROR_MUST_BE_LIMIT_ORDER" when sending a pegged order that is not a LIMIT order
     (0024-OSTA-021)
     """
     market_id = context['order_status_market']
@@ -532,6 +532,7 @@ def test_pegged_order_wo_reference_price(context):
     assert 'order_submission.pegged_order.reference' and 'is required' in wallet_response
 
 
+# TODO: check this
 @pytest.mark.full
 @pytest.mark.orderstatus
 def test_buy_pegged_order_ask_price(context):
@@ -555,7 +556,7 @@ def test_buy_pegged_order_ask_price(context):
                                                     )
     assert 'order_submission.pegged_order.reference' and 'cannot have a reference of type BEST_ASK when on BUY side' in wallet_response
 
-
+# TODO: check this
 @pytest.mark.parametrize('side, peg_ref , reference_type, error_side', [
     ("Buy", "bestOfferPrice", "BEST_ASK", "BUY"),
     ("Sell", "bestBidPrice", "BEST_BID", "SELL")])
@@ -563,9 +564,6 @@ def test_buy_pegged_order_ask_price(context):
 @pytest.mark.orderstatus
 def test_buy_pegged_order_offset(context, side, peg_ref, reference_type, error_side):
     """
-    Order reason of "ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO" pegged order offset must be >0
-    when referencing MID price (0024-OSTA-025)
-
     Order reason of "ORDER_ERROR_SELL_CANNOT_REFERENCE_BEST_BID_PRICE" sell pegged order cannot reference the bid price
     (0024-OSTA-026)
     """
@@ -587,18 +585,68 @@ def test_buy_pegged_order_offset(context, side, peg_ref, reference_type, error_s
     assert 'order_submission.pegged_order.reference' and 'cannot have a reference of type ' + reference_type + ' when on ' + error_side + ' side' in wallet_response
 
 
+@pytest.mark.parametrize('side, peg_ref, pegOffset', [
+    ("Buy", "midPrice", 0),
+    ("Sell", "midPrice", 0),
+])
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_insufficient_asset_balance(context):
+def test_buy_pegged_order_with_offset_greater_than_zero_mid(context, side, peg_ref, pegOffset):
+    """
+    Order reason of "ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO" pegged order offset must be >0
+    when referencing MID price (0024-OSTA-025)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side=side,
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef=peg_ref,
+                                                    pegOffset=pegOffset,
+                                                    ord_ref=side + '_pegged_order_offset_greater_than_zero' + peg_ref,
+                                                    confirm_order=False,
+                                                    )
+    assert 'order_submission.pegged_order.offset' and 'must be positive' in wallet_response
+
+@pytest.mark.parametrize('side, peg_ref, pegOffset', [
+    ("Buy", "bestBidPrice", -1),
+    ("Sell", "bestOfferPrice", -1),
+])
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_buy_pegged_order_with_offset_greater_than_zero_bid_offer(context, side, peg_ref, pegOffset):
+    """
+    Order reason of "ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO" pegged order offset must be >0
+    when referencing MID price (0024-OSTA-025)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders'][0]
+    wallet_response = ordersMod.pegged_order_submit(context,
+                                                    market=market_id,
+                                                    size=10,
+                                                    side=side,
+                                                    trader=tr1,
+                                                    tforce="GTC",
+                                                    pegRef=peg_ref,
+                                                    pegOffset=pegOffset,
+                                                    ord_ref=side + '_pegged_order_offset_greater_than_zero' + peg_ref,
+                                                    confirm_order=False,
+                                                    )
+    assert 'order_submission.pegged_order.offset' and 'must be positive or zero' in wallet_response
+
+
+@pytest.mark.skip("this needs fixing: https://github.com/vegaprotocol/vega/issues/6951")
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_insufficient_asset_balance_not_enough_asset(context):
     """
     Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
     user does not have enough of the asset or does not have an account at all (0024-OSTA-027)
-
-    Order reason of "ORDER_ERROR_MARGIN_CHECK_FAILED" is given if a new order is placed
-    and the user does not have enough collateral to cover the initial margin requirements (0024-OSTA-011)
-
-    Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
-    is given if a position is closed out because they do now hve enough margin to cover the position (0024-OSTA-010)
     """
     market_id = context['order_status_market']
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders_low'], state_reqd='TRADING_MODE_CONTINUOUS')
@@ -618,6 +666,61 @@ def test_insufficient_asset_balance(context):
                                           ordRef='not_enough_asset_balance',
                                           tforce='GTC',
                                           ordtype="Limit")
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_insufficient_asset_balance_not_enough_collateral(context):
+    """
+    Order reason of "ORDER_ERROR_MARGIN_CHECK_FAILED" is given if a new order is placed
+    and the user does not have enough collateral to cover the initial margin requirements (0024-OSTA-011)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders_low'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders_low'][0]
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                   side='Buy', price=1000, trader=tr1,
+                                                   tforce='GTC', size=10, ord_ref='margin_check_failed',
+                                                   confirm_order=True)
+    assert 'not_enough_asset_balance' in wallet_response
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_MARGIN_CHECK_FAILED',
+                                          ordRef='margin_check_failed',
+                                          tforce='GTC',
+                                          ordtype="Limit")
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_insufficient_asset_balance_not_enough_margin(context):
+    """
+    Order reason of "ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE"
+    is given if a position is closed out because they do now have enough margin to cover the position (0024-OSTA-010)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'], state_reqd='TRADING_MODE_CONTINUOUS')
+    tr1 = context['order_status_traders_low'][0]
+    wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
+                                                   side='Buy', price=1000, trader=tr1,
+                                                   tforce='GTC', size=10, ord_ref='not_enough_asset_balance',
+                                                   confirm_order=True)
+    assert 'not_enough_asset_balance' in wallet_response
+    ordersMod.find_and_verify_order_event(context,
+                                          market=market_id,
+                                          trader=tr1,
+                                          size=10,
+                                          price=1000,
+                                          status="Rejected",
+                                          reason='ORDER_ERROR_MARGIN_CHECK_FAILED',
+                                          ordRef='not_enough_asset_balance',
+                                          tforce='GTC',
+                                          ordtype="Limit")
+
 
 @pytest.mark.skip("this needs fixing: https://github.com/vegaprotocol/vega/issues/6951")
 @pytest.mark.full
