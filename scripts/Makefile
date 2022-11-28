@@ -295,7 +295,7 @@ build-test-proto:
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_DIR}:/workspace/vega" \
 		-w "/workspace/system-tests" \
-		vegaprotocol/gprc-plugins:latest \
+		vegaprotocol/grpc-plugins:latest \
 			make proto
 	@echo "Build test proto: End"
 

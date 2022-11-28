@@ -224,7 +224,8 @@ def pegged_order_submit(
         confirm_order=True,
         confirm_status=None,
         confirm_datanode=False,
-        ord_ref=None
+        ord_ref=None,
+        error_msg=None
 ):
     pubkey = context["pubkeys"][trader]
     ord_id = None
@@ -268,6 +269,11 @@ def pegged_order_submit(
                     f"Error submitting pegged order. Wallet returned: {wallet_response}"
                 )
             return wallet_response
+        if error_msg:
+            txHash = wallet_response['txHash']
+            tx_errors = utils.find_tx_error_event_by_hash(txHash)
+            assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+            assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
 
         if confirm_order:
             logging.info(f"Confirming pegged order {ord_ref}")
@@ -1414,7 +1420,8 @@ def LiqProvisionSubmission(
     fee=None,
     sells=None,
     buys=None,
-    ref=None
+    ref=None,
+    error_msg=None
 ):
     submission = cmd.LiquidityProvisionSubmission(market_id=marketId)
     submission.fee = str(fee)
@@ -1432,6 +1439,11 @@ def LiqProvisionSubmission(
     if "txHash" not in wallet_response:
         return wallet_response
 
+    if error_msg:
+        txHash = wallet_response['txHash']
+        tx_errors = utils.find_tx_error_event_by_hash(txHash)
+        assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
+        assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
     return wallet_response
 
 
@@ -1522,7 +1534,8 @@ def ProvideLiquidity(
     buyshape=None,
     sellshape=None,
     ref="",
-    already_scaled=False
+    already_scaled=False,
+    error_msg=None
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
@@ -1541,6 +1554,7 @@ def ProvideLiquidity(
         sells=sshp,
         buys=bshp,
         ref=ref,
+        error_msg=error_msg
     )
 
 
