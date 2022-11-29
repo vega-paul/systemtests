@@ -137,13 +137,13 @@ def params_for_mtm_frequency(context, proposer,
         scan_event_call=utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                           search_list=[
                                               f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
-                                          rows_reqd=1),
+                                          rows_reqd=1, tmout=frequency),
         timeout=frequency+5)
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                           search_list=[
                                               f'"markPrice":"{str(price_to_be_considered)}"'],
-                                          rows_reqd=1),
+                                          rows_reqd=1, tmout=frequency),
         timeout=frequency+5)
     # get the timestamps from both events
     trade_dict = json.loads(trade_event)
