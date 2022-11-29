@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for MATC 010 and 038
 - [1378](https://github.com/vegaprotocol/system-tests/pull/1378) - Streamline network start behaviour.
 - [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
