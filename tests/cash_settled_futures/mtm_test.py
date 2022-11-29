@@ -20,21 +20,8 @@ def get_network_param_int_value(network_param):
     return int(param_value.split('s')[0])
 
 
-# @pytest.mark.parametrize('frequency, future_mtm_price', [
-#     # (100, 115000000),
-#     # (80, 116000000),
-#     # (50, 117000000),
-#     (60, 118000000)
-# ])
-# @pytest.mark.full
-# @pytest.mark.mtm
-
-
 @pytest.fixture(scope='module')
-def params_for_mtm_frequency(context, proposer,
-                             # frequency,
-                             #      future_mtm_price
-                             ):
+def params_for_mtm_frequency(context, proposer):
     """
     0009-MRKP-007
     If network.markPriceUpdateMaximumFrequency>0 then out of a sequence of transactions with the same time-stamp the
@@ -45,7 +32,7 @@ def params_for_mtm_frequency(context, proposer,
     A transaction out of a sequence of transactions with the same time stamp which isn't the last trade-causing
     transaction will not result in a mark price change.
     """
-    frequency = 60
+    frequency = 40
     future_mtm_price = 118000000
 
     # set some traders and a new market
@@ -137,13 +124,13 @@ def params_for_mtm_frequency(context, proposer,
         scan_event_call=utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                           search_list=[
                                               f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
-                                          rows_reqd=1, tmout=frequency),
+                                          rows_reqd=1),
         timeout=frequency+5)
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                           search_list=[
                                               f'"markPrice":"{str(price_to_be_considered)}"'],
-                                          rows_reqd=1, tmout=frequency),
+                                          rows_reqd=1),
         timeout=frequency+5)
     # get the timestamps from both events
     trade_dict = json.loads(trade_event)
