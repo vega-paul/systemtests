@@ -12,7 +12,7 @@
 log_level = "debug"
 
 proxy_app = "tcp://127.0.0.1:{{- add .NodeNumber 26600 -}}"
-moniker = "{{.Prefix}}-{{.TendermintNodePrefix}}"
+moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [rpc]
   laddr = "tcp://0.0.0.0:{{- add .NodeNumber 26000 -}}"
