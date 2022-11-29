@@ -102,6 +102,7 @@ solc_binary
 node_modules
 
 # capsule
+vega-bin-linux
 vegacapsule-bin*
 vegacapsule/**/*lock.json
 !modules/vegacapsule
