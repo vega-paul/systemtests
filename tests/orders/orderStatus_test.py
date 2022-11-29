@@ -318,6 +318,7 @@ def test_wash_trade_existing_fills_status(context):
 
 @pytest.mark.full
 @pytest.mark.orderstatus
+@pytest.mark.test_wash_trade_fok_order
 def test_wash_trade_fok_order(context):
     """
     FOK rules still apply for wash trading so if a wash trade
