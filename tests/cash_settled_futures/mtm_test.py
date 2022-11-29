@@ -1,4 +1,5 @@
 import json
+import time
 import uuid
 
 import pytest
@@ -119,19 +120,20 @@ def params_for_mtm_frequency(context, proposer):
     mdata3 = marketsTrading.get_market_data(market)
     next_mtm_timestamp_after_trade = int(int(mdata3["nextMarkToMarket"])/10**9)
 
+    time.sleep(20)
     # get the events for the trade changing the MTM and the MTM itself
     trade_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                                          search_list=[
-                                              f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
+                                          search_list=[f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
                                           rows_reqd=1),
         timeout=frequency+5)
+
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
-                                          search_list=[
-                                              f'"markPrice":"{str(price_to_be_considered)}"'],
+                                          search_list=[f'"markPrice":"{str(price_to_be_considered)}"'],
                                           rows_reqd=1),
         timeout=frequency+5)
+
     # get the timestamps from both events
     trade_dict = json.loads(trade_event)
     mtm_dict = json.loads(updated_mtm_event)
