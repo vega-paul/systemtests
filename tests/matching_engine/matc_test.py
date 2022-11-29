@@ -5,6 +5,8 @@ from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 
 
+@pytest.mark.full
+@pytest.mark.orderstatus
 def test_FOK_order_is_stopped_if_not_completely_filled(context, traders):
     """
     If a complete fill is not possible the order is stopped without trading at all. (0068-MATC-010)
@@ -43,11 +45,11 @@ def test_self_trade_uncrosses_auction(context, tif, timeout, traders):
         # these two will self trade for trader tr1 and uncross the market
         {"market": market, 'size': 10, 'price': 1050, 'side': 'Buy', 'trader': tr1, 'tforce': tif, 'expireInSecs': timeout},
         {"market": market, 'size': 10, 'price': 950, 'side': 'Sell', 'trader': tr1, 'tforce': tif, 'expireInSecs': timeout},
-
-        {"market": market, 'size': 10, 'price': 100, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'expireInSecs': timeout},
-        {"market": market, 'size': 10, 'price': 100_000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'expireInSecs': timeout},
-        {"market": market, 'size': 5, 'price': 900, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC',  'expireInSecs': timeout},
-        {"market": market, 'size': 5, 'price': 1200, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'expireInSecs': timeout}
+        # these will stay on the order book so the market doesn't go into auction again
+        {"market": market, 'size': 10, 'price': 111, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market, 'size': 10, 'price': 100_111, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market, 'size': 5, 'price': 911, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market, 'size': 5, 'price': 1211, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'}
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # market should uncross and go continuous at this point
