@@ -1,7 +1,8 @@
-import time
+import json
 import uuid
 
 import pytest
+from google.protobuf.json_format import MessageToJson
 
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
@@ -13,16 +14,27 @@ import logging
 from settings import busEventTypeDict
 
 
-@pytest.mark.parametrize('frequency, future_mtm_price', [
-    (100, 115000000),
-    (80, 116000000),
-    (50, 117000000),
-    (40, 118000000)
-])
-@pytest.mark.full
-@pytest.mark.mtm
-def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(context, proposer, frequency,
-                                                                          future_mtm_price):
+def get_network_param_int_value(network_param):
+    param = json.loads(MessageToJson(network_param, including_default_value_fields=True))
+    param_value = param['networkParameter']['value']
+    return int(param_value.split('s')[0])
+
+
+# @pytest.mark.parametrize('frequency, future_mtm_price', [
+#     # (100, 115000000),
+#     # (80, 116000000),
+#     # (50, 117000000),
+#     (60, 118000000)
+# ])
+# @pytest.mark.full
+# @pytest.mark.mtm
+
+
+@pytest.fixture(scope='module')
+def params_for_mtm_frequency(context, proposer,
+                             # frequency,
+                             #      future_mtm_price
+                             ):
     """
     0009-MRKP-007
     If network.markPriceUpdateMaximumFrequency>0 then out of a sequence of transactions with the same time-stamp the
@@ -33,30 +45,32 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
     A transaction out of a sequence of transactions with the same time stamp which isn't the last trade-causing
     transaction will not result in a mark price change.
     """
+    frequency = 60
+    future_mtm_price = 118000000
+
     # set some traders and a new market
     tr1, tr2 = marketsTrading.traders(context, count=2, new_trader_set=True)
     # create a continuous market
     new_market = governMod.Market(context, proposer)
     new_market.propose(proposer)
-
     market = new_market.id
     ordersMod.reset_market(context, market)
-    # logging.info(f'net params: {networkMod.GetNetworkParams()}')
 
-
+    # record the current value for markPriceUpdateMaximumFrequency for calculation purposes
+    default_frequency = get_network_param_int_value(networkMod.get_network_param("network.markPriceUpdateMaximumFrequency"))
     mdata1 = marketsTrading.get_market_data(market)
-    next_mtm_timestamp_before_change = mdata1["nextMarkToMarket"]
-    logging.info(f'\nTime now: {time.time()}\nmtm before change: {next_mtm_timestamp_before_change}')
+    next_mtm_timestamp_before_change = int(int(mdata1["nextMarkToMarket"])/10**9)
 
     # set the network param to desired value
     logging.info(f'Adjusting markPriceUpdateMaximumFrequency network param to: {frequency} seconds')
     proposal = governMod.NetworkParam(context, keyChange='network.markPriceUpdateMaximumFrequency',
                                       valChange=f'{str(frequency)}s')
     proposal.propose(proposer)
+    # record the new value for markPriceUpdateMaximumFrequency for calculation purposes
+    updated_frequency = get_network_param_int_value(networkMod.get_network_param("network.markPriceUpdateMaximumFrequency"))
 
     mdata2 = marketsTrading.get_market_data(market)
-    next_mtm_timestamp_after_change = mdata2["nextMarkToMarket"]
-    logging.info(f'\nTime now: {time.time()}\nmtm after change: {next_mtm_timestamp_after_change}')
+    next_mtm_timestamp_after_change = int(int(mdata2["nextMarkToMarket"])/10**9)
 
     # setup data for MRKP-008
     price_to_be_ignored = 100000000
@@ -116,10 +130,7 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
         ordersMod.wait_for_order_status(order_ref, 'STATUS_FILLED')
 
     mdata3 = marketsTrading.get_market_data(market)
-    next_mtm_timestamp_after_trade = mdata3["nextMarkToMarket"]
-    logging.info(f'\nTime now: {time.time()}\nmtm after trades: {next_mtm_timestamp_after_trade}')
-
-    expected_block_delta = frequency + 1 if frequency == 0 else frequency
+    next_mtm_timestamp_after_trade = int(int(mdata3["nextMarkToMarket"])/10**9)
 
     # get the events for the trade changing the MTM and the MTM itself
     trade_event = utils.get_first_event_on_stream(
@@ -127,45 +138,47 @@ def test_mtm_price_changes_to_last_trade_after_network_param_time_elapsed(contex
                                           search_list=[
                                               f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
                                           rows_reqd=1),
-        timeout=frequency)
-    logging.info(f'TRADE: {trade_event}')
+        timeout=frequency+5)
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                           search_list=[
                                               f'"markPrice":"{str(price_to_be_considered)}"'],
                                           rows_reqd=1),
-        timeout=frequency)
+        timeout=frequency+5)
+    # get the timestamps from both events
+    trade_dict = json.loads(trade_event)
+    mtm_dict = json.loads(updated_mtm_event)
+    trade_timestamp_stream = int(int(trade_dict["trade"]["timestamp"]) / 10 ** 9)
+    updated_mtm_timestamp_in_stream = int(int(mtm_dict["marketData"]["nextMarkToMarket"]) / 10 ** 9)
 
-    logging.info(f'MTM_EVENT: {updated_mtm_event}')
+    # debug block, to delete later
+    logging.info(f'FREQUENCY BEFORE CHANGE: {default_frequency}')
+    logging.info(f'FREQUENCY AFTER CHANGE: {updated_frequency}')
+    logging.info(f'mtm before change: {next_mtm_timestamp_before_change}')
+    logging.info(f'mtm after change: {next_mtm_timestamp_after_change}')
+    logging.info(f'mtm after trades: {next_mtm_timestamp_after_trade}')
+    logging.info(f'TRADE TIMESTAMP: {trade_timestamp_stream}')
+    logging.info(f'MTM_TIMESTAMP: {updated_mtm_timestamp_in_stream}')
+
+    # pass the above values to test for different things
+    return default_frequency, updated_frequency, next_mtm_timestamp_before_change, next_mtm_timestamp_after_change, next_mtm_timestamp_after_trade, trade_timestamp_stream, updated_mtm_timestamp_in_stream
 
 
-# 60:
-# Time now:          1669385664.409277
-# mtm before change: 1669385668 012058000
-# Time now:          1669385680.548026
-# mtm after change:  1669385684 326367000
-# Time now:          1669385685.305959
-# mtm after trades:  1669385739 326367000
-#
-# Time now:         1669385805.74808
-# mtm before change:1669385809 505554000
-# Time now:         1669385821.618431
-# mtm after change: 1669385825 416519000
-# Time now:         1669385826.167521
-# mtm after trades: 1669385860 416519000
+def test_frequency_delta_is_correctly_applied_to_next_timestamp(params_for_mtm_frequency):
+    default_frequency, updated_frequency, next_mtm_timestamp_before_change, next_mtm_timestamp_after_change = params_for_mtm_frequency[:4]
+    value_delta = updated_frequency - default_frequency
+    diff = next_mtm_timestamp_after_change - next_mtm_timestamp_before_change
+    assert diff == value_delta, f'Expected a difference of {value_delta} seconds, got {diff}'
 
-# 50
-# Time now:         1669386843.63549
-# mtm before change:1669386847 311832000
-# Time now:         1669386859 .7830038
-# mtm after change: 1669386863 616735000
-# Time now:         1669386864 .196994
-# mtm after trades: 1669386908 616735000
-# "trade timestamp":1669386863 055534000
-#"mtmupd timestamp":1669386761 302147000
-#
-# 1669386921 501876000
-# 1669386937 279185000
-# 1669386972 279185000
-# 1669386936 622187000
-# 1669386761 302147000
+
+def test_mtm_is_updated_correctly_after_trade(params_for_mtm_frequency):
+    _, updated_frequency, _, next_mtm_timestamp_after_change, next_mtm_timestamp_after_trade, _, _ = params_for_mtm_frequency
+    diff = next_mtm_timestamp_after_trade - next_mtm_timestamp_after_change
+    assert diff == updated_frequency, f'Expected a difference of {updated_frequency} seconds, got {diff}'
+
+
+def test_next_mtm_timestamp_is_the_same_on_api_and_event_bus(params_for_mtm_frequency):
+    _, _, _, _, next_mtm_timestamp_after_trade, trade_timestamp_stream, updated_mtm_timestamp_in_stream = params_for_mtm_frequency
+
+    assert trade_timestamp_stream < next_mtm_timestamp_after_trade
+    assert next_mtm_timestamp_after_trade == updated_mtm_timestamp_in_stream, f"Mismatch by {abs(next_mtm_timestamp_after_trade - updated_mtm_timestamp_in_stream)} seconds"
