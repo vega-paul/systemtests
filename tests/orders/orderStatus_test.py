@@ -330,10 +330,10 @@ def test_wash_trade_fok_order(context):
     tr2 = context['order_status_traders'][1]
 
     order_profile_dict = [
-        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'buy_partially_filled_trade'},
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'sell_filled_trade_vol_5'},
-        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'sell_filled_trade_vol_3'},
-        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'sell_self_trade_vol_2'},
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'fok_buy_partially_filled_trade'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'fok_sell_filled_trade_vol_5'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'fok_sell_filled_trade_vol_3'},
+        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'fok_sell_self_trade_vol_2'},
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_STOPPED")
