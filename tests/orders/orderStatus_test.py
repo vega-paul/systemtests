@@ -290,16 +290,36 @@ def test_wash_trade_status(context, filled, resulting_status, reason):
     ordersMod.wait_for_order_status(order_ref=ref_sell, status=resulting_status, timeout=20)
     assert ordersMod.Get_Order_ByRef(ref_sell)['reason'] == reason
 
-@pytest.mark.parametrize('tforce', [
-    ("GTC"),
-    ("FOK")])
 @pytest.mark.full
 @pytest.mark.orderstatus
-def test_wash_trade_existing_fills_status(context, tforce):
+def test_wash_trade_existing_fills_status(context):
     """
     Any existing fills that happen before the wash trade is identified will be kept.
     The orders should be both "partially filled" and "rejected to prevent wash trade" (0024-OSTA-006)
+    """
+    market_id = context['order_status_market']
+    ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
+    tr1 = context['order_status_traders'][0]
+    tr2 = context['order_status_traders'][1]
 
+    order_profile_dict = [
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'buy_partially_filled_trade'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_5'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC', 'ord_ref':'sell_filled_trade_vol_3'},
+        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'GTC', 'ord_ref':'sell_self_trade_vol_2'},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
+    assert ordersMod.Get_Order_ByRef(results[3][0])['reason'] == 'ORDER_ERROR_SELF_TRADING'
+
+
+@pytest.mark.full
+@pytest.mark.orderstatus
+def test_wash_trade_fok_order(context):
+    """
     FOK rules still apply for wash trading so if a wash trade
     is identified before the full amount of the order is complete, the order will be stopped and nothing filled.
     (0024-OSTA-007)
@@ -308,20 +328,19 @@ def test_wash_trade_existing_fills_status(context, tforce):
     ordersMod.reset_market(context, market_id, traders=context['order_status_traders'])
     tr1 = context['order_status_traders'][0]
     tr2 = context['order_status_traders'][1]
-    tr3 = context['order_status_traders'][2]
 
     order_profile_dict = [
-        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': tforce, 'ord_ref':'buy_partially_filled_trade'},
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': tforce, 'ord_ref':'sell_filled_trade_vol_5'},
-        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': tforce, 'ord_ref':'sell_filled_trade_vol_3'},
-        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': tforce, 'ord_ref':'sell_self_trade_vol_2'},
+        {"market": market_id, 'size': 10, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'buy_partially_filled_trade'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'sell_filled_trade_vol_5'},
+        {"market": market_id, 'size': 3, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'FOK', 'ord_ref':'sell_filled_trade_vol_3'},
+        {"market": market_id, 'size': 2, 'price': 1000, 'side': 'Sell', 'trader': tr1, 'tforce': 'FOK', 'ord_ref':'sell_self_trade_vol_2'},
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_ACTIVE")
-    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_FILLED")
-    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_STOPPED")
+    ordersMod.wait_for_order_status(order_ref=results[1][0], status="STATUS_STOPPED")
+    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_STOPPED")
     ordersMod.wait_for_order_status(order_ref=results[3][0], status="STATUS_STOPPED")
-    assert ordersMod.Get_Order_ByRef(results[3][0])['reason'] == 'ORDER_ERROR_SELF_TRADING'
+
 
 @pytest.mark.full
 @pytest.mark.orderstatus
