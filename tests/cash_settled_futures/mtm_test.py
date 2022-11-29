@@ -163,20 +163,20 @@ def params_for_mtm_frequency(context, proposer,
     # pass the above values to test for different things
     return default_frequency, updated_frequency, next_mtm_timestamp_before_change, next_mtm_timestamp_after_change, next_mtm_timestamp_after_trade, trade_timestamp_stream, updated_mtm_timestamp_in_stream
 
-
+@pytest.mark.debugmode
 def test_frequency_delta_is_correctly_applied_to_next_timestamp(params_for_mtm_frequency):
     default_frequency, updated_frequency, next_mtm_timestamp_before_change, next_mtm_timestamp_after_change = params_for_mtm_frequency[:4]
     value_delta = updated_frequency - default_frequency
     diff = next_mtm_timestamp_after_change - next_mtm_timestamp_before_change
     assert diff == value_delta, f'Expected a difference of {value_delta} seconds, got {diff}'
 
-
+@pytest.mark.debugmode
 def test_mtm_is_updated_correctly_after_trade(params_for_mtm_frequency):
     _, updated_frequency, _, next_mtm_timestamp_after_change, next_mtm_timestamp_after_trade, _, _ = params_for_mtm_frequency
     diff = next_mtm_timestamp_after_trade - next_mtm_timestamp_after_change
     assert diff == updated_frequency, f'Expected a difference of {updated_frequency} seconds, got {diff}'
 
-
+@pytest.mark.debugmode
 def test_next_mtm_timestamp_is_the_same_on_api_and_event_bus(params_for_mtm_frequency):
     _, _, _, _, next_mtm_timestamp_after_trade, trade_timestamp_stream, updated_mtm_timestamp_in_stream = params_for_mtm_frequency
 
