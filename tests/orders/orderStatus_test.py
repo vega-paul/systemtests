@@ -699,8 +699,8 @@ def test_insufficient_asset_balance_not_enough_collateral(context):
     wallet_response = ordersMod.limit_order_submit(context=context, market=market_id,
                                                    side='Buy', price=1000, trader=tr1,
                                                    tforce='GTC', size=10, ord_ref='margin_check_failed',
-                                                   confirm_order=True)
-    assert 'not_enough_asset_balance' in wallet_response
+                                                   confirm_order=False)
+    assert 'margin_check_failed' in wallet_response
     ordersMod.find_and_verify_order_event(context,
                                           market=market_id,
                                           trader=tr1,
