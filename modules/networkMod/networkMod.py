@@ -2464,7 +2464,8 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
     return history_segments
 
 
-def compare_history_segments_across_nodes(source_hist_segments=None,target_hist_segments=None):
+def compare_history_segments_across_nodes(source_hist_segments=None, target_hist_segments=None):
+    logging.info(f"Comparing history segment for node {target_hist_segments} against golden node {source_hist_segments}")
     for hist_segment in target_hist_segments:
         if " block " not in hist_segment:
             assert hist_segment in source_hist_segments
@@ -2478,8 +2479,8 @@ def update_datanode_configs(datanode=None):
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=60):
-
+def wait_for_datanode_to_start(datanode_home=None, wait=60, expect_failure=False):
+    utils.pause_for_n_blocks(n_blocks=20)
     now = time.time()
     while time.time() <= now + wait:
         history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
@@ -2491,9 +2492,11 @@ def wait_for_datanode_to_start(datanode_home=None, wait=60):
         else:
             return history_segments
 
-    raise AssertionError(
-        f"Timeout reached when waiting for new datanode to start"
-    )
+    if expect_failure:
+        assert history_segments == ""
+    else:
+        # raise AssertionError(f"Timeout reached when waiting for new datanode to start")
+        logging.info(f"Datanode {datanode_home} hasn't prooduced any histiry segments {history_segments}")
 
 
 def get_active_peers_for_node(datanode_home=None):
@@ -2524,3 +2527,20 @@ def wait_for_restored_datanode_to_catchup(datanode_home=None, wait=120):
     raise AssertionError(
         f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test"
     )
+
+
+def get_source_datanode_details():
+    for n in Network.list_nodes(mode='full'):
+        if n.get_mode() == "full" and n.get_relative_index() == 0:
+            return n.get_name(), n.get_datanode_home()
+
+    raise AssertionError(f"Source datanode not found!!!")
+
+
+def compare_block_heights_across_datanodes(restored_datanode=None, block_height_tolerance=3):
+    # Check that the block height of the restored node is close to the block height of golden node
+    golden_node_block_height = int(get_api_statistics().statistics.block_height)
+    restored_node_block_height = int(restored_datanode.statistics(as_json=True).get('blockHeight'))
+    logging.info(f"Source block height {golden_node_block_height}, restored node block height {restored_node_block_height}")
+    assert abs(
+        golden_node_block_height - restored_node_block_height) < block_height_tolerance, f"Source and restored block heights are far apart, {golden_node_block_height} vs {restored_node_block_height}"

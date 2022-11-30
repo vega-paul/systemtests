@@ -2001,17 +2001,7 @@ def test_graphql_queries(context):
     # Wait for a fresh epoch to start so that the data retrieved from source and restored data node are the same
     utils.pause_until_new_epoch()
 
-    # Set the input parameters required to run the graphql queries
-    node_details = networkMod.get_node_details()
-    for n in node_details:
-        # We'll just take the first one if it exists
-        n_id = n["id"]
-        break
-
-    input_params = {"partyId": context["valid_proposer"][0][1], "marketId": context["MarketID"],
-                    "assetId": context["AssetID"], "proposalId": context["MarketID"], "nodeId": n_id}
-
-    input_params = apiMod.get_graphql_input_param_values(param_dict=input_params)
+    input_params = apiMod.get_graphlql_input_parameters(context=context)
 
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
     test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=restored_dehistory_node_url)

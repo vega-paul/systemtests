@@ -127,17 +127,20 @@ class API:
     def posturl(self, url, data):
         return requests.post(url=url, json=data)
 
-    def execute_graphql_query(query=None, input_params=None, restored_datanode=None):
+    def get_graphql_client(url=None):
         # Select your transport with a defined url endpoint
-        transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
-
+        transport = AIOHTTPTransport(url=url)
         # Create a GraphQL client using the defined transport
         client = Client(transport=transport, fetch_schema_from_transport=False)
-        # If the graphql query has got the field timestamp , its retrieving the current timestamp
-        # and it makes comparing data retrieved across multiple datanodes to be different
-        # Hence , don't retrieve the field timestamp for now
-        # if " timestamp " in query:
-        #     query = query.replace(" timestamp ", " ")
+        return client
+
+    def execute_graphql_query(query=None, input_params=None, restored_datanode=None, client=None, restored_client=None):
+        if client is None:
+            # Select your transport with a defined url endpoint
+            transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
+            # Create a GraphQL client using the defined transport
+            client = Client(transport=transport, fetch_schema_from_transport=False)
+
         input_query = query
         query = gql(query)
         # Execute the query on the transport
@@ -150,24 +153,34 @@ class API:
         if restored_datanode is not None:
             logging.info(
                 f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
-            transport_restored_node = AIOHTTPTransport(url=restored_datanode)
-            client = Client(transport=transport_restored_node, fetch_schema_from_transport=False)
             try:
-                result_restored_node = client.execute(query, variable_values=input_params)
+                result_restored_node = restored_client.execute(query, variable_values=input_params)
             except gqlExceptions.TransportQueryError as error:
                 logging.info(f"Error details {error}")
                 result_restored_node = "Error - " + error.errors[0]["message"]
 
             if result != result_restored_node:
                 logging.info(f"Query is {input_query} Source Datanode Result {result}, Restored Datanode Result {result_restored_node}")
-                if "markets" in result:
-                    for result_restored in result_restored_node["markets"]:
-                        assert result_restored in result["markets"]
-                if "party" in result:
-                    for order in result_restored_node["party"]["ordersConnection"]["edges"]:
-                        assert order in result["party"]["ordersConnection"]["edges"]
+                logging.info(f"***** Data Mismatch *****")
+                logging.info(f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                logging.info(f"Query = {input_query}")
+                logging.info(f"Source Data = {result}")
+                logging.info(f"Restor Data = {result_restored_node}")
+                logging.info(f"***** Data Mismatch End *****")
+                # if "markets" in result:
+                #     for result_restored in result_restored_node["markets"]:
+                #         assert result_restored in result["markets"]
+                # if "party" in result:
+                #     for order in result_restored_node["party"]["ordersConnection"]["edges"]:
+                #         assert order in result["party"]["ordersConnection"]["edges"]
             else:
                 assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+                logging.info(f"***** Data Match *****")
+                logging.info(f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                logging.info(f"Query = {input_query}")
+                logging.info(f"Source Data = {result}")
+                logging.info(f"Restor Data = {result_restored_node}")
+                logging.info(f"***** Data Match End *****")
 
         logging.info(f"Query Result with new library is {result}")
         return result
@@ -313,6 +326,20 @@ def append_graphql_fragment_with_query(query=None):
             fragment_name = ""
 
     return query
+
+
+def get_graphlql_input_parameters(context=None):
+    # Set the input parameters required to run the graphql queries
+    node_details = utils.networkMod.get_node_details()
+    for n in node_details:
+        n_id = n["id"]
+        break
+
+    input_params = {"partyId": context["valid_proposer"][0][1], "marketId": context["MarketID"],
+                    "assetId": context["AssetID"], "proposalId": context["MarketID"], "nodeId": n_id}
+
+    input_params = get_graphql_input_param_values(param_dict=input_params)
+    return input_params
 
 
 def get_graphql_input_param_values(input_param_values=None, param_key=None, param_value=None, param_dict=None):

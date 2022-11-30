@@ -69,6 +69,12 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
     if input_params is None:
         input_params = apiMod.get_graphql_input_param_values()
 
+    client = apiMod.API.get_graphql_client(url=get_base_url()["data_gql_node"])
+
+    restored_client = None
+    if restored_datanode is not None:
+        restored_client = apiMod.API.get_graphql_client(url=restored_datanode)
+
     for query in graphql_queries:
         if query == "":
             continue
@@ -106,7 +112,10 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             if "subscription" in query:
                 apiMod.API.execute_graphql_subscription(subscription=query)
             else:
-                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params, restored_datanode=restored_datanode)
+                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params,
+                                                        restored_datanode=restored_datanode,
+                                                        client=client,
+                                                        restored_client=restored_client)
 
             if "Error - " not in resp:
                 # Query ran successfully and returned data
@@ -129,8 +138,8 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
 
     if len(failing_queries) > 0:
         logging.info(f"Failing queries and responses are : {failing_queries}")
-
-    assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
+    if restored_datanode is None:
+        assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
                                                           f"queries successfully returning data {total_successful_queries}, Failing queries are {failing_queries}"
 
 

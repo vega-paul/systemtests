@@ -460,6 +460,9 @@ class Node:
     def get_index(self):
         return self._payload['Index']
 
+    def get_relative_index(self):
+        return self._payload['RelativeIndex']
+
     def get_vega_home(self):
         return self._payload["Vega"]["HomeDir"]
 
