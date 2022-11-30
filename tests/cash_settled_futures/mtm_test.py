@@ -120,19 +120,18 @@ def params_for_mtm_frequency(context, proposer):
     mdata3 = marketsTrading.get_market_data(market)
     next_mtm_timestamp_after_trade = int(int(mdata3["nextMarkToMarket"])/10**9)
 
-    time.sleep(20)
     # get the events for the trade changing the MTM and the MTM itself
     trade_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                           search_list=[f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
                                           rows_reqd=1),
-        timeout=frequency+5)
+        timeout=frequency)
 
     updated_mtm_event = utils.get_first_event_on_stream(
         scan_event_call=utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                           search_list=[f'"markPrice":"{str(price_to_be_considered)}"'],
                                           rows_reqd=1),
-        timeout=frequency+5)
+        timeout=frequency+30)
 
     # get the timestamps from both events
     trade_dict = json.loads(trade_event)
@@ -141,13 +140,13 @@ def params_for_mtm_frequency(context, proposer):
     updated_mtm_timestamp_in_stream = int(int(mtm_dict["marketData"]["nextMarkToMarket"]) / 10 ** 9)
 
     # debug block, to delete later
-    logging.info(f'FREQUENCY BEFORE CHANGE: {default_frequency}')
-    logging.info(f'FREQUENCY AFTER CHANGE: {updated_frequency}')
-    logging.info(f'mtm before change: {next_mtm_timestamp_before_change}')
-    logging.info(f'mtm after change: {next_mtm_timestamp_after_change}')
+    logging.info(f'FREQUENCY BEFORE CHANGE: {default_frequency} seconds')
+    logging.info(f'FREQUENCY AFTER CHANGE: {updated_frequency} seconds')
+    logging.info(f'mtm before param change: {next_mtm_timestamp_before_change}')
+    logging.info(f'mtm after param change: {next_mtm_timestamp_after_change}')
     logging.info(f'mtm after trades: {next_mtm_timestamp_after_trade}')
-    logging.info(f'TRADE TIMESTAMP: {trade_timestamp_stream}')
-    logging.info(f'MTM_TIMESTAMP: {updated_mtm_timestamp_in_stream}')
+    logging.info(f'TRADE TIMESTAMP in events: {trade_timestamp_stream}')
+    logging.info(f'MTM_TIMESTAMP in events: {updated_mtm_timestamp_in_stream}')
 
     # pass the above values to test for different things
     return default_frequency, updated_frequency, next_mtm_timestamp_before_change, next_mtm_timestamp_after_change, next_mtm_timestamp_after_trade, trade_timestamp_stream, updated_mtm_timestamp_in_stream
