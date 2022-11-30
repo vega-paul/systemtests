@@ -1275,3 +1275,45 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
         logging.info(f"Transfer amounts is {transfer_amount}")
         total_transfer_amount = total_transfer_amount + transfer_amount
     return total_transfer_amount
+
+
+@pytest.mark.parametrize(
+    'transfer_from_account_type, transfer_to_account_type, error',
+    [('General', 'Insurance', 'unsupported to account type'),
+     ('Insurance', 'General', 'unsupported from account type')],
+)
+@pytest.mark.full
+@pytest.mark.transfers
+def test_transfer_to_and_from_the_insurance_account(context, transfer_from_account_type, transfer_to_account_type, error):
+    """
+    Only protocol-initiated aka internal transfer requests move money in or out of the insurance account.
+    User initiated transfer requests cannot be used to move funds in or out of insurance pool. (0013-ACCT-021)
+    """
+    marketsTrading.traders(context, count=1, deposit=True, trader_type='insurance_account_trader')
+
+    governMod.market(context=context, create_new=True)
+
+    market_insurance_accounts_before = accountsMod.get_market_accounts(market_id=context["MarketID"],
+                                                                acct_type="Insurance",
+                                                                asset_id=context["AssetID"])
+
+    assert market_insurance_accounts_before["marketId"] == context["MarketID"]
+    assert market_insurance_accounts_before["asset"] == context["AssetID"]
+    assert market_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
+
+    transfer_from_account = context["insurance_account_trader"][0]
+    transfer_to_account = market_insurance_accounts_before["asset"]
+    transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1)
+
+    transfers = transferMod.Transfers(transfer_from_account=transfer_from_account,
+                                      transfer_from_account_type=transfer_from_account_type,
+                                      transfer_to_account=transfer_to_account,
+                                      transfer_to_account_type=transfer_to_account_type,
+                                      transfer_amount=str(transfer_amount))
+    transfer_response = transfers.transfer_oneoff()
+
+    txn_hash = transfer_response["txHash"]
+
+    assert error in str(
+        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash],
+                          tmout=time.time() + 10)), f"Transfer error not found in TX_ERROR event"
