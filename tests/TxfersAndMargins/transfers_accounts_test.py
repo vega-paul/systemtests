@@ -1284,24 +1284,23 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 )
 @pytest.mark.full
 @pytest.mark.transfers
-def test_transfer_to_and_from_the_insurance_account(context, transfer_from_account_type, transfer_to_account_type, error):
+def test_transfer_to_and_from_the_insurance_account(context, traders, market, transfer_from_account_type, transfer_to_account_type, error):
     """
     Only protocol-initiated aka internal transfer requests move money in or out of the insurance account.
     User initiated transfer requests cannot be used to move funds in or out of insurance pool. (0013-ACCT-021)
     """
-    marketsTrading.traders(context, count=1, deposit=True, trader_type='insurance_account_trader')
-
-    governMod.market(context=context, create_new=True)
 
     market_insurance_accounts_before = accountsMod.get_market_accounts(market_id=context["MarketID"],
                                                                 acct_type="Insurance",
                                                                 asset_id=context["AssetID"])
 
-    assert market_insurance_accounts_before["marketId"] == context["MarketID"]
+    market_id = market
+
+    assert market_insurance_accounts_before["marketId"] == market_id
     assert market_insurance_accounts_before["asset"] == context["AssetID"]
     assert market_insurance_accounts_before["type"] == "ACCOUNT_TYPE_INSURANCE"
 
-    transfer_from_account = context["insurance_account_trader"][0]
+    transfer_from_account = context["traders"][0]
     transfer_to_account = market_insurance_accounts_before["asset"]
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1)
 
