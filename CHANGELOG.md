@@ -174,4 +174,5 @@
 - [1443](https://github.com/vegaprotocol/system-tests/pull/1443) - Added test for `0028-GOVE-060`
 - [1461](https://github.com/vegaprotocol/system-tests/pull/1461) - Tests for `0019-MCAL-009`
 - [1489](https://github.com/vegaprotocol/system-tests/pull/1489) - Tests for `0024-OSTA-order_status.md`
+- [1501](https://github.com/vegaprotocol/system-tests/pull/1501) - Additional tests for `0024-OSTA-order_status.md`
 
