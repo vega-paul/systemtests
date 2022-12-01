@@ -1,3 +1,4 @@
+from concurrent.futures import thread
 import pytest
 import json
 import requests
@@ -63,7 +64,13 @@ def get_url_selector(selector, selector_parameters):
     final_selector = selector + "/" + urllib.parse.urlencode(selector_parameters)
     return final_selector
 
+def call_rest_blockheight():
+    res = api.get_rest(get_base_url()['core_rest_url'], ["blockchain/height"])
+    return res.json()["height"]
 
+def call_grpc_blockheight():
+    res = api.grpc_stub_trd_core.LastBlockHeight(Empty())
+    return MessageToDict(res, including_default_value_fields=True)["height"]
 
 def get_key_node_details():
     # Retrieve and store key data that's required for the proof of work calculation
@@ -74,7 +81,6 @@ def get_key_node_details():
     block_hash = node_statistics.statistics.block_hash
     chain_id = node_statistics.statistics.chain_id
     return block_height, block_hash, chain_id
-
 
 selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
 
@@ -542,42 +548,42 @@ def test_List_Parties(context, traders, proposer):
 
     # assert all keys in found_keys_rest are in found_keys_grpc
     assert all(x in found_keys_grpc for x in found_keys_rest)
-        
-        
+
 @pytest.mark.full
 @pytest.mark.grpc
 def test_get_block_height(context, traders, proposer):
     """
     0020-APIS-011 - Retrieve the current block height REST & GRPC
     """  
-    # get block height via rest
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["blockchain/height"])
-    core_rest_block_height = core_rest_response.json()["height"]
 
-    # get block height via grpc
-    core_grpc_response = api.grpc_stub_trd_core.LastBlockHeight(Empty())
-    core_grpc_block_height = MessageToDict(core_grpc_response, including_default_value_fields=True)["height"]
+    pool = utils.return_pool(workers=1)
     
-    # assert the block height is the same
-    assert core_rest_block_height == core_grpc_block_height
+    raw_results = [pool.apply_async(call_rest_blockheight, ()),
+                pool.apply_async(call_grpc_blockheight, ())]
+
+    results = [x.get() for x in raw_results]
+    
+    core_grpc_block_height = results[1]
+    core_rest_block_height = results[0]
+
+    assert core_grpc_block_height == core_rest_block_height
 
     # wait for 1 block
     utils.wait_for_block_height(int(core_rest_block_height)+1)
 
-    # get block height via rest
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["blockchain/height"])
-    core_rest_block_height2 = core_rest_response.json()["height"]
+    pool = utils.return_pool(workers=2)
+    
+    raw_results = [pool.apply_async(call_rest_blockheight, ()),
+                pool.apply_async(call_grpc_blockheight, ())]
 
-    # get block height via grpc
-    core_grpc_response = api.grpc_stub_trd_core.LastBlockHeight(Empty())
-    core_grpc_block_height2 = MessageToDict(core_grpc_response, including_default_value_fields=True)["height"]
+    results_after = [x.get() for x in raw_results]
+    core_grpc_block_height2 = results_after[1]
+    core_rest_block_height2 = results_after[0]
 
-    # assert the block height via rest is the same as the block height via grpc
-    assert core_rest_block_height == core_grpc_block_height
-
-    # asser that block height is greater than before the wait
+    # assert that block height is greater than before the wait
     assert core_rest_block_height2 > core_rest_block_height
     assert core_grpc_block_height2 > core_grpc_block_height
+    assert core_grpc_block_height2 == core_rest_block_height2
 
 @pytest.mark.full
 @pytest.mark.grpc
