@@ -448,7 +448,7 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
     # Submit the Transaction
     node_address = get_base_url()["core_grpc_node"]
 
-    command = [VEGA_BIN, "wallet", "tx", "send",
+    command = [VEGA_BIN, "wallet", "raw_transaction", "send",
                "--node-address", node_address, key_rotation_txn]
     logging.info(" ".join(command))
     output = subprocess.run(command,
