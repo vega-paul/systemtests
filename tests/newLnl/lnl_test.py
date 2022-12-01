@@ -12,11 +12,12 @@ from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.orderMod.ordersMod import limit_order_submit
 from modules.transferMod import transferMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
-from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
+from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER, accTypeDict
 # Mark all tests in this module as being networkMod tests.
 from settings import network_params, CHECKPOINT_SAVE_DIR
 from settings import get_w3
@@ -396,7 +397,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         if key in ignored_keys:
             continue
         logging.info(f"Comparing market state before and after")
-        assert value == market_after[key], f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
+        assert value == market_after[
+            key], f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
     ordersMod.reset_market(context, market, submit_liquidity=True)
 
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
@@ -922,18 +924,27 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     (0073-LIMN-030) If the market exists in the data node it is marked as settled with no settlement price info
     (0073-LIMN-031) For parties that had margin balance position on the market this is now in their general account for
     the asset.
-    (0073-LIMN-034) The LP bond account balance has been transferred to the party's general account for the asset.
+    The LP fees that were not distributed have been transferred to the Vega treasury for the asset. (0073-LIMN-032)
+    The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-033)
+    The LP bond account balance has been transferred to the party's general account for the asset. (0073-LIMN-034)
     (0073-LIMN-040) The market is not restored (it doesn't exist in core i.e. it's not possible to submit orders or LP
     provisions to this market)
     (0073-LIMN-041) If the market exists in the data node it is marked as settled with correct settlement data.
     (0073-LIMN-042) For parties that had margin balance position on the market this is now in their general account for
     the asset.
+    The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-043)
     (0073-LIMN-044) The LP bond account balance has been transferred to the party's general account for the asset.
     """
     # Work out what the beginning balances are
+
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
     market = governMod.Market(context, proposer=proposer, assetId=asset)
     market.propose(proposer, state="Enacted")
+
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep",
+                           valChange="10m")
+
+
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
         {
@@ -983,10 +994,27 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
 
+    # supply current market oracle to insurance market allowing termination of both markets from one trx
+    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset, market.oracle)
+    pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
+    logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
+
+    # running two markets here so capture pre restart pool bals for both
+    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market_id, acctype="Liquidity", asset=asset)
+    logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
+
+    assert pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
+    assert ins_pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+
+    pre_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{pre_restart_treasury_balance=}")
+
     # Terminate and settle market
     oracle = market.oracle
     oracle.send_message({oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
+
     if settled:
         oracle.send_settlement_data(500)
         marketsTrading.wait_for_market_settled(market.id)
@@ -994,6 +1022,11 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         accountsMod.wait_for_balance_not(new_general_balances[1], traders[1], asset=asset)
         accountsMod.wait_for_balance_not(new_general_balances[2], traders[2], asset=asset)
         accountsMod.wait_for_balance_not(new_general_balances[3], traders[3], asset=asset)
+
+        marketsTrading.wait_for_market_settled(ins_market_id)
+        pre_restart_liquidity_pool_bal = 0
+        ins_pre_restart_liquidity_pool_bal = 0
+
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
@@ -1010,6 +1043,13 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     # All accs should be moved to general account. Adjust expectations from original
     adjust_accounts_for_post_checkpoint(expected_prop_accounts)
     assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
+
+    post_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
+    total_insurance_pool_bal_to_transfer = pre_restart_insurance_pool_bal + ins_pre_restart_insurance_pool_bal
+    total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + (total_insurance_pool_bal_to_transfer+total_liquidity_pool_bal_to_transfer)
+
 
 
 def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
@@ -1188,13 +1228,10 @@ def test_oracle_terminate_during_checkpoint(context,
         logging.info(f"Waiting for trading termination time to pass during checkpoint")
         time.sleep(1)
 
-
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
     accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
-    # with pytest.raises(AssertionError, match="Failed to retrieve markets"):
-    #     market_after = marketsTrading.get_market(marketId=market.id)
 
     prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     expected_prop_accounts = prop_accounts_before
@@ -1216,4 +1253,3 @@ def test_oracle_terminate_during_checkpoint(context,
 
     resp = oracle.send_message({oracle.settlement_key_name: "130"})
     assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
-    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_CANCELLED")

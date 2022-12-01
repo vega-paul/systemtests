@@ -1,5 +1,4 @@
 import json
-import logging
 import math
 import time
 from decimal import Decimal
@@ -7,16 +6,13 @@ from functools import reduce
 from typing import Tuple
 
 import grpc
-import pytest
 import requests
 from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToJson, MessageToDict
-
+from google.protobuf.json_format import MessageToJson
 from modules import exceptionHandler
 from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
-from vega import events
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.apiMod import apiMod
 from modules.assetsMod import astsMod
@@ -2099,7 +2095,7 @@ def traders(
     if deposit and asset_to_deposit:
         astsMod.deposit_assets(context, build_list, asset=asset_to_deposit)
         logging.info(
-            f"Trader processing - deposited {deposit_amount} to asset {context[asset_to_deposit]} for {users_to_top_up}"
+            f"Trader processing - {deposit_amount=} {context[asset_to_deposit]=} {users_to_top_up=}"
         )
     else:
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")

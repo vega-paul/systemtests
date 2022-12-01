@@ -12,7 +12,9 @@ from google.protobuf.json_format import MessageToJson
 import settings
 from modules import exceptionHandler
 from decorators import timefunc
+from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
@@ -1692,11 +1694,12 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     order_list =utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
     # one pair of orders should have matched so we wait for that
-
-    marketsTrading.market_check(marketId)
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+
+    marketsTrading.market_check(marketId)
+
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
@@ -1979,3 +1982,44 @@ def batch_transaction_submit(
         return wallet_response
 
     return wallet_response["txHash"]
+
+
+def fund_insurance_bal_by_closeout(context, proposer, asset, oracle=None) -> int:
+    """
+    Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
+
+    4 trades produced
+    1. buy_provider trades with designated_loser
+    2. buy_provider trades with sell_provider to change mark price and because ark price changed, MTM happens, designated_loser is closed-out and network trades are produced
+    3. Network trades with designated_loser
+    4. Network trades with buy_provider
+    """
+    if oracle is None:
+        market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset)
+    else:
+        market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset, oracle=oracle)
+    market.propose(proposer=proposer)
+    reset_market(context, market.id)
+    sell_provider = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True,
+                                           deposit_amount=100000000, trader_type='sell_provider')
+    buy_provider = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True, deposit_amount=100000000,
+                                          trader_type='buy_provider')
+    designated_loser = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True,
+                                              deposit_amount=180000, trader_type='designated_loser')
+
+    _, sell_provider_1 = limit_order_submit(context, market=market.id, size=290, price=960, side="Sell",
+                                                      trader=sell_provider[0], tforce="GTC", ord_ref='sell-provider-1')
+    _, buy_provider_1 = limit_order_submit(context, market=market.id, size=1, price=950, side="Buy",
+                                                     trader=buy_provider[0], tforce="GTC", ord_ref='buy-provider-1')
+    _, designated_loser_ref_1 = limit_order_submit(context, market=market.id, size=290, price=960, side="Buy",
+                                                             trader=designated_loser[0], tforce="GTC",
+                                                             ord_ref='designated_loser_ref_1')
+
+    marketsTrading.wait_for_trade(market.id, ord1=sell_provider_1, ord2=designated_loser_ref_1)
+
+    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", asset, 0)
+    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", asset, 0)
+    insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
+    assert insurance_pool_bal>0, f"Insurance balance for {market.id} is zero"
+    logging.info(f"{insurance_pool_bal=}")
+    return market.id, insurance_pool_bal
