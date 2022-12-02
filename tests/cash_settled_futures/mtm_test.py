@@ -32,7 +32,7 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout):
                 return
         except:
             time.sleep(3)
-    assert mtm_timestamp == value, "Expect MTM timestamp not found"
+    assert mtm_timestamp >= value, "Expect MTM timestamp not found"
 
 
 @pytest.mark.parametrize('frequency', [
