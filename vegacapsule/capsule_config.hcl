@@ -230,18 +230,18 @@ EOT
 
 [API]
   	Level = "Info"
-	Port = 30{{.NodeNumber}}2
+	Port = 3{{ printf "%02d" .NodeNumber }}2
 	[API.REST]
-			Port = 30{{.NodeNumber}}3
+			Port = 3{{ printf "%02d" .NodeNumber }}3
 
 [Blockchain]
   	Level = "Info"
 	[Blockchain.Tendermint]
     	Level = "Info"
-		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
+		RPCAddr = "tcp://127.0.0.1:26{{ printf "%02d" (add .NodeNumber 60) }}7"
 	[Blockchain.Null]
     	Level = "Info"
-		Port = 31{{.NodeNumber}}1
+		Port = 3{{ printf "%02d" (add .NodeNumber 10) }}1
 
 [Collateral]
     Level = "Info"
@@ -362,15 +362,15 @@ EOT
 	  tendermint = <<-EOT
 log_level = "info"
 
-proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy_app = "tcp://127.0.0.1:26{{ printf "%02d" (add .NodeNumber 60) }}8"
 moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [rpc]
-  laddr = "tcp://0.0.0.0:266{{.NodeNumber}}7"
+  laddr = "tcp://0.0.0.0:26{{ printf "%02d" (add .NodeNumber 60) }}7"
   unsafe = true
 
 [p2p]
-  laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
+  laddr = "tcp://0.0.0.0:26{{ printf "%02d" (add .NodeNumber 60) }}6"
   addr_book_strict = false
   max_packet_msg_payload_size = 4096
   pex = false
@@ -378,7 +378,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
   persistent_peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
-	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
+	  {{- $peer.ID}}@127.0.0.1:26{{ printf "%02d" (add $peer.Index 60) }}6
   {{- end -}}"
 
 
@@ -394,7 +394,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
   discovery_time = "5s"
   rpc_servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
-	  127.0.0.1:266{{$peer.Index}}7
+	  127.0.0.1:26{{ printf "%02d" (add $peer.Index 60) }}7
   {{- end -}}"
 EOT
     }
@@ -426,18 +426,18 @@ EOT
 
 [API]
 	Level = "Info"
-	Port = 30{{.NodeNumber}}2
+	Port = 3{{ printf "%02d" .NodeNumber }}2
 	[API.REST]
-			Port = 30{{.NodeNumber}}3
+			Port = 3{{ printf "%02d" .NodeNumber }}3
 
 [Blockchain]
 	Level = "Info"
 	[Blockchain.Tendermint]
 		Level = "Info"
-		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
+		RPCAddr = "tcp://127.0.0.1:26{{ printf "%02d" (add .NodeNumber 60) }}7"
 	[Blockchain.Null]
 		Level = "Info"
-		Port = 31{{.NodeNumber}}1
+		Port = 3{{ printf "%02d" (add .NodeNumber 10) }}1
 
 [Collateral]
 		Level = "Info"
@@ -530,7 +530,7 @@ EOT
 [Broker]
 	Level = "Info"
 	[Broker.Socket]
-		Port = 30{{.NodeNumber}}5
+		Port = 3{{ printf "%02d" .NodeNumber }}5
 		Enabled = true
 	[Broker.File]
 		Enabled = true
@@ -568,22 +568,22 @@ EOT
 	  tendermint = <<-EOT
 log_level = "info"
 
-proxy_app = "tcp://127.0.0.1:266{{.NodeNumber}}8"
+proxy_app = "tcp://127.0.0.1:26{{ printf "%02d" (add .NodeNumber 60) }}8"
 moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [rpc]
-  laddr = "tcp://0.0.0.0:266{{.NodeNumber}}7"
+  laddr = "tcp://0.0.0.0:26{{ printf "%02d" (add .NodeNumber 60) }}7"
   unsafe = true
 
 [p2p]
-  laddr = "tcp://0.0.0.0:266{{.NodeNumber}}6"
+  laddr = "tcp://0.0.0.0:26{{ printf "%02d" (add .NodeNumber 60) }}6"
   addr_book_strict = false
   max_packet_msg_payload_size = 4096
   pex = false
   allow_duplicate_ip = true
   persistent_peers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
-	  {{- $peer.ID}}@127.0.0.1:266{{$peer.Index}}6
+	  {{- $peer.ID}}@127.0.0.1:26{{ printf "%02d" (add $peer.Index 60) }}6
   {{- end -}}"
 
 [mempool]
@@ -597,7 +597,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
   enable = false
   rpc_servers = "{{- range $i, $peer := .NodePeers -}}
 	  {{- if ne $i 0 }},{{end -}}
-	  127.0.0.1:266{{$peer.Index}}7
+	  127.0.0.1:26{{ printf "%02d" (add $peer.Index 60) }}7
   {{- end -}}"
 EOT
     }

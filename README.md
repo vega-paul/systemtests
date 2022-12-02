@@ -52,7 +52,7 @@ A configuration file for vegacapsule has been provided inside the project `vegac
 The system tests project contains a makefile which provides a simple and quick way to run numerous commands to operate the network. Commands are accessible from `.../system-tests/scripts`.
 
 * `make vegacapsule-check` - Dumps environment variables and checks that the critical configuration is set up.
-* `make vegacapsule-rebuild` - Builds all the binaries required to run the network.
+* `make rebuild` - Builds all the binaries required to run the network.
 * `make vegacapsule-start-nomad` - Builds above binaries, starts the nomad server. Command runs continuously and logs output so must run in its own terminal.
 * `make vegacapsule-start-network` - Stops a running network and starts a new network (nomad must be running - see above).
 * `make vegacapsule-stop-network` - Stops the network.
@@ -70,7 +70,7 @@ Note the `make vegacapsule-rebuild` command will perform the following actions:
 ### Typical workflow
 
 1. `git pull` on the required repositories
-2. `make vegacapsule-rebuild`
+2. `make rebuild`
 3. `make vegacapsule-cleanup`
 4. `make vegacapsule-start-nomad`
 5. `make vegacapsule-start-network`
@@ -122,6 +122,8 @@ pyenv install
 #### Without `pyenv`
 
 If you prefer to handle the installation and management yourself, or through another package manager, refer to the file `.python-version` to know the version of python this project rely on.
+
+** NOTE: If you are using the `venv`, you have to call the `activate` command
 
 ### Installing the dependency manager
 

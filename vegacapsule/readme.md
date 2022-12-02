@@ -2,6 +2,30 @@
 
 In the `vegacapsule` directory, We keep all vegacapsule-related configuration files.
 
+## Standard system-tests
+
+
+Vegacapsule starts all of the nodes on the single host - this implies that we have to use a different port. Ports are templated in [the vegacapsule templates](./capsule_config.hcl). See the below table to get information how ports are computed.
+
+| Service | Default port | Vegacapsule allocation port logic | Examples(`n00`, `n02`, `n13`) | Number of supported nodes |
+| ------- | ------------ | --------------------------------- | -------- | ------------------------- |
+|                                                *Data-node*                                        |
+| `WebUI` | ... | ... | ... | ... | ... |
+| `GRPC` | `3007` | `3{{ format "%02d" .NodeNumber }}7` | `3007`, `3027`, `3137` | 99 |
+| `GQL` | `3008` | `3{{ format "%02d" .NodeNumber }}8 ` | `3008`, `3028`, `3138` | 99 |
+| `REST` | `3009` | `3{{ format "%02d" .NodeNumber }}9` |  `3009`, `3029`, `3139` | 99 |
+| `Metrics` | `2112` | `2{{ format "%02d" (.NodeNumber + 10) }}2` | `2102`, `2122`, `2232` | 89 |
+| `PPROF` | `6060` | `{{ format "%02d" (.NodeNumber + 60) }}60` | `6060`, `6260`, `7360` | 39 |
+|                                                *Vega core*                                       |
+| `RPC` | `3002` | `3{{ format "%02d" .NodeNumber }}2` | `3002`, `3022`, `3132` | 99 |
+| `Rest` | `3003` | `3{{ format "%02d" .NodeNumber }}3` | `3003`, `3023`, `3133` | 99 |
+| `Null Blockchain` | `3101` | `3{{ format "%02d" (.NodeNumber + 10) }}1` | `3101`, `3121`, `3231` | 89 |
+| `Broker` | `3005` | `3{{ format "%02d" .NodeNumber }}5` | `3005`, `3025`, `3135` | 99 |
+|                                                *Tendermint*                                       |
+| `Proxy` | `26658` | `26{{ format "%02d" (.NodeNumber + 60) }}8` | `26608`, `26628`, `26738` | 39 |
+| `P2P` | `26656` | `26{{ format "%02d" (.NodeNumber + 60) }}6` | `26606`, `26626`, `26736` | 39 |
+| `RPC` | `26657` | `26{{ format "%02d" (.NodeNumber + 60) }}7` | `26607`, `26627`, `26737` | 39 |
+
 
 ## Mainnet network design
 

@@ -5,18 +5,18 @@
 
 [API]
   	Level = "Info"
-	Port = 30{{.NodeNumber}}2
+	Port = 3{{ printf "%02d" .NodeNumber }}2
 	[API.REST]
-			Port = 30{{.NodeNumber}}3
+			Port = 3{{ printf "%02d" .NodeNumber }}3
 
 [Blockchain]
   	Level = "Info"
 	[Blockchain.Tendermint]
     	Level = "Info"
-		RPCAddr = "tcp://127.0.0.1:266{{.NodeNumber}}7"
+		RPCAddr = "tcp://127.0.0.1:26{{ printf "%02d" (add .NodeNumber 60) }}7"
 	[Blockchain.Null]
     	Level = "Info"
-		Port = 31{{.NodeNumber}}1
+		Port = 3{{ printf "%02d" (add .NodeNumber 10) }}1
 
 [Collateral]
     Level = "Info"
