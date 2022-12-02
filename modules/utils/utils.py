@@ -30,7 +30,10 @@ from requests.structures import CaseInsensitiveDict
 import zipfile
 import os
 import git
+import grpc
 from modules.vegacapsule import network
+import vega.api.v1.core_pb2 as core_v1_api
+from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 import random
 import datetime
@@ -1340,5 +1343,23 @@ def fetch_latest_fe_graphql_queries_file():
         os.remove(zip_file_path)
 
 
+def core_event_bus_sub(event_type=events_pb2.BUS_EVENT_TYPE_ALL, timeout=30):
+    event_bus_req = core_v1_api.ObserveEventBusRequest(type=[event_type])
+    return api.grpc_stub_trd_core.ObserveEventBus(iter([event_bus_req]), timeout=timeout)
 
 
+def data_event_bus_sub(event_type=events_pb2.BUS_EVENT_TYPE_ALL, timeout=30):
+    event_bus_req = trd_v2.ObserveEventBusRequest(type=[event_type])
+    return api.grpc_stub_trd_data_v2.ObserveEventBus(iter([event_bus_req]), timeout=timeout)
+
+
+def check_can_read_from_stream(event_stream):
+    # We don't care what events are being received, we are just checking
+    # if we are receiving events.
+    try:
+        for evt in event_stream:
+            return True
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            logging.info(f"Failed to subscribe for event bus message")
+        return False

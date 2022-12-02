@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import pytest
@@ -13,7 +14,14 @@ from modules.marketTrad import marketsTrading
 from modules.apiMod import apiMod
 from tests.API.graphql_test import test_graphql_front_end_queries
 import settings
+from concurrent.futures import ThreadPoolExecutor
+from modules.orderMod import ordersMod
+import urllib.parse
+import requests
 
+
+api = apiMod.get_api()
+data_selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
 
 @pytest.fixture(scope='module', autouse=True)
 def dehistory_test_setup(context):
@@ -64,14 +72,17 @@ def test_datanode_list_history_segments(context):
         active_peers = networkMod.get_active_peers_for_node(datanode_home=datanode_home)
         logging.info(f"Active peers for datanode {active_peers}")
         # Retrieve all history segments for the data node
-        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(node_home=datanode_home)
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
         # Check if all history segments are available without a break
         logging.info(f"History Segments retrieved are {history_segments}")
         # Assert if the number history segments retrieved matches the expected count
         # Its possible that the latest histroy segments isn't produced yet - so we may see one less history segment
         if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
-            assert count_of_history_segments_expected - history_segments.count("from_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
-            assert count_of_history_segments_expected - history_segments.count("to_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
+            assert count_of_history_segments_expected - history_segments.count(
+                "from_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
+            assert count_of_history_segments_expected - history_segments.count(
+                "to_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
             logging.info(f"Found the golden data node with all history segments.")
             all_history_found = True
             break
@@ -246,7 +257,7 @@ def test_datanode_history_segments_are_deterministic(context):
     # Add the restored data node to the context so we can remove the node when tearing down
     context["restored_datanodes"].append(new_datanode.get_name())
     new_datanode_home = new_datanode.get_datanode_home()
-    
+
     # Create another data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
@@ -266,7 +277,8 @@ def test_datanode_history_segments_are_deterministic(context):
 
     # Next retrieve the history segments golden node and other nodes created above
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
-    new_dehistory_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_dehistory_datanode_home)
+    new_dehistory_history_segments = networkMod.get_history_segments_from_node(
+        datanode_home=new_dehistory_datanode_home)
     # Wait for a couple of blocks before retrieving the history segments for the golden node
     # as its the source against which we will compare and will need to make sure its fully up to date
     utils.pause_for_n_blocks(n_blocks=5)
@@ -275,10 +287,10 @@ def test_datanode_history_segments_are_deterministic(context):
 
     # Now compare the history segments of the 2 datanodes against the golden node
     networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                    target_hist_segments=new_datanode_history_segments)
+                                                     target_hist_segments=new_datanode_history_segments)
 
     networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                    target_hist_segments=new_dehistory_history_segments)
+                                                     target_hist_segments=new_dehistory_history_segments)
 
     # Count the number of history segments returned by the data nodes
     # to compare later and make sure they have increased i.e. the data nodes keep generating more history segments
@@ -299,7 +311,8 @@ def test_datanode_history_segments_are_deterministic(context):
 
     # Now that some data and snapshots has been created, compare the history segments and ensure they are the same
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
-    new_dehistory_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_dehistory_datanode_home)
+    new_dehistory_history_segments = networkMod.get_history_segments_from_node(
+        datanode_home=new_dehistory_datanode_home)
     # Wait for a couple of blocks before retrieving the history segments for the golden node
     # as its the source against which we will compare and will need to make sure its fully up to date
     utils.pause_for_n_blocks(n_blocks=5)
@@ -317,10 +330,10 @@ def test_datanode_history_segments_are_deterministic(context):
 
     # Now compare the history segments of the 2 datanodes against the golden node
     networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                    target_hist_segments=new_datanode_history_segments)
+                                                     target_hist_segments=new_datanode_history_segments)
 
     networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                    target_hist_segments=new_dehistory_history_segments)
+                                                     target_hist_segments=new_dehistory_history_segments)
 
 
 def get_history_segment_to_fetch():
@@ -340,3 +353,67 @@ def get_history_segment_to_fetch():
     hist_seg_to_fetch = hist_seg_to_fetch[1]
 
     return hist_seg_to_fetch
+
+
+@pytest.mark.asyncio
+@pytest.mark.smoke
+async def test_nodes_can_subscribe_for_event_bus(context):
+    """
+    The event bus stream is available from validators, non validators and the DataNode (0076-DANO-017)
+    """
+    _executor = ThreadPoolExecutor(2)
+    node_event_stream = await asyncio.get_event_loop().run_in_executor(_executor, utils.core_event_bus_sub)
+    data_event_stream = await asyncio.get_event_loop().run_in_executor(_executor, utils.data_event_bus_sub)
+
+    node_passed = utils.check_can_read_from_stream(node_event_stream)
+    data_passed = utils.check_can_read_from_stream(data_event_stream)
+
+    assert node_passed and data_passed
+
+
+@pytest.mark.smoke
+def test_core_nodes_can_only_subscribe_for_event_bus():
+    """
+    The validator node will only accept requests for event bus subscriptions.
+    All other API subscription requests will be invalid. (0076-DANO-016)
+    """
+    # The gRPC service only exposes the ObserveEventBus method.
+    # As a direct result of this, we are testing this via the REST endpoints
+    # which are exposed automatically via the gRPC rest bindings.
+    observe_urls = [
+        "/stream/accounts",
+        "/stream/orders",
+        "/stream/positions",
+        "/stream/markets/depth",
+        "/stream/markets/depth/updates",
+        "/stream/markets/data",
+        "/stream/candle/data",
+        "/stream/votes",
+        "/stream/trades",
+        "/stream/margin/levels",
+        "/stream/rewards",
+        "/stream/governance",
+        "/stream/delegations",
+        "/stream/ledger/movements",
+        "/stream/liquidity-provisions"
+    ]
+
+    event_bus_url = "/stream/event/bus"
+
+    data_base_url = get_base_url()['data_rest_url']
+    core_base_url = get_base_url()['core_rest_url']
+
+    data_observe_url = api_v2_url + event_bus_url
+    core_observe_url = event_bus_url
+
+    # The event bus URL should work with both the data-node and core
+    resp = api.get_rest(data_base_url, [data_observe_url], stream=True)
+    assert resp.status_code == 200
+
+    resp = api.get_rest(core_base_url, [core_observe_url], stream=True)
+    assert resp.status_code == 200
+
+    # But for the rest of them, we should get a not found on core
+    for url in observe_urls:
+        resp = api.get_rest(core_base_url, [url], stream=True)
+        assert resp.status_code == 404, f"{url} found on core"
