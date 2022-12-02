@@ -724,7 +724,7 @@ context, order_param
     )
     accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "General", 0)
     accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "Margin", 0)
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
         ruser, openVolume=0, unrealisedPNL=0, realisedPNL=0, averageEntryPrice=0
     )
     marketsTrading.AssertMarkPrice(context["MarketID"], "106000")

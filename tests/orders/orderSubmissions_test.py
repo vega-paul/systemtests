@@ -3379,11 +3379,11 @@ def test_WithdrawAllCloseOutPeggedOrders(
             == 1
     )
     assert marketsTrading.CheckNetworkOrder(context, partyId=ruser_x, side="Sell") == 1
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=1455, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-1000, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_x, context["AssetID"], "General", 0)

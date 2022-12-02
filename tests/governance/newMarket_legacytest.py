@@ -2426,7 +2426,7 @@ def test_CloseOutMarketExpire(
             == 1
     )
     marketsTrading.CheckNetworkOrder(context, partyId=ruser_5, side="Buy")
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)

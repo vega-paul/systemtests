@@ -762,7 +762,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     """
     0045-DSRC-003
     If the same complete data source (provider and filters, etc.) is referenced in multiple places (e.g. two separate
-    active markets) then it will remain acrtive if any subset of those references remain active. For example 2 markets
+    active markets) then it will remain active if any subset of those references remain active. For example 2 markets
     reference the same data source (full definition must match exactly) and one of those markets is
     closed/cancelled/settled before the other, either because some other difference in their definition or because of
     governance action.
@@ -808,7 +808,6 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     oracle2.send_message({oracle2.termination_key_name: "True",
                          oracle2.settlement_key_name: "135"})
     wait_for_market_settled(market2.id)
-
     assert marketsTrading.get_market_data(market1.id)['markPrice'] == '125'
     assert marketsTrading.get_market_data(market2.id)['markPrice'] == '135'
 

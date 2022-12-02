@@ -1187,10 +1187,11 @@ def test_liquidity_change_stakeToCcySiskas(
         price=str(add_mprec("899")),
         trader=ruser2,
         tforce="GTC",
+        already_scaled=True
     )
     lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
-        market, trader=pub_key, only_first=False, expected_events=19
-    )[13:]
+        market, trader=pub_key, only_first=False, expected_events=18
+    )[12:]
 
     assert len(lp_ob_orders) == 6
 
@@ -1222,10 +1223,11 @@ def test_liquidity_change_stakeToCcySiskas(
         price=str(add_mprec("899")),
         trader=ruser2,
         tforce="GTC",
+        already_scaled=True
     )
     lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(
-        market, trader=pub_key, only_first=False, expected_events=32
-    )[26:]
+        market, trader=pub_key, only_first=False, expected_events=30
+    )[24:]
 
     assert len(lp_ob_orders) == 6
 

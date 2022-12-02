@@ -780,7 +780,7 @@ def test_CloseOutTraderBuyOrders(
             == 1
     )
     marketsTrading.CheckNetworkOrder(context, partyId=users[2], side="Sell")
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID"], "General", 0)
@@ -882,7 +882,7 @@ def test_CloseOutTraderSellOrders(
             == 1
     )
     marketsTrading.CheckNetworkOrder(context, partyId=users[4], side="Buy")
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID"], "General", 0)
@@ -1189,7 +1189,7 @@ def test_MultiCloseOutTradersBuy(
     logging.info("Step7. Check another closeout networkMod trade")
     assert CheckNetworkOrder(partyId=ruser_x, side="Sell") == 1
     logging.info("Step8. Check closed out party positions are 0" " and negative PnL")
-    CheckPositionsForParty(
+    wait_for_party_positions(
         ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
     logging.info("Step9. Check General acc bal = 0")
@@ -1197,7 +1197,7 @@ def test_MultiCloseOutTradersBuy(
     logging.info(
         "Step10. Check another closed out party positions are 0" " and negative PnL"
     )
-    CheckPositionsForParty(
+    wait_for_party_positions(
         ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
     logging.info("Step11. Check other closed out trader General acc bal = 0")
@@ -1735,7 +1735,7 @@ def test_MultiWashTrades(
     #                            markPrice=20,
     #                            openInt=393,
     #                            mrktStatus='Continuous') is True
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           order_param[3],
                                           openVolume=0,
                                           unrealisedPNL=0,
@@ -2751,7 +2751,7 @@ def test_MultiMarketCloseOutTradersBuy(
 
     assert marketsTrading.CheckNetworkOrder(context, partyId=ruser_5, side="Sell") == 1
 
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-2024, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)

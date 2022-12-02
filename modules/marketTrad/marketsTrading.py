@@ -381,51 +381,51 @@ def get_positions(party, timeout=10):  # not used anywhere
     raise AssertionError(f"Timed out getting positions for party {party}")
 
 
-def CheckPositionsForParty(
+
+def wait_for_party_positions(
         context,
         trader,
         openVolume=None,
         unrealisedPNL=None,
         realisedPNL=None,
         averageEntryPrice=None,
-        timeout=2,
+        timeout=30,
 ):
+    party = context['pubkeys'][trader]
+    logging.info(f"Verifying position data for {trader=} {party=}")
+    logging.info(f"Position fields to check {openVolume=} {unrealisedPNL=} {realisedPNL=} {averageEntryPrice=}")
+    verified = False
     now = time.time()
-    while True:
-        try:
-            jsons = GetPartyPosition(context, trader)
-            party = context['pubkeys'][trader]
-            try:
-                marketId = jsons["positions"][0]["marketId"]
-            except KeyError:
-                marketId = None
-            except TypeError:
-                jsons = 0
-                marketId = None
-            if openVolume is not None:
-                if jsons != 0 or str(openVolume) != '0':
-                    assert str(openVolume) == jsons["openVolume"], "OpenVolume not matching"
-                logging.info(f"Verified openVolume {openVolume} for party {party}")
-            if unrealisedPNL is not None:
-                if jsons != 0 or str(unrealisedPNL) != '0':
-                    assert int(unrealisedPNL) == jsons["unrealisedPnl"], "Unrealised PNL not matching"
-                logging.info(f"Verified unrealisedPNL {unrealisedPNL} for party {party}")
-            if realisedPNL is not None:
-                if jsons != 0 or str(realisedPNL) != '0':
-                    assert int(realisedPNL) == jsons["realisedPnl"], "Realised PNL not matching"
-                logging.info(f"Verified realisedPNL {realisedPNL} for party {party}")
-            if averageEntryPrice is not None:
-                if jsons != 0 or str(averageEntryPrice) != '0':
-                    assert int(averageEntryPrice) == jsons["averageEntryPrice"]
-                logging.info(f"Verified averageEntryPrice {averageEntryPrice} for party {party}")
-            logging.info("Successful party position check")
-            break
-        except Exception as e:
-            if time.time() < now + timeout:
-                logging.info(f"Failed party position check with {str(e)}. try again.")
-                time.sleep(0.2)
-            else:
-                raise
+    while time.time() <= now + timeout:
+
+        if openVolume is not None:
+            node_openVolume = GetPartyPosition(context, trader, 'openVolume')
+            if str(node_openVolume) == str(openVolume):
+                verified = True
+                logging.info(f"Verified {openVolume=}")
+        if unrealisedPNL is not None:
+            node_unrealisedPnl = GetPartyPosition(context, trader, 'unrealisedPnl')
+            if str(node_unrealisedPnl) == str(unrealisedPNL):
+                verified = True
+                logging.info(f"Verified {unrealisedPNL=}")
+        if realisedPNL is not None:
+            node_realisedPnl = GetPartyPosition(context, trader, 'realisedPnl')
+            if str(node_realisedPnl) == str(realisedPNL):
+                verified = True
+                logging.info(f"Verified {realisedPNL=}")
+        if averageEntryPrice is not None:
+            node_averageEntryPrice = GetPartyPosition(context, trader, 'averageEntryPrice')
+            if str(node_averageEntryPrice) == str(averageEntryPrice):
+                verified = True
+                logging.info(f"Verified {averageEntryPrice=}")
+                        
+        if verified: break
+        time.sleep(0.5)
+    if not verified:
+        raise AssertionError(f"Unable to reconcile position data in allotted time")
+    else:
+        logging.info(f"Position data verified in {time.time()-now}secs")
+        return
 
 
 def GetPartyPosition(context, trader, posFld=None):
@@ -433,18 +433,14 @@ def GetPartyPosition(context, trader, posFld=None):
     request = trd_v2.ListPositionsRequest(party_id=party)
     response = api.grpc_stub_trd_data_v2.ListPositions(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    logging.info(f'GETPARTY\n{jsons}')
     positions = [edge for edge in jsons["positions"]['edges']]
-    if len(positions) > 0:
-        if posFld is not None:
-            try:
-                return positions[0]['node'][posFld]
-            except KeyError:
-                return 0
-        return positions[0]['node']
-    else:
-        logging.info(f"{party} has no positions")
-        return 0
+    if posFld is not None:
+        try:
+            return positions[0]['node'][posFld]
+        except IndexError:
+            return 0
+    return positions[0]['node']
+
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
@@ -1606,7 +1602,7 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
         time.sleep(0.2)
     assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
-def wait_for_market_data_update(market_id, param, exp_value, timeout=10):
+def wait_for_market_data_update(market_id, param, exp_value:str, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")

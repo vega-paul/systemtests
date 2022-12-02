@@ -68,8 +68,8 @@ def test_open_position_size(context, marketId, tr, market):
     # No open position, trades occur opening a long position (0006-POSI-010)
     # No open position, trades occur opening a short position (0006-POSI-011)
     trade(context, marketId, size=scaled_open_vol, party=buy_party, counter_party=sell_party)
-    marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=openVolume_buyer+scaled_open_vol)
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=openVolume_seller-scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer+scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=openVolume_seller-scaled_open_vol)
 
     openVolume_buyer = int(marketsTrading.GetPartyPosition(context, buy_party, 'openVolume'))
     openVolume_seller = int(marketsTrading.GetPartyPosition(context, sell_party, 'openVolume'))
@@ -77,8 +77,8 @@ def test_open_position_size(context, marketId, tr, market):
     # Open short position, trades occur increasing (greater abs(size)) short position(0006-POSI-003)
     trade(context, marketId, size=scaled_open_vol, party=buy_party, counter_party=sell_party)
 
-    marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=openVolume_buyer+scaled_open_vol)
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=openVolume_seller-scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer+scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=openVolume_seller-scaled_open_vol)
 
     order_size = open_vol - 7
     scaled_order_size = add_pprec(market=marketId, size=order_size)
@@ -87,8 +87,8 @@ def test_open_position_size(context, marketId, tr, market):
     # Open long position, trades occur decreasing long position (0006-POSI-002)
     # Open short position, trades occur decreasing (smaller abs(size)) short position (0006-POSI-004)
     trade(context, marketId, size=scaled_order_size, party=sell_party, counter_party=buy_party)
-    marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=openVolume_buyer-scaled_order_size)
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=openVolume_seller+scaled_order_size)
+    marketsTrading.wait_for_party_positions(context, buy_party, openVolume=openVolume_buyer-scaled_order_size)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=openVolume_seller+scaled_order_size)
 
 
 
@@ -105,21 +105,21 @@ def test_short_long_update_position_size_to_zero(context, marketId, tr, market):
     open_vol = 10
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
     trade(context, marketId, size=scaled_open_vol, party=buy_party_long, counter_party=sell_party_long)
-    marketsTrading.CheckPositionsForParty(context, buy_party_long, openVolume=openVolume_buyer+scaled_open_vol)
-    marketsTrading.CheckPositionsForParty(context, sell_party_long, openVolume=openVolume_seller-scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=openVolume_buyer+scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=openVolume_seller-scaled_open_vol)
     # Open short position, trades occur taking position to zero (closing it)  (0006-POSI-005)
     # Open long position, trades occur taking position to zero (closing it)  (0006-POSI-007)
     orders = trade(context, marketId, size=scaled_open_vol, counter_party=buy_party_long, party=sell_party_long)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])
-    marketsTrading.CheckPositionsForParty(context, buy_party_long, openVolume=0)
-    marketsTrading.CheckPositionsForParty(context, sell_party_long, openVolume=0)
+    marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=0)
+    marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=0)
     #  in a separate transaction, trades occur that open a new position (0006-POSI-012)
     open_vol = 11234
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
     orders = trade(context, marketId, size=scaled_open_vol, party=buy_party_long, counter_party=sell_party_long)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])
-    marketsTrading.CheckPositionsForParty(context, buy_party_long, openVolume=scaled_open_vol)
-    marketsTrading.CheckPositionsForParty(context, sell_party_long, openVolume=-scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=scaled_open_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=-scaled_open_vol)
 
 
 @pytest.mark.full
@@ -135,8 +135,8 @@ def test_no_position_wash(context, marketId, tr, market):
     open_vol = 10
     scaled_open_vol = add_pprec(market=marketId, size=open_vol)
     trade(context, marketId, size=scaled_open_vol, counter_party=sell_party_long, party=buy_party_long)
-    marketsTrading.CheckPositionsForParty(context, sell_party_long, openVolume=openVolume_seller)
-    marketsTrading.CheckPositionsForParty(context, buy_party_long, openVolume=openVolume_buyer)
+    marketsTrading.wait_for_party_positions(context, sell_party_long, openVolume=openVolume_seller)
+    marketsTrading.wait_for_party_positions(context, buy_party_long, openVolume=openVolume_buyer)
 
 
 @pytest.mark.full
@@ -172,8 +172,8 @@ def test_full_fill_after_amend_buy_order(
                           status='Filled',
                           already_scaled=True)
     marketsTrading.wait_for_trade(marketId, orders[0][1], orders[1][1])
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=-scaled_buy_vol)
-    marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=scaled_buy_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=-scaled_buy_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party, openVolume=scaled_buy_vol)
 
 
 @pytest.mark.skip(reason='unable to get parially filled')
@@ -210,8 +210,8 @@ def test_partial_fill_after_amend_buy_order(
                           confirm_amendment=True,
                           status='PartiallyFilled',
                           already_scaled=True)
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=-scaled_sell_vol)
-    marketsTrading.CheckPositionsForParty(context, buy_party, openVolume=scaled_sell_vol)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=-scaled_sell_vol)
+    marketsTrading.wait_for_party_positions(context, buy_party, openVolume=scaled_sell_vol)
 
 
 
@@ -234,7 +234,7 @@ def test_cancel_check_position(
     orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.cancel_order(context, trader=sell_party, orderId=orders[0][1], market=marketId)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_CANCELLED', timeout=30)
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=0)
 
 
 @pytest.mark.full
@@ -256,7 +256,7 @@ def test_expire_check_position(
                            'trader' : sell_party, 'tforce' : 'GTT', 'expireInSecs' : 5, 'confirm_datanode' : False, 'already_scaled':True}]
     orders =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.wait_for_order_status(orders[0][0], 'STATUS_EXPIRED')
-    marketsTrading.CheckPositionsForParty(context, sell_party, openVolume=0)
+    marketsTrading.wait_for_party_positions(context, sell_party, openVolume=0)
 
 
 # def test_vwap_method(context, marketId, tr, market):

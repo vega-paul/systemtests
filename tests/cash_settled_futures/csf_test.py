@@ -73,7 +73,7 @@ def market_oracle(context, csf_proposer, csf_asset):
                               csf_proposer,
                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
                               settlement_condition="GtThanEqual",
-                              settlement_value="0",
+                              settlement_value="950",
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True"
                               )
@@ -83,10 +83,12 @@ def market_oracle(context, csf_proposer, csf_asset):
     ordersMod.reset_market(context, _market.id)
     return oracle, _market.id
 
+
 @pytest.mark.full
 @pytest.mark.csf
 def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asset):
-    """0016-PFUT-006 - Mark to market settlement works correctly
+    """
+    0016-PFUT-006 - Mark to market settlement works correctly
     Also covers:
     0003-MTMK-0013 - Market to market settlement with position decimal places > 0 works correctly
     """
@@ -167,7 +169,6 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     assert sell_general_post_trade2 == sell_general_post_trade + sell_margin_post_trade - scaled_taker_fee - sell_margin_post_trade2
 
 
-# todo: find out why this is failing
 @pytest.mark.full
 @pytest.mark.csf
 @pytest.mark.parametrize('settlement_sent', [
@@ -241,9 +242,9 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
                                                    marketId=market_id,
                                                    tmout=time.time() + 5,
                                                    search_list=[f"\"{scaled_settlement_data}\""])
-
+    new_mark_price = f"\"markPrice\":\"{scaled_settlement_data}\""
     for event in settlement_data_broadcast:
-        if f"\"markPrice\":\"{scaled_settlement_data}\"" in event:
+        if new_mark_price in event:
             logging.info(f"\nEvent bus settlement price message found: {event}")
         else:
             assert False, f"\nEvent bus doesn't contain the settlement price. Event bus: {settlement_data_broadcast}"
@@ -252,10 +253,8 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
                                                                 amount=good_settle_value - ask + maker_fee)
     seller_balance_delta = astsMod.scale_to_asset_decimal_places(asset=csf_asset,
                                                                  amount=bid - good_settle_value - taker_fee)
-
     CheckAccBalances(traders=csf_traders,
                      start_balances=[buy_general_pre_trade, sell_general_pre_trade],
                      diff=[buyer_balance_delta, seller_balance_delta],
-                     wait=10,
+                     wait=30,
                      asset=csf_asset)
-

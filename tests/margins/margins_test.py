@@ -1359,12 +1359,16 @@ def test_PosCloseNoCollateral(
 
 
 @pytest.mark.full
-def test_margin_fees_change(context, market, traders):
+def test_margin_fees_change(context, market):
     """
     Checks that the margin account of one trader is affected by changing price on a market.
     A future improvement of this test would check that the values are updated appropriately.
     """
     asset = context['AssetID']
+
+    # as we are asserting balances we need to have sterline parties so create new ones
+    traders = marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True, trader_type='margin_test')
+
     start_balances = accountsMod.get_balances([traders[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
     logging.info(f"Balance is {start_balances}")
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -1391,7 +1395,7 @@ def test_margin_fees_change(context, market, traders):
                                                            size=10,
                                                            price=930,
                                                            side="Buy",
-                                                           trader=traders[3],
+                                                           trader=traders[2],
                                                            tforce="GTC",
                                                            )
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -1399,7 +1403,7 @@ def test_margin_fees_change(context, market, traders):
                                                    size=10,
                                                    price=930,
                                                    side="Sell",
-                                                   trader=traders[4],
+                                                   trader=traders[3],
                                                    tforce="GTC",
                                                    )
     new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="ACCOUNT_TYPE_MARGIN",

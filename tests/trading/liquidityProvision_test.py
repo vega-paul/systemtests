@@ -705,7 +705,7 @@ context
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
-    # CheckPositionsForParty(ruser, openVolume=0, unrealisedPNL=0,
+    # wait_for_party_positions(ruser, openVolume=0, unrealisedPNL=0,
     #                        realisedPNL=-30195, averageEntryPrice=0)
     assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"]) == "0"
     assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]) == "0"
@@ -2095,7 +2095,7 @@ def test_CloseOutLPWithLimitTrades(
         == 1
     )
     marketsTrading.CheckNetworkOrder(context,partyId=ruser_2, side="Buy")
-    marketsTrading.CheckPositionsForParty(context,
+    marketsTrading.wait_for_party_positions(context,
         ruser_2, openVolume=0, unrealisedPNL=0, realisedPNL=-28726, averageEntryPrice=0
     )
     # CheckMarketAcctBal(marketId=marketId,

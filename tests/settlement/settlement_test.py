@@ -79,11 +79,7 @@ def test_settlement_with_simple_oracle(
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
-    # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
-    # algo wants in margin in a default market for this trade
 
-
-    CheckAccBalances(traders, starting_balances, [-288192208, -3056797216], asset=asset),
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(_market.id)
@@ -92,12 +88,11 @@ def test_settlement_with_simple_oracle(
     oracle.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(_market.id)
     # Original trade at 5 * 1000. Market settles outstanding positions.
-
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
-    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
+    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=30, asset=asset)
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=_market.id, asset=asset))
     # Check we get an error if we attempt to trade again.
@@ -111,4 +106,4 @@ def test_settlement_with_simple_oracle(
         tforce="GTC",
         tx_err="Submit Order - OrderError: Invalid Market ID"
     ))
-    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset, wait=30)

@@ -366,6 +366,8 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     utils.pause_until_new_epoch()
 
     # Store the balances before transfer
+    
+    accountsMod.wait_for_balances_greater(traders=[transfer_from_account], comparison_balances=[700000000000000000000],  type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], wait=5)
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
                                                                   accType="Margin",
                                                                   asset=context["AssetID"])

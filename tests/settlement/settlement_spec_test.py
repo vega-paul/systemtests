@@ -1,7 +1,6 @@
 import time
 
 import pytest
-import logging
 
 from modules.acctsMod.accountsMod import CheckAccBalances
 from modules.assetsMod import astsMod
@@ -241,8 +240,7 @@ def test_balance_adjustment_by_market_status(
     sell_side_loss = taker_fee + settlement_data - ask
     scaled_win = astsMod.scale_to_asset_decimal_places(asset=asset, amount=buy_side_win)
     scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
-
-    CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], diff=[scaled_win, -scaled_loss], wait=5, asset=asset)
+    CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], diff=[scaled_win, -scaled_loss], wait=30, asset=asset)
 
 
 @pytest.mark.full
@@ -306,13 +304,8 @@ def test_settlement_before_termination(
     settle_price = 1100
     oracle.send_settlement_data(str(settle_price))
 
-    buyer_position = GetPartyPosition(context, traders[0])
-    seller_position = GetPartyPosition(context, traders[1])
-
-    assert buyer_position['openVolume'] == '100000', \
-        f"Buyer open volume want: 100000, got: {buyer_position['openVolume']}"
-    assert seller_position['openVolume'] == '-100000', \
-        f"Seller open volume want: -100000, got: {seller_position['openVolume']}"
+    marketsTrading.wait_for_party_positions(context, traders[0], openVolume=100000)
+    marketsTrading.wait_for_party_positions(context, traders[1], openVolume=-100000)
 
     # place other matching orders to prove that we can
     order3 = ordersMod.limit_order_submit(
@@ -336,13 +329,8 @@ def test_settlement_before_termination(
     WaitOrderFilled(order4ref)
     wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
 
-    buyer_position = GetPartyPosition(context, traders[0])
-    seller_position = GetPartyPosition(context, traders[1])
-
-    assert buyer_position['openVolume'] == '200000', \
-        f"Buyer open volume want: 200000, got: {buyer_position['openVolume']}"
-    assert seller_position['openVolume'] == '-200000', \
-        f"Seller open volume want: -200000, got: {seller_position['openVolume']}"
+    marketsTrading.wait_for_party_positions(context, traders[0], openVolume=200000)
+    marketsTrading.wait_for_party_positions(context, traders[1], openVolume=-200000)
 
     # terminate market
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -375,19 +363,15 @@ def test_settlement_before_termination(
     assert buy_final_balance == buy_initial_balance + scaled_win
     assert sell_final_balance == sell_initial_balance - scaled_loss
 
-    buyer_position = GetPartyPosition(context, traders[0])
-    seller_position = GetPartyPosition(context, traders[1])
-
-    assert buyer_position['openVolume'] == '0', f"Buyer position open volume should be 0, but is {buyer_position['openVolume']}"
-    assert seller_position['openVolume'] == '0', f"Seller position open volume should be 0, but is {seller_position['openVolume']}"
+    marketsTrading.wait_for_party_positions(context, traders[0], openVolume=0)
+    marketsTrading.wait_for_party_positions(context, traders[1], openVolume=0)
 
 
 @pytest.mark.full
 @pytest.mark.settlement
 @pytest.mark.parametrize('source,settlement_data', [
-    ('margin_only', 1100),
+    ('margin_only', 1050),
     ('margin_and_general', 1500),
-    pytest.param('margin_general_and_insurance_pool', 2697, marks=pytest.mark.skip("how to make insurance pool transfers?")),
     ('loss_socialisation', 3000)
 ])
 def test_collateral_taken_from(
@@ -402,7 +386,7 @@ def test_collateral_taken_from(
     0002-STTL-006
     Market is settled, collateral due is attempted from the trader's margin account first
     0002-STTL-007
-    Market is settled, margin is qinsufficient, collateral due is attempted from the trader's general account
+    Market is settled, margin is insufficient, collateral due is attempted from the trader's general account
     0002-STTL-008
     Market is settled, collateral due is insufficient in margin and trader accounts, attempted from the insurance pool
     0002-STTL-009
@@ -489,8 +473,9 @@ def test_collateral_taken_from(
     expected_buyer_account_balance = buy_initial_balance + profit + maker_fee
     # 0002-STTL-006
     if source == 'margin_only':
-        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
-                         wait=5, asset=asset)
+
+        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit+maker_fee, -loss-taker_fee],
+                         wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
                                                                          type="ACCOUNT_TYPE_GENERAL")
         # margin is sufficient to cover collateral due
@@ -503,7 +488,7 @@ def test_collateral_taken_from(
     # 0002-STTL-007 todo:get margin account for this one
     if source == 'margin_and_general':
         CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
-                         wait=5, asset=asset)
+                         wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
                                                                          type="ACCOUNT_TYPE_GENERAL")
         # check that margin is insufficient to handle collateral due
@@ -515,7 +500,7 @@ def test_collateral_taken_from(
     # 0002-STTL-008
     if source == 'margin_general_and_insurance_pool':
         CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -sell_initial_balance],
-                         wait=5, asset=asset)
+                         wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
                                                                          type="ACCOUNT_TYPE_GENERAL")
         # winning side gets profit and maker fee, but no loss socialisation occurs
@@ -528,7 +513,7 @@ def test_collateral_taken_from(
         CheckAccBalances([traders[1]],
                          start_balances=[sell_initial_balance],
                          diff=[-sell_initial_balance],
-                         wait=5,
+                         wait=30,
                          asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
                                                                          type="ACCOUNT_TYPE_GENERAL")
