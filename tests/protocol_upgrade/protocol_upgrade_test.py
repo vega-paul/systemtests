@@ -86,6 +86,7 @@ def protocol_upgrade_set_up_tear_down(request):
     except Exception as e:
         logging.info(f"Resetting network, for future tests, network has changed version, or is otherwise unusable. Error was: {e}")
         network.Network.reset_network()
+        networkMod.all_nodes_self_delegate(settings.context)
 
 
 @pytest.mark.network_infra

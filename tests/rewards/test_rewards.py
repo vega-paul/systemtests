@@ -630,8 +630,12 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
                            valChange="0")
 
-    # First get Node details
+    # make sure everyone has something delegated
     node_details = networkMod.get_node_details()
+    for n in node_details:
+        if int(n["stakedByOperator"]) == 0:
+            to_delegate = int(networkMod.return_network_param('spam.protection.delegation.min.tokens'))
+            networkMod.self_delegate(context, n['id'], to_delegate)
 
     # Get the number of signers on the multisig contract
     node = Network.get_node(node_details[0]['id'])
