@@ -22,7 +22,23 @@ def get_network_param_int_value(network_param: networkMod.get_network_param) -> 
     return int(param_value.split('s')[0])
 
 
-@pytest.mark.parametrize('frequency', [40, 60])
+def wait_for_mtm_timestamp_to_be(market, value, timeout):
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            market_data = marketsTrading.get_market_data(market)
+            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10 ** 9)
+            if mtm_timestamp == value:
+                return
+        except:
+            time.sleep(3)
+    assert mtm_timestamp == value, "Expect MTM timestamp not found"
+
+
+@pytest.mark.parametrize('frequency', [
+    40,
+    60
+])
 def test_mtm_frequency(context, proposer, frequency):
     """
     0009-MRKP-007
@@ -59,11 +75,9 @@ def test_mtm_frequency(context, proposer, frequency):
     mtm_timestamp_after_change = int(int(mdata1["nextMarkToMarket"])/10**9)
 
     # after some time passes, see it's been updated to exactly delta seconds
-    time.sleep(frequency-10)
-
-    mdata1 = marketsTrading.get_market_data(market)
-    updated_mtm_timestamp_after_change = int(int(mdata1["nextMarkToMarket"])/10**9)
-    assert updated_mtm_timestamp_after_change - mtm_timestamp_after_change == delta
+    wait_for_mtm_timestamp_to_be(market,
+                                 mtm_timestamp_after_change+delta,
+                                 timeout=frequency)
 
     # setup data for MRKP-008
     price_to_be_ignored = 100000000
@@ -113,7 +127,7 @@ def test_mtm_frequency(context, proposer, frequency):
         ordType="Limit",
         ordRef=ord_ref4)
 
-    # submit both matching orders as a batch transcation, to get the same timestamp for MRKP-008
+    # submit both matching orders as a batch transaction, to get the same timestamp for MRKP-008
     ordersMod.batch_transaction_submit(
         context,
         trader=tr2,
@@ -125,12 +139,13 @@ def test_mtm_frequency(context, proposer, frequency):
     mdata2 = marketsTrading.get_market_data(market)
     next_mtm_timestamp_after_trade = int(int(mdata2["nextMarkToMarket"])/10**9)
 
-    # check trade didn't affect the MTM value
-    assert next_mtm_timestamp_after_trade == updated_mtm_timestamp_after_change
     # check we still have an old mark price
     assert mdata2["markPrice"] != str(price_to_be_considered)
     # allow for mark price to change after MTM is reached
-    time.sleep(frequency)
+    wait_for_mtm_timestamp_to_be(market,
+                                 next_mtm_timestamp_after_trade + frequency,
+                                 timeout=frequency)
+    # time.sleep(frequency)
     mdata3 = marketsTrading.get_market_data(market)
     # make sure the mark price reflects the last trade of the two above
     assert mdata3["markPrice"] == str(price_to_be_considered)
