@@ -2443,11 +2443,18 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
             logging.info(f"Data Node Home path is {datanode_home}")
             # Retrieve active peers for the data node
             active_peers = get_active_peers_for_node(datanode_home=datanode_home)
-            # Retrieve all history segments for the data node
-            history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
-                node_home=datanode_home)
-            # Check if all history segments are available without a break
-            logging.info(f"History Segments retrieved are {history_segments}")
+            # Check and wait until all expected history segments are created
+            now = time.time()
+            while time.time() <= now + dehistory_snapshot_interval:
+                # Retrieve all history segments for the data node
+                history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+                    node_home=datanode_home)
+                # Check if all history segments are available without a break
+                logging.info(f"History Segments retrieved are {history_segments}")
+                if count_of_history_segments_expected == history_segments.count("from_height"):
+                    break
+                else:
+                    time.sleep(0.2)
             # Assert if the number history segments retrieved matches the expected count
             if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
                 assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
@@ -2480,17 +2487,21 @@ def update_datanode_configs(datanode=None):
 
 
 def wait_for_datanode_to_start(datanode_home=None, wait=60, expect_failure=False):
-    utils.pause_for_n_blocks(n_blocks=20)
     now = time.time()
     while time.time() <= now + wait:
-        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
-            node_home=datanode_home)
-        # active_peers = network.vega_commands.datanode_decentralised_history_list_active_peers(node_home=datanode_home)
-        # logging.info(f"Active peers for {datanode_home} while waiting for node to start {active_peers}")
-        if "datanode must be running for this command to work" in history_segments or history_segments == "":
-            time.sleep(0.2)
-        else:
-            return history_segments
+        try:
+            history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+                node_home=datanode_home)
+            if "datanode must be running for this command to work" in history_segments or history_segments == "":
+                logging.info("Still waiting for datanode to come up")
+            else:
+                return history_segments
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.UNAVAILABLE:
+                logging.info(f"Waiting for network ready. Currently: Data node RPC 'UNAVAILABLE' error.")
+            else:
+                logging.exception(f"Datanode not yet ready - Data node RPC error.")
+        time.sleep(0.2)
 
     if expect_failure:
         assert history_segments == ""

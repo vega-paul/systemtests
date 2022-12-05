@@ -131,9 +131,6 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     assert f"finished fetching history, {count_of_block_to_fetch} blocks retrieved" in history_fetched
     assert hist_seg_to_fetch_from in history_fetched
 
-    # Stop and remove node
-    Network.remove_node(new_datanode)
-
 
 @pytest.mark.full
 @pytest.mark.dehistory
