@@ -1703,7 +1703,12 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
 
 
 def GetOrdersByParty(pubkey, expected=False, wait=20):
-    request = api.trd_v2.ListOrdersRequest(party_id=pubkey)
+
+    if pubkey is None:
+        request = api.trd_v2.ListOrdersRequest()
+    else:
+        request = api.trd_v2.ListOrdersRequest(party_id=pubkey)
+
     now = time.time()
     while time.time() <= now + wait:
         try:
@@ -1722,7 +1727,6 @@ def GetOrdersByParty(pubkey, expected=False, wait=20):
         )
     else:
         return None
-
 
 @timefunc
 def reset_market(context,

@@ -2278,6 +2278,7 @@ def GetProposalByID(propID=None, extra_wait=0, expect_err_message=None, expect_e
                 logging.info(f"Found expected error when querying proposal ID: {expect_err_message} ({expect_err_status})")
                 return
             logging.info(str(e))
+        time.sleep(0.2)
     logging.info(f"Failed to return a response from GetProposalByID {propID}")
 
 

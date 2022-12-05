@@ -148,6 +148,15 @@ class WalletClient(object):
         url = "{}/api/v1/command".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
+    def checktx(self, req) -> requests.Response:
+        """
+        Send the transaction to the network to be checked only
+
+        The transaction will not be included in any block
+        """
+        url = "{}/api/v1/command/check".format(self.url)
+        return self._httpsession.post(url, headers=self._header(), json=req)
+
     def updatekeymetadata(
             self, pubKey: str, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
@@ -495,7 +504,7 @@ def wallet_create_auth(wname, wpass):
     return pubKey
 
 
-def wallet_sign_submit_txn_v2(context, trader, req):
+def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
     req["propagate"] = True
     try:
         if req.get("pubKey") is None:
@@ -517,7 +526,11 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         stats = networkMod.get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         trx_epoch = networkMod.getEpochData().epoch.seq
-        r = wallet.signtx_v2(req, context["pubkeys"][trader])
+
+        if check_only:
+            r = wallet.checktx(req)
+        else:
+            r = wallet.signtx_v2(req, context["pubkeys"][trader])
         logging.info(f"TRX request {r.request.body}")
         logging.info(f"TRX submitted in epoch {trx_epoch} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}")
         logging.info(f"TRX response {r.text}")

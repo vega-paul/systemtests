@@ -1,5 +1,4 @@
-import json
-
+import time
 import requests
 import logging
 import settings
@@ -54,6 +53,19 @@ def return_tm_details(txHash):
         return tm_trx['result']
     except KeyError:
         raise AssertionError(f"Tendermint API {url} does not return result object")
+
+def block_details(block, tmout=10):
+    url = settings.get_base_url()["tendermint_node"] + f"/block?height={block}"
+    logging.info(f"Making request to: {url}")
+
+    now = time.time()
+    while time.time() < now + tmout:
+        res = requests.get(url).json()
+        if 'result' in res.keys():
+            break
+        time.sleep(1)
+    assert "result" in res.keys(), f"could not get block data for block {block}, {res}"
+    return res['result']
 
 
 def submit_transaction_to_tendermint(trans_to_send):

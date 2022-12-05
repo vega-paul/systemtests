@@ -620,7 +620,7 @@ def get_api_parties():
     except Exception as e:
         raise e
     assert response is not None
-    parties = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.party.edges]
+    parties = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.parties.edges]
     return {"parties": parties}
 
 
