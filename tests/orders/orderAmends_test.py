@@ -5732,7 +5732,6 @@ def test_amended_increase_size_loses_place_in_book(context,
                                         size=2)
 
 
-@pytest.mark.skip("Amend in auction does not uncross. Vega issue 4943")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amended_in_auction(context,
@@ -5742,7 +5741,7 @@ def test_amended_in_auction(context,
     0004-AMND-010
     Amend order in auction.
     """
-    auction_market = governMod.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
+    auction_market = governMod.market(context, state="Enacted", continuous=False, prefix="OpAuc", create_new=True)
     marketsTrading.market_check(auction_market, "TRADING_MODE_OPENING_AUCTION")
     oref_1, oid_1 = ordersMod.limit_order_submit(
         context,
@@ -5777,7 +5776,7 @@ def test_amended_in_auction(context,
                                         auction_market,
                                         traders[1],
                                         ordRef=oref_2,
-                                        status="PartiallyFilled",
+                                        status="Active",
                                         price=950,
                                         size=1,
                                         )
