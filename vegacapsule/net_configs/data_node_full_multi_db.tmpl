@@ -62,9 +62,10 @@ GatewayEnabled = true
       "/ip4/127.0.0.1/tcp/{{add 400 $peer.Index}}5/ipfs/{{ $peer.ID }}"
     {{- end -}}]
 
-    SwarmPort = 40{{.NodeNumber}}5
+    SwarmPort = {{add 400 .NodeNumber}}5
     StartWebUI = false
-    WebUIPort = 50{{.NodeNumber}}5
+    WebUIPort = {{add 500 .NodeNumber}}5
+    SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
   [DeHistory.Snapshot]
     PanicOnSnapshotCreationError = true
     WaitForCreationLockTimeout = "1h"

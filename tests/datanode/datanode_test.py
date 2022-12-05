@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 
 import pytest
 import math
@@ -26,6 +27,15 @@ data_selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml'
 @pytest.fixture(scope='module', autouse=True)
 def dehistory_test_setup(context):
     context["restored_datanodes"] = []
+    # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
+    dn_from_block_zero_1 = Network.add_node(mode="full")
+    dn_from_block_zero_1.start()
+    networkMod.wait_for_datanode(datanode=dn_from_block_zero_1)
+
+    dn_from_block_zero_2 = Network.add_node(mode="full")
+    dn_from_block_zero_2.start()
+    networkMod.wait_for_datanode(datanode=dn_from_block_zero_2)
+
     # Retrieve the current block height to calculate expected number of history segments
     stats = networkMod.get_api_statistics()
     curr_block_height = int(stats.statistics.block_height)
@@ -38,12 +48,19 @@ def dehistory_test_setup(context):
     if curr_block_height < dehistory_snapshot_interval * 10:
         utils.pause_for_n_blocks((dehistory_snapshot_interval * 10) - curr_block_height)
 
+
+@pytest.fixture(scope="function", autouse=True)
+def datanode_test_setup(context):
+    logging.info("Nothing to do here!!!")
     yield
+    # Remove the nodes after each test
     for node in Network.list_nodes("full"):
-        logging.info(f"Node details while tearing down {node}")
         if node.get_name() in context["restored_datanodes"]:
             Network.remove_node(node=node)
-            logging.info(f"Full node removed {node}")
+            logging.info(f"Full node removed {node.get_name()}")
+    # Once the nodes are removed, wait for a snapshot interval for the golden node to produce some segments
+    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    time.sleep(dehistory_snapshot_interval+5)
 
 
 @pytest.mark.full
@@ -112,11 +129,9 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     datanode_home = new_datanode.get_datanode_home()
     logging.info(f"Data Node Home path is {datanode_home}")
     new_datanode.start()
+    networkMod.wait_for_datanode(datanode=new_datanode)
     # Add the restored data node to the context so we can remove the node when tearing down
     context["restored_datanodes"].append(new_datanode.get_name())
-    # Wait for the datanode to start properly before proceeding with the test
-    networkMod.wait_for_datanode_to_start(datanode_home=datanode_home)
-    new_datanode.wait_until_ready()
 
     # List of history segments in new datanode
     history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
@@ -156,27 +171,21 @@ def test_datanode_restore_from_dehistory(context):
     # Add the restored data node to the context so we can remove the node when tearing down
     context["restored_datanodes"].append(dn_from_block_zero.get_name())
     dn_from_block_zero.start()
+    networkMod.wait_for_datanode(datanode=dn_from_block_zero)
 
     # Add a new data node from latest history segment with corresponding core vega node to start from block zero
     dn_from_latest_core_block_zero = Network.add_node(mode="full")
     networkMod.update_datanode_configs(datanode=dn_from_latest_core_block_zero)
     context["restored_datanodes"].append(dn_from_latest_core_block_zero.get_name())
     dn_from_latest_core_block_zero.start()
+    networkMod.wait_for_datanode(datanode=dn_from_latest_core_block_zero)
 
     # Add a new data node from latest history segment with corresponding core vega to start from slightly old snapshot
     dn_from_latest_core_old_snapshot = Network.add_node(mode="full")
     context["restored_datanodes"].append(dn_from_latest_core_old_snapshot.get_name())
     networkMod.update_datanode_configs(datanode=dn_from_latest_core_old_snapshot)
     dn_from_latest_core_old_snapshot.start(snapshot="old_snapshot")
-    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_latest_core_old_snapshot.get_datanode_home())
-
-    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_block_zero.get_datanode_home())
-    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_latest_core_block_zero.get_datanode_home())
-    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_latest_core_old_snapshot.get_datanode_home())
-
-    dn_from_block_zero.wait_until_ready()
-    dn_from_latest_core_block_zero.wait_until_ready()
-    dn_from_latest_core_old_snapshot.wait_until_ready()
+    networkMod.wait_for_datanode(datanode=dn_from_latest_core_old_snapshot)
 
     # Now that we have all the different variations of datanodes up and running
     # Identify and get the golden datanode detiails
@@ -251,6 +260,8 @@ def test_datanode_history_segments_are_deterministic(context):
     # Create a data node without dehistory and let it replay the whole chain
     new_datanode = Network.add_node(mode="full")
     new_datanode.start()
+    networkMod.wait_for_datanode(datanode=new_datanode)
+
     # Add the restored data node to the context so we can remove the node when tearing down
     context["restored_datanodes"].append(new_datanode.get_name())
     new_datanode_home = new_datanode.get_datanode_home()
@@ -260,17 +271,10 @@ def test_datanode_history_segments_are_deterministic(context):
     networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
     # Start the data node
     new_dehistory_datanode.start()
+    networkMod.wait_for_datanode(datanode=new_dehistory_datanode)
     # Add the restored data node to the context so we can remove the node when tearing down
     context["restored_datanodes"].append(new_dehistory_datanode.get_name())
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
-
-    # Wait for the data nodes to start up correctly , if we start requesting for data too soon , the tests will fail
-    networkMod.wait_for_datanode_to_start(datanode_home=new_datanode_home)
-    networkMod.wait_for_datanode_to_start(datanode_home=new_dehistory_datanode_home)
-
-    # Wait for the data nodes to catch up and start processing new blocks
-    new_datanode.wait_until_ready()
-    new_dehistory_datanode.wait_until_ready()
 
     # Next retrieve the history segments golden node and other nodes created above
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
@@ -414,3 +418,5 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
     for url in observe_urls:
         resp = api.get_rest(core_base_url, [url], stream=True)
         assert resp.status_code == 404, f"{url} found on core"
+
+

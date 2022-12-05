@@ -56,7 +56,7 @@ EOT
     docker_service "postgres-1" {
       image = "vegaprotocol/timescaledb:2.8.0-pg14"
       cmd = "postgres"
-      args = ["-c", "max_connections=101",
+      args = ["-c", "max_connections=201",
               "-c", "timescaledb.telemetry_level=off",
               "-c", "timescaledb.max_background_workers=16"
               ]

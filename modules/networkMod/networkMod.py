@@ -2555,3 +2555,10 @@ def compare_block_heights_across_datanodes(restored_datanode=None, block_height_
     logging.info(f"Source block height {golden_node_block_height}, restored node block height {restored_node_block_height}")
     assert abs(
         golden_node_block_height - restored_node_block_height) < block_height_tolerance, f"Source and restored block heights are far apart, {golden_node_block_height} vs {restored_node_block_height}"
+
+
+def wait_for_datanode(datanode=None):
+    # Wait for the datanode to start properly before proceeding with the test
+    wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
+    datanode.wait_until_ready()
+
