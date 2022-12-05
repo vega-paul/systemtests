@@ -145,7 +145,6 @@ def test_mtm_frequency(context, proposer, frequency):
     wait_for_mtm_timestamp_to_be(market,
                                  next_mtm_timestamp_after_trade + frequency,
                                  timeout=frequency)
-    # time.sleep(frequency)
     mdata3 = marketsTrading.get_market_data(market)
     # make sure the mark price reflects the last trade of the two above
     assert mdata3["markPrice"] == str(price_to_be_considered)
