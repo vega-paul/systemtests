@@ -5782,7 +5782,7 @@ def test_amended_in_auction(context,
                                         )
 
 
-@pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
+# @pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_size_bad_increment(context,
@@ -5804,8 +5804,9 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.12345)
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123456, error_msg="Jake's error")
+    logging.info('AMENDING HERE')
+    # add a digit extra to the allowed precision and make sure it is rounded correctly
+    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123451)
     oref_2, oid_2 = ordersMod.limit_order_submit(
         context,
         market=market,
@@ -5815,13 +5816,14 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
+    ordersMod.WaitOrderFilled(oref_2)
     assert ordersMod.find_and_verify_order_event(context,
                                         market,
                                         traders[0],
                                         ordRef=oref_1,
-                                        status="Filled",
+                                        status="Active",
                                         price=950,
-                                        size=2.12345,
+                                        remaining=1.12345,
                                         )
     assert ordersMod.find_and_verify_order_event(context,
                                         market,
@@ -5829,7 +5831,7 @@ def test_amend_size_bad_increment(context,
                                         ordRef=oref_2,
                                         status="Filled",
                                         price=950,
-                                        size=2.12345,
+                                        size=1,
                                         )
 
 
