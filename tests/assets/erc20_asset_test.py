@@ -67,6 +67,7 @@ def test_propose_new_erc20_token(context, proposer, traders):
     multisig withdrawal order signatures from Vega validator nodes can be aggregated at the request of the user
     (0040-ASSF-006)
     A user can submit the withdrawal order and receive their asset (0040-ASSF-007)
+    Deposited ERC20 must be credited on Vega (0031-ETHB-059)
     """
     trader_deposit = 100000
     trader1_pubkey = context["pubkeys"][traders[0]]
