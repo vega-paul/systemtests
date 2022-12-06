@@ -5863,12 +5863,12 @@ def test_amended_increase_volume_increases_margin_account_balance(context,
         price=950,
     )
 
-    accountsMod.wait_for_balance_not(0, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], market=market,
+    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market,
                                      wait=10)
     margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
 
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=20)
-    accountsMod.wait_for_balance_not(margin_before, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"],
+    accountsMod.wait_for_balance_not(margin_before, traders[0], type="Margin", asset=context["AssetID"],
                                      market=market, wait=10)
 
     margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
@@ -5906,11 +5906,11 @@ def test_amended_decrease_volume_decreases_margin_account_balance(context,
         price=950,
     )
 
-    accountsMod.wait_for_balance_not(0, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], market=market,
+    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market,
                                      wait=10)
     margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=-19)
-    accountsMod.wait_for_balance_not(margin_before, traders[0], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"],
+    accountsMod.wait_for_balance_not(margin_before, traders[0], type="Margin", asset=context["AssetID"],
                                      market=market, wait=10)
 
     margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)

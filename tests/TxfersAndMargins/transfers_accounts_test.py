@@ -367,7 +367,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
 
     # Store the balances before transfer
     
-    accountsMod.wait_for_balances_greater(traders=[transfer_from_account], comparison_balances=[700000000000000000000],  type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"], wait=5)
+    accountsMod.wait_for_balances_greater(traders=[transfer_from_account], comparison_balances=[700000000000000000000],  type="Margin", asset=context["AssetID"], wait=5)
     bal_before_transfer_from_acc = accountsMod.GetPartyAccountBal(context=context, trader=transfer_from_account,
                                                                   accType="Margin",
                                                                   asset=context["AssetID"])
@@ -411,7 +411,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
 
     # Check the data node for the transfer and assert the balances
     # Check the balance of the from account
-    balance = accountsMod.get_balances([context["trader"][0][0]], type="ACCOUNT_TYPE_MARGIN", asset=context["AssetID"])
+    balance = accountsMod.get_balances([context["trader"][0][0]], type="Margin", asset=context["AssetID"])
     assert balance[
                0] == bal_before_transfer_from_acc, f"Balance mismatch in transfer from account - expected {bal_before_transfer_from_acc} found {balance[0]}"
 

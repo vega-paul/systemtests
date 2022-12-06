@@ -372,9 +372,17 @@ def new_node_generator():
         # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
         # original nodes can recover and get promoted again
         utils.reset_epoch(context, epoch_len="5s")
-        governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
-        governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange=5)
 
+        # for some reason these proposals take a log time to appear in a block so we need to extend the closetime and enacttime offset to
+        # avoid close time too soon error
+        # parallelise the param changes for speed
+        proposal_dict = [
+            {"keyChange": "reward.staking.delegation.minimumValidatorStake", "valChange": "0",
+             "closeTimeOffset": 18, "enactTimeOffset": 18},
+            {"keyChange": "network.validators.tendermint.number", "valChange": "5",
+             "closeTimeOffset": 18, "enactTimeOffset": 18},
+            ]
+        utils.submit_to_pool(context, governMod.param_change, proposal_dict)
         # remove the nodes and remove them from the multisig contract if there were on it
         for node in new_nodes:
             networkMod.remove_node_from_multisig_contract(node["network_node"])

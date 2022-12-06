@@ -64,10 +64,6 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
                 # print(txfer)
                 balances = tsub.response.balances
                 for balance in balances:
-                    # print(balance.account.owner)
-                    # print(balance.account.asset)
-                    # print(balance.account.type)
-                    # print(balance.balance)
                     if balance.account.asset == asset:
                         if (
                                 balance.account.type
@@ -95,8 +91,8 @@ def GetAccBalance(context, market, trader, asset, type="General"):
         raise
 
 
-def get_balances(traders,
-                 type="ACCOUNT_TYPE_GENERAL",
+def get_balances(traders:list,
+                 type="General",
                  asset=None,
                  market=None
                  ):
@@ -107,37 +103,25 @@ def get_balances(traders,
     asset: asset id, 64 character long alphanumeric string, as returned by the context dictionary,
     """
     balances = []
+    logging.info(f"Filtering account balances - {type=} {traders=} {asset=} {market=}")
     if asset:
         assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
         assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
-    for trader in traders:
-        trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader])
+        trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader], asset=asset, market=market, type=type)
         try:
             accounts = trader_accounts["accounts"]
             logging.info(f"Found trader accounts: {accounts}")
-            logging.info(f"Ignoring accounts which are not: {type}")
-            accounts = [account for account in accounts if account["type"] == type]
-            if asset:
-                logging.info(f"Ignoring accounts which are not asset: {asset}")
-                accounts = [account for account in accounts if account["asset"] == asset]
-            if market:
-                if asset is None:
-                    market_details = marketsTrading.get_market(marketId=market)
-                    asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
-                    logging.info(f"Asset is {asset}")
-                logging.info(f"Ignoring accounts which are not market: {market}")
-                accounts = [account for account in accounts if account["marketId"] == market]
             if len(accounts) == 0:
-                logging.info(f"Found no account of that type for trader {trader}.")
+                logging.info(f"Found no account of that type for {trader=}")
                 balances.append(0)
                 continue
             assert len(accounts) == 1, f"Found {accounts}"
             balance = int(accounts[0]["balance"])
-            logging.info(f"Retrieved balance for trader: {trader} : {balance}")
+            logging.info(f"{trader=} {balance=}")
             balances.append(balance)
         except KeyError:
-            logging.info(f"Found no accounts of any type for trader {trader}.")
+            logging.info(f"Found no accounts of any type for {trader=}")
             balances.append(0)
             continue
     return balances
@@ -158,7 +142,7 @@ def get_cumulative_balance(trader, asset, types=None, markets=None):
 
 def wait_for_balances_greater(traders,
                               comparison_balances,
-                              type="ACCOUNT_TYPE_GENERAL",
+                              type="General",
                               asset=None,
                               market=None,
                               wait=5,
@@ -171,12 +155,12 @@ def wait_for_balances_greater(traders,
         logging.info(f"Found balances: {balances}")
         results = [a > b for a, b in zip(balances, comparison_balances)]
         if all(results):
+            logging.info(f"Balance results: {balances}")
             return
         time.sleep(0.2)
     raise AssertionError(f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}")
 
-
-def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=None, market=None, wait=5):
+def wait_for_balance_not(balance, trader, type="General", asset=None, market=None, wait=5):
     now = time.time()
     c = 0
     while now + wait > time.time():
@@ -191,7 +175,7 @@ def wait_for_balance_not(balance, trader, type="ACCOUNT_TYPE_GENERAL", asset=Non
     raise AssertionError(f"Balance for trader never changed. {trader}, {balance}")
 
 
-def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, type="ACCOUNT_TYPE_GENERAL", market=None):
+def check_account_balances(traders, start_balances, diff=None, wait=0, asset=None, type="General", market=None):
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset, type=type, market=market)
     if diff is None:
@@ -200,15 +184,17 @@ def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None, typ
     balance_decimal = [Decimal(bal) for bal in start_balances]
     diff_decimal = [Decimal(dif) for dif in diff]
     expected_balances = [b + d for b, d in zip(balance_decimal, diff_decimal)]
-    logging.info(f"Expecting {expected_balances} to equal {new_balances}")
+    logging.info(f"{traders=} {expected_balances} to equal {new_balances=}")
     now = time.time()
     c = 0
     while time.time() <= now + wait and expected_balances != new_balances:
-        time.sleep(0.2)
+        new_balances = get_balances(traders, asset=asset, type=type, market=market)
+        if expected_balances == new_balances:
+            return
+        time.sleep(1)
         c += 1
         if c % 10 == 0:
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
-        new_balances = get_balances(traders, asset=asset, type=type, market=market)
     assert expected_balances == new_balances
 
 
@@ -317,7 +303,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
 
 def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
-        # If the calling code cares about rewards, we want to wait a couple blocks to give the networkMod time to sort itself out.
+        # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
         epoch_data = networkMod.getEpochData()
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000

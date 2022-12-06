@@ -37,7 +37,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
 
     traders = marketsTrading.traders(context, count=4, new_trader_set=True)
     tr1, tr2, tr3, tr4 = traders
-    start_margin_balances = accountsMod.get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    start_margin_balances = accountsMod.get_balances(traders, type="Margin", asset=asset, market=market)
     assert start_margin_balances == [0, 0, 0, 0], f"Start margin balances are: {start_margin_balances}"
 
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
@@ -61,7 +61,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                              )
     ordersMod.WaitOrderFilled(ord_ref_sell)
     margin_balance_after_trade = accountsMod.wait_for_balance_not(start_margin_balances[0], trader=tr1,
-                                                                  type="ACCOUNT_TYPE_MARGIN",
+                                                                  type="Margin",
                                                                   asset=asset, market=market, wait=10)
 
     assert margin_balance_after_trade > start_margin_balances[0]
@@ -87,7 +87,7 @@ def test_margin_changes_in_continuous_trading_for_limit_orders_activity(context,
                                                                )
     ordersMod.WaitOrderFilled(ord_ref_sell2)
     margin_balance_after_second_trade = accountsMod.wait_for_balance_not(margin_balance_after_trade, trader=tr1,
-                                                                         type="ACCOUNT_TYPE_MARGIN",
+                                                                         type="Margin",
                                                                          asset=asset, market=market)
 
     assert margin_balance_after_second_trade > margin_balance_after_trade
@@ -120,7 +120,7 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
 
     traders = marketsTrading.traders(context, count=4, new_trader_set=True)
     tr1, tr2, tr3, tr4 = traders
-    start_margin_balance = accountsMod.get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)[0]
+    start_margin_balance = accountsMod.get_balances(traders, type="Margin", asset=asset, market=market)[0]
     assert start_margin_balance == 0, f"Start margin balances are: {start_margin_balance}"
 
     # place a pegged order and record margin
@@ -138,13 +138,13 @@ def test_margin_changes_in_continuous_trading_for_pegged_orders(context,
                                                     )
 
     margin_balance_tr1_after_order = accountsMod.wait_for_balance_not(start_margin_balance, trader=tr1,
-                                                                      type="ACCOUNT_TYPE_MARGIN",
+                                                                      type="Margin",
                                                                       asset=asset, market=market, wait=10)
 
     ordersMod.amend_order(context, market, tr1, peg_id, sizeDelta=-999)
     successful_attempt = accountsMod.wait_for_balance_not(margin_balance_tr1_after_order,
                                                           trader=tr1,
-                                                          type="ACCOUNT_TYPE_MARGIN",
+                                                          type="Margin",
                                                           asset=asset, market=market, wait=10)
 
 
@@ -170,7 +170,7 @@ def test_margin_changes_in_auction_mode_for_limit_orders(context, proposer, tif,
     ordersMod.reset_market(context, market, keep_orders=True)
     # create a new trader
     tr1 = marketsTrading.traders(context, count=1, new_trader_set=True)[0]
-    start_margin_balance = accountsMod.get_balances([tr1, ], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)[0]
+    start_margin_balance = accountsMod.get_balances([tr1, ], type="Margin", asset=asset, market=market)[0]
     assert start_margin_balance == 0
     if tif == 'GFA':
         # move to auction mode early for GFA orders, so we can place them
@@ -188,7 +188,7 @@ def test_margin_changes_in_auction_mode_for_limit_orders(context, proposer, tif,
                                                            )
     post_order_balance = accountsMod.wait_for_balance_not(start_margin_balance,
                                                           tr1,
-                                                          type="ACCOUNT_TYPE_MARGIN",
+                                                          type="Margin",
                                                           asset=asset,
                                                           market=market)
     # move to auction mode later for other order types
@@ -202,7 +202,7 @@ def test_margin_changes_in_auction_mode_for_limit_orders(context, proposer, tif,
 
     post_amend_margin_balance = accountsMod.wait_for_balance_not(post_order_balance,
                                                                  tr1,
-                                                                 type="ACCOUNT_TYPE_MARGIN",
+                                                                 type="Margin",
                                                                  asset=asset,
                                                                  market=market)
 
@@ -212,6 +212,6 @@ def test_margin_changes_in_auction_mode_for_limit_orders(context, proposer, tif,
     with pytest.raises(AssertionError, match='Balance for trader never changed'):
         post_second_amend_margin_balance = accountsMod.wait_for_balance_not(post_amend_margin_balance,
                                                                             tr1,
-                                                                            type="ACCOUNT_TYPE_MARGIN",
+                                                                            type="Margin",
                                                                             asset=asset,
                                                                             market=market)

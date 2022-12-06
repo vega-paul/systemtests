@@ -229,7 +229,7 @@ def test_restored_pending_market_can_leave_pending(context,
 def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoint_accounts):
     """Checks that the accounts post checkpoint are correct, by adding any asset margin accounts to the general account,
     then confirming they are equal."""
-    modified_post_list = [a for a in post_checkpoint_accounts if a['type'] == "ACCOUNT_TYPE_GENERAL"]
+    modified_post_list = [a for a in post_checkpoint_accounts if a['type'] == "General"]
     for post_account in post_checkpoint_accounts:
         # Check the new general account for each asset matches the sum of margin and general before.
         # Margin accounts are swallowed by the general account.
@@ -260,7 +260,7 @@ def test_proposed_market_no_votes_not_restored(context,
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
@@ -286,7 +286,7 @@ def test_proposed_market_with_votes_not_restored(context,
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
@@ -308,10 +308,10 @@ def test_rejected_market_proposal_not_restored(context,
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     # Wait for the proposal to be rejected.
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=5)
+    accountsMod.check_account_balances([proposer], [starting_balance], wait=5)
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
-    accountsMod.CheckAccBalances([proposer], [starting_balance], wait=30)
+    accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
     # Expect to not find the proposal.
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
@@ -375,13 +375,13 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market)
     pre_cp_market_info = marketsTrading.get_market(market)
 
     network.Network.restart_network_from_checkpoint()
 
     expected_general_balances = [a + b for a, b in zip(new_general_balances, new_margin_balances)]
-    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
     market_after = marketsTrading.get_market(marketId=market)
     assert market_after, f"Did not find market {market} after checkpoint restore."
     assert market_after["state"] == "STATE_PENDING"
@@ -437,7 +437,7 @@ def test_recurring_rewards_transfer(context):
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     start_epoch = networkMod.getEpochData().epoch.seq + 1
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], asset=vega_asset_id)
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
@@ -448,7 +448,7 @@ def test_recurring_rewards_transfer(context):
     t.transfer_recurring(transfer_start_epoch=start_epoch)
     # Wait for at least one transfer to be paid.
     # The end of "next epoch" could be up to 2 * epoch length away, plus some time for data node to notice.
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id,
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id,
                                  wait=25)
     # Now restart from checkpoint
     cp_json = network.Network.restart_network_from_checkpoint()
@@ -461,7 +461,7 @@ def test_recurring_rewards_transfer(context):
     epochs_since_start = (restart_epoch - start_epoch) + 7
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
-    accountsMod.CheckAccBalances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
                                  asset=vega_asset_id,
                                  wait=60)
     # Check the state one last time to be really sure.
@@ -992,7 +992,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    new_margin_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
+    new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset, market.oracle)
@@ -1028,13 +1028,13 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         ins_pre_restart_liquidity_pool_bal = 0
 
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
+    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
     network.Network.restart_network_from_checkpoint()
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
-    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
     with pytest.raises(AssertionError, match="Failed to retrieve markets"):
         market_after = marketsTrading.get_market(marketId=market.id)
 
@@ -1111,11 +1111,11 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     )
     ordersMod.WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    accountsMod.wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)
+    accountsMod.wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=market.id)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
-    accountsMod.CheckAccBalances(traders, starting_balances, [-288192208, -3056797216], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     market.oracle.send_message({market.oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
@@ -1128,10 +1128,10 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
-    # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
-    accountsMod.CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
+    # check_account_balances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
     # Check no margin balance remaining
-    assert not any(accountsMod.get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=market.id, asset=asset))
+    assert not any(accountsMod.get_balances(traders, type="Margin", market=market.id, asset=asset))
     # Check we get an error if we attempt to trade again.
     assert not (ordersMod.limit_order_submit(
         context,
@@ -1143,7 +1143,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
         tforce="GTC",
         tx_err="Submit Order - OrderError: Invalid Market ID"
     ))
-    accountsMod.CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
 
 
 def test_oracle_terminate_during_checkpoint(context,
@@ -1218,7 +1218,7 @@ def test_oracle_terminate_during_checkpoint(context,
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     pre_cp_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
-    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="ACCOUNT_TYPE_MARGIN", market=market.id)
+    pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
@@ -1231,7 +1231,7 @@ def test_oracle_terminate_during_checkpoint(context,
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
-    accountsMod.CheckAccBalances(traders[:4], expected_general_balances, wait=10, asset=asset)
+    accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
 
     prop_accounts_after = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
     expected_prop_accounts = prop_accounts_before

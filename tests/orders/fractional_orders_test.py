@@ -40,7 +40,7 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     trader_start_balance = 2000
     traders = marketsTrading.traders(context, count=2, deposit_amount=trader_start_balance, new_trader_set=True)
 
-    initial_buy, initial_sell = accountsMod.get_balances(traders, "ACCOUNT_TYPE_GENERAL", asset=fractional_asset)
+    initial_buy, initial_sell = accountsMod.get_balances(traders, "General", asset=fractional_asset)
 
     oracle = governMod.Oracle(context=context,
                               public_key=proposer,
@@ -78,9 +78,9 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     assert int(order['size']) == size * 10**position_decimal_places
 
     # check allocated margin for the active order
-    accountsMod.wait_for_balances_greater([traders[0]], [0], type="ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=_market.id)
-    margin_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_MARGIN", asset=fractional_asset, market=_market.id)
-    general_buy = accountsMod.get_balances([traders[0]], "ACCOUNT_TYPE_GENERAL", asset=fractional_asset)
+    accountsMod.wait_for_balances_greater([traders[0]], [0], type="Margin", asset=fractional_asset, market=_market.id)
+    margin_buy = accountsMod.get_balances([traders[0]], "Margin", asset=fractional_asset, market=_market.id)
+    general_buy = accountsMod.get_balances([traders[0]], "General", asset=fractional_asset)
 
     # 0019-MCAL-008
     # check API balances are scaled to asset precision for calculations

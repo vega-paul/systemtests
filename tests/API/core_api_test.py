@@ -551,39 +551,54 @@ def test_List_Parties(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.grpc
-def test_get_block_height(context, traders, proposer):
+def test_get_block_height():
     """
     0020-APIS-011 - Retrieve the current block height REST & GRPC
     """  
 
-    pool = utils.return_pool(workers=1)
-    
-    raw_results = [pool.apply_async(call_rest_blockheight, ()),
-                pool.apply_async(call_grpc_blockheight, ())]
+    grpc_rest_blocks_aligned = False
+    retry = 0
+    max_retry = 3
+    while not grpc_rest_blocks_aligned:
+        pool = utils.return_pool(workers=1)
 
-    results = [x.get() for x in raw_results]
-    
-    core_grpc_block_height = results[1]
-    core_rest_block_height = results[0]
+        utils.pause_for_n_blocks(1)
+        raw_results = [pool.apply_async(call_rest_blockheight, ()),
+                    pool.apply_async(call_grpc_blockheight, ())]
 
-    assert core_grpc_block_height == core_rest_block_height
+        results = [x.get() for x in raw_results]
 
-    # wait for 1 block
-    utils.wait_for_block_height(int(core_rest_block_height)+1)
+        core_grpc_block_height = results[1]
+        core_rest_block_height = results[0]
 
-    pool = utils.return_pool(workers=2)
-    
-    raw_results = [pool.apply_async(call_rest_blockheight, ()),
-                pool.apply_async(call_grpc_blockheight, ())]
+        assert core_grpc_block_height == core_rest_block_height
 
-    results_after = [x.get() for x in raw_results]
-    core_grpc_block_height2 = results_after[1]
-    core_rest_block_height2 = results_after[0]
+        pool = utils.return_pool(workers=2)
 
-    # assert that block height is greater than before the wait
-    assert core_rest_block_height2 > core_rest_block_height
-    assert core_grpc_block_height2 > core_grpc_block_height
-    assert core_grpc_block_height2 == core_rest_block_height2
+        # wait for 1 block
+        utils.pause_for_n_blocks(1)
+
+        raw_results = [pool.apply_async(call_rest_blockheight, ()),
+                    pool.apply_async(call_grpc_blockheight, ())]
+
+        results_after = [x.get() for x in raw_results]
+        core_grpc_block_height2 = results_after[1]
+        core_rest_block_height2 = results_after[0]
+
+        # assert that block height is greater than before the wait
+        try:
+            assert core_rest_block_height2 > core_rest_block_height
+            assert core_grpc_block_height2 > core_grpc_block_height
+            assert core_grpc_block_height2 == core_rest_block_height2
+        except AssertionError:
+            retry += 1
+            if retry == max_retry:
+                break
+        else:
+            grpc_rest_blocks_aligned = True
+            break
+    if not grpc_rest_blocks_aligned:
+        raise AssertionError(f"Unable to align block heights from grpc and rest over {retry} iterations")
 
 @pytest.mark.full
 @pytest.mark.grpc

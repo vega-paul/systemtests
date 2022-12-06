@@ -118,7 +118,7 @@ def test_market_lifecycle(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater([traders[0], traders[1]], [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset,
+    wait_for_balances_greater([traders[0], traders[1]], [0, 0], type="Margin", asset=asset,
                               market=_market.id)
 
     logging.info(

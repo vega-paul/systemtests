@@ -15,7 +15,7 @@ from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.utils import utils
 import settings
-from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.acctsMod.accountsMod import check_account_balances
 
 
 @pytest.fixture(scope='module')
@@ -125,7 +125,7 @@ def test_oracle_settlement_filters(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=oracle_asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=oracle_asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -905,12 +905,9 @@ def test_oracle_update_after_termination(
     oracle.send_settlement_data(500)
     marketsTrading.wait_for_market_settled(_market.id)
 
-    # see that all has been tidied up
-    all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=_market.id)    
-    for node in all_lp_for_market.get('liquidityProvisions').get('edges'):
-        assert 'STATUS_STOPPED' == node.get('node').get('status')
-
-    margin_balances = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN", market=_market.id)
+    # see that all LPs have been Stopped
+    ordersMod.wait_for_lp_status(context, _market.id)
+    margin_balances = get_balances(traders, asset=asset, type="Margin", market=_market.id)
     for m in margin_balances:
         assert 0 == m
 

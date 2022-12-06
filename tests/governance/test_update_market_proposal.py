@@ -11,7 +11,7 @@ from settings import *
 from modules.utils import utils
 from decorators import *
 from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_state
-from modules.acctsMod.accountsMod import CheckAccBalances, get_balances
+from modules.acctsMod.accountsMod import check_account_balances, get_balances
 
 
 
@@ -109,7 +109,7 @@ def test_upd_mkt_oracle(context):
     market_details = marketsTrading.get_market(marketId=market.id)
     assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
 
-    CheckAccBalances(traders, starting_balances, [0, 0], wait=5, asset=assetId) # commitment removed from balance
+    check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId) # commitment removed from balance
     ordersMod.reset_market(context, market.id)
 
     # send termination trx from oracle - it should fail
@@ -158,7 +158,7 @@ def test_upd_mkt_oracle(context):
 
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_data)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_data=set_price)
-    CheckAccBalances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
+    check_account_balances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 
 @pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5305')

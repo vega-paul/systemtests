@@ -1317,7 +1317,7 @@ class ERC20Asset(BaseAsset):
             test_eth_account=from_eth_acc,
             no_of_tokens_to_mint_override=amount
         )
-        accountsMod.CheckAccBalances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
+        accountsMod.check_account_balances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
     def withdraw_asset(self,
                        from_vega_wallet,
@@ -1352,7 +1352,7 @@ class ERC20Asset(BaseAsset):
             already_scaled=True,
             withdraw_retry=withdraw_retry,
         )
-        accountsMod.CheckAccBalances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
+        accountsMod.check_account_balances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
         return withdrawal_logs
 
     def propose(self, *args, **kwargs):

@@ -1,9 +1,11 @@
+import logging
+
 import pytest
 
-from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.acctsMod.accountsMod import check_account_balances, wait_for_balances_greater
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
-from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
+from modules.acctsMod.accountsMod import get_balances
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
@@ -43,6 +45,8 @@ def test_settlement_with_simple_oracle(
     """
     traders = traders[:2]  # Only need two traders for this test
     starting_balances = get_balances(traders, asset=asset)
+    starting_margins = get_balances(traders, asset=asset, type='Margin')
+    logging.info(f"{starting_margins=}")
     # Create a new oracle. Source is the proposer of the market. Add some random chars to the key names to avoid
     # interference with other oracles in other tests in this/other modules.
     oracle = governMod.Oracle(context,
@@ -78,7 +82,7 @@ def test_settlement_with_simple_oracle(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -91,10 +95,10 @@ def test_settlement_with_simple_oracle(
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
     # Trader 2: Gains 500 * 5, = 2500, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
-    # CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
-    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], wait=30, asset=asset)
+    # check_account_balances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
+    check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=30, asset=asset)
     # Check no margin balance remaining
-    assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=_market.id, asset=asset))
+    assert not any(get_balances(traders, type="Margin", market=_market.id, asset=asset))
     # Check we get an error if we attempt to trade again.
     assert not (ordersMod.limit_order_submit(
         context,
@@ -106,4 +110,4 @@ def test_settlement_with_simple_oracle(
         tforce="GTC",
         tx_err="Submit Order - OrderError: Invalid Market ID"
     ))
-    CheckAccBalances(traders, starting_balances, [-2480000000, +975000000], asset=asset, wait=30)
+    check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset, wait=30)

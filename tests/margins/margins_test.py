@@ -1369,7 +1369,7 @@ def test_margin_fees_change(context, market):
     # as we are asserting balances we need to have sterline parties so create new ones
     traders = marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True, trader_type='margin_test')
 
-    start_balances = accountsMod.get_balances([traders[0]], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    start_balances = accountsMod.get_balances([traders[0]], type="Margin", asset=asset, market=market)#1520))
     logging.info(f"Balance is {start_balances}")
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                    market=market,
@@ -1388,7 +1388,7 @@ def test_margin_fees_change(context, market):
                                                    tforce="GTC",
                                                    )
 
-    new_balance = accountsMod.wait_for_balance_not(start_balances[0], trader=traders[0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market)
+    new_balance = accountsMod.wait_for_balance_not(start_balances[0], trader=traders[0], type="Margin", asset=asset, market=market)
     logging.info(f"Balance is {new_balance}")
     ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
                                                            market=market,
@@ -1406,7 +1406,7 @@ def test_margin_fees_change(context, market):
                                                    trader=traders[3],
                                                    tforce="GTC",
                                                    )
-    new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="ACCOUNT_TYPE_MARGIN",
+    new_balance = accountsMod.wait_for_balance_not(new_balance, trader=traders[0], type="Margin",
                                                    asset=asset, market=market)
     logging.info(f"Balance is {new_balance}")
 
@@ -1464,10 +1464,10 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
 
     utils.pause_until_new_epoch()
 
-    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
-    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id)[0]
-    initial_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
-    initial_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type="Margin", asset=asset, market=market.id)[0]
+    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type="Margin", asset=asset, market=market.id)[0]
+    initial_general_account_trader1 = accountsMod.get_balances([tr1], type="General", asset=asset)[0]
+    initial_general_account_trader2 = accountsMod.get_balances([tr2], type="General", asset=asset)[0]
 
     logging.info(f"Margin balance for initial {initial_margin_account_trader1=}")
     logging.info(f"Margin balance for initial {initial_margin_account_trader2=}")
@@ -1478,13 +1478,13 @@ def test_margins_recalculated_if_risk_factors_updated(context, risk_param_name, 
     marketsTrading.wait_for_market_details_update(market.id, datanode_risk_path, new_value)
     logging.info(f'Updated {risk_param_name}  - after risk factor update - {new_value=}')
 
-    updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market.id, wait=60)
+    updated_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type="Margin", asset=asset, market=market.id, wait=60)
     updated_margin_account_trader2 = accountsMod.wait_for_balance_not(initial_margin_account_trader2, tr2,
-                                                                      type="ACCOUNT_TYPE_MARGIN", asset=asset,
+                                                                      type="Margin", asset=asset,
                                                                       market=market.id, wait=60)
     #ensure general account has been reduced
-    reduced_general_account_trader1 = accountsMod.get_balances([tr1], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
-    reduced_general_account_trader2 = accountsMod.get_balances([tr2], type="ACCOUNT_TYPE_GENERAL", asset=asset)[0]
+    reduced_general_account_trader1 = accountsMod.get_balances([tr1], type="General", asset=asset)[0]
+    reduced_general_account_trader2 = accountsMod.get_balances([tr2], type="General", asset=asset)[0]
 
     logging.info(f"Margin balance for updated {updated_margin_account_trader1=}")
     logging.info(f"Margin balance for updated {updated_margin_account_trader2=}")

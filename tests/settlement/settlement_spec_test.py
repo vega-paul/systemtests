@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.acctsMod.accountsMod import check_account_balances
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
@@ -95,20 +95,20 @@ def test_full_balance_restored_if_no_position_exists(
     buy_side, sell_side =utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # after orders are placed, margin accounts are created and balances are recorded
-    buy_margin_pre_trade, sell_margin_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN",
+    buy_margin_pre_trade, sell_margin_pre_trade = get_balances(traders, asset=asset, type="Margin",
                                                                market=_market.id)
-    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=asset, type="General")
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
     # make sure there are no changes to balances since no trade has happened
-    buy_margin_post_trade, sell_margin_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_MARGIN",
+    buy_margin_post_trade, sell_margin_post_trade = get_balances(traders, asset=asset, type="Margin",
                                                                  market=_market.id)
-    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     assert buy_margin_pre_trade == buy_margin_post_trade
     assert sell_margin_pre_trade == sell_margin_post_trade
     assert buy_general_pre_trade == buy_general_post_trade
@@ -117,13 +117,13 @@ def test_full_balance_restored_if_no_position_exists(
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
     oracle.send_message({oracle.settlement_key_name: "1100"})
     wait_for_market_settled(_market.id)
-    wait_for_balances_greater(traders, [buy_general_post_trade, sell_general_post_trade], type="ACCOUNT_TYPE_GENERAL",
+    wait_for_balances_greater(traders, [buy_general_post_trade, sell_general_post_trade], type="General",
                               asset=asset)
 
     general_acc_bal_settled_buy, general_acc_bal_settled_sell = get_balances(traders, asset=asset,
-                                                                             type="ACCOUNT_TYPE_GENERAL")
+                                                                             type="General")
     margin_acc_bal_settled_buy, margin_acc_bal_settled_sell = get_balances(traders, asset=asset,
-                                                                           type="ACCOUNT_TYPE_MARGIN", market=_market.id)
+                                                                           type="Margin", market=_market.id)
 
     # check that general account balances are restored
     assert general_acc_bal_settled_buy == buy_general_pre_trade + buy_margin_pre_trade
@@ -154,7 +154,7 @@ def test_balance_adjustment_by_market_status(
     # create two traders on the market
     traders = settlement_traders[:2]
     # margin = 0, retrieve initial general account balances
-    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="General")
 
     # create a regular trading session, as follows:
     # 1/3 create an oracle
@@ -204,13 +204,12 @@ def test_balance_adjustment_by_market_status(
     )
 
     WaitOrderFilled(order2ref)
-
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # record margin account balances for post trade termination comparison
     buy_margin_pre_trade_termination, sell_margin_pre_trade_termination = get_balances(traders, asset=asset,
-                                                                                       type="ACCOUNT_TYPE_MARGIN",
+                                                                                       type="Margin",
                                                                                        market=_market.id)
 
     # 0002-STTL-004: suspend the market
@@ -220,13 +219,13 @@ def test_balance_adjustment_by_market_status(
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # record the post trade general and margin accounts balances
     buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
-                                                                                         type="ACCOUNT_TYPE_MARGIN",
+                                                                                         type="Margin",
                                                                                          market=_market.id)
-    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # check that margin balances haven't changed
     assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
     assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
@@ -240,7 +239,7 @@ def test_balance_adjustment_by_market_status(
     sell_side_loss = taker_fee + settlement_data - ask
     scaled_win = astsMod.scale_to_asset_decimal_places(asset=asset, amount=buy_side_win)
     scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
-    CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], diff=[scaled_win, -scaled_loss], wait=30, asset=asset)
+    check_account_balances(traders, [buy_initial_balance, sell_initial_balance], diff=[scaled_win, -scaled_loss], wait=30, asset=asset)
 
 
 @pytest.mark.full
@@ -258,7 +257,7 @@ def test_settlement_before_termination(
     # create two traders on the market
     traders = settlement_traders[:2]
 
-    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="General")
 
     oracle = governMod.Oracle(context,
                               proposer,
@@ -298,7 +297,7 @@ def test_settlement_before_termination(
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # send the final settlement price which will be used
     settle_price = 1100
@@ -327,7 +326,7 @@ def test_settlement_before_termination(
         tforce="GTC"
     )
     WaitOrderFilled(order4ref)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     marketsTrading.wait_for_party_positions(context, traders[0], openVolume=200000)
     marketsTrading.wait_for_party_positions(context, traders[1], openVolume=-200000)
@@ -358,7 +357,7 @@ def test_settlement_before_termination(
     scaled_loss = astsMod.scale_to_asset_decimal_places(asset=asset, amount=sell_side_loss)
 
     # get latest balance
-    buy_final_balance, sell_final_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_final_balance, sell_final_balance = get_balances(traders, asset=asset, type="General")
 
     assert buy_final_balance == buy_initial_balance + scaled_win
     assert sell_final_balance == sell_initial_balance - scaled_loss
@@ -396,7 +395,7 @@ def test_collateral_taken_from(
     # create two traders on the market
     traders = settlement_traders[:2]
     # margin = 0, retrieve initial general account balances
-    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_initial_balance, sell_initial_balance = get_balances(traders, asset=asset, type="General")
 
     # create a regular trading session, as follows:
     # 1/3 create an oracle
@@ -445,20 +444,19 @@ def test_collateral_taken_from(
     )
 
     WaitOrderFilled(order2ref)
-
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(_market.id)
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=_market.id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     # record the post trade general and margin accounts balances
     buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
-                                                                                         type="ACCOUNT_TYPE_MARGIN",
+                                                                                         type="Margin",
                                                                                          market=_market.id)
-    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
 
     # Settle the market
     oracle.send_settlement_data(str(settlement_data))
@@ -474,10 +472,10 @@ def test_collateral_taken_from(
     # 0002-STTL-006
     if source == 'margin_only':
 
-        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit+maker_fee, -loss-taker_fee],
+        check_account_balances(traders, [buy_initial_balance, sell_initial_balance], [profit+maker_fee, -loss-taker_fee],
                          wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
-                                                                         type="ACCOUNT_TYPE_GENERAL")
+                                                                         type="General")
         # margin is sufficient to cover collateral due
         assert sell_margin_post_trade_termination > loss
         # winning side gets profit and maker fee
@@ -487,10 +485,10 @@ def test_collateral_taken_from(
         assert sell_general_post_settle == sell_general_post_trade + margin_left
     # 0002-STTL-007 todo:get margin account for this one
     if source == 'margin_and_general':
-        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
+        check_account_balances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -loss - taker_fee],
                          wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
-                                                                         type="ACCOUNT_TYPE_GENERAL")
+                                                                         type="General")
         # check that margin is insufficient to handle collateral due
         assert sell_margin_post_trade_termination < loss
         # winning side gets profit and maker fee
@@ -499,10 +497,10 @@ def test_collateral_taken_from(
         assert sell_general_post_settle == sell_general_post_trade + sell_margin_post_trade_termination - loss
     # 0002-STTL-008
     if source == 'margin_general_and_insurance_pool':
-        CheckAccBalances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -sell_initial_balance],
+        check_account_balances(traders, [buy_initial_balance, sell_initial_balance], [profit + maker_fee, -sell_initial_balance],
                          wait=30, asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
-                                                                         type="ACCOUNT_TYPE_GENERAL")
+                                                                         type="General")
         # winning side gets profit and maker fee, but no loss socialisation occurs
         assert buy_general_post_settle == expected_buyer_account_balance
         # losing side general account is empty
@@ -510,12 +508,12 @@ def test_collateral_taken_from(
     # 0002-STTL-009
     if source == 'loss_socialisation':
         # make sure the losing party account is drained
-        CheckAccBalances([traders[1]],
+        check_account_balances([traders[1]],
                          start_balances=[sell_initial_balance],
                          diff=[-sell_initial_balance],
                          wait=30,
                          asset=asset)
         buy_general_post_settle, sell_general_post_settle = get_balances(traders, asset=asset,
-                                                                         type="ACCOUNT_TYPE_GENERAL")
+                                                                         type="General")
         # winning side gets profit and maker fee, but pays loss socialisation fee
         assert buy_general_post_settle < expected_buyer_account_balance

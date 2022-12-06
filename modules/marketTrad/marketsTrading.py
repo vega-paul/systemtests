@@ -1526,35 +1526,42 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
             break
         c += 1
         if c % 5 == 0:
-            logging.info(f"Still waiting for market to reach state {reqd_state}.......")
+            logging.info(f"[Market state mismatch] Still waiting for market to reach state {reqd_state}.......")
         time.sleep(0.2)
-    if state != reqd_state:
-        logging.info(
-            f"Failed to reach state reqd with MarketDataByIDRequest {get_market_data(marketId=marketId)}"
-        )
-        logging.info(f"Now using MarketByID to get state reqd....")
-        market_details = get_market(marketId=marketId)
-        if market_details["tradingMode"] != reqd_state:
-            logging.info(f"Failed to reach state reqd with MarketByID grpc")
-            logging.info(f"These orders are still persistent on book")
-            orders = GetOrdersByMarket(marketId)
-            for o in orders:
-                if o["status"] not in [
-                    "STATUS_CANCELLED",
-                    "STATUS_REJECTED",
-                    "STATUS_FILLED",
-                    "STATUS_STOPPED",
-                    "STATUS_PARTIALLY_FILLED",
-                ]:
-                    logging.info(f"order still open {o}")
-            assert False, f"Market has not reached {reqd_state}. Currently in {state}"
-        else:
-            logging.info(
-                f"Reqd state found on MarketByID but not MarketDataByIDRequest (bug raised vega/issues/4908 - this allows test to continue but highlights an API discrepancy"
-            )
-    else:
+
+    if state == reqd_state:
         took = time.time() - now
         logging.info(f"Market {marketId} is {state} took {took}s")
+        return
+
+    # handle market data state exception
+    logging.info(
+        f"[Market state mismatch] failed to reach {reqd_state=} dumping all data...."
+    )
+
+    market_details = get_market(marketId=marketId)
+    market_details_trading_mode = market_details["tradingMode"]
+    logging.info(f"get_market {market_details_trading_mode} {market_details}")
+
+    # wait 10s to collect all marketdata events and check last row
+    md_events = utils.scan_events('BUS_EVENT_TYPE_MARKET_DATA', marketId=marketId) # run full 10s
+    last_md_event = md_events.pop()
+    last_market_data_event_trading_mode_found = json.loads(last_md_event)['marketData']['marketTradingMode']
+    last_market_data_event_block_found = json.loads(last_md_event)['id']
+    logging.info(f"[Market state mismatch] market_data event->{last_market_data_event_block_found} {last_market_data_event_trading_mode_found=} {last_md_event}")
+
+    logging.info(f"[Market state mismatch] These orders are still persistent on book")
+    orders = GetOrdersByMarket(marketId)
+    for o in orders:
+        if o["status"] not in [
+            "STATUS_CANCELLED",
+            "STATUS_REJECTED",
+            "STATUS_FILLED",
+            "STATUS_STOPPED",
+            "STATUS_PARTIALLY_FILLED",
+        ]:
+            logging.info(f"order still open {o}")
+    raise AssertionError("[Market state mismatch]")
 
 
 def order_by_id(ord_Id, timeout=30):
@@ -1650,7 +1657,6 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
-
     logging.info(market_id)
     market = get_market(market_id)
     logging.info(market)
@@ -1660,12 +1666,16 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
     logging.info(f"State is currently: {state}")
     c = 0
     start = time.time()
-    while time.time() <= start + timeout and (state != expected_state and not wait_timeout):
-        time.sleep(0.2)
-        c += 1
+    while time.time() <= start + timeout:
         market = get_market(market_id)
         if "state" in market:
             state = market["state"]
+            if state == expected_state:
+                logging.info(f"Reached expected state: {state}")
+                if not wait_timeout:
+                    break
+        time.sleep(0.2)
+        c += 1
         if c % 5 == 0:
             logging.info(f"State is currently: {state}")
     assert state == expected_state

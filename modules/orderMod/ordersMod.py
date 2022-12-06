@@ -2027,3 +2027,22 @@ def fund_insurance_bal_by_closeout(context, proposer, asset, oracle=None) -> int
     assert insurance_pool_bal>0, f"Insurance balance for {market.id} is zero"
     logging.info(f"{insurance_pool_bal=}")
     return market.id, insurance_pool_bal
+
+def wait_for_lp_status(context, market, status='STATUS_STOPPED', timeout=10):
+    """
+    Iterate over LP orders in market and ensure all match expected status
+    """
+    now = time.time()
+    while now+timeout>time.time():
+        found_diff_status = False
+        all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
+        for node in all_lp_for_market.get('liquidityProvisions').get('edges'):
+            if node.get('node').get('status') != status:
+                found_diff_status = True
+                break
+        if not found_diff_status:
+            # all match so lets return
+            return
+    raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
+
+

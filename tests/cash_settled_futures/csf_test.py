@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from modules.acctsMod.accountsMod import CheckAccBalances
+from modules.acctsMod.accountsMod import check_account_balances
 from modules.govMod import governMod
 from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad import marketsTrading
@@ -94,7 +94,7 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     """
     oracle, market_id = market_oracle
     traders = csf_traders
-    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=csf_asset, type="ACCOUNT_TYPE_GENERAL")
+    buy_general_pre_trade, sell_general_pre_trade = get_balances(traders, asset=csf_asset, type="General")
     ask = bid = 1000
     maker_fee = 4
     liq_fee = 300
@@ -124,13 +124,13 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=csf_asset, market=market_id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)
 
     buy_margin_post_trade, sell_margin_post_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                 type="ACCOUNT_TYPE_MARGIN",
+                                                                 type="Margin",
                                                                  market=market_id)
     buy_general_post_trade, sell_general_post_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                   type="ACCOUNT_TYPE_GENERAL")
+                                                                   type="General")
 
     assert buy_general_post_trade == buy_general_pre_trade + scaled_maker_fee - buy_margin_post_trade
     assert sell_general_post_trade == sell_general_pre_trade - scaled_taker_fee - sell_margin_post_trade
@@ -157,13 +157,13 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=csf_asset, market=market_id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)
 
     buy_margin_post_trade2, sell_margin_post_trade2 = get_balances(csf_traders, asset=csf_asset,
-                                                                   type="ACCOUNT_TYPE_MARGIN",
+                                                                   type="Margin",
                                                                    market=market_id)
     buy_general_post_trade2, sell_general_post_trade2 = get_balances(traders, asset=csf_asset,
-                                                                     type="ACCOUNT_TYPE_GENERAL")
+                                                                     type="General")
 
     assert buy_general_post_trade2 == buy_general_post_trade + scaled_maker_fee + buy_margin_post_trade - buy_margin_post_trade2
     assert sell_general_post_trade2 == sell_general_post_trade + sell_margin_post_trade - scaled_taker_fee - sell_margin_post_trade2
@@ -185,7 +185,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     oracle, market_id = market_oracle
     traders = csf_traders
     buy_general_pre_trade, sell_general_pre_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                 type="ACCOUNT_TYPE_GENERAL")
+                                                                 type="General")
     bid = ask = 1000
 
     order1 = ordersMod.limit_order_submit(
@@ -208,7 +208,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=csf_asset, market=market_id)
+    wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)
 
     maker_fee = 4
     liq_fee = 300
@@ -253,7 +253,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
                                                                 amount=good_settle_value - ask + maker_fee)
     seller_balance_delta = astsMod.scale_to_asset_decimal_places(asset=csf_asset,
                                                                  amount=bid - good_settle_value - taker_fee)
-    CheckAccBalances(traders=csf_traders,
+    check_account_balances(traders=csf_traders,
                      start_balances=[buy_general_pre_trade, sell_general_pre_trade],
                      diff=[buyer_balance_delta, seller_balance_delta],
                      wait=30,
