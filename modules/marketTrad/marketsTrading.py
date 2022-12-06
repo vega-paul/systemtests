@@ -2118,5 +2118,18 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
             if mtm_timestamp == value:
                 return
         except:
-            time.sleep(3)
+            time.sleep(1)
     assert mtm_timestamp >= value, "Expect MTM timestamp not found"
+
+
+def wait_for_mark_price_to_be(market, value, timeout=10):
+    now = time.time()
+    while time.time() <= now + timeout:
+        try:
+            market_data = get_market_data(market)
+            mark_price = int(market_data["markPrice"])
+            if mark_price == value:
+                return
+        except:
+            time.sleep(1)
+    assert mark_price == value, f"Mark price value is not reached. Actual mark price: {mark_price}, expected: {value}"

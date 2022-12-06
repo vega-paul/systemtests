@@ -151,10 +151,14 @@ def test_mtm_behavior(context, proposer):
     The mark price must be using market decimal place setting
     """
     tr1, tr2, tr3 = marketsTrading.traders(context, count=3, new_trader_set=True)
-    # create a new continuous market, since we're interfering with network params
-    new_market = governMod.Market(context, proposer)
-    new_market.propose(proposer)
-    market = new_market.id
+    # create a new pending market, and make sure it has no mark price
+
+    market = governMod.market(context, create_new=True, continuous=False)
+    mdata0 = marketsTrading.get_market_data(market)
+    # make sure there is no info for MTM yet
+    assert mdata0["markPrice"] == "0"
+    assert mdata0['lastTradedPrice'] == ""
+
     ordersMod.reset_market(context, market)
 
     # MRKP-002: immediately verify a markPrice is established after market uncrossing
@@ -214,9 +218,7 @@ def test_mtm_behavior(context, proposer):
     marketsTrading.wait_for_trade(market, id_1, id_4)
 
     # MRKP-003: wait for the block to end and check mark price is updated to the second trade
-    utils.wait_next_block(2)
-    mdata2 = marketsTrading.get_market_data(market)
-    assert mdata2["markPrice"] == str(price_to_be_considered)
+    marketsTrading.wait_for_mark_price_to_be(market, price_to_be_considered)
     # MRKP-004: place one order with no match, which will not generate a trade
     ord_ref0, id_0 = ordersMod.limit_order_submit(context,
                                                   market=market,
@@ -228,8 +230,5 @@ def test_mtm_behavior(context, proposer):
                                                   confirm_order=True)
     ordersMod.wait_for_order_status(ord_ref0, 'STATUS_ACTIVE')
 
-    # wait for the block to end and make sure mark price didn't change
-    utils.wait_next_block(2)
-    mdata3 = marketsTrading.get_market_data(market)
-    assert mdata3["markPrice"] == mdata2["markPrice"]
-
+    # wait and make sure mark price didn't change
+    marketsTrading.wait_for_mark_price_to_be(market, price_to_be_considered)
