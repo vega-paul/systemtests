@@ -5804,7 +5804,6 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    logging.info('AMENDING HERE')
     # add a digit extra to the allowed precision and make sure it is rounded correctly
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123451)
     oref_2, oid_2 = ordersMod.limit_order_submit(
@@ -5817,14 +5816,7 @@ def test_amend_size_bad_increment(context,
         price=950,
     )
     ordersMod.WaitOrderFilled(oref_2)
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Active",
-                                        price=950,
-                                        remaining=1.12345,
-                                        )
+
     assert ordersMod.find_and_verify_order_event(context,
                                         market,
                                         traders[1],
@@ -5833,6 +5825,11 @@ def test_amend_size_bad_increment(context,
                                         price=950,
                                         size=1,
                                         )
+    order_data = ordersMod.get_latest_order_version(oid_1)
+    assert order_data['id'] == oid_1
+    assert order_data['size'] == '212345'
+    assert order_data['remaining'] == '112345'
+
 
 
 @pytest.mark.full
