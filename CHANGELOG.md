@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1544](https://github.com/vegaprotocol/system-tests/pull/1544) - Coverage for PLUP-004, PLUP-005, PLUP-026 and PLUP-027.
 - [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for MATC 010 and 038
 - [1378](https://github.com/vegaprotocol/system-tests/pull/1378) - Streamline network start behaviour.
 - [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
