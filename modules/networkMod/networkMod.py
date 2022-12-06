@@ -1680,6 +1680,14 @@ def top_up_stakeholders_if_needed(
 ):
     logging.info(
         f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}")
+
+    if not asset in settings.get_context():
+        # asset doesn't even exist, of course they need topping up (which will also create the asset)
+        logging.info(f"topping up stakeholder for an asset {asset} that doesn't exist yet")
+        parties = [(s, top_up_amount) for s in stakeholders]
+        astsMod.deposit_assets(settings.get_context(), parties, asset=asset)
+        return
+
     if min_required is None:
         min_required = astsMod.scale_to_asset_decimal_places(asset=settings.get_context()[asset], amount=5000000)
     logging.info(f"Min asset balance required is now {min_required}")
