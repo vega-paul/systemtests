@@ -22,19 +22,7 @@ def get_network_param_int_value(network_param: networkMod.get_network_param) -> 
     return int(param_value.split('s')[0])
 
 
-def wait_for_mtm_timestamp_to_be(market, value, timeout):
-    now = time.time()
-    while time.time() <= now + timeout:
-        try:
-            market_data = marketsTrading.get_market_data(market)
-            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10 ** 9)
-            if mtm_timestamp == value:
-                return
-        except:
-            time.sleep(3)
-    assert mtm_timestamp >= value, "Expect MTM timestamp not found"
-
-
+@pytest.mark.full
 @pytest.mark.parametrize('frequency', [
     40,
     60
@@ -61,9 +49,8 @@ def test_mtm_frequency(context, proposer, frequency):
     default_frequency = get_network_param_int_value(networkMod.get_network_param("network.markPriceUpdateMaximumFrequency"))
 
     logging.info(f'Adjusting markPriceUpdateMaximumFrequency network param to: {frequency} seconds')
-    proposal = governMod.NetworkParam(context, keyChange='network.markPriceUpdateMaximumFrequency',
-                                      valChange=f'{str(frequency)}s')
-    proposal.propose(proposer)
+
+    governMod.param_change(context, 'network.markPriceUpdateMaximumFrequency', valChange=f'{str(frequency)}s', proposer=proposer)
     # record the new value for markPriceUpdateMaximumFrequency for calculation purposes
     updated_frequency = get_network_param_int_value(networkMod.get_network_param("network.markPriceUpdateMaximumFrequency"))
     assert updated_frequency == frequency
@@ -75,7 +62,7 @@ def test_mtm_frequency(context, proposer, frequency):
     mtm_timestamp_after_change = int(int(mdata1["nextMarkToMarket"])/10**9)
 
     # after some time passes, see it's been updated to exactly delta seconds
-    wait_for_mtm_timestamp_to_be(market,
+    marketsTrading.wait_for_mtm_timestamp_to_be(market,
                                  mtm_timestamp_after_change+delta,
                                  timeout=frequency)
 
@@ -142,7 +129,7 @@ def test_mtm_frequency(context, proposer, frequency):
     # check we still have an old mark price
     assert mdata2["markPrice"] != str(price_to_be_considered)
     # allow for mark price to change after MTM is reached
-    wait_for_mtm_timestamp_to_be(market,
+    marketsTrading.wait_for_mtm_timestamp_to_be(market,
                                  next_mtm_timestamp_after_trade + frequency,
                                  timeout=frequency)
     mdata3 = marketsTrading.get_market_data(market)
@@ -150,6 +137,7 @@ def test_mtm_frequency(context, proposer, frequency):
     assert mdata3["markPrice"] == str(price_to_be_considered)
 
 
+@pytest.mark.full
 def test_mtm_behavior(context, proposer):
     """
     0009-MRKP-002
@@ -173,9 +161,7 @@ def test_mtm_behavior(context, proposer):
     mdata = marketsTrading.get_market_data(market)
     assert int(mdata["markPrice"]) > 0
     # update mtm frequency param to 0
-    proposal = governMod.NetworkParam(context, keyChange='network.markPriceUpdateMaximumFrequency',
-                                      valChange='0s')
-    proposal.propose(proposer)
+    governMod.param_change(context, 'network.markPriceUpdateMaximumFrequency', valChange='0s', proposer=proposer)
     # record the new value for markPriceUpdateMaximumFrequency for calculation purposes
     updated_frequency = get_network_param_int_value(networkMod.get_network_param("network.markPriceUpdateMaximumFrequency"))
     assert updated_frequency == 0
