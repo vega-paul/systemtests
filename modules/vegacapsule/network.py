@@ -175,7 +175,7 @@ class Network:
         vegacapsule.start_network()
 
     @staticmethod
-    def wait_for_network_ready(timeout=60, network_nodes=None):
+    def wait_for_network_ready(timeout=80, network_nodes=None):
         """
         Waits for the vega networkMod to be ready to interact with.
         """

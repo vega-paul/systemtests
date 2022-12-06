@@ -2571,3 +2571,23 @@ def wait_for_datanode(datanode=None):
     wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
     datanode.wait_until_ready()
 
+
+def list_protocol_upgrade_proposals():
+    req = api.trd_v2.ListProtocolUpgradeProposalsRequest()
+    resp = api.grpc_stub_trd_data_v2.ListProtocolUpgradeProposals(req)
+    proposals = [MessageToDict(edge.node, including_default_value_fields=True) for edge in
+                  resp.protocol_upgrade_proposals.edges]
+    return proposals
+
+
+def check_protocol_upgrade_proposal_in_data_node(block_height, tag, approvers=None, status=None):
+    proposals = list_protocol_upgrade_proposals()
+    found_proposals = [p for p in proposals if p["upgradeBlockHeight"] == str(block_height) and p["vegaReleaseTag"] == tag]
+    assert len(found_proposals) > 0, f"Did not find proposal with block height {block_height} and tag {tag} in " \
+                                     f"{proposals}"
+    assert len(found_proposals) == 1, f"Found too many proposals with block height {block_height} and tag {tag}." \
+                                      f"Found {found_proposals} in {proposals}."
+    proposal = found_proposals[0]
+    if approvers:
+        approvers = [a if not isinstance(a, network.Node) else a.get_vega_pub_key() for a in approvers]
+        assert sorted(approvers) == sorted(proposal['approvers'])
