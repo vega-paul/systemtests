@@ -5782,7 +5782,6 @@ def test_amended_in_auction(context,
                                         )
 
 
-# @pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_size_bad_increment(context,
