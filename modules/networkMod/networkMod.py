@@ -2495,7 +2495,7 @@ def update_datanode_configs(datanode=None):
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=60, expect_failure=False):
+def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=False):
     now = time.time()
     while time.time() <= now + wait:
         try:
