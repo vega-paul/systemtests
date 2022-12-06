@@ -297,6 +297,40 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_pr
 
 @pytest.mark.snapshot
 @pytest.mark.network_infra
+def test_snapshots_all_nodes_produce(context):
+    """
+    With snapshot.interval.length set to k all the nodes in a network will create a snapshot at block height k, 2k, 3k, ... (0077-SNAP-006)
+    """
+
+    # snapshot interval may have been changed in a pervious test so we need to set it to something known
+    # and wait for all the old snapshots at possible different intervals to be removed
+    snapshot_interval = 10
+    governMod.param_change(context, "snapshot.interval.length", 10)
+
+    snapshots_kept = 0
+    for network_node in Network.list_nodes():
+        vega_config = network_node.read_vega_config()
+        snapshots_kept = max(vega_config["Snapshot"]["KeepRecent"], snapshots_kept)
+
+    # wait until we have a fresh set of snapshots at this interval
+    utils.pause_for_n_blocks(snapshot_interval*snapshots_kept)
+
+    # stop the network so that we can probe the snapshot db
+    checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
+    try:
+        # for each node in the network check the interval between snapshots that they kept
+        for network_node in Network.list_nodes():
+            vega_config = network_node.read_vega_config()
+            snapshots_to_keep = vega_config["Snapshot"]["KeepRecent"]
+            assert_snapshots_kept(network_node, snapshot_interval, snapshots_to_keep)
+    finally:
+        network.Network.start_network_from_checkpoint(checkpoint_file)
+
+
+
+
+@pytest.mark.snapshot
+@pytest.mark.network_infra
 def test_snapshot_performance_scores_restored(context, with_new_data_node):
     """
     0064-VALP-006 Scores are restored after a snapshot restart
