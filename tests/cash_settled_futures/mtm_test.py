@@ -218,7 +218,9 @@ def test_mtm_behavior(context, proposer):
     marketsTrading.wait_for_trade(market, id_1, id_4)
 
     # MRKP-003: wait for the block to end and check mark price is updated to the second trade
-    marketsTrading.wait_for_mark_price_to_be(market, price_to_be_considered)
+    marketsTrading.wait_for_market_data_update(market_id=market,
+                                               param="markPrice",
+                                               exp_value=str(price_to_be_considered))
     # MRKP-004: place one order with no match, which will not generate a trade
     ord_ref0, id_0 = ordersMod.limit_order_submit(context,
                                                   market=market,
@@ -231,4 +233,6 @@ def test_mtm_behavior(context, proposer):
     ordersMod.wait_for_order_status(ord_ref0, 'STATUS_ACTIVE')
 
     # wait and make sure mark price didn't change
-    marketsTrading.wait_for_mark_price_to_be(market, price_to_be_considered)
+    marketsTrading.wait_for_market_data_update(market_id=market,
+                                               param="markPrice",
+                                               exp_value=str(price_to_be_considered))
