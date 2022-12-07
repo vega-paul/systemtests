@@ -236,3 +236,27 @@ def test_mtm_behavior(context, proposer):
     marketsTrading.wait_for_market_data_update(market_id=market,
                                                param="markPrice",
                                                exp_value=str(price_to_be_considered))
+
+    scan_event_call = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
+                                        marketId=market,
+                                        search_list=[
+                                            f'"price":"{str(price_to_be_considered)}","size":"{str(common_size)}"'],
+                                        rows_reqd=1)
+    scan_event_call2 = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
+                                         marketId=market,
+                                        search_list=[
+                                            f'"markPrice":"{str(price_to_be_considered)}"'],
+                                        rows_reqd=1)
+
+    # make sure the update happened next block after the trade is confirmed
+    trade_block = get_block_number(scan_event_call[0])
+    mtm_update_block = get_block_number(scan_event_call2[0])
+
+    assert mtm_update_block-trade_block == 1
+
+
+def get_block_number(event_string: str):
+    substring = event_string.split('-')[0]
+    block_no_digits = [i for i in substring if i.isdigit()]
+    block_no = int("".join(block_no_digits))
+    return block_no
