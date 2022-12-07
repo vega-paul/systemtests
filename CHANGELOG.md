@@ -11,12 +11,13 @@
 ### 🛠  Improvements
 - [1544](https://github.com/vegaprotocol/system-tests/pull/1544) - Coverage for `PLUP-004`, `PLUP-005`, `PLUP-026` and `PLUP-027`.
 - [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for `MATC-010` and `MATC-038`
+- [1499](https://github.com/vegaprotocol/system-tests/pull/1499) - Additional tests for MRKP
 - [1378](https://github.com/vegaprotocol/system-tests/pull/1378) - Streamline network start behaviour.
 - [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
 - [1381](https://github.com/vegaprotocol/system-tests/pull/1381) - more coverage for 0011MARA
 - [1356](https://github.com/vegaprotocol/system-tests/pull/1356) - Negative decimals tests
-- [1363](https://github.com/vegaprotocol/system-tests/pull/1363) - Test for `ASSP-020`
+- [1363](https://github.com/vegaprotocol/system-tests/pull/1363) - Test for ASSP020
 - [1338](https://github.com/vegaprotocol/system-tests/pull/1338) - Extra checkpoint test for settled market.
 - [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test for agreed checkpoint hash.
 - [1259](https://github.com/vegaprotocol/system-tests/pull/1259) - Tests for batch market instructions
