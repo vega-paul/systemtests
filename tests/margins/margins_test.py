@@ -1546,7 +1546,7 @@ def test_margins_after_scaling_factors_updated(context):
     collateral_release = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'collateralRelease'])
 
     # Generate traders
-    traders = marketsTrading.traders(context, 20)
+    traders = marketsTrading.traders(context, 4)
 
     # Create a margin balance first using two orders and two traders
     tr1 = traders[0]

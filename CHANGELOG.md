@@ -81,7 +81,7 @@
 - [1423](https://github.com/vegaprotocol/system-tests/pull/1423) - Added cover for `0043-MKTL-003`
 - [1430](https://github.com/vegaprotocol/system-tests/issues/1430) - Add cover for `0048-DSRI-013` and `0048-DSRI-014`
 - [1515](https://github.com/vegaprotocol/system-tests/issues/1515) - Add cover for `0076-DANO-016` and `0076-DANO-017`
-- [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for '0010-MARG-018' margins after scaling factor update
+- [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
