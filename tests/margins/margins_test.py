@@ -1523,7 +1523,7 @@ def test_api_returns_margin_levels(context):
 
 @pytest.mark.market_updates
 @pytest.mark.full
-def test_margins_after_scaling_factors_updated(context):
+def test_margins_after_scaling_factors_updated(context, setup_margins):
     """
      Whenever the market.margin.scalingFactors network parameter is updated via governance,
      when margin calculations are next triggered and margin balances re-evaluated for any party,
@@ -1531,39 +1531,37 @@ def test_margins_after_scaling_factors_updated(context):
      (0010-MARG-018)
     """
     asset = context["AssetID"]
+    market_id = context["MarketID"]
+
     margin_account_type = "Margin"
 
     # Get the Market
     context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer)
-    market.propose(proposer)
-    ordersMod.reset_market(context, market.id)
 
-    market_details = marketsTrading.get_market(marketId=market.id)
+    market_details = marketsTrading.get_market(marketId=market_id)
     search_level = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'searchLevel'])
     initial_margin = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'initialMargin'])
     collateral_release = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'collateralRelease'])
 
     # Generate traders
-    traders = marketsTrading.traders(context, 4)
+    traders = context["traders"]
 
     # Create a margin balance first using two orders and two traders
     tr1 = traders[0]
     tr2 = traders[1]
 
     initial_orders = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
     ]
 
     orders = utils.submit_to_pool(context, limit_order_submit, initial_orders)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
+    marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
     utils.pause_until_new_epoch()
 
-    initial_margin_account_trader1 = accountsMod.get_balances([tr1], type=margin_account_type, asset=asset, market=market.id)[0]
-    initial_margin_account_trader2 = accountsMod.get_balances([tr2], type=margin_account_type, asset=asset, market=market.id)[0]
+    initial_margin_account_trader1 = accountsMod.wait_for_balance_not(0, tr1, type=margin_account_type, asset=asset, market=market_id, wait=60)
+    initial_margin_account_trader2 = accountsMod.wait_for_balance_not(0, tr2, type=margin_account_type, asset=asset, market=market_id, wait=60)
 
     # change the scaling factor to something extreme
 
@@ -1577,9 +1575,8 @@ def test_margins_after_scaling_factors_updated(context):
         valChange=f'{{ "search_level": {new_search_level}, "initial_margin": {new_initial_margin}, "collateral_release": {new_collateral_release} }}',
     )
 
-    utils.pause_until_new_epoch()
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type=margin_account_type, asset=asset, market=market.id)[0]
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type=margin_account_type, asset=asset, market=market.id)[0]
+    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type=margin_account_type, asset=asset, market=market_id)[0]
+    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type=margin_account_type, asset=asset, market=market_id)[0]
 
     assert initial_margin_account_trader1 == updated_margin_account_trader1, \
         f'updated scaling factor should not have changed margin levels for participant {tr1}'
@@ -1592,21 +1589,21 @@ def test_margins_after_scaling_factors_updated(context):
     tr4 = traders[3]
 
     new_orders = [
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr3, 'tforce': 'GTC'},
-        {"market": market.id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr4, 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr3, 'tforce': 'GTC'},
+        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr4, 'tforce': 'GTC'},
     ]
 
     orders = utils.submit_to_pool(context, limit_order_submit, new_orders)
-    marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
+    marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
     utils.pause_until_new_epoch()
 
-    margin_account_trader3 = accountsMod.get_balances([tr3], type=margin_account_type, asset=asset, market=market.id)[0]
-    margin_account_trader4 = accountsMod.get_balances([tr4], type=margin_account_type, asset=asset, market=market.id)[0]
+    margin_account_trader3 = accountsMod.wait_for_balance_not(0, tr3, type=margin_account_type, asset=asset, market=market_id, wait=60)
+    margin_account_trader4 = accountsMod.wait_for_balance_not(0, tr4, type=margin_account_type, asset=asset, market=market_id, wait=60)
 
     # The new margins should reflect the new scaling factors
     assert initial_margin_account_trader1 * 10 == margin_account_trader3, \
-        f'updated scaling factor should not have changed margin levels for participant {tr1}'
+        f'margins amount does not match expected value for {tr3}, expected {initial_margin_account_trader1 * 10}, actual {margin_account_trader3}'
 
     assert initial_margin_account_trader2 * 10 == margin_account_trader4, \
-        f'updated scaling factor should not have changed margin levels for participant {tr2}'
+        f'margins amount does not match expected value for {tr4}, expected {initial_margin_account_trader2 * 10}, actual {margin_account_trader4}'
