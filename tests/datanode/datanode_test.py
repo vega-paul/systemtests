@@ -107,6 +107,7 @@ def test_datanode_list_history_segments(context):
     assert all_history_found, f"All history segments for the network NOT found"
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
 def test_datanode_fetch_history_segments_into_datanode(context):
@@ -147,6 +148,7 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     assert hist_seg_to_fetch_from in history_fetched
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
 @pytest.mark.dehistory_datanodes
@@ -159,7 +161,7 @@ def test_datanode_restore_from_dehistory(context):
     For example: Start a data-node from a given history segment for a known block height, ensure the datanode
     continues to update from that block onwards. (0076-DANO-007)
     It should not be necessary to restore the full history (i.e. from genesis block) to be able to process new blocks.
-    Restoring just the most recent history segment should be sufficient for the node to process new blocks. (0076-DANO-015)
+    Restoring just the most recent history segment should be sufficient for the node to process new blocks. (0076-DANO-006)
     No data is duplicated as the core emits events when catching up to the later block height.
     For example: Starting a core node at block height less than the data-node block height must result in
     no duplicated data (0076-DANO-008)
@@ -245,6 +247,7 @@ def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
                                           expect_failure=True)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
 def test_datanode_history_segments_are_deterministic(context):
