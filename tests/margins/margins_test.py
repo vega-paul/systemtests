@@ -1558,10 +1558,14 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     orders = utils.submit_to_pool(context, limit_order_submit, initial_orders)
     marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
-    utils.pause_until_new_epoch()
-
     initial_margin_account_trader1 = accountsMod.wait_for_balance_not(0, tr1, type=margin_account_type, asset=asset, market=market_id, wait=60)
     initial_margin_account_trader2 = accountsMod.wait_for_balance_not(0, tr2, type=margin_account_type, asset=asset, market=market_id, wait=60)
+
+    # Not sure why, but the first margin account balance we get immediately after the trade has
+    # been executed has not been fully computed so we need to make a second call and wait for it
+    # to change from the initial value we get.
+    initial_margin_account_trader1 = accountsMod.wait_for_balance_not(initial_margin_account_trader1, tr1, type=margin_account_type, asset=asset, market=market_id, wait=60)
+    initial_margin_account_trader2 = accountsMod.wait_for_balance_not(initial_margin_account_trader2, tr2, type=margin_account_type, asset=asset, market=market_id, wait=60)
 
     # change the scaling factor to something extreme
 
@@ -1575,14 +1579,8 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
         valChange=f'{{ "search_level": {new_search_level}, "initial_margin": {new_initial_margin}, "collateral_release": {new_collateral_release} }}',
     )
 
-    updated_margin_account_trader1 = accountsMod.get_balances([tr1], type=margin_account_type, asset=asset, market=market_id)[0]
-    updated_margin_account_trader2 = accountsMod.get_balances([tr2], type=margin_account_type, asset=asset, market=market_id)[0]
-
-    assert initial_margin_account_trader1 == updated_margin_account_trader1, \
-        f'updated scaling factor should not have changed margin levels for participant {tr1}'
-
-    assert initial_margin_account_trader2 == updated_margin_account_trader2, \
-        f'updated scaling factor should not have changed margin levels for participant {tr2}'
+    accountsMod.check_account_balances([tr1], [initial_margin_account_trader1], diff=[0], wait=60, type='Margin', asset=asset)
+    accountsMod.check_account_balances([tr2], [initial_margin_account_trader2], diff=[0], wait=60, type='Margin', asset=asset)
 
     # Now create two new orders from 2 different traders who should be using the new scaling factors
     tr3 = traders[2]
@@ -1596,14 +1594,6 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     orders = utils.submit_to_pool(context, limit_order_submit, new_orders)
     marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
-    utils.pause_until_new_epoch()
-
-    margin_account_trader3 = accountsMod.wait_for_balance_not(0, tr3, type=margin_account_type, asset=asset, market=market_id, wait=60)
-    margin_account_trader4 = accountsMod.wait_for_balance_not(0, tr4, type=margin_account_type, asset=asset, market=market_id, wait=60)
-
     # The new margins should reflect the new scaling factors
-    assert initial_margin_account_trader1 * 10 == margin_account_trader3, \
-        f'margins amount does not match expected value for {tr3}, expected {initial_margin_account_trader1 * 10}, actual {margin_account_trader3}'
-
-    assert initial_margin_account_trader2 * 10 == margin_account_trader4, \
-        f'margins amount does not match expected value for {tr4}, expected {initial_margin_account_trader2 * 10}, actual {margin_account_trader4}'
+    accountsMod.check_account_balances([tr3], [initial_margin_account_trader1 * 10], diff=[0], wait=60, type='Margin', asset=asset)
+    accountsMod.check_account_balances([tr4], [initial_margin_account_trader2 * 10], diff=[0], wait=60, type='Margin', asset=asset)
