@@ -1211,7 +1211,7 @@ def wallet_return_token(node_id):
 
     node_mnemonic = network_node.get_vega_wallet_recovery_phrase()
     r = wcli.importMnemonic(ruser, get_base_url()["walletpass"], node_mnemonic)
-    assert r.status_code == 200
+    assert r.status_code == 200, f"Bad wallet response. Response was {r}"
     key_pairs = wcli.generatekey(get_base_url()["walletpass"], metadata=[]).text
     pubkey = json.loads(key_pairs)['key']['pub']
     return ruser, pubkey
