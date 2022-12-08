@@ -1569,9 +1569,10 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
 
     # change the scaling factor to something extreme
 
-    new_search_level = search_level * 10
-    new_initial_margin = initial_margin * 10
-    new_collateral_release = collateral_release * 10
+    multiplier = 10
+    new_search_level = search_level * multiplier
+    new_initial_margin = initial_margin * multiplier
+    new_collateral_release = collateral_release * multiplier
 
     governMod.param_change(
         context,
@@ -1595,5 +1596,5 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
     # The new margins should reflect the new scaling factors
-    accountsMod.check_account_balances([tr3], [initial_margin_account_trader1 * 10], diff=[0], wait=60, type='Margin', asset=asset)
-    accountsMod.check_account_balances([tr4], [initial_margin_account_trader2 * 10], diff=[0], wait=60, type='Margin', asset=asset)
+    accountsMod.check_account_balances([tr3], [initial_margin_account_trader1 * multiplier], diff=[0], wait=60, type='Margin', asset=asset)
+    accountsMod.check_account_balances([tr4], [initial_margin_account_trader2 * multiplier], diff=[0], wait=60, type='Margin', asset=asset)
