@@ -179,4 +179,5 @@
 - [1489](https://github.com/vegaprotocol/system-tests/pull/1489) - Tests for `0024-OSTA-order_status.md`
 - [1501](https://github.com/vegaprotocol/system-tests/pull/1501) - Additional tests for `0024-OSTA-order_status.md`
 - [1527](https://github.com/vegaprotocol/system-tests/pull/1501) - Tests for `0013-ACCT-accounts.md`
+- [1533](https://github.com/vegaprotocol/system-tests/pull/1533) - Tests for `0054-NETP-network-parameters.md`
 
