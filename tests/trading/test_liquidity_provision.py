@@ -145,7 +145,7 @@ def test_RepriceLPOrders(
     """
     Liquidity orders are repriced when reference price changes.
     All orders created by an LP commitment must be pegged orders (0038-OLIQ-004)
-    A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-017)
+    A bond account holds collateral to maintain collateral for Liquidity Providers. (0013-ACCT-023)
     Each party that has placed a Liquidity Provision order will have one bond account per market they have provided liquidity to (0013-ACCT-018)
     """
     # Setup trader
