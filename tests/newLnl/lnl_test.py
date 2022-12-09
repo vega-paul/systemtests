@@ -329,15 +329,46 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     """
     # Work out what the beginning balances are
     start_balances = accountsMod.get_balances(traders[:4], asset=asset)
-
-    # order sequence is important so we submit serially
-    o_ref_filled,_ = ordersMod.limit_order_submit(context, market, size=2, side='Buy', price=920, trader=traders[0], tforce='GTC')
-    o_ref_remaining,_ = ordersMod.limit_order_submit(context, market, size=3, side='Sell', price=920, trader=traders[1], tforce='GTC')
-    _, _ = ordersMod.limit_order_submit(context, market, size=4, side='Sell', price=1300, trader=traders[2], tforce='GTC')
-    _, _ = ordersMod.limit_order_submit(context, market, size=2, side='Sell', price=1100, trader=traders[3], tforce='GTC')
-
-    ordersMod.wait_for_order_status(o_ref_filled, 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining(o_ref_remaining,
+    order_profile_dict = [
+        {
+            # Trader 1 will have a fully filled order.
+            "market": market,
+            "size": 2,
+            "price": 920,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            # Trader 2 will have a partially filled order
+            "market": market,
+            "size": 3,
+            "price": 920,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+        # Traders 3 & 4 will have orders on the book.
+        {
+            "market": market,
+            "size": 4,
+            "price": 1300,
+            "side": "Sell",
+            "trader": traders[2],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 2,
+            "price": 1100,
+            "side": "Sell",
+            "trader": traders[3],
+            "tforce": "GTC",
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
                                               marketsTrading.apply_position_precision(market=market, size=1))
     accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
@@ -371,18 +402,19 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     ordersMod.reset_market(context, market, submit_liquidity=True)
 
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
-
-    # order sequence is important so we submit serially
-    _,_ = ordersMod.limit_order_submit(context, market, size=2, side='Buy', price=920, trader=traders[0], tforce='GTC', ord_ref='second_filled_order')
-    _,_ = ordersMod.limit_order_submit(context, market, size=3, side='Sell', price=920, trader=traders[1], tforce='GTC', ord_ref='second_order_remaining')
-    _,_ = ordersMod.limit_order_submit(context, market, size=4, side='Sell', price=1300, trader=traders[2], tforce='GTC')
-    _,_ = ordersMod.limit_order_submit(context, market, size=2, side='Sell', price=1100, trader=traders[3], tforce='GTC')
-
     # Need to add one extra order to make sure the market is able to leave opening auction.
-    # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
-    _,_ = ordersMod.limit_order_submit(context, market, size=1, side='Buy', price=700, trader=traders[0], tforce='GTC')
-    ordersMod.wait_for_order_status('second_filled_order', 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining('second_order_remaining',
+    order_profile_dict.append({
+        # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
+        "market": market,
+        "size": 1,
+        "price": 700,
+        "side": "Buy",
+        "trader": traders[0],
+        "tforce": "GTC",
+    })
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
+    ordersMod.wait_for_order_volume_remaining(orders[1][0],
                                               marketsTrading.apply_position_precision(market=market, size=1))
 
 
