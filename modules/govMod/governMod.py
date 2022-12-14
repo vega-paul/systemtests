@@ -531,8 +531,10 @@ class UpdateMarket(Proposal):
                  auction_extension=0,
                  ins_code="CRYPTO:VEGA CORE SYS TEST",
                  closeTimeOffset=12, enactTimeOffset=13, valTimeOffset=0,
-                 proposal_title=None):
+                 proposal_title=None,
+                 lp_price_range=None):
         super().__init__()
+
         self.marketId = marketId
 
         # set all fields to current market data and check for updated from params
@@ -553,6 +555,11 @@ class UpdateMarket(Proposal):
         # position decimal places
         # settlementAsset
         # name
+
+        if lp_price_range is not None:
+            self.lp_price_range = lp_price_range
+        else:
+            self.lp_price_range = curr_market_details['lpPriceRange']
 
         if rmod_ravp is not None:
             self.rmod_ravp = rmod_ravp
@@ -690,7 +697,8 @@ class UpdateMarket(Proposal):
                         ),
                         metadata=self.tags,
                         liquidity_monitoring_parameters=self.lmParams,
-                        price_monitoring_parameters=self.pmParams
+                        price_monitoring_parameters=self.pmParams,
+                        lp_price_range=str(self.lp_price_range)
                     ),
                 ),
             ),
@@ -742,8 +750,9 @@ class Market(Proposal):
                  liqProv=None, oracle=None, product="Future", dec=5, pos_dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
                  ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=10, enactTimeOffset=12,
-                 time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0):
+                 time_window=0, scaling_factor=0, triggering_ratio=0, auction_extension=0, lp_price_range=1.0):
         super().__init__()
+        self.lp_price_range = lp_price_range
         self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
@@ -827,6 +836,7 @@ class Market(Proposal):
                         position_decimal_places=self.pos_dec,
                         metadata=self.tags,
                         price_monitoring_parameters=self.pmParams,
+                        lp_price_range=str(self.lp_price_range)
                     ),
                 ),
             ),
