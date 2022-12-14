@@ -247,6 +247,28 @@ def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
                                           expect_failure=True)
 
 
+@pytest.mark.full
+@pytest.mark.dehistory
+def test_datanode_restore_failure_and_datanode_will_not_start(context):
+    """
+    If a data-node snapshot fails during the restore the process, it should error
+    and the node(s) won't start (0076-DANO-009)
+    """
+    # Add a new data node from an invalid history segment
+    invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
+    dn_from_invalid_history_segment = Network.add_node(mode="full")
+    context["restored_datanodes"].append(dn_from_invalid_history_segment.get_name())
+    networkMod.update_datanode_configs(datanode=dn_from_invalid_history_segment,
+                                       to_segment=invalid_history_segment,
+                                       fetch_timeout="1m0s")
+    # Now try and start the datanode
+    dn_from_invalid_history_segment.start()
+    # Data node will not come up as its trying to start from an invalid history segment id
+    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_invalid_history_segment.get_datanode_home(),
+                                          wait=90,
+                                          expect_failure=True)
+
+
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
