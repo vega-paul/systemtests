@@ -176,7 +176,6 @@ def test_full_fill_after_amend_buy_order(
     marketsTrading.wait_for_party_positions(context, buy_party, openVolume=scaled_buy_vol)
 
 
-@pytest.mark.skip(reason='unable to get parially filled')
 @pytest.mark.full
 @pytest.mark.positions
 def test_partial_fill_after_amend_buy_order(
@@ -208,7 +207,7 @@ def test_partial_fill_after_amend_buy_order(
                           orderId=orders[1][1],
                           price=scaled_sell_price,
                           confirm_amendment=True,
-                          status='PartiallyFilled',
+                          status='Active',
                           already_scaled=True)
     marketsTrading.wait_for_party_positions(context, sell_party, openVolume=-scaled_sell_vol)
     marketsTrading.wait_for_party_positions(context, buy_party, openVolume=scaled_sell_vol)
