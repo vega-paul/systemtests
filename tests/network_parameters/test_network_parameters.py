@@ -13,7 +13,7 @@ from modules.vegacapsule.network import Network
 from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
 from settings import *
-
+from modules.marketTrad import marketsTrading
 
 
 
@@ -314,4 +314,42 @@ def test_network_parameters_market_monitor_price_default_param(context):
     assert rejected_proposal_probability.error_details == ''.join(error_details_string)
 
 
+@pytest.mark.liqmm
+@pytest.mark.network_infra
+@pytest.mark.network_params
+def test_target_stake_triggering_ratio_update(context, proposer):
+    """
+    When the network parameter market.liquidity.targetstake.triggering.ratio is updated via governance, future new
+    market and update market proposals which do not specify a triggeringRatio should copy the new network parameter as
+    the market parameter value. (0035-LIQM-009)
+    """
+    # create a market with default triggering ratio=0
+    market1 = governMod.Market(context, proposer)
+    market1_data = marketsTrading.get_market(market1.id)
 
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='0.5')
+    # create a second market without specifying triggering ratio, so it picks up the new value
+    market2 = governMod.Market(context, proposer)
+    market2_data = marketsTrading.get_market(market2.id)
+
+    # update first market, not specifying triggering ratio, to upgrade to new value
+    market1_upd = governMod.UpdateMarket(context,
+                                         marketId=market1.id,
+                                         proposer=proposer,
+                                         rmodp_mu=0.1)
+    market1_upd_data = marketsTrading.get_market(market1_upd.id)
+
+    assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.0
+    assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
+    assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
+
+
+def test_market_triggering_ratio_update_affects_auction_entry():
+    """
+    0035-LIQM-010
+    When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
+    for entering auction are evaluated, the new triggering ratio is applied.
+    """
+    # The auction is triggered when total_stake < c_1 x target_stake
