@@ -7,6 +7,7 @@ import logging
 from modules.govMod import governMod
 from modules.govMod.governMod import check_network_param, NetworkParam
 from modules.lnlMod import lnlMod
+from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.vegacapsule.network import Network
 
@@ -325,6 +326,8 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     """
     # create a market with default triggering ratio=0
     market1 = governMod.Market(context, proposer)
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id, keep_orders=True)
     market1_data = marketsTrading.get_market(market1.id)
 
     governMod.param_change(context,
@@ -332,6 +335,8 @@ def test_target_stake_triggering_ratio_update(context, proposer):
                            valChange='0.5')
     # create a second market without specifying triggering ratio, so it picks up the new value
     market2 = governMod.Market(context, proposer)
+    market2.propose(proposer)
+    ordersMod.reset_market(context, market2.id, keep_orders=True)
     market2_data = marketsTrading.get_market(market2.id)
 
     # update first market, not specifying triggering ratio, to upgrade to new value
@@ -339,6 +344,7 @@ def test_target_stake_triggering_ratio_update(context, proposer):
                                          marketId=market1.id,
                                          proposer=proposer,
                                          rmodp_mu=0.1)
+    market1_upd.propose(proposer)
     market1_upd_data = marketsTrading.get_market(market1_upd.id)
 
     assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.0
