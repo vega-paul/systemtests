@@ -108,11 +108,12 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
     # Have to wait at least 30 seconds after expected epoch expiry, or now, whichever is latest.
     # It is possible for data node to report an earlier epoch during checkpoint restart, and report
     # an epoch old enough that we'd otherwise immediately jump the loop.
-    now = time.time()
-    wait_time = max(epoch_expiry, now) + max_wait
     logging.info(f"epoch length set as {networkMod.return_network_param('validators.epoch.length')}")
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     target_epoch = cur_epoch + no_epochs
+    now = time.time()
+    logging.info(f'epoch_expiry: {datetime.datetime.utcfromtimestamp(epoch_expiry).strftime("%Y-%m-%dT%H:%M:%SZ")}')
+    wait_time = max(epoch_expiry, now) + max_wait
     while time.time() <= wait_time:
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
