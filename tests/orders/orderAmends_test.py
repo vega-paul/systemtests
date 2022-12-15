@@ -5732,7 +5732,6 @@ def test_amended_increase_size_loses_place_in_book(context,
                                         size=2)
 
 
-@pytest.mark.skip("Amend in auction does not uncross. Vega issue 4943")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amended_in_auction(context,
@@ -5742,7 +5741,7 @@ def test_amended_in_auction(context,
     0004-AMND-010
     Amend order in auction.
     """
-    auction_market = governMod.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
+    auction_market = governMod.market(context, state="Enacted", continuous=False, prefix="OpAuc", create_new=True)
     marketsTrading.market_check(auction_market, "TRADING_MODE_OPENING_AUCTION")
     oref_1, oid_1 = ordersMod.limit_order_submit(
         context,
@@ -5777,13 +5776,12 @@ def test_amended_in_auction(context,
                                         auction_market,
                                         traders[1],
                                         ordRef=oref_2,
-                                        status="PartiallyFilled",
+                                        status="Active",
                                         price=950,
                                         size=1,
                                         )
 
 
-@pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
 @pytest.mark.full
 @pytest.mark.order_amend
 def test_amend_size_bad_increment(context,
@@ -5805,8 +5803,8 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.12345)
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123456, error_msg="Jake's error")
+    # add a digit extra to the allowed precision and make sure it is rounded correctly
+    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123451)
     oref_2, oid_2 = ordersMod.limit_order_submit(
         context,
         market=market,
@@ -5816,22 +5814,21 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Filled",
-                                        price=950,
-                                        size=2.12345,
-                                        )
+    ordersMod.WaitOrderFilled(oref_2)
+
     assert ordersMod.find_and_verify_order_event(context,
                                         market,
                                         traders[1],
                                         ordRef=oref_2,
                                         status="Filled",
                                         price=950,
-                                        size=2.12345,
+                                        size=1,
                                         )
+    order_data = ordersMod.get_latest_order_version(oid_1)
+    assert order_data['id'] == oid_1
+    assert order_data['size'] == '212345'
+    assert order_data['remaining'] == '112345'
+
 
 
 @pytest.mark.full
