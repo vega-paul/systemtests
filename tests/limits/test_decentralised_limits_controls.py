@@ -75,6 +75,7 @@ def test_limits_restrict_by_date_assets_and_markets(context):
     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', past_date.strftime('%Y-%m-%dT%H:%M:%SZ'))
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/1563")
 @pytest.mark.full
 @pytest.mark.limits
 def test_limits_restrict_by_date_markets(context):
