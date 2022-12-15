@@ -166,7 +166,7 @@ def test_datanode_restore_from_dehistory(context):
     For example: Starting a core node at block height less than the data-node block height must result in
     no duplicated data (0076-DANO-008)
     When queried via the APIs a node restored from decentralized history should return identical results to a node
-    with the same block span which has been populated by event consumption. project front end dApps. (0076-DANO-014)
+    with the same block span which has been populated by event consumption. project front end dApps. (0076-DANO-022)
     """
     # Add a new data node with the corresponding core vega node to start from block 0
     dn_from_block_zero = Network.add_node(mode="full")

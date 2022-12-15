@@ -1,4 +1,5 @@
 import datetime
+import json
 import logging
 import time
 
@@ -19,7 +20,7 @@ def limits_setup():
     propose_market_enabled_from can be changed through a networkMod parameter update proposal (0028-GOVE-008)
     propose_asset_enabled_from can be changed through a networkMod parameter update proposal (0028-GOVE-008)
       """
-    
+
     # if networkMod.return_network_param('limits.assets.proposeEnabledFrom') != "2021-11-17T14:34:26Z":
     #     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', "2021-11-17T14:34:26Z")
     #
@@ -49,30 +50,32 @@ def limits_setup():
     assert receipt.status == 1, f"set_asset_limits failed {receipt}"
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/1563")
 @pytest.mark.full
 @pytest.mark.limits
-def test_limits_restrict_by_date_assets(context):
+def test_limits_restrict_by_date_assets_and_markets(context):
     """
-    Asset Creation can be restricted using a genesis configuration (0028-GOVE-025)
+    New asset proposals cannot be created before limits.assets.proposeEnabledFrom is in the past (0028-GOVE-063)
     With propose_asset_enabled set to true in the genesis configuration;
     With propose_asset_enabled_from set to the future
     Any asset creation proposal is rejected
     After a the date set in propose_asset_enabled_from
     Any valid asset creation proposal is allowed, as per 0028-GOVE
     """
-
     # set timezone to UTC + 23:59:59
-    d = datetime.datetime(2099, 12, 10, 12, 0, 0)
-    new_enabled_from = d.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    new_date = datetime.datetime(2099, 12, 10, 12, 0, 0)
+    new_enabled_from = new_date.strftime('%Y-%m-%dT%H:%M:%SZ')
     governMod.param_change(context, 'limits.assets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _asset = governMod.Asset()
-    _asset.propose(proposer)
-    assert _asset.state == 'STATE_DECLINED'
+    with pytest.raises(AssertionError, match="asset proposal disabled"):
+        _asset.propose(proposer)
+    past_date = datetime.datetime(2019, 12, 10, 12, 0, 0)
+    governMod.param_change(context, 'limits.assets.proposeEnabledFrom', past_date.strftime('%Y-%m-%dT%H:%M:%SZ'))
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5365')
+@pytest.mark.skip("https://github.com/vegaprotocol/system-tests/issues/1563")
 @pytest.mark.full
 @pytest.mark.limits
 def test_limits_restrict_by_date_markets(context):
@@ -90,8 +93,8 @@ def test_limits_restrict_by_date_markets(context):
     governMod.param_change(context, 'limits.markets.proposeEnabledFrom', new_enabled_from)
     proposer = context['valid_proposer'][0][0]
     _market = governMod.Market(context, proposer)
-    _market.propose(proposer)
-    assert _market.state == 'STATE_DECLINED'
+    with pytest.raises(AssertionError, match="market proposal disabled"):
+        _market.propose(proposer)
 
 
 @pytest.mark.full
@@ -209,21 +212,19 @@ def test_max_lifetime_deposit_override(context):
     # small deposit first to allow exemption to work
     trader, pubkey = utils.setup_quick_user(context)
     bridge.erc20_deposits(context,
-                                   token,
-                                   trader,
-                                   eth_wallet_address,
-                                   1,
-                                   already_scaled=True)
+                          token,
+                          trader,
+                          eth_wallet_address,
+                          1,
+                          already_scaled=True)
 
     exempt_result = bridge.set_exempt_depositor(eth_wallet_address)
     exempt_state = 'sender already exempt' in exempt_result or exempt_result[0].status == 1
     logging.info(f"Ethereum address {eth_wallet_address} exempt for lifetime limit state? {exempt_state}")
 
-
-
     logging.info(f"max lifetime deposit from erc20 bridge is {max_lifetime_deposit}")
     logging.info(f"Depositing more than max lifetime limit to {eth_wallet_address}")
-    amount_to_deposit = max_lifetime_deposit # already deposited 1
+    amount_to_deposit = max_lifetime_deposit  # already deposited 1
 
     logging.info(
         f"{eth_wallet_address} is exempt from lifetime limit? {bridge.get_is_exempt_depositor(eth_wallet_address)}")
@@ -411,11 +412,11 @@ def test_validators_burn_nonce(context):
     # ensure large delay where amount > delay threshold causing process to wait for 5 days
 
     withdrawal_id = networkMod.submit_vega_withdraw_asset(context,
-                                                           trader,
-                                                           bridge.get_vega_asset_id(token.address).strip('0x'),
-                                                           amount_to_withdraw_scaled,
-                                                           traders_eth_address,
-                                                           already_scaled=True)
+                                                          trader,
+                                                          bridge.get_vega_asset_id(token.address).strip('0x'),
+                                                          amount_to_withdraw_scaled,
+                                                          traders_eth_address,
+                                                          already_scaled=True)
 
     vega_erc20_response = networkMod.get_withdrawal_vega_approval(withdrawal_id)
 
@@ -433,7 +434,7 @@ def test_validators_burn_nonce(context):
 
     # attempt complete withdrawal after nonce burnt
 
-    time.sleep(withdrawal_delay) # ensure sleep at least withdrawal delay
+    time.sleep(withdrawal_delay)  # ensure sleep at least withdrawal delay
 
     with pytest.raises(exceptions.SolidityError, match='nonce already used'):
         bridge.withdraw_asset_to_ethereum(
@@ -447,4 +448,3 @@ def test_validators_burn_nonce(context):
     # try burn again same nonce
     solidity_exception = mulitsig.burn_nonce(nonce_to_burn, submitter)
     assert 'nonce already used' in solidity_exception
-

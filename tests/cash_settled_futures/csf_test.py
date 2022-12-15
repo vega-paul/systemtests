@@ -90,7 +90,7 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
     """
     0016-PFUT-006 - Mark to market settlement works correctly
     Also covers:
-    0003-MTMK-0013 - Market to market settlement with position decimal places > 0 works correctly
+    003-MTMK-0013 - Market to market settlement with position decimal places > 0 works correctly
     """
     oracle, market_id = market_oracle
     traders = csf_traders
