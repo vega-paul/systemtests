@@ -343,9 +343,9 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     market1_upd = governMod.UpdateMarket(context,
                                          marketId=market1.id,
                                          proposer=proposer,
-                                         rmodp_mu=0.1)
+                                         oracle_settlement_value='100')
     market1_upd.propose(proposer)
-    market1_upd_data = marketsTrading.get_market(market1_upd.id)
+    market1_upd_data = marketsTrading.get_market(market1.id)
 
     assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.0
     assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
