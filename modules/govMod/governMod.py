@@ -688,7 +688,7 @@ class UpdateMarket(Proposal):
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle, market_precision)
+            self.fut = UpdateFuture(self.context, self.ins_quote, self.proposer, self.oracle)
         else:
             self.fut = None
 
@@ -816,9 +816,9 @@ class Market(Proposal):
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
-            self.fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle, self.dec)
+            self.fut = CreateFuture(self.context, self.assetId, self.ins_quote, self.proposer, self.oracle)
         elif self.product == "Future_test":
-            self.fut = CreateFuture(self.context, None, self.ins_quote, self.proposer, self.oracle, self.dec)
+            self.fut = CreateFuture(self.context, None, self.ins_quote, self.proposer, self.oracle)
         else:
             self.fut = None
 
@@ -1564,7 +1564,8 @@ class Oracle:
                  settlement_condition="Equals",
                  settlement_value="100",
                  termination_key_name="trading.termination",
-                 termination_value="True"
+                 termination_value="True",
+                 number_decimal_places: int = 3
                  ):
         self.context = context
         self.public_key: list | int = public_key
@@ -1573,7 +1574,7 @@ class Oracle:
         self.settlement_value = settlement_value
         self.termination_key_name = termination_key_name
         self.termination_value = termination_value
-        self.market_precision = 0
+        self.number_decimal_places = number_decimal_places
 
     @property
     def settlement_spec(self):
@@ -1673,7 +1674,8 @@ def CreateOracleSpecForSettPrice(context,
                                  settlement_key_name="price.BTC.value",
                                  settlement_condition="Equals",
                                  settlement_value="100",
-                                 settlement_fltr_key_type="Integer"
+                                 settlement_fltr_key_type="Integer",
+                                 settlement_number_decimal_places:int=3
                                  ):
     cond = spec.Condition(
         value=settlement_value, operator=oracleCondOper.get(settlement_condition)["Val"]
@@ -1683,6 +1685,7 @@ def CreateOracleSpecForSettPrice(context,
     )
     fltr.key.name = settlement_key_name
     fltr.key.type = oraclePropKeyType.get(settlement_fltr_key_type)["Val"]
+    fltr.key.number_decimal_places = settlement_number_decimal_places
     fltrs = [fltr]
     pubkeys = []
     if isinstance(trader, list):
@@ -1711,7 +1714,8 @@ class OpenOracle:
                  settlement_condition: str = "GtThanEqual",
                  settlement_value: str = "0",
                  settlement_fltr_key_type: str = "Integer",
-                 settlement_filters: list = None
+                 settlement_filters: list = None,
+                 settlement_number_decimal_places: int = 3
                  ):
         self.context = context
         self.public_key = public_key
@@ -1724,6 +1728,7 @@ class OpenOracle:
         self.settlement_value = settlement_value,
         self.settlement_fltr_key_type = settlement_fltr_key_type
         self.settlement_filters = settlement_filters
+        self.settlement_number_decimal_places = settlement_number_decimal_places
 
     @property
     def settlement_spec(self):
@@ -1821,7 +1826,8 @@ class OracleInternal(Oracle):
                  settlement_key_name="oracle.test.settlement",
                  settlement_condition="GtThanEqual",
                  settlement_value="0",
-                 settlement_fltr_key_type="Integer"
+                 settlement_fltr_key_type="Integer",
+                 settlement_number_decimal_places:int=3
                  ):
         super().__init__(context,
                          public_key,
@@ -1833,6 +1839,7 @@ class OracleInternal(Oracle):
         self.termination_condition = termination_condition
         self.termination_fltr_key_type = termination_fltr_key_type
         self.settlement_fltr_key_type = settlement_fltr_key_type
+        self.settlement_number_decimal_places = settlement_number_decimal_places
 
     @property
     def settlement_spec(self):
@@ -1841,7 +1848,8 @@ class OracleInternal(Oracle):
                                             self.settlement_key_name,
                                             self.settlement_condition,
                                             self.settlement_value,
-                                            self.settlement_fltr_key_type
+                                            self.settlement_fltr_key_type,
+                                            self.settlement_number_decimal_places
                                             )
 
     @property
@@ -1859,8 +1867,7 @@ def CreateFuture(context,
                  f_asset,
                  ins_quote,
                  trader=None,
-                 oracle=None,
-                 precision=0
+                 oracle=None
                  ):
     if not oracle:
         oracle = Oracle(context, trader)
@@ -1870,16 +1877,14 @@ def CreateFuture(context,
             quote_name=ins_quote,
             data_source_spec_binding=oracle.spec_binding,
             data_source_spec_for_settlement_data=oracle.settlement_spec,
-            data_source_spec_for_trading_termination=oracle.termination_spec,
-            settlement_data_decimals=precision
+            data_source_spec_for_trading_termination=oracle.termination_spec
         )
     else:
         fut = gov.FutureProduct(
             quote_name=ins_quote,
             data_source_spec_binding=oracle.spec_binding,
             data_source_spec_for_settlement_data=oracle.settlement_spec,
-            data_source_spec_for_trading_termination=oracle.termination_spec,
-            settlement_data_decimals=precision
+            data_source_spec_for_trading_termination=oracle.termination_spec
         )
     return fut
 
@@ -1887,8 +1892,7 @@ def CreateFuture(context,
 def UpdateFuture(context,
                  ins_quote,
                  trader=None,
-                 oracle=None,
-                 precision=0
+                 oracle=None
                  ):
     if not oracle:
         oracle = Oracle(context, trader)
@@ -1897,8 +1901,7 @@ def UpdateFuture(context,
             quote_name=ins_quote,
             data_source_spec_binding=oracle.spec_binding,
             data_source_spec_for_settlement_data=oracle.settlement_spec,
-            data_source_spec_for_trading_termination=oracle.termination_spec,
-            settlement_data_decimals=precision
+            data_source_spec_for_trading_termination=oracle.termination_spec
         )
     except Exception as future_build_err:
         logging.info(future_build_err)
