@@ -181,5 +181,6 @@
 - [1501](https://github.com/vegaprotocol/system-tests/pull/1501) - Additional tests for `0024-OSTA-order_status.md`
 - [1527](https://github.com/vegaprotocol/system-tests/pull/1501) - Tests for `0013-ACCT-accounts.md`
 - [1533](https://github.com/vegaprotocol/system-tests/pull/1533) - Tests for `0054-NETP-network-parameters.md`
+- [1548](https://github.com/vegaprotocol/system-tests/pull/1548) - Additional tests for `0073-LIMN-limited_network_life.md`
 - [1558](https://github.com/vegaprotocol/system-tests/pull/1558) - Fix for failing spam tests.
 

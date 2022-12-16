@@ -3387,7 +3387,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                                           ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-1000, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_x, context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],

@@ -112,7 +112,7 @@ class Network:
     @staticmethod
     def stop_network_ready_for_checkpoint_restore(immediate=False, require_checkpoint=True):
         """
-        Stops the vegacapsule networkMod, moving the latest checkpoint to a reusable location, ready to be restarted from
+        Stops the vegacapsule network, moving the latest checkpoint to a reusable location, ready to be restarted from
         that checkpoint. Optionally waits for a new checkpoint first.
         parameters:
             immediate(boolean):      Wait for a new checkpoint if true, otherwise stop the networkMod immediately.

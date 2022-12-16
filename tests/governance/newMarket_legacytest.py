@@ -2430,7 +2430,7 @@ def test_CloseOutMarketExpire(
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=marketId,
         acctype="Insurance",
         asset=context["AssetID"],

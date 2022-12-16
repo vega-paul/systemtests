@@ -569,7 +569,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
-        {"numberOfOrders": "1", "price": "999", "volume": "1644.97228"},
+        {"numberOfOrders": "1", "price": "999", "volume": "781.78179"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
         {"numberOfOrders": "1", "price": "795", "volume": "3"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
@@ -577,7 +577,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1100", "volume": "2"},
-        {"numberOfOrders": "1", "price": "1101", "volume": "1486.34015"},
+        {"numberOfOrders": "1", "price": "1101", "volume": "709.35514"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
         {"numberOfOrders": "1", "price": "1300", "volume": "4"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
@@ -615,13 +615,13 @@ def test_CeaseLPBellowTargetStake(
 
     buy_depth = depth_prec([
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "899", "volume": "1838.56109"},
+        {"numberOfOrders": "1", "price": "899", "volume": "868.74305"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth = depth_prec([
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1201", "volume": "1357.19016"},
+        {"numberOfOrders": "1", "price": "1201", "volume": "650.29143"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -648,16 +648,16 @@ def test_CeaseLPBellowTargetStake(
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1045", market)), "SIDE_BUY")
 
     buy_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1045", "volume": "0.49761"},
+        {"numberOfOrders": "1", "price": "1045", "volume": "0.24881"},
         {"numberOfOrders": "1", "price": "900", "volume": "5"},
-        {"numberOfOrders": "1", "price": "895", "volume": "0.79643"},
+        {"numberOfOrders": "1", "price": "895", "volume": "0.29051"},
         {"numberOfOrders": "1", "price": "100", "volume": "1"},
     ], market)
 
     sell_depth = depth_prec([
-        {"numberOfOrders": "1", "price": "1055", "volume": "0.49290"},
+        {"numberOfOrders": "1", "price": "1055", "volume": "0.24645"},
         {"numberOfOrders": "1", "price": "1200", "volume": "5"},
-        {"numberOfOrders": "1", "price": "1205", "volume": "0.54337"},
+        {"numberOfOrders": "1", "price": "1205", "volume": "0.21577"},
         {"numberOfOrders": "1", "price": "100000", "volume": "1"},
     ], market)
 
@@ -681,14 +681,14 @@ def test_CeaseLPBellowTargetStake(
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1044", market)), "SIDE_BUY")
 
-    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
+    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.15326'},
          {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-         {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
+         {'numberOfOrders': '1', 'price': '894', 'volume': '0.17898'},
          {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
-    sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1056', 'volume': '0.32635'},
+    sell_depth = depth_prec([{'numberOfOrders': '1', 'price': '1056', 'volume': '0.16318'},
           {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
-          {'numberOfOrders': '1', 'price': '1206', 'volume': '0.32471'},
+          {'numberOfOrders': '1', 'price': '1206', 'volume': '0.12247'},
           {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}], market)
 
 
@@ -709,9 +709,9 @@ def test_CeaseLPBellowTargetStake(
 
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1044", market)), "SIDE_BUY")
 
-    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.30652'},
+    buy_depth = depth_prec([{'numberOfOrders': '1', 'price': '1044', 'volume': '0.15326'},
                             {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.52797'},
+                            {'numberOfOrders': '1', 'price': '894', 'volume': '0.17898'},
                             {'numberOfOrders': '1', 'price': '100', 'volume': '1'}], market)
 
     marketsTrading.CheckMarketDepth(
@@ -1152,10 +1152,10 @@ def test_liquidity_change_stakeToCcySiskas(
     assert len(lp_ob_orders) == 6
 
     expected = [
-        ("899", "156.94077", "SIDE_BUY"),
-        ("1049", "127.10518", "SIDE_BUY"),
-        ("1048", "127.22647", "SIDE_BUY"),
-        ("1205", "139.32501", "SIDE_SELL"),
+        ("899", "74.15648", "SIDE_BUY"),
+        ("1049", "63.55259", "SIDE_BUY"),
+        ("1048", "63.61324", "SIDE_BUY"),
+        ("1205", "55.32504", "SIDE_SELL"),
     ]
     for i, (exp_price, exp_size, exp_side) in enumerate(expected):
         assert (
@@ -1196,10 +1196,10 @@ def test_liquidity_change_stakeToCcySiskas(
     assert len(lp_ob_orders) == 6
 
     expected = [
-        ("899", "78.47039", "SIDE_BUY"),
-        ("1049", "63.55259", "SIDE_BUY"),
-        ("1048", "63.61324", "SIDE_BUY"),
-        ("1205", "69.66251", "SIDE_SELL"),
+        ("899", "37.07824", "SIDE_BUY"),
+        ("1049", "31.77630", "SIDE_BUY"),
+        ("1048", "31.80662", "SIDE_BUY"),
+        ("1205", "27.66252", "SIDE_SELL"),
     ]
     for i, (exp_price, exp_size, exp_side) in enumerate(expected):
         assert (
@@ -1232,10 +1232,10 @@ def test_liquidity_change_stakeToCcySiskas(
     assert len(lp_ob_orders) == 6
 
     expected = [
-        ("899", "156.94077", "SIDE_BUY"),
-        ("1049", "127.10518", "SIDE_BUY"),
-        ("1048", "127.22647", "SIDE_BUY"),
-        ("1205", "139.32501", "SIDE_SELL"),
+        ("899", "74.15648", "SIDE_BUY"),
+        ("1049", "63.55259", "SIDE_BUY"),
+        ("1048", "63.61324", "SIDE_BUY"),
+        ("1205", "55.32504", "SIDE_SELL"),
     ]
     for i, (exp_price, exp_size, exp_side) in enumerate(expected):
         assert (
@@ -1369,8 +1369,8 @@ def test_bond_penalty_parameter(
         "accounts"
     ]
 
-    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9523260950415576429059
-    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 5773427261001306541530
+    assert sum(int(b["balance"]) for b in pre_change_lp1_bal) == 9572503161562683057660
+    assert sum(int(b["balance"]) for b in post_change_lp2_bal) == 6157862336587874088997
 
 
 @pytest.mark.liquidity

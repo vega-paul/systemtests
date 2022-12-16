@@ -1988,7 +1988,12 @@ def batch_transaction_submit(
     return wallet_response["txHash"]
 
 
-def fund_insurance_bal_by_closeout(context, proposer, asset, oracle=None) -> int:
+def fund_insurance_bal_by_closeout(context,
+                                   proposer,
+                                   asset,
+                                   oracle=None,
+                                   market=None,
+                                   trades_only=False) -> int:
     """
     Trading scenario to closeout a party, empty accounts and transfer tokens to insurance pool
 
@@ -1998,18 +2003,33 @@ def fund_insurance_bal_by_closeout(context, proposer, asset, oracle=None) -> int
     3. Network trades with designated_loser
     4. Network trades with buy_provider
     """
-    if oracle is None:
-        market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset)
-    else:
-        market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset, oracle=oracle)
-    market.propose(proposer=proposer)
-    reset_market(context, market.id)
+    if not trades_only:
+        if market is not None:
+            # market supplied - update params to allow closeout
+            updated_market = governMod.UpdateMarket(context, market.id, proposer,
+                                          rmodp_sgm=1.2)
+            updated_market.propose(proposer=proposer)
+        else:
+            if oracle is None:
+                market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset)
+            else:
+                market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset, oracle=oracle)
+            market.propose(proposer=proposer)
+            reset_market(context, market.id)
+
     sell_provider = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True,
                                            deposit_amount=100000000, trader_type='sell_provider')
     buy_provider = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True, deposit_amount=100000000,
                                           trader_type='buy_provider')
     designated_loser = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True,
                                               deposit_amount=180000, trader_type='designated_loser')
+
+    traders= [sell_provider[0], buy_provider[0], designated_loser[0]]
+    g = accountsMod.get_balances(traders, type='General', asset=asset)
+    m = accountsMod.get_balances(traders, type='Margin', asset=asset)
+    b = accountsMod.get_balances(traders, type='Bond', asset=asset)
+
+    logging.info(f"{g=} {m=} {b=}")
 
     _, sell_provider_1 = limit_order_submit(context, market=market.id, size=290, price=960, side="Sell",
                                                       trader=sell_provider[0], tforce="GTC", ord_ref='sell-provider-1')
@@ -2021,11 +2041,16 @@ def fund_insurance_bal_by_closeout(context, proposer, asset, oracle=None) -> int
 
     marketsTrading.wait_for_trade(market.id, ord1=sell_provider_1, ord2=designated_loser_ref_1)
 
-    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", asset, 0)
-    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", asset, 0)
-    insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
+    g2 = accountsMod.get_balances(traders, type='General', asset=asset)
+    m2 = accountsMod.get_balances(traders, type='Margin', asset=asset)
+    b2 = accountsMod.get_balances(traders, type='Bond', asset=asset)
+
+
+    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(marketId=market.id, acctype="Insurance", asset=asset, bool='>', balance=0)
     assert insurance_pool_bal>0, f"Insurance balance for {market.id} is zero"
     logging.info(f"{insurance_pool_bal=}")
+    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", asset, 0)
+    accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", asset, 0)
     return market.id, insurance_pool_bal
 
 def wait_for_lp_status(context, market, status='STATUS_STOPPED', timeout=10):

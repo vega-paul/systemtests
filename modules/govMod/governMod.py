@@ -623,6 +623,8 @@ class UpdateMarket(Proposal):
                 if cond_name == curr_oracle_settlement_condition:
                     self.oracle_settlement_condition = cond_dict
                     break
+            if not hasattr(self, 'oracle_settlement_condition'):
+                raise AssertionError(f"Unable to convert current oracle settlement condition {curr_oracle_settlement_condition} to value reqd for submission")
 
         if oracle_settlement_value is not None:
             self.oracle_settlement_value = oracle_settlement_value
@@ -640,21 +642,29 @@ class UpdateMarket(Proposal):
 
         if oracle_termination_value is not None:
             self.oracle_termination_value = oracle_termination_value
-
         else:
             self.oracle_termination_value = curr_oracle_termination_value
 
         if oracle_termination_condition is not None:
-            self.oracle_termination_condition = oracle_termination_condition
+            if oracle_termination_condition in oracleCondOper:
+                self.oracle_termination_condition = oracle_termination_condition
+            else:
+                raise AssertionError(f"Supplied oracle condition is not a know condition {oracle_termination_condition}")
         else:
-            self.oracle_termination_condition = curr_oracle_termination_condition
+            for cond_dict in oracleCondOper:
+                cond_name = oracleCondOper[cond_dict]["Name"]
+                if cond_name == curr_oracle_termination_condition:
+                    self.oracle_termination_condition = cond_dict
+                    break
+            if not hasattr(self, 'oracle_termination_condition'):
+                raise AssertionError(f"Unable to convert current oracle termination condition {curr_oracle_termination_condition} to value reqd for submission")
 
         # if internal oracle used on enacted market or we want to now use then
         # model on appropriate class object
         if self.oracle_termination_key_name == 'vegaprotocol.builtin.timestamp':
             if oracle_termination_key_name is None:
-                assert oracle_termination_condition is not None, f"Internal oracle requires oracle_termination_condition"
-                assert oracle_termination_value is not None, f"Internal oracle requires oracle_termination_value"
+                assert self.oracle_termination_condition is not None, f"Internal oracle requires oracle_termination_condition"
+                assert self.oracle_termination_value is not None, f"Internal oracle requires oracle_termination_value"
             self.oracle = OracleInternal(context=context,
                                          public_key=proposer,
                                          termination_condition=self.oracle_termination_condition,

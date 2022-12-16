@@ -227,7 +227,7 @@ def test_CheckFeesAggressiveSell(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance=liqFeeAccBal)
@@ -325,7 +325,7 @@ def test_CheckFeesAggressiveBuy(
         infraFeeAccBal, infrBal
     )
     logging.info("Step7. Check Liquidity acc bal updated")
-    CheckMarketAcctBal(
+    wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -423,7 +423,7 @@ def test_FillGTC_ToGTC(
     new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 9, "OpenInterest mismatch"
     assert 1000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -515,7 +515,7 @@ def test_FillGTT_ToGTT(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -601,7 +601,7 @@ def test_TradeGTC_ToIOC(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -686,7 +686,7 @@ def test_TradeGTC_ToFOK(
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -784,7 +784,7 @@ def test_CloseOutTraderBuyOrders(
                                           users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
@@ -886,7 +886,7 @@ def test_CloseOutTraderSellOrders(
                                           users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
                                           )
     accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
@@ -1203,7 +1203,7 @@ def test_MultiCloseOutTradersBuy(
     logging.info("Step11. Check other closed out trader General acc bal = 0")
     CheckTraderAcctBal(ruser_x, context["AssetID"], "General", 0)
     logging.info("Step12. Check Insurance acc bal = 0")
-    CheckMarketAcctBal(
+    wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
@@ -2069,7 +2069,7 @@ def test_MultiMarketTrades(
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -2756,7 +2756,7 @@ def test_MultiMarketCloseOutTradersBuy(
                                           )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
 
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],

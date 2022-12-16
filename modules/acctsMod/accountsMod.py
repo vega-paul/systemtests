@@ -214,20 +214,26 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             return None
 
-def CheckMarketAcctBal(marketId, acctype, asset, balance):
+def wait_for_market_acc_balance(marketId:str, acctype:str, asset:str, operator:str='==', balance:int=0, max_wait=10):
+    assert operator in ['==','<','>','!=']
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
         accounts = list_accounts(asset, None, marketId, acctype)
         assert len(accounts) <= 1, f"multiple accounts found for {asset}/{marketId}/{acctype}"
         if len(accounts) == 1:
-            if accounts[0].balance == str(balance):
-                return
+            node_balance = int(accounts[0].balance)
+            if operator == '==':
+                if node_balance == balance: return node_balance
+            if operator == '<':
+                if node_balance < balance: return node_balance
+            if operator == '>':
+                if node_balance > balance: return node_balance
+            if operator == '!=':
+                if node_balance != balance: return node_balance
         time.sleep(0.2)
 
-    assert checked, "{} account bal not: {} for market: {}".format(
-        acctype, balance, marketId
-    )
+    assert checked, f"Failed to find {marketId=} {acctype=} {operator=} {balance=}"
 
 
 def GetMarketAcctBal(marketId, acctype, asset):

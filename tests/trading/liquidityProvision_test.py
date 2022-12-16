@@ -2098,7 +2098,7 @@ def test_CloseOutLPWithLimitTrades(
     marketsTrading.wait_for_party_positions(context,
         ruser_2, openVolume=0, unrealisedPNL=0, realisedPNL=-28726, averageEntryPrice=0
     )
-    # CheckMarketAcctBal(marketId=marketId,
+    # wait_for_market_acc_balance(marketId=marketId,
     #                    acctype='Insurance',
     #                    asset=context["AssetID"],
     #                    balance='28201')

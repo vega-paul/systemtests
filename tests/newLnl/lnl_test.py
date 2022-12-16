@@ -598,7 +598,7 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     """
     Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
     removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
-    (0073-LIMN-additional-tests)
+    (0073-LIMN-017)
     """
     # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
     stakeholder_profile = (
@@ -1159,10 +1159,14 @@ def test_oracle_terminate_during_checkpoint(context,
     (0073-LIMN-062) For parties that had margin balance position on the market this is now in their general account for
     the asset.
     (0073-LIMN-065) The LP bond account balance has been transferred to the party's general account for the asset.
+    The LP fees that were not distributed have been transferred to the Vega treasury for the asset. (0073-LIMN-063)
+    The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-064)
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    time_delta = 60
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep",
+                           valChange="10m")
+    time_delta = 180
     trading_stamp = str(int(time.time()) + time_delta)
 
     oracle = governMod.OracleInternal(context=context,
@@ -1178,6 +1182,12 @@ def test_oracle_terminate_during_checkpoint(context,
 
     # Take market into continuous trading so that we can open a position for some traders.
     ordersMod.reset_market(context, market.id, keep_orders=True)
+
+    # supply current market oracle to insurance market allowing termination of both markets from one trx
+    ins_market_id, ins_pre_restart_insurance_pool_bal = \
+        ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset, oracle=oracle)
+    logging.info(f"{ins_pre_restart_insurance_pool_bal=}")
+
     # open a position on market
     order_profile_dict = [
         {
@@ -1221,6 +1231,17 @@ def test_oracle_terminate_during_checkpoint(context,
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
+
+    # running two markets here so capture pre restart pool bals for both
+    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market_id, acctype="Liquidity",
+                                                                      asset=asset)
+    logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
+    assert pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
+    assert ins_pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+    pre_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{pre_restart_treasury_balance=}")
+
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
 
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
@@ -1229,6 +1250,13 @@ def test_oracle_terminate_during_checkpoint(context,
         time.sleep(1)
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
+
+    post_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
+    total_insurance_pool_bal_to_transfer = ins_pre_restart_insurance_pool_bal
+    total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + (total_insurance_pool_bal_to_transfer+total_liquidity_pool_bal_to_transfer)
+
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
     accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
