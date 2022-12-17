@@ -141,7 +141,8 @@ def check_network_params(network_params):
         "network.transaction.defaultgas",
         "network.transactions.maxgasperblock",
         "network.transactions.minBlockCapacity",
-        "network.markPriceUpdateMaximumFrequency"
+        "network.markPriceUpdateMaximumFrequency",
+        "validator.performance.scaling.factor", # https://github.com/vegaprotocol/vega/commit/113a3ed62baf92efae92a60de81e3c9d9a9c34b3
     ]
 
     # With that done, we can compare, and keep a list of the different params
