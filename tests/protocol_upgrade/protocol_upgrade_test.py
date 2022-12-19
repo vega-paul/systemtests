@@ -75,7 +75,7 @@ def protocol_upgrade_set_up_tear_down(request):
     start_version = nodes[0].statistics().app_version
     if start_version == FUTURE_VERSION_TAG:
         logging.info(f"Initial network in wrong state. Resetting.")
-        network.Network.reset_network()
+        network.Network.reset_network(reason=f"Resetting network as part of setup for {request.node.name}")
         version = nodes[0].statistics().app_version
         assert version != FUTURE_VERSION_TAG, f"Not running expected version at start of test! Running: {version}"
     yield
@@ -85,7 +85,7 @@ def protocol_upgrade_set_up_tear_down(request):
         assert version == start_version
     except Exception as e:
         logging.info(f"Resetting network, for future tests, network has changed version, or is otherwise unusable. Error was: {e}")
-        network.Network.reset_network()
+        network.Network.reset_network(reason=f"Resetting network as part of teardown for {request.node.name}")
         networkMod.all_nodes_self_delegate(settings.context)
 
 
@@ -714,3 +714,98 @@ def test_proposals_not_stored_in_checkpoint(context):
 
     # Confirm blocks being generated, and new version active.
     utils.wait_for_block_height(upgrade_block_height + 1)
+
+
+@pytest.mark.network_infra
+def test_end_of_epoch_processes_after_protocol_upgrade(context):
+    """
+    0075-PLUP-014 Ensure end of epoch processes still run after restore e.g reward calculation and distributions
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    transfer_amount = 1 * 10 ** 18
+    transfer_cost = 1001 * 10 ** 15  # 0.001 fee on top of trade.
+
+    # Set up a user which can fund the transfer.
+    traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
+    trader0_pubkey = context["pubkeys"][traders[0]]
+    # And some users which have stake delegated, so that they can earn rewards.
+    delegators = networkMod.delegate_stake_for_default_proposers()
+
+    # Set up an account which does a recurring transfer to the global reward account
+    balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
+
+    # Longer epoch easier to work with for rewards. Chose 40 seconds so that one epoch is likely to pass before
+    # upgrade, and one afterwards.
+    utils.reset_epoch(context, "120s")
+    start_epoch = networkMod.getEpochData().epoch.seq
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
+    t = transferMod.Transfers(
+        transfer_from_account=traders[0],
+        transfer_to_account=settings.GLOBAL_REWARDS_ACCOUNT_NUMBER,
+        transfer_to_account_type="Reward",
+        transfer_asset=vega_asset_id,
+        transfer_amount=str(transfer_amount),
+    )
+    transfer = t.transfer_recurring(transfer_start_epoch=start_epoch)
+
+    # Choose a block height which stands a strong chance of being in the current epoch. We can check it later
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 30
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    epoch_before = networkMod.getEpochData().epoch.seq
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+    epoch_after = networkMod.getEpochData().epoch.seq
+    logging.info(f"Epoch before was {epoch_before}")
+    logging.info(f"Now it's {epoch_after}")
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+
+    epoch_num = get_last_epoch_before_upgrade(upgrade_block=upgrade_block_height)
+    assert epoch_num == start_epoch -1, f"Test took too long to arrange the upgrade. Epoch already passed."
+
+    utils.wait_for_epoch(start_epoch+1)
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance],
+                                       diff=[-transfer_cost],
+                                       asset=vega_asset_id,
+                                       wait=60)
+
+
+def get_last_epoch_before_upgrade(upgrade_block):
+    # We need to work out which epoch last ended before the upgrade, which we can't necessarily know beforehand, since
+    # blocks are not determinate length.
+    # Then we know how many sets of rewards we're checking for to make sure the next payout happens.
+    epoch_events = utils.scan_events("BUS_EVENT_TYPE_EPOCH_UPDATE",
+                                     tmout=time.time() + 0.1)  # By default this function will wait for 10 seconds)
+    assert len(epoch_events) > 0
+    last_epoch_before_upgrade = 0
+    last_epoch_block = 0
+
+    # for some reason the eventscanner is picking up all epochs for the entire test run
+    # we we'll iterate through these epochs backwards to make sure we get the most recent ones
+    logging.info(f"looking for the last epoch that ended before block: {upgrade_block}")
+    for epoch in reversed(epoch_events):
+        e_json = json.loads(epoch)
+        epoch_block = int(e_json["id"].split("-")[0])
+        epoch_num = int(e_json["epochEvent"]["seq"])
+        logging.info(f"considering: {e_json}")
+        
+        # ignore start epoch events because we are looking for the last one that *ended* before the upgrade
+        if e_json["epochEvent"]["action"] == "EPOCH_ACTION_START":
+            continue
+
+        if epoch_block<=upgrade_block:
+            last_epoch_block = epoch_block
+            last_epoch_before_upgrade = epoch_num
+            break
+
+    assert last_epoch_before_upgrade > 0
+    assert last_epoch_block > 0
+    return last_epoch_before_upgrade

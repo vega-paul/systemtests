@@ -504,7 +504,7 @@ def scan_events(
 
                         if "EPOCH" in event_type:
                             block_id_json_row = json.loads(row)["id"].split("-", 1)
-                            if block_id_json_row > extra:
+                            if not extra or (block_id_json_row > extra):
                                 add_row = True
 
                         # votes - collect single matching proposal vote event

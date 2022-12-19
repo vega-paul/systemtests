@@ -5,6 +5,7 @@ import time
 import pytest
 from web3.exceptions import ContractLogicError
 
+import settings
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -432,7 +433,7 @@ def test_recurring_rewards_transfer(context):
     traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
     trader0_pubkey = context["pubkeys"][traders[0]]
     # And some users which have stake delegated, so that they can earn rewards.
-    delegators = delegate_stake_for_default_proposers(context)
+    delegators = networkMod.delegate_stake_for_default_proposers()
 
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
@@ -524,15 +525,6 @@ def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
     assert pending_delegations[0]['amount'] == str(amount)
     assert pending_delegations[0]['node'] == node
     assert pending_delegations[0]['epochSeq'] == str(restart_epoch + 1)
-
-
-def delegate_stake_for_default_proposers(context):
-    stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
-    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
-    min_stake_for_proposals = int(context[network_params]['spam.protection.delegation.min.tokens'])
-    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    networkMod.pool_delegations(context, delegation_profile, proposers)
-    return proposers
 
 
 @pytest.mark.network_infra_smoke

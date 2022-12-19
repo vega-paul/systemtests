@@ -316,9 +316,12 @@ class Network:
 
 
     @staticmethod
-    def reset_network():
-        """Resets the network to the state originally specified in the HCL."""
-        #TODO: https://github.com/vegaprotocol/vegacapsule/issues/268 means that we currently have to handle this
+    def reset_network(reason=None):
+        """Resets the network to the state originally specified in the HCL.
+        reason:    Optionally specify the reason the scanners were reset, to include in the event logs to aid in
+        traceability.
+        """
+        # TODO: https://github.com/vegaprotocol/vegacapsule/issues/268 means that we currently have to handle this
         # manually, since vegacapsule doesn't reset visor config cases.
         vegacapsule.stop_network()
         # Temp relocate the logs dir and hcl used to start the network.
@@ -360,7 +363,7 @@ class Network:
 
         # Now sort supporting test infrastructure to be OK with the new network
         Network.context_setup(context)
-        conftest.restart_scanners(clean=False)
+        conftest.restart_scanners(clean=False, reason=reason)
 
     @staticmethod
     def context_setup(context):

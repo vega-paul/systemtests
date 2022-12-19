@@ -180,7 +180,8 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
     new_balances = get_balances(traders, asset=asset, type=type, market=market)
     if diff is None:
         diff = [0]*len(start_balances)
-    assert len(start_balances) == len(new_balances) == len(diff)
+    assert len(start_balances) == len(new_balances) == len(diff), f"Expect same length for {start_balances}," \
+                                                                  f" {new_balances} and {diff}"
     balance_decimal = [Decimal(bal) for bal in start_balances]
     diff_decimal = [Decimal(dif) for dif in diff]
     expected_balances = [b + d for b, d in zip(balance_decimal, diff_decimal)]

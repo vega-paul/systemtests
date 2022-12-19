@@ -72,7 +72,7 @@ def clean_eventscanner_dir():
         os.remove(f)
 
 
-def start_scanners(clean=True):
+def start_scanners(clean=True, reason=None):
     python_command = sys.executable
     scanners_list = get_scanners()
     global event_scanner_list
@@ -81,7 +81,7 @@ def start_scanners(clean=True):
         working_dir.as_posix(),
         (working_dir / "vegaapiclient" / "generated").as_posix(),
     ])
-    start_args = [[python_command, s] if clean else [python_command, s, "--append"] for s in scanners_list]
+    start_args = [[python_command, s] if clean else [python_command, s, "--append", "--reason", str(reason)] for s in scanners_list]
     event_scanner_list = [subprocess.Popen(args,
                                            start_new_session=True,
                                            stdout=subprocess.PIPE,
@@ -208,13 +208,13 @@ def kill_scanners():
     event_scanner_list = []
 
 
-def restart_scanners(clean=True):
+def restart_scanners(clean=True, reason=None):
     logging.info(f"Restarting scanners in clean mode: {clean}")
     kill_scanners()
     kill_vegatools()
     if clean:
         clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    start_scanners(clean=clean)
+    start_scanners(clean=clean, reason=reason)
 
 
 def get_caller_doc():
@@ -247,6 +247,7 @@ def pytest_runtest_call(item):
 def channel_setup():
     """Setups up the connections for the test session."""
     # Open the connection to vega.
+    logging.info(f"Attempting to establish connection with test network...")
     setup_base_urls()
     api.refresh_channels()
 

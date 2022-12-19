@@ -2378,7 +2378,7 @@ def submit_upgrade_proposal(pubkey, block_height, version, confirm_proposal=True
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
             logging.info(f"Post TX found tx_error---->{txerr_event}")
             assert txerr_event == "", f"Error submitting upgrade proposal: {txerr_event}"
-
+            # TODO: Check data node leaves proposal as pending.
 
     return resp
 
@@ -2390,9 +2390,9 @@ def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
     return evts
 
 
+@timefunc
 def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
     """Waits until upgrade has taken places."""
-    start = time.time()
     def upgrade_done():
         try:
             for node in Network.list_nodes(mode="validator"):
@@ -2607,6 +2607,16 @@ def check_protocol_upgrade_proposal_in_data_node(block_height, tag, approvers=No
         assert sorted(approvers) == sorted(proposal['approvers'])
 
 
+def delegate_stake_for_default_proposers():
+    context = settings.get_context()
+    stakeholder_profile = ("valid_proposer", 2, int(token_threshold()))
+    proposers = [r[0] for r in stakeholders(context, stakeholder_type=stakeholder_profile)]
+    min_stake_for_proposals = int(context[network_params]['spam.protection.delegation.min.tokens'])
+    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
+    pool_delegations(context, delegation_profile, proposers)
+    return proposers
+
+    
 def get_history_segments_of_all_datanodes():
     for n in Network.list_nodes(mode='full'):
         datanode_home = n.get_datanode_home()

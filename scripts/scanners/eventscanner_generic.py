@@ -26,7 +26,7 @@ def launch_event_scanner(events_to_filter):
     with open(F"{ROOT_DIR}/eventscanner/{events_to_filter}.txt", open_mode) as output:
         if append:
             # Can't guarantee last use of file was clean. In fact, killing the scanner ends with error and no linebreak.
-            output.writelines([b"\nSCANNERS WERE RESET AT THIS POINT\n"])
+            output.writelines([bytes(f"\nSCANNERS WERE RESET AT THIS POINT FOR REASON: {args.reason}\n", "utf8")])
             output.flush()  # Make sure this beats the stdout.
         p = subprocess.Popen(
             [
@@ -53,6 +53,8 @@ if __name__ == "__main__":
 
 # Can optionally run in "append" mode.
 parser.add_argument("--append", dest="append", default=False, required=False, action="store_true",
+                        help="Specify if you wish to append to existing log files rather than overwrite")
+parser.add_argument("--reason", dest="reason", required=False,
                         help="Specify if you wish to append to existing log files rather than overwrite")
 args = parser.parse_args()
 

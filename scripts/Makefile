@@ -171,7 +171,7 @@ build-vega-core-upgrade-version:
 	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-v99.99.0+dev-linux ./cmd/vega
 	@echo "Resetting vega version.go"
 	@cd "${VEGA_DIR}" && mv version/version.go.bk version/version.go
-	@echo "Building vega core upgrade version: Start"
+	@echo "Building vega core upgrade version: End"
 
 .PHONY: build-visor
 build-visor:
