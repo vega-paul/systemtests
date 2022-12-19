@@ -2443,33 +2443,29 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
     # Retrieve the network param to calculate the expected number of history segments
     dehistory_snapshot_interval = int(return_network_param('snapshot.interval.length'))
     # Calculate expected number of history segments
-    count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
+    count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval) + 1
 
     # Retrieve all history segments for a node
     if golden_node:
-        for n in Network.list_nodes(mode='full'):
-            datanode_home = n.get_datanode_home()
-            logging.info(f"Data Node Home path is {datanode_home}")
-            # Retrieve active peers for the data node
-            active_peers = get_active_peers_for_node(datanode_home=datanode_home)
-            # Check and wait until all expected history segments are created
-            now = time.time()
-            while time.time() <= now + dehistory_snapshot_interval:
-                # Retrieve all history segments for the data node
-                history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
-                    node_home=datanode_home)
-                # Check if all history segments are available without a break
-                logging.info(f"History Segments retrieved are {history_segments}")
-                if count_of_history_segments_expected == history_segments.count("from_height"):
-                    break
-                else:
-                    time.sleep(0.2)
-            # Assert if the number history segments retrieved matches the expected count
-            if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
-                assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
-                assert count_of_history_segments_expected - history_segments.count("to_height") <= 1
-                logging.info(f"Found the golden data node with all history segments.")
+        logging.info(f"Data Node Home path is {datanode_home}")
+        # Retrieve active peers for the data node
+        active_peers = get_active_peers_for_node(datanode_home=datanode_home)
+        # Check and wait until all expected history segments are created
+        now = time.time()
+        while time.time() <= now + dehistory_snapshot_interval + 10:
+            # Retrieve all history segments for the data node
+            history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+                node_home=datanode_home)
+            # Check if all history segments are available without a break
+            logging.info(f"History Segments for {datanode_home} are {history_segments}")
+            if count_of_history_segments_expected == history_segments.count("from_height"):
                 break
+            else:
+                time.sleep(0.2)
+
+        assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
+        assert count_of_history_segments_expected - history_segments.count("to_height") <= 1
+        logging.info(f"Found the golden data node with all history segments.")
     else:
         # Retrieve all history segments for the data node
         history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
@@ -2556,7 +2552,7 @@ def wait_for_restored_datanode_to_catchup(datanode_home=None, wait=120):
 def get_source_datanode_details():
     for n in Network.list_nodes(mode='full'):
         if n.get_mode() == "full" and n.get_relative_index() == 0:
-            return n.get_name(), n.get_datanode_home()
+            return n.get_index(), n.get_datanode_home()
 
     raise AssertionError(f"Source datanode not found!!!")
 
@@ -2569,6 +2565,20 @@ def compare_block_heights_across_datanodes(restored_datanode=None, block_height_
     assert abs(
         golden_node_block_height - restored_node_block_height) < block_height_tolerance, f"Source and restored block heights are far apart, {golden_node_block_height} vs {restored_node_block_height}"
 
+
+def wait_for_restored_datanode_block_height_to_catchup(datanode_home=None, wait=120):
+    now = time.time()
+    while time.time() <= now + wait:
+        golden_node_block_height = int(get_api_statistics().statistics.block_height)
+        restored_node_block_height = int(datanode_home.statistics(as_json=True).get('blockHeight'))
+
+        if abs(golden_node_block_height - restored_node_block_height) < 2:
+            return
+        else:
+            time.sleep(0.2)
+    raise AssertionError(
+        f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test"
+    )
 
 def wait_for_datanode(datanode=None):
     # Wait for the datanode to start properly before proceeding with the test
@@ -2595,3 +2605,12 @@ def check_protocol_upgrade_proposal_in_data_node(block_height, tag, approvers=No
     if approvers:
         approvers = [a if not isinstance(a, network.Node) else a.get_vega_pub_key() for a in approvers]
         assert sorted(approvers) == sorted(proposal['approvers'])
+
+
+def get_history_segments_of_all_datanodes():
+    for n in Network.list_nodes(mode='full'):
+        datanode_home = n.get_datanode_home()
+        history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+            node_home=datanode_home)
+        logging.info(f"DeHistory Segments of datanode {n.get_name()} are {history_segments}")
+

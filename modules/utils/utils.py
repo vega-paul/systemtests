@@ -4,6 +4,8 @@ import sys
 # processes will import this file first, since worker_init lives here.
 from typing import List
 
+import psycopg2
+
 if "modules.utils.assertion_rewriter" not in sys.modules:
     import modules.utils.assertion_rewriter
 
@@ -1363,3 +1365,68 @@ def check_can_read_from_stream(event_stream):
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             logging.info(f"Failed to subscribe for event bus message")
         return False
+
+
+def get_database_connection(db_name=None):
+    conn = psycopg2.connect(database=db_name, user='vega', password='vega', host='127.0.0.1', port='5532')
+    return conn
+
+
+def execute_db_query(db_connection=None, query=None):
+    # Creating a cursor object using the cursor() method
+    cursor = db_connection.cursor()
+    # Retrieving data
+    cursor.execute(query)
+    result = cursor.fetchall()
+    cursor.close()
+    return result
+
+
+def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_index=None):
+    # First set up the database connections
+    golden_db_connection = get_database_connection(db_name="vega"+str(golden_dn_index))
+    restored_db_connection = get_database_connection(db_name="vega"+str(restored_dn_index))
+    # Now get the list of all the db tables in the database
+    query = "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' " \
+            "and table_type = 'BASE TABLE' and table_name != 'goose_db_version' order by table_name"
+
+    # Retrieve it from the source database
+    db_result = execute_db_query(db_connection=golden_db_connection, query=query)
+    logging.info(f"List of tables in the source database are {db_result}")
+
+    # time.sleep(1)
+    # golden_db_connection.close()
+    # restored_db_connection.close()
+
+    # Now for the list of all the database tables , get row count and table hash for the source and restored node
+    for table in db_result:
+        if table[0] != "market_data":
+            # time.sleep(1)
+            # golden_db_connection = get_database_connection(db_name="vega" + str(golden_dn_index))
+            # restored_db_connection = get_database_connection(db_name="vega" + str(restored_dn_index))
+            # time.sleep(1)
+
+            query = "SELECT count(*) FROM " + table[0]
+            golden_db_row_count = execute_db_query(db_connection=golden_db_connection, query=query)
+            restored_db_row_count = execute_db_query(db_connection=restored_db_connection, query=query)
+
+            query = f"SELECT md5(CAST((array_agg({table[0]}.* order by {table[0]}))AS text)) FROM {table[0]}"
+            golden_db_table_hash = execute_db_query(db_connection=golden_db_connection, query=query)
+            restored_db_table_hash = execute_db_query(db_connection=restored_db_connection, query=query)
+
+            history_tables = ["blocks", "balances", "ledger", "orders", "trades", "market_data", "delegations", "deposits",
+                              "withdrawals", "margin_levels", "checkpoints", "positions", "liquidity_provisions"]
+            if table[0] in history_tables:
+                logging.info(f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+            else:
+                if golden_db_row_count != restored_db_row_count or golden_db_table_hash != restored_db_table_hash:
+                    logging.info(f"DB-MISMATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+                else:
+                    logging.info(f"DB-MATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+
+            # golden_db_connection.close()
+            # restored_db_connection.close()
+
+    golden_db_connection.close()
+    restored_db_connection.close()
+

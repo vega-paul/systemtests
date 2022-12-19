@@ -47,6 +47,9 @@ def dehistory_test_setup(context):
     # In that case wait for at least 10 history segments to be created and then continue with the test
     if curr_block_height < dehistory_snapshot_interval * 10:
         utils.pause_for_n_blocks((dehistory_snapshot_interval * 10) - curr_block_height)
+    # Set the epoch length to be slightly longer so that all graphql tests finish within an epoch
+    # Else if the tests overlap across different epochs, then the data retrieved from the datanodes will not match
+    governMod.param_change(context, keyChange='validators.epoch.length', valChange="30s")
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -107,7 +110,6 @@ def test_datanode_list_history_segments(context):
     assert all_history_found, f"All history segments for the network NOT found"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
 def test_datanode_fetch_history_segments_into_datanode(context):
@@ -115,6 +117,9 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     Historical data must be available to load into the datanode and must not be dependent on any centralized entity.
     (0076-DANO-005)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
     # Retrieve and store the network param for calculations
     dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
 
@@ -148,11 +153,51 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     assert hist_seg_to_fetch_from in history_fetched
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
+@pytest.mark.dehistory_fetch_hanging
+def test_datanode_fetch_invalid_history_segments_into_datanode(context):
+    # Retrieve and store the network param for calculations
+    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+
+    # Get a sample history segment from the golden node
+    hist_seg_to_fetch_from = get_history_segment_to_fetch()
+    hist_seg_to_fetch_from = "QmQracbu28pi44Cn5JN1eKahMyoy1AYuLiBXDwYj4W1AE8"
+
+    # Retrieve some arbitrary number of blocks for the purpose of the test
+    count_of_block_to_fetch = 4 * dehistory_snapshot_interval
+
+    # Add a new data node
+    new_datanode = Network.add_node(mode="full")
+    networkMod.update_datanode_configs(datanode=new_datanode)
+    datanode_home = new_datanode.get_datanode_home()
+    logging.info(f"Data Node Home path is {datanode_home}")
+    new_datanode.start()
+    # Add the restored data node to the context so we can remove the node when tearing down
+    context["restored_datanodes"].append(new_datanode.get_name())
+    # Wait for the datanode to start properly before proceeding with the test
+    networkMod.wait_for_datanode_to_start(datanode_home=datanode_home)
+    new_datanode.wait_until_ready()
+
+    # List of history segments in new datanode
+    history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+        node_home=datanode_home)
+
+    # Fetch i.e. download history segments into the datanode
+    history_fetched = network.vega_commands.datanode_decentralised_history_fetch_history_segments(
+        node_home=datanode_home, history_segment=hist_seg_to_fetch_from, block_count=count_of_block_to_fetch)
+
+    logging.info(f"History Fetched into datanode {history_fetched}")
+    # Verify if the history segments are downloaded / stored correctly
+    assert f"finished fetching history, {count_of_block_to_fetch} blocks retrieved" in history_fetched
+    assert hist_seg_to_fetch_from in history_fetched
+
+    # Stop and remove node
+    Network.remove_node(new_datanode)
+
+
 @pytest.mark.full
 @pytest.mark.dehistory
 @pytest.mark.dehistory_datanodes
-def test_datanode_restore_from_dehistory(context):
+def test_datanode_restore_from_dehistory(context, market):
     """
     A datanode restored from decentralised history for a given block span must match exactly the state of a datanode
     that has the same block span of data created by consuming events. (0076-DANO-012)
@@ -168,6 +213,12 @@ def test_datanode_restore_from_dehistory(context):
     When queried via the APIs a node restored from decentralized history should return identical results to a node
     with the same block span which has been populated by event consumption. project front end dApps. (0076-DANO-022)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
+    # Retrieve an order from the system to pass as input param for the graphql tests - any valid order id is good
+    context["order_id"] = marketsTrading.GetOrdersByMarket(context["MarketID"])[0]["id"]
+
     # Add a new data node with the corresponding core vega node to start from block 0
     dn_from_block_zero = Network.add_node(mode="full")
     # Add the restored data node to the context so we can remove the node when tearing down
@@ -191,13 +242,14 @@ def test_datanode_restore_from_dehistory(context):
 
     # Now that we have all the different variations of datanodes up and running
     # Identify and get the golden datanode detiails
-    golden_datanode_name, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     datanode_hist_segment_count = {}
     for n in Network.list_nodes(mode='full'):
         hist_segment = networkMod.get_history_segments_from_node(datanode_home=n.get_datanode_home())
-        golden_node_hist_segment = networkMod.get_history_segments_from_node(datanode_home=golden_datanode_home)
+        golden_node_hist_segment = networkMod.get_history_segments_from_node(golden_node=True,
+                                                                             datanode_home=golden_datanode_home)
         # Now compare the history segments of the restored datanode against the golden node
         networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_hist_segment,
                                                          target_hist_segments=hist_segment)
@@ -215,13 +267,17 @@ def test_datanode_restore_from_dehistory(context):
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
     for n in Network.list_nodes(mode='full'):
         restored_dn_url = settings.get_restored_datanode_url(datanode_index=n.get_index())
+        # Before running the graphql tests , compare the database row counts and table hashes
+        utils.get_database_row_count_and_table_hash(golden_dn_index=golden_datanode_index,
+                                                    restored_dn_index=n.get_index())
         test_graphql_front_end_queries(context=context, input_params=input_params,
                                        restored_datanode=restored_dn_url)
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     for n in Network.list_nodes(mode='full'):
         hist_segment = networkMod.get_history_segments_from_node(datanode_home=n.get_datanode_home())
-        golden_node_hist_segment = networkMod.get_history_segments_from_node(datanode_home=golden_datanode_home)
+        golden_node_hist_segment = networkMod.get_history_segments_from_node(golden_node=True,
+                                                                             datanode_home=golden_datanode_home)
         # Now compare the history segments of the restored datanode against the golden node
         networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_hist_segment,
                                                          target_hist_segments=hist_segment)
@@ -269,7 +325,6 @@ def test_datanode_restore_failure_and_datanode_will_not_start(context):
                                           expect_failure=True)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
 @pytest.mark.dehistory
 def test_datanode_history_segments_are_deterministic(context):
@@ -279,6 +334,9 @@ def test_datanode_history_segments_are_deterministic(context):
     History segments for the same block span must always match across the network, regardless of whether the
     producing node was itself restored from decentralized history or not. (0076-DANO-011)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
     # Retrieve and store the network param for calculations
     dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
 
@@ -305,11 +363,12 @@ def test_datanode_history_segments_are_deterministic(context):
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
     new_dehistory_history_segments = networkMod.get_history_segments_from_node(
         datanode_home=new_dehistory_datanode_home)
-    # Wait for a couple of blocks before retrieving the history segments for the golden node
-    # as its the source against which we will compare and will need to make sure its fully up to date
-    utils.pause_for_n_blocks(n_blocks=5)
-    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True)
     logging.info(f"Dehistory datanode history segments - {new_dehistory_history_segments}")
+
+    # Identify and get the golden datanode detiails and its history segments
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True,
+                                                                             datanode_home=golden_datanode_home)
 
     # Now compare the history segments of the 2 datanodes against the golden node
     networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
@@ -339,11 +398,12 @@ def test_datanode_history_segments_are_deterministic(context):
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
     new_dehistory_history_segments = networkMod.get_history_segments_from_node(
         datanode_home=new_dehistory_datanode_home)
-    # Wait for a couple of blocks before retrieving the history segments for the golden node
-    # as its the source against which we will compare and will need to make sure its fully up to date
-    utils.pause_for_n_blocks(n_blocks=5)
-    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True)
     logging.info(f"Dehistory datanode history segments after - {new_dehistory_history_segments}")
+
+    # Identify and get the golden datanode detiails
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True,
+                                                                             datanode_home=golden_datanode_home)
 
     logging.info(f"Count of hist segments after - Goldennode Count {count_hist_segments_golden_node}, "
                  f"New Datanode {count_hist_segments_new_datanode}, "
@@ -367,8 +427,10 @@ def get_history_segment_to_fetch():
     stats = networkMod.get_api_statistics()
     curr_block_height = int(stats.statistics.block_height)
     # Determine the history segment to fetch
+    # Identify and get the golden datanode detiails and its history segments
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
     # Retrieve history segments from golden node
-    history_segments = networkMod.get_history_segments_from_node(golden_node=True)
+    history_segments = networkMod.get_history_segments_from_node(golden_node=True, datanode_home=golden_datanode_home)
     logging.info(f"Hist segments are {history_segments}")
     hist_seg_to_fetch = history_segments[len(history_segments) - 4]
     hist_seg_to_fetch = hist_seg_to_fetch.replace('"', "")

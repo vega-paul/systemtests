@@ -4,6 +4,7 @@ from modules.networkMod import networkMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.apiMod import apiMod
+import json
 
 
 @pytest.mark.smoke
@@ -22,7 +23,7 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     trader, pubkey = utils.setup_quick_user(context)
     trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 10
-    deposit_logs = bridge.erc20_deposits(context,
+    deposit_logs, deposit_event = bridge.erc20_deposits(context,
                                          token,
                                          trader,
                                          trader_eth,
@@ -45,14 +46,20 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     assert withdrawal_logs['amount'] == token.erc20_token_formatter(amount_to_mint)
     logging.info("ERC20 Deposit and Withdrawal via ERC20 bridge successful")
 
+    # Check that the deposit from above can be retrieved via graphql
+    deposit_event = json.loads(deposit_event[0])
+    deposit_id = deposit_event["deposit"]["id"]
+
     # Check that the withdrawal can be retrieved via graphql
     withdrawal_id = withdrawal_logs.get("withdrawal_id")
 
     # List of graphql queries to be executed
-    graphql_queries_to_execute = ["Erc20Approval", "Withdrawals", "AssetListBundle"]
+    graphql_queries_to_execute = ["Erc20Approval", "Withdrawals", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawalNew"]
 
     # Input values required for the above graphql queries to run
-    graphql_input_params = {"withdrawalId": withdrawal_id, "partyId": pubkey,
+    graphql_input_params = {"withdrawalId": withdrawal_id,
+                            "depositId": deposit_id,
+                            "partyId": pubkey,
                             "assetId": networkMod.return_VEGA_asset_id()}
 
     apiMod.execute_graphql_queries(query_list=graphql_queries_to_execute, input_params=graphql_input_params)

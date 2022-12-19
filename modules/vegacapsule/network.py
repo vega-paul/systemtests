@@ -1283,7 +1283,7 @@ class ERC20Bridge:
             accountsMod.WaitUpdatePartyAccountBal(context, trader, 'General', erc20_asset_id, expected_wallet_balance)
             logging.info(f"Vega wallet deposit confirmed for party {pubkey} new balance is {expected_wallet_balance}")
         logging.info("ERC20 Token deposit - end %s secs" % (get_time() - start))
-        return deposit_logs
+        return deposit_logs, ebus_evnts
 
     def erc20_deposit_workflow(
             self,

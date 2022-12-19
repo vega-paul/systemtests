@@ -1987,8 +1987,8 @@ def test_graphql_queries(context):
     # Start the data node
     new_dehistory_datanode.start(snapshot="old_snapshot")
 
-    # Add the restored data node to the context so we can remove the node it when tearing down
-    context["restored_datanodes"].append(new_dehistory_datanode.get_name())
+    # # Add the restored data node to the context so we can remove the node it when tearing down
+    # context["restored_datanodes"].append(new_dehistory_datanode.get_name())
 
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
 
@@ -1998,11 +1998,39 @@ def test_graphql_queries(context):
     networkMod.wait_for_datanode_to_start(datanode_home=new_dehistory_datanode_home)
     new_dehistory_datanode.wait_until_ready()
 
-    # Wait for a fresh epoch to start so that the data retrieved from source and restored data node are the same
-    utils.pause_until_new_epoch()
+    # Check and make sure that the restored node is approximately on the same block as the golden node
+    networkMod.wait_for_restored_datanode_block_height_to_catchup(datanode_home=new_dehistory_datanode)
+
+    # To troubleshoot - print history segments of all data nodes available
+    logging.info("Printing history segment before the test.")
+    networkMod.get_history_segments_of_all_datanodes()
+
+    # Place an order for a trader , for the orders related graph ql queries to return data
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
+                                                           market=context["MarketID"],
+                                                           size=1,
+                                                           price=960,
+                                                           side="Buy",
+                                                           trader=context["trader"][0][0],
+                                                           tforce="GTC",
+                                                           )
+    context["order_id"] = ord_id_buy
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
+
+    # Identify and get the golden datanode details
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+
+    # Wait for a fresh epoch to start so that the data retrieved from source and restored data node are the same
+    utils.pause_until_new_epoch()
 
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
     test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=restored_dehistory_node_url)
 
+    # Before running the graphql tests , compare the database row counts and table hashes
+    utils.get_database_row_count_and_table_hash(golden_dn_index=golden_datanode_index,
+                                                restored_dn_index=new_dehistory_datanode.get_index())
+
+    # To troubleshoot - print history segments of all data nodes available
+    logging.info("Printing history segment at end of test.")
+    networkMod.get_history_segments_of_all_datanodes()

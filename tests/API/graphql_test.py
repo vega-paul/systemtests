@@ -74,6 +74,9 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
     restored_client = None
     if restored_datanode is not None:
         restored_client = apiMod.API.get_graphql_client(url=restored_datanode)
+        # Since we are comparing data across datanodes, wait for a fresh epoch to start
+        # Else if the test overlaps across different epochs, then the data retrieved from the datanodes will not match
+        utils.pause_until_new_epoch()
 
     for query in graphql_queries:
         if query == "":
@@ -96,7 +99,8 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             query = "query " + query
 
         # Skipping the Erc20Approval and AssetListBundle queries as they are run elsewhere
-        if run_query and ( "Erc20Approval" in query or "AssetListBundle" in query):
+        queries_to_exclude = ["Erc20Approval", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawal"]
+        if run_query and any(x in query for x in queries_to_exclude):
             total_queries_skipped += 1
             run_query = False
             logging.info(f" Query NOt RUN = {query}")
