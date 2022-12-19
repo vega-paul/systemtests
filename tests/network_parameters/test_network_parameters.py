@@ -1,3 +1,5 @@
+import time
+
 import pytest
 import pathlib
 import sys
@@ -15,8 +17,8 @@ from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
 from settings import *
 from modules.marketTrad import marketsTrading
-
-
+from tests.matching_engine.auction_trading_test import check_auction_events_for_opening_auction, \
+    check_market_events_for_trading_mode
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -351,11 +353,74 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
     assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
 
-
-def test_market_triggering_ratio_update_affects_auction_entry():
+@pytest.mark.trigratio
+def test_market_triggering_ratio_update_affects_auction_entry(context, proposer):
     """
     0035-LIQM-010
     When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
     for entering auction are evaluated, the new triggering ratio is applied.
+
+    # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
     """
-    # The auction is triggered when total_stake < c_1 x target_stake
+    liqProvDict = {"provider": proposer,
+                   "commitment": 123456,
+                   "fee": "0.3",
+                   "bshape": [[2, "bestBidPrice", 1]],
+                   "shape": [[13, "bestOfferPrice", 1]]}
+    triggering_ratio = 0.3
+
+    market = governMod.Market(context, proposer, liqProv=liqProvDict, triggering_ratio=triggering_ratio)
+    market.propose(proposer)
+    data0 = marketsTrading.get_market(market.id)
+    logging.info(f'MDATA0\n{data0}')
+    assert data0["liquidityMonitoringParameters"]["triggeringRatio"] == triggering_ratio
+
+    ordersMod.reset_market(context, market.id, keep_orders=True)
+    data1 = marketsTrading.get_market(market.id)
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='1')
+    data2 = marketsTrading.get_market(market.id)
+    logging.info(f'\nMDATA1\n{data1}\nMDATA2{data2}')
+
+
+    # expected_auction_start = market.event['proposal']['timestamp']
+    # market_id = market.id
+    # # Check if auction start time has been updated
+    # marketsTrading.wait_for_market_data_update(market_id=market_id,
+    #                                            param="auctionStart",
+    #                                            exp_value=str(expected_auction_start))
+    #
+    # (trader1, trader2) = marketsTrading.traders(
+    #     context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
+    # )
+    #
+    # # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
+    # check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    #
+    # ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
+    #
+    # buy_shape = [
+    #     [7, "bestBidPrice", 5],
+    #     [7, "midPrice", 3],
+    # ]
+    # sell_shape = [
+    #     [3, "bestOfferPrice", 5],
+    #     [13, "midPrice", 7],
+    # ]
+    #
+    #
+    #
+    # ordersMod.ProvideLiquidity(
+    #     context,
+    #     marketId=market_id,
+    #     trader=context["valid_proposer"][0][0],
+    #     commitment=100,
+    #     fee="0.2",
+    #     buyshape=buy_shape,
+    #     sellshape=sell_shape,
+    #     ref=utils.stringRand(10)
+    # )
+
+
+
