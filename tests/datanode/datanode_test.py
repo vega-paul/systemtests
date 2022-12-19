@@ -288,6 +288,7 @@ def test_datanode_restore_from_dehistory(context, market):
 
 @pytest.mark.full
 @pytest.mark.dehistory
+@pytest.mark.dehistory_failure
 def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
     """
     Starting a core node at block height greater than the data-nodes block height must result in an error
@@ -298,13 +299,15 @@ def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
     dn_from_block_zero_core_latest_snapshot = Network.add_node(mode="full")
     context["restored_datanodes"].append(dn_from_block_zero_core_latest_snapshot.get_name())
     dn_from_block_zero_core_latest_snapshot.start(snapshot="statesync")
-    utils.pause_for_n_blocks(n_blocks=10)
     networkMod.wait_for_datanode_to_start(datanode_home=dn_from_block_zero_core_latest_snapshot.get_datanode_home(),
-                                          expect_failure=True)
+                                          wait=90,
+                                          expect_failure=True,
+                                          failure_message="couldn't connect to datanode")
 
 
 @pytest.mark.full
 @pytest.mark.dehistory
+@pytest.mark.dehistory_failure
 def test_datanode_restore_failure_and_datanode_will_not_start(context):
     """
     If a data-node snapshot fails during the restore the process, it should error
@@ -322,7 +325,8 @@ def test_datanode_restore_failure_and_datanode_will_not_start(context):
     # Data node will not come up as its trying to start from an invalid history segment id
     networkMod.wait_for_datanode_to_start(datanode_home=dn_from_invalid_history_segment.get_datanode_home(),
                                           wait=90,
-                                          expect_failure=True)
+                                          expect_failure=True,
+                                          failure_message="couldn't connect to datanode")
 
 
 @pytest.mark.full

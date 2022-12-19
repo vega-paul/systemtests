@@ -2495,13 +2495,14 @@ def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None):
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=False):
+def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
         try:
             history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
                 node_home=datanode_home)
-            if "datanode must be running for this command to work" in history_segments or history_segments == "":
+            if "datanode must be running for this command to work" in history_segments or history_segments == "" \
+                    or "Datanode contains no data" in history_segments:
                 logging.info("Still waiting for datanode to come up")
             else:
                 return history_segments
@@ -2513,10 +2514,10 @@ def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=Fals
         time.sleep(0.2)
 
     if expect_failure:
-        assert history_segments == ""
+        assert failure_message in history_segments, f"Failure message {failure_message} not found in {history_segments}"
     else:
         # raise AssertionError(f"Timeout reached when waiting for new datanode to start")
-        logging.info(f"Datanode {datanode_home} hasn't prooduced any histiry segments {history_segments}")
+        logging.info(f"Datanode {datanode_home} hasn't produced any history segments {history_segments}")
 
 
 def get_active_peers_for_node(datanode_home=None):
