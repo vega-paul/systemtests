@@ -895,10 +895,6 @@ def test_proposals_not_stored_in_checkpoint(context):
     nodes = network.Network.list_nodes(mode="validator")
     start_version = nodes[0].statistics().app_version
 
-    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
-    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
-                                     release_tag=tag)
-
     # Let's go for a short checkpoint creation time, so that we can definitely restart again before the upgrade block
     if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
         governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
@@ -910,6 +906,13 @@ def test_proposals_not_stored_in_checkpoint(context):
                                                             status="PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING")
 
     network.Network.restart_network_from_checkpoint()
+
+    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
+    # Note that we have to do this after the checkpoint restart otherwise visor will start the network with
+    # wipe-on-startup=false for the postgres databases, and we'll keep chain data from the old chain around
+    # like the chainid
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
 
     logging.info(f"Waiting to reach original planned upgrade block height post checkpoint restore")
     # Confirm blocks being generated, and new version active.

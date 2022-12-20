@@ -74,7 +74,6 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
     node_generator = new_node_generator
 
     governMod.param_change(context, "reward.staking.delegation.minimumValidatorStake", "0")
-    utils.reset_epoch(context, epoch_len="30s")
 
     new_node = node_generator()
 

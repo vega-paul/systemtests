@@ -44,9 +44,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
     network.ERC20Bridge().erc20_deposits(context, network.Token(), context["rewards_trader"][0][0],
                                          networkMod.get_eth_accounts()[8], 1000, True, True)
 
-    # set the epoch length to 30s so that there are enough blocks for all nodes to get 1 perf scores
     governMod.param_change(context=context, keyChange="network.validators.ersatz.rewardFactor", valChange="0")
-    utils.reset_epoch(context, epoch_len="30s")
     utils.pause_until_new_epoch()
 
     # now start the party
@@ -174,14 +172,12 @@ def assert_normalised_scores(node_set):
 
 
 @pytest.mark.validators
-@pytest.mark.big_network
 @pytest.mark.network_infra
 def test_pending_get_no_rewards(context, require_five_nodes):
     """
     0069-VCBS-023 Pending validators get nothing
     """
 
-    utils.reset_epoch(context, epoch_len="30s")
     # setup a trader with some dollah
     networkMod.stakeholders(context, force_new=True, stakeholder_type=('rewards_trader', 2, 2000000000000000000000))
     network.ERC20Bridge().erc20_deposits(context, network.Token(), context["rewards_trader"][0][0],
