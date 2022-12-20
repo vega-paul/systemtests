@@ -354,7 +354,17 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
 
 @pytest.mark.trigratio
-def test_market_triggering_ratio_update_affects_auction_entry(context, proposer):
+@pytest.mark.parametrize('commit', [
+    10**4,
+    10**5,
+    10**6,
+    10**7,
+    10**8,
+    10**9,
+    10**10,
+    10**11,
+])
+def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, commit):
     """
     0035-LIQM-010
     When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
@@ -362,8 +372,9 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer)
 
     # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
     """
-    liqProvDict = {"provider": proposer,
-                   "commitment": 123456,
+    liqProvDict = {
+        # "provider": proposer,
+                   "commitment": commit,
                    "fee": "0.3",
                    "bshape": [[2, "bestBidPrice", 1]],
                    "shape": [[13, "bestOfferPrice", 1]]}
@@ -373,7 +384,7 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer)
     market.propose(proposer)
     data0 = marketsTrading.get_market(market.id)
     logging.info(f'MDATA0\n{data0}')
-    assert data0["liquidityMonitoringParameters"]["triggeringRatio"] == triggering_ratio
+    # assert data0["liquidityMonitoringParameters"]["triggeringRatio"] == triggering_ratio
 
     ordersMod.reset_market(context, market.id, keep_orders=True)
     data1 = marketsTrading.get_market(market.id)
@@ -423,4 +434,47 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer)
     # )
 
 
+@pytest.mark.parametrize('commit', [
+    10**4,
+    # 10**6,
+    # 10**7,
+    10**10,
+])
+def test(context, proposer, commit):
+
+    # standard market setup
+    market = governMod.Market(context, proposer, triggering_ratio=0.3)
+    market.propose(proposer)
+
+    details = marketsTrading.get_market(market.id)
+    data = marketsTrading.get_market_data(market.id)
+
+    ordersMod.reset_market(context, market.id, keep_orders=True)
+
+    details_aft = marketsTrading.get_market(market.id)
+    data_aft = marketsTrading.get_market_data(market.id)
+
+    # alternative commitment amount setup
+
+    liqProvDict = {
+        # "provider": proposer,
+        "commitment": commit,
+        "fee": "0.3",
+        "bshape": [[2, "bestBidPrice", 1]],
+        "shape": [[13, "bestOfferPrice", 1]]}
+
+    market1 = governMod.Market(context, proposer, liqProv=liqProvDict, triggering_ratio=0.3)
+    market1.propose(proposer)
+
+    details1 = marketsTrading.get_market(market1.id)
+    data1 = marketsTrading.get_market_data(market1.id)
+
+    logging.info(f'MDETAILS\n{details}')
+    logging.info(f'MDETAILS_AFT\n{details_aft}')
+    logging.info(f'MDETAILS1\n{details1}')
+
+    logging.info(f'MDATA\n{data}')
+    logging.info(f'MDATA_AFT\n{data_aft}')
+    logging.info(f'MDATA1\n{data1}')
+    ordersMod.reset_market(context, market1.id, keep_orders=True)
 
