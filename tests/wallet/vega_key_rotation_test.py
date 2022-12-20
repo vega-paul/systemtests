@@ -514,7 +514,7 @@ def test_both_rotate_low_performance(context, require_five_nodes, new_node_gener
 
     # we need to pick the rotation block to be in enough in the future so that we can shut down
     # the node and force a low performance score
-    block_offset = 30
+    block_offset = 60
 
     # rotate vega and ethereum keys, but do not wait until the target block, we want to stop the node first
     ethereum_rotator = walletsMod.EthereumKeyRotator(network_node)
@@ -527,7 +527,9 @@ def test_both_rotate_low_performance(context, require_five_nodes, new_node_gener
     # after stopping the node we wait until a new epoch so our `start_seq` is for an epoch
     # the node has fully been down for, we then wait for the key-rotation target block
     network_node.stop()
-    utils.pause_until_new_epoch()
+
+    # need a long enough epoch to avoid perf score tolerance and stopped nodes get a low score
+    utils.reset_epoch(context, '120s')
     start_seq = networkMod.get_api_epoch_data()['seq']
 
     logging.info("waiting for the rotation target block...")
@@ -536,18 +538,14 @@ def test_both_rotate_low_performance(context, require_five_nodes, new_node_gener
     logging.info("checking that the rotations happened...")
     ethereum_rotator.confirm_rotation_events()
     vega_rotator.confirm_rotation_events()
-    vega_rotator.resolve_delegations()
-    
-    # check that for all epochs during the rotation process the node has the lowest performance score of 0.05
-    end_seq = networkMod.get_api_epoch_data()['seq']
-    logging.info(f"0067-KEYS-010 checking ranking performance for epochs {start_seq} to {end_seq}")
-    for seq in range(int(start_seq), int(end_seq)):
-        epoch_data = networkMod.get_api_epoch_data(id=int(seq))
-        for v in epoch_data['validators']:
-            if v['id'] == node_id:
-                logging.info(f"rankingScore for epoch {seq} is {v['rankingScore']}")
-                assert v['rankingScore']['performanceScore'] == "0.05", f"nodes performance score increased during rotation"
 
+    # wait for the epoch to end so we can get the latest scores
+    utils.pause_until_new_epoch()
+
+    logging.info("0067-KEYS-010 checking performance score of stopped epoch hasn't jumped since rotation")
+    node_detail = networkMod.get_node_details(node=node_id)
+    logging.info(f"ranking score: {node_detail['rankingScore']}")
+    assert float(node_detail['rankingScore']['performanceScore']) < 0.5, f"expected performance score to be below 0.5 but got, {node_detail['rankingScore']['performanceScore']}"
 
 
 @pytest.mark.smoke

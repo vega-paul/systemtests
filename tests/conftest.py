@@ -398,7 +398,9 @@ def new_node_generator():
 
             if node_details is None:
                 continue
-
+            
+            networkMod.undelegate_all_existing_parties(context, node_details['id'])
+            
             n_staked_total = int(node_details["stakedByOperator"])
             if n_staked_total > 0:
                 logging.info(f"undelegating stake from {node['network_node'].get_name()}")

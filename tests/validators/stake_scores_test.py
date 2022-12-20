@@ -36,8 +36,6 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     networkMod.all_nodes_self_delegate(context, tokens=10)
 
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "1.0")
-    utils.reset_epoch(context, epoch_len="60s")
-
 
     # we add an ersatz to make sure that its existence doesn't affect the stake score of the tendermint
     # they should be treated as two distinct sets in terms of stake-reward scores
@@ -88,7 +86,6 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
 
     0069-VCBS-007 No antiwhaling for ersatz stake score
     """
-    utils.reset_epoch(context, epoch_len="30s")
     networkMod.undelegate_all_existing_parties(context)
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()

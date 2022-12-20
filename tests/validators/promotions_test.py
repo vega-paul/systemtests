@@ -21,8 +21,8 @@ from modules.vegacapsule import network
 def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_generator):
     """
     0069-VCBS-040
-    Swap last due to performance: we annouce a node with a lower ranking score, then shutdown two higher scoring Tendermint nodes
-    so that one if demoted and the new node is promoted.
+    Swap last due to performance: we announce a node with a lower ranking score, then shutdown two higher scoring Tendermint nodes
+    so that one is demoted and the new node is promoted.
     """
 
     node_generator = new_node_generator
@@ -33,26 +33,29 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     networkMod.all_nodes_self_delegate(context, tokens=500)
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
 
+
     # given we are stopping 2 nodes out of 5 we need the remaining 3 to have >70% of the delegations otherwise the network stops
     # so we undelegate some from the shutdown ones
     for n in chosen_nodes:
         networkMod.self_undelegate(context, n['id'], 400, already_scaled=False)
-
-    utils.reset_epoch(context, epoch_len="50s")
-
 
     # announce a new node that will be promoted
     new_node = node_generator()
     new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
     networkMod.self_delegate(context, new_node['id'], 200, already_scaled=False)
     _,ez_nodes,_ = utils.wait_for_node_types(5, 1, 0)
-    utils.pause_until_new_epoch()
 
 
-    # shutdown two nodes for an epoch
+    # now shutdown the nodes
     for n in nodes_to_shutdown:
+        logging.info(f"shutting down nodeID: {n.get_node_id()}")
         n.stop()
 
+    # big epoch so we can avoid the tolerance on the block proposals so that the shutdown nodes will have
+    # a lower score
+    utils.reset_epoch(context, epoch_len="120s")
+
+    # wait an epoch so that we have a full one with the nodes shutdown
     utils.pause_until_new_epoch()
     tm_nodes, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
 
@@ -60,10 +63,9 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     for n in nodes_to_shutdown:
         n.start()
 
-
     # check that the node we expected to be promoted was, and that one of the shutdown ones was demoted    
-    assert ez_nodes[0]['id'] in {n['id'] for n in chosen_nodes}
     assert new_node['id'] in {n['id'] for n in tm_nodes}, f"expected {new_node['id']} to be promoted to tendermint, it was not"
+    assert ez_nodes[0]['id'] in {n['id'] for n in chosen_nodes}, f"{ez_nodes[0]['id']} was demoted and not a node that was shutdown"
 
     # check voting power of nodes
     logging.info("checking votingPower calculations check out...")
@@ -269,7 +271,6 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(network.Token().erc20_token_formatter(10)))
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
-    utils.reset_epoch(context, "30s")
     node_generator = new_node_generator
 
     # two new nodes please
