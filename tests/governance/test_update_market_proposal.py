@@ -1,8 +1,6 @@
 import json
-
+import deepdiff
 import pytest
-
-from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -59,7 +57,7 @@ def test_update_market(context):
     updated_market.propose(proposer)
     no_update_market = marketsTrading.get_market(market.id)
     logging.info(f"market after {no_update_market}")
-    assert new_market == no_update_market
+    assert len(deepdiff.DeepDiff(new_market, no_update_market, ignore_order=True)) == 0
 
 
 @pytest.mark.updatemarket

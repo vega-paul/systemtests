@@ -2046,7 +2046,7 @@ def fund_insurance_bal_by_closeout(context,
     b2 = accountsMod.get_balances(traders, type='Bond', asset=asset)
 
 
-    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(marketId=market.id, acctype="Insurance", asset=asset, bool='>', balance=0)
+    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(marketId=market.id, acctype="Insurance", asset=asset, operator='>', balance=0)
     assert insurance_pool_bal>0, f"Insurance balance for {market.id} is zero"
     logging.info(f"{insurance_pool_bal=}")
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", asset, 0)

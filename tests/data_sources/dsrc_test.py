@@ -503,9 +503,9 @@ def test_oracle_decimals_conversion(context, o_proposer, o_traders, oracle_asset
                               settlement_condition="GtThanEqual",
                               settlement_value="0",
                               termination_key_name="oracle.test.termination" + randomstring,
-                              termination_value="True"
+                              termination_value="True",
+                              settlement_number_decimal_places=oracle_precision
                               )
-    oracle.market_precision = oracle_precision
     _market = governMod.Market(context, proposer=proposer, assetId=oracle_asset, liqProv=liq_prov, oracle=oracle,
                                dec=decimals)
     _market.propose(proposer)
@@ -798,7 +798,7 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
 
     # wait until first market is terminated automatically
     wait_for_market_terminated(market1.id, timeout=60)
-    # settle first market
+    # settle first market - precision defaults to 5
     oracle1.send_message({oracle2.settlement_key_name: "125"})
     wait_for_market_settled(market1.id)
     # make sure second market is not settled yet
@@ -808,8 +808,8 @@ def test_two_markets_with_same_datasource_with_different_termination_but_same_se
     oracle2.send_message({oracle2.termination_key_name: "True",
                          oracle2.settlement_key_name: "135"})
     wait_for_market_settled(market2.id)
-    assert marketsTrading.get_market_data(market1.id)['markPrice'] == '125'
-    assert marketsTrading.get_market_data(market2.id)['markPrice'] == '135'
+    assert marketsTrading.get_market_data(market1.id)['markPrice'] == '12500'
+    assert marketsTrading.get_market_data(market2.id)['markPrice'] == '13500'
 
 
 @pytest.mark.full

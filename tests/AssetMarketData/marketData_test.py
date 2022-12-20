@@ -359,7 +359,6 @@ def test_get_markets_by_id(context):
                 "params" in market["tradableInstrument"]["logNormalRiskModel"]
         )
         assert "decimalPlaces" in market
-        assert "settlementDataDecimals" in market["tradableInstrument"]["instrument"]["future"]
         assert "positionDecimalPlaces" in market
 
 

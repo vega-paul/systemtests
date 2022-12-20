@@ -163,6 +163,7 @@ def test_balance_adjustment_by_market_status(
                               settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
                               settlement_condition="GtThanEqual",
                               settlement_value="0",
+                              settlement_number_decimal_places=5,
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True"
                               )
@@ -231,7 +232,7 @@ def test_balance_adjustment_by_market_status(
     assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
 
     # Settle the market. Market requires information about a fair settlement price
-    oracle.send_settlement_data(str(settlement_data))
+    oracle.send_settlement_data(str(settlement_data), precision=oracle.settlement_number_decimal_places)
     wait_for_market_settled(_market.id)
 
     # calculate trade outcomes, scale values and convert to int
