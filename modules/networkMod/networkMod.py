@@ -2513,7 +2513,7 @@ def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None):
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=False, failure_message=None):
+def wait_for_datanode_to_start(datanode_home=None, wait=360, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
         try:
@@ -2536,6 +2536,7 @@ def wait_for_datanode_to_start(datanode_home=None, wait=600, expect_failure=Fals
     else:
         # raise AssertionError(f"Timeout reached when waiting for new datanode to start")
         logging.info(f"Datanode {datanode_home} hasn't produced any history segments {history_segments}")
+        return history_segments
 
 
 def get_active_peers_for_node(datanode_home=None):
@@ -2599,10 +2600,16 @@ def wait_for_restored_datanode_block_height_to_catchup(datanode_home=None, wait=
         f"Restored datanode {datanode_home} hasn't caught up after {wait} seconds, failing test"
     )
 
+
 def wait_for_datanode(datanode=None):
     # Wait for the datanode to start properly before proceeding with the test
-    wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
+    result_hist_segments = wait_for_datanode_to_start(datanode_home=datanode.get_datanode_home())
+    # If the datanode doesn't come up then return the status, so we can retry
+    if "couldn't connect to datanode" in result_hist_segments :
+        return False
+    # If the datanode has started , then wait for it to catch up to the latest block height
     datanode.wait_until_ready()
+    return True
 
 
 def list_protocol_upgrade_proposals():
@@ -2642,4 +2649,46 @@ def get_history_segments_of_all_datanodes():
         history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
             node_home=datanode_home)
         logging.info(f"DeHistory Segments of datanode {n.get_name()} are {history_segments}")
+
+
+def add_datanode(context, datanode_start_block=None, core_node_start_block=None):
+    logging.info("Calling create datanode 5 times")
+    datanode = add_and_wait_for_datanode(context=context, datanode_start_block=datanode_start_block,
+                                         core_node_start_block=core_node_start_block)
+    return datanode
+
+
+def add_and_wait_for_datanode(context, datanode_start_block=None, core_node_start_block=None):
+    for i in range(5):
+        logging.info(f"Attempting adding and starting datanode - {i}")
+        datanode = Network.add_node(mode="full")
+        # Set the dehistory configs
+        if datanode_start_block == "FROM_LATEST":
+            update_datanode_configs(datanode=datanode)
+        elif datanode_start_block == "FROM_INVALID_SEGMENT" :
+            invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
+            update_datanode_configs(datanode=datanode,
+                                    to_segment=invalid_history_segment,
+                                    fetch_timeout="1m0s")
+
+        # Start the datanode based on the required core node config
+        if core_node_start_block == "FROM_LATEST":
+            datanode.start(snapshot="statesync")
+        elif core_node_start_block == "FROM_OLD_SNAPSHOT":
+            datanode.start(snapshot="old_snapshot")
+        else:
+            datanode.start()
+
+        # Wait for the datanode to start successfully
+        datanode_start_status = wait_for_datanode(datanode=datanode)
+        if datanode_start_status:
+            context["restored_datanodes"].append(datanode.get_name())
+            return datanode
+        else:
+            Network.remove_node(node=datanode)
+            dehistory_snapshot_interval = int(return_network_param('snapshot.interval.length'))
+            time.sleep(dehistory_snapshot_interval + 5)
+
+    # Fail the test if the datanode doesn't start successfully after 5 attempts
+    assert False, "Unable to start datanode after 5 attempts"
 

@@ -1981,14 +1981,8 @@ def test_transfer_rejected(context):
 @pytest.mark.dehistory
 def test_graphql_queries(context):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
-    new_dehistory_datanode = Network.add_node(mode="full")
-    networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
-
-    # Start the data node
-    new_dehistory_datanode.start(snapshot="old_snapshot")
-
-    # # Add the restored data node to the context so we can remove the node it when tearing down
-    # context["restored_datanodes"].append(new_dehistory_datanode.get_name())
+    new_dehistory_datanode = networkMod.add_datanode(context=context, datanode_start_block="FROM_LATEST",
+                                                     core_node_start_block="FROM_OLD_SNAPSHOT")
 
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
 
