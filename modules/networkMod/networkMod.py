@@ -14,6 +14,7 @@ from web3 import Web3
 from solcx import install_solc, compile_source, set_solc_version
 
 import settings
+import conftest
 from decorators import timefunc
 from modules.acctsMod import accountsMod
 from modules.apiMod.apiMod import get_api
@@ -563,6 +564,24 @@ def get_api_validators(epoch_seq=None, node_id=None):
     assert response is not None
     validators = json.loads(MessageToJson(response, including_default_value_fields=True))
     return validators
+
+
+def get_api_protocol_upgrade():
+
+    try:
+        request = api.trd_v2.ListProtocolUpgradeProposalsRequest()
+        response = api.grpc_stub_trd_data_v2.ListProtocolUpgradeProposals(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    logging.info(f"response: {response}")
+    upgrade_proposals = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.protocol_upgrade_proposals.edges]
+    return upgrade_proposals
 
 
 def get_api_delegations(party=None, epoch_seq=None, node_id=None):
@@ -2437,6 +2456,8 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
     now = time.time()
     while time.time() < now + timeout:
         if upgrade_done():
+            # we have to restart the scanners because they will have become disconnected when the nodes stopped and started
+            conftest.restart_scanners(clean=False)
             return
         time.sleep(0.2)
     raise AssertionError(f"Upgrade did not complete in {timeout} seconds.")
