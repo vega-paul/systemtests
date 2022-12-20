@@ -587,6 +587,24 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     return {"delegations": delegations}
 
 
+def get_api_core_snapshots():
+
+    try:
+        request = api.trd_v2.ListCoreSnapshotsRequest()
+        response = api.grpc_stub_trd_data_v2.ListCoreSnapshots(request)
+    except grpc.RpcError as e:
+        if e.code() == api.grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+
+    snapshots = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.core_snapshots.edges]
+    return snapshots
+
+
 def get_parties_stake(partyId=None):
     try:
         if partyId is not None:

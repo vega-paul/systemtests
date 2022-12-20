@@ -112,6 +112,35 @@ def test_protocol_upgrade_from_current_version_with_visor():
 
 
 @pytest.mark.network_infra
+@pytest.mark.parametrize("offset", [0, 1])
+def test_protocol_upgrade_wrt_snapshots(offset):
+    """
+    Protocol upgrade happens `offset` blocks after a normal snapshot is taken
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG,
+                                     release_tag=tag)
+
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height, near_snapshot_height = get_upgrade_block_wrt_snapshot(offset)
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+
+    # check datanode saw a snapshot at the upgrade height
+    check_snapshot_at_block_height(upgrade_block_height)
+    check_snapshot_at_block_height(near_snapshot_height)
+
+
+
+@pytest.mark.network_infra
 def test_protocol_upgrade_in_same_epoch(context):
     """
     (0075-PLUP-013) Propose an upgrade block which should result in a new network in the same epoch
@@ -809,3 +838,46 @@ def get_last_epoch_before_upgrade(upgrade_block):
     assert last_epoch_before_upgrade > 0
     assert last_epoch_block > 0
     return last_epoch_before_upgrade
+
+
+def get_upgrade_block_wrt_snapshot(offset):
+    """
+    Work out when the next snapshot will be taken and return a block height that is
+    next_snapshot += offset, to be used as a protocol upgrade block
+    """
+
+    # a block some time in the future
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+
+
+    # get information about snapshot frequency and the last one
+    snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    last_snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
+    logging.info(f"snapshot_interval: {snapshot_interval}, last snapshot: {last_snapshot}")
+
+    next_snapshot = last_snapshot + snapshot_interval
+    if next_snapshot < upgrade_block_height:
+        logging.info(f"next snapshot is too soon, adding another interval")
+        next_snapshot += snapshot_interval
+
+    upgrade_block_height = next_snapshot + offset
+    logging.info(f"protocol upgrade block will be {upgrade_block_height}")
+    return upgrade_block_height, next_snapshot
+
+
+def check_snapshot_at_block_height(height):
+    """
+    Check after a protocol upgrade that both the core node and the datanode took snapshots at
+    the procotol upgrade height
+    """
+
+    # core's turn
+    snapshots = networkMod.get_api_core_snapshots()
+    assert height in [int(s["blockHeight"]) for s in snapshots], f"expected core snapshot at height {height}, but only took snapshots at {snapshots}"
+
+    # datanode's turn
+    full_node = network.Network.list_nodes(mode="full")[0]
+    history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+        node_home=full_node.get_datanode_home())
+
+    assert "to_height:" + str(height) in history_segments, f"expected datanode snapshot at height {height}, but only took snapshots at {history_segments}"
