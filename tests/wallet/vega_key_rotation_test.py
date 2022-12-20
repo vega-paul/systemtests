@@ -244,7 +244,7 @@ def test_ethereum_key_rotation_nodewallet_to_clef(context):
     trader, pubkey = utils.setup_quick_user(context)
     trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 10
-    deposit_logs = bridge.erc20_deposits(context,
+    deposit_logs, event = bridge.erc20_deposits(context,
                                          token,
                                          trader,
                                          trader_eth,

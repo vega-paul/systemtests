@@ -121,7 +121,7 @@ def test_enforce_max_lifetime_deposit(context):
     # A valid deposit transaction that is <= than max lifetime deposit is not rejected
     logging.info(f"Depositing max lifetime limit to {eth_wallet_address}")
     amount_to_deposit = max_lifetime_deposit
-    result = bridge.erc20_deposits(context,
+    result, event = bridge.erc20_deposits(context,
                                    token,
                                    trader,
                                    eth_wallet_address,
@@ -130,7 +130,7 @@ def test_enforce_max_lifetime_deposit(context):
     # increase by 1 to exceed max
     # A valid second deposit transaction that, in addition to the first TX exceeds max lifetime deposit is rejected
     # This is true even if both TXs target different Vega public keys
-    assert str(max_lifetime_deposit) in str(result)
+    assert str(max_lifetime_deposit) in str(result) and 'txn_hash' in result
 
     logging.info(f"Depositing 1 more token to exceed lifetime limit to {eth_wallet_address}")
     amount_to_deposit = 1
@@ -259,13 +259,13 @@ def test_toggle_bridge_trx(context):
 
     amount_to_deposit = 1
     trader, pubkey = utils.setup_quick_user(context)
-    result = bridge.erc20_deposits(context,
+    deposit_logs, deposit_event = bridge.erc20_deposits(context,
                                    token,
                                    trader,
                                    eth_address,
                                    amount_to_deposit,
                                    already_scaled=False)
-    assert 'txn_hash' in result
+    assert isinstance(deposit_logs['txn_hash'], str), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
 
     receipt, txn_hash = bridge.set_global_stop()
     assert receipt.status == 1, f"set_global_stop failed {receipt}"
@@ -327,13 +327,13 @@ def test_adjusting_withdrawal_delay_threshold(context):
     amount_to_deposit = int(threshold) + 1
     eth_address = networkMod.get_eth_accounts()[6]
     trader, pubkey = utils.setup_quick_user(context)
-    result = bridge.erc20_deposits(context,
+    deposit_logs, deposit_event = bridge.erc20_deposits(context,
                                    token,
                                    trader,
                                    eth_address,
                                    amount_to_deposit,
                                    already_scaled=False)
-    assert 'txn_hash' in result
+    assert isinstance(deposit_logs['txn_hash'], str), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
 
     # withdraw above threshold
 
@@ -368,13 +368,13 @@ def test_validators_burn_nonce(context):
     amount_to_deposit = 600
     traders_eth_address = networkMod.get_eth_accounts()[0]
     trader, pubkey = utils.setup_quick_user(context)
-    result = bridge.erc20_deposits(context,
+    deposit_logs, deposit_event = bridge.erc20_deposits(context,
                                    token,
                                    trader,
                                    traders_eth_address,
                                    amount_to_deposit,
                                    already_scaled=False)
-    assert 'txn_hash' in result
+    assert isinstance(deposit_logs['txn_hash'], str), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
 
     # adjust bridge contract params threshold to ensure withdrawal delay occurs for this test
     logging.info(f"Adjusting bridge asset limits using a contract eth tx")

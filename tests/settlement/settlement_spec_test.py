@@ -2,6 +2,7 @@ import time
 
 import pytest
 
+from modules.acctsMod import accountsMod
 from modules.acctsMod.accountsMod import check_account_balances
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -222,15 +223,29 @@ def test_balance_adjustment_by_market_status(
     wait_for_market_terminated(_market.id)
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
-    # record the post trade general and margin accounts balances
-    buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
-                                                                                         type="Margin",
-                                                                                         market=_market.id)
-    buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
-    # check that margin balances haven't changed
-    assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
-    assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
+    if desired_market_state == "regular":
 
+        # margins will change after termination for active market so we need to wait until theny change
+        accountsMod.wait_for_balance_not(buy_margin_pre_trade_termination, traders[0], 'Margin', asset=asset)
+        accountsMod.wait_for_balance_not(sell_margin_pre_trade_termination, traders[1], 'Margin', asset=asset)
+
+        # record the post trade general and margin accounts balances
+        buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
+                                                                                             type="Margin",
+                                                                                             market=_market.id)
+
+        # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
+        assert buy_margin_pre_trade_termination < buy_margin_post_trade_termination
+        assert sell_margin_pre_trade_termination < sell_margin_post_trade_termination
+    else:
+        buy_margin_post_trade_termination, sell_margin_post_trade_termination = get_balances(traders, asset=asset,
+                                                                                             type="Margin",
+                                                                                             market=_market.id)
+        # check that margin balances have changed as we MTM just pre termination so this will adjust margin as now time based
+        assert buy_margin_pre_trade_termination == buy_margin_post_trade_termination
+        assert sell_margin_pre_trade_termination == sell_margin_post_trade_termination
+
+        buy_general_post_trade, sell_general_post_trade = get_balances(traders, asset=asset, type="General")
     # Settle the market. Market requires information about a fair settlement price
     oracle.send_settlement_data(str(settlement_data), precision=oracle.settlement_number_decimal_places)
     wait_for_market_settled(_market.id)
