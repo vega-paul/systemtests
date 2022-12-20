@@ -10,6 +10,7 @@ from modules.govMod import governMod
 from modules.govMod.governMod import check_network_param, NetworkParam
 from modules.lnlMod import lnlMod
 from modules.orderMod import ordersMod
+from modules.orderMod.ordersMod import limit_order_submit
 from modules.utils import utils
 from modules.vegacapsule.network import Network
 
@@ -353,18 +354,9 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
     assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
 
+
 @pytest.mark.trigratio
-@pytest.mark.parametrize('commit', [
-    10**4,
-    10**5,
-    10**6,
-    10**7,
-    10**8,
-    10**9,
-    10**10,
-    10**11,
-])
-def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, commit):
+def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, traders):
     """
     0035-LIQM-010
     When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
@@ -372,109 +364,31 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
 
     # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
     """
-    liqProvDict = {
-        # "provider": proposer,
-                   "commitment": commit,
-                   "fee": "0.3",
-                   "bshape": [[2, "bestBidPrice", 1]],
-                   "shape": [[13, "bestOfferPrice", 1]]}
-    triggering_ratio = 0.3
+    # setup a new market and retrieve a couple of context traders
+    tr1, tr2 = traders[:2]
 
-    market = governMod.Market(context, proposer, liqProv=liqProvDict, triggering_ratio=triggering_ratio)
+    market = governMod.Market(context, proposer)
     market.propose(proposer)
-    data0 = marketsTrading.get_market(market.id)
-    logging.info(f'MDATA0\n{data0}')
-    # assert data0["liquidityMonitoringParameters"]["triggeringRatio"] == triggering_ratio
-
     ordersMod.reset_market(context, market.id, keep_orders=True)
-    data1 = marketsTrading.get_market(market.id)
+
+    # update network param to a safe value that will keep market continuous after trade
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='0.02')
+    # create some open interest to potentially trigger a liquidity auction
+    order_profile_dict = [
+        {"market": market.id, 'size': 51_000, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 51_000, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'}]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    ordersMod.WaitOrderFilled(order_list[1][0])
+    marketsTrading.wait_for_market_data_update(market.id, "targetStake", '14100332250000000000000000')
+
+    # make sure we're still active
+    marketsTrading.wait_for_market_state(market.id, 'STATE_ACTIVE')
+
+    # update net param to re-evaluate the calculation for target stake and go into auction
     governMod.param_change(context,
                            keyChange='market.liquidity.targetstake.triggering.ratio',
                            valChange='1')
-    data2 = marketsTrading.get_market(market.id)
-    logging.info(f'\nMDATA1\n{data1}\nMDATA2{data2}')
 
-
-    # expected_auction_start = market.event['proposal']['timestamp']
-    # market_id = market.id
-    # # Check if auction start time has been updated
-    # marketsTrading.wait_for_market_data_update(market_id=market_id,
-    #                                            param="auctionStart",
-    #                                            exp_value=str(expected_auction_start))
-    #
-    # (trader1, trader2) = marketsTrading.traders(
-    #     context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
-    # )
-    #
-    # # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    # check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-    #
-    # ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
-    #
-    # buy_shape = [
-    #     [7, "bestBidPrice", 5],
-    #     [7, "midPrice", 3],
-    # ]
-    # sell_shape = [
-    #     [3, "bestOfferPrice", 5],
-    #     [13, "midPrice", 7],
-    # ]
-    #
-    #
-    #
-    # ordersMod.ProvideLiquidity(
-    #     context,
-    #     marketId=market_id,
-    #     trader=context["valid_proposer"][0][0],
-    #     commitment=100,
-    #     fee="0.2",
-    #     buyshape=buy_shape,
-    #     sellshape=sell_shape,
-    #     ref=utils.stringRand(10)
-    # )
-
-
-@pytest.mark.parametrize('commit', [
-    10**4,
-    # 10**6,
-    # 10**7,
-    10**10,
-])
-def test(context, proposer, commit):
-
-    # standard market setup
-    market = governMod.Market(context, proposer, triggering_ratio=0.3)
-    market.propose(proposer)
-
-    details = marketsTrading.get_market(market.id)
-    data = marketsTrading.get_market_data(market.id)
-
-    ordersMod.reset_market(context, market.id, keep_orders=True)
-
-    details_aft = marketsTrading.get_market(market.id)
-    data_aft = marketsTrading.get_market_data(market.id)
-
-    # alternative commitment amount setup
-
-    liqProvDict = {
-        # "provider": proposer,
-        "commitment": commit,
-        "fee": "0.3",
-        "bshape": [[2, "bestBidPrice", 1]],
-        "shape": [[13, "bestOfferPrice", 1]]}
-
-    market1 = governMod.Market(context, proposer, liqProv=liqProvDict, triggering_ratio=0.3)
-    market1.propose(proposer)
-
-    details1 = marketsTrading.get_market(market1.id)
-    data1 = marketsTrading.get_market_data(market1.id)
-
-    logging.info(f'MDETAILS\n{details}')
-    logging.info(f'MDETAILS_AFT\n{details_aft}')
-    logging.info(f'MDETAILS1\n{details1}')
-
-    logging.info(f'MDATA\n{data}')
-    logging.info(f'MDATA_AFT\n{data_aft}')
-    logging.info(f'MDATA1\n{data1}')
-    ordersMod.reset_market(context, market1.id, keep_orders=True)
-
+    marketsTrading.wait_for_market_state(market.id, 'STATE_SUSPENDED')
