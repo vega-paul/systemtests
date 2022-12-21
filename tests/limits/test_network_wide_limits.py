@@ -28,9 +28,11 @@ def test_network_wide_limits(context, traders):
     ordersMod.cancel_traders_orders(context, three_traders)
 
     # get the number of orders for all traders - all have none
+    active_order_statuses = ["STATUS_ACTIVE", "STATUS_PARKED"]
     for k in pub_keys:
         orders = ordersMod.GetOrdersByParty(k)["orders"]
-        assert len(orders) == 0 
+        for ord in orders:
+            assert ord['status'] not in active_order_statuses, f"Found active order"
 
     # submit the first 2 pegged orders, expect success
     order_profile_dict = [{"market": markets[0], 'pegOffset':50, 'pegRef':'bestBidPrice', 'side':'Buy', 'trader':three_traders[0], 'tforce':'GTC', 'confirm_status':'Active'},
