@@ -267,7 +267,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
     utils.pause_for_n_blocks(1) # ensure TRX expected to fail is in its own block
     proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open',
                                                       wallet_exception_expected=True)
-    assert '{"error":"party has already proposed the maximum number of proposal requests per epoch"}' in proposal_response
+    assert '{"error":"party has already submitted the maximum number of proposal requests per epoch"}' in proposal_response
 
 
 @pytest.mark.spam
