@@ -1,26 +1,22 @@
 import pytest
-import pathlib
-import sys
 import json
-import logging
 
 from modules.govMod import governMod
 from modules.govMod.governMod import check_network_param, NetworkParam
 from modules.lnlMod import lnlMod
+from modules.orderMod import ordersMod
+from modules.orderMod.ordersMod import limit_order_submit
 from modules.utils import utils
 from modules.vegacapsule.network import Network
 
 from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
 from settings import *
-
-
-
+from modules.marketTrad import marketsTrading
 
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context, proposer):
-
     proposal_dict = [{"proposer": proposer, "keyChange": "spam.protection.max.votes", "valChange": 1000},
                      {"proposer": proposer, "keyChange": "spam.protection.proposal.min.tokens", "valChange": 1},
                      {"proposer": proposer, "keyChange": "spam.protection.max.proposals", "valChange": 1000},
@@ -36,8 +32,6 @@ def setup(context, proposer):
     context['np_min_proposal_token'] = min_proposal_token
 
 
-
-
 @pytest.mark.network_infra
 @pytest.mark.network_params
 def test_network_parameters_queried(context):
@@ -47,7 +41,8 @@ def test_network_parameters_queried(context):
     """
     loaded_network_paramaters = Network.current_network_genesis_as_json().get('app_state').get('network_parameters')
     network_parameters = GetNetworkParams().get('networkParameters')
-    exception_list = ['spam.protection.max.proposals', 'spam.protection.max.votes', 'spam.protection.proposal.min.tokens',
+    exception_list = ['spam.protection.max.proposals', 'spam.protection.max.votes',
+                      'spam.protection.proposal.min.tokens',
                       'spam.protection.voting.min.tokens']
     for key, value in loaded_network_paramaters.items():
         if key not in exception_list:
@@ -69,10 +64,8 @@ def test_network_parameters_overridden_by_checkpoint(context):
     epoch_length_param_initial = networkMod.get_network_param(epoch_length_param).network_parameter.value
     logging.info(f'{epoch_length_param_initial}')
 
-
     genesis = Network.current_network_genesis_as_json()
     checkpoint_file = Network.stop_network_ready_for_checkpoint_restore()
-
 
     if genesis["app_state"].get("network_parameters_checkpoint_overwrite") is None:
         genesis["app_state"]["network_parameters_checkpoint_overwrite"] = [epoch_length_param]
@@ -80,10 +73,8 @@ def test_network_parameters_overridden_by_checkpoint(context):
         if epoch_length_param not in genesis["app_state"]["network_parameters_checkpoint_overwrite"]:
             genesis["app_state"]["network_parameters_checkpoint_overwrite"].append(epoch_length_param)
 
-
     genesis_file = lnlMod.store_genesis(genesis)
     Network.start_network_from_checkpoint(checkpoint_file, genesis_file=genesis_file)
-
 
     epoch_length_param_after = networkMod.get_network_param(epoch_length_param).network_parameter.value
     assert epoch_length_param_after == '5s'
@@ -121,8 +112,7 @@ def test_network_parameters_blockchains_ethereumConfig(context):
     multisig_control_address_type = type(multisig_control_contract.get('address')).__name__
     multisig_deployment_block_height_type = type(multisig_control_contract.get('deployment_block_height')).__name__
 
-
-    #assert the types of the blockchains.ethereumConfig param
+    # assert the types of the blockchains.ethereumConfig param
     assert network_id_type == 'str'
     assert chain_id_type == 'str'
     assert collateral_bridge_contract_type == 'dict'
@@ -155,38 +145,39 @@ def test_network_parameters_blockchains_ethereum_config_restricted(context, key_
     param_string = 'blockchains.ethereumConfig'
     network_parameters = GetNetworkParams().get('networkParameters')
 
-
-    #replace the values in the keys one by one with unwanted values
+    # replace the values in the keys one by one with unwanted values
     blockchain_ethereum_config = list(filter(lambda item: item.get('key') == param_string, network_parameters))[0]
     value = json.loads(blockchain_ethereum_config.get('value'))
     value.update({key_to_replace: value_to_replace})
     blockchain_ethereum_config.update({'value': value})
 
-    #try to change the param to an unwanted value
+    # try to change the param to an unwanted value
     networkMod.stakeholders(context)
     proposer = context['valid_proposer'][0][0]
     rejected_proposal = NetworkParam(context, keyChange=param_string,
-                                                       valChange=str(blockchain_ethereum_config))
+                                     valChange=str(blockchain_ethereum_config))
 
     rejected_proposal.propose(proposer, voter_profile=proposer, state='Enacted', wallet_exception_expected=True)
     assert rejected_proposal.wallet_exception == '{"error":"network parameter update disabled for blockchains.ethereumConfig"}'
 
 
-
-@pytest.mark.parametrize('search_level_param, initial_margin_param, collateral_release_param, rejection_reason_param, error_details_param', [
-    (1.1, 1.2, 1.4, None, False),
-    (1.1, 1.4, 1.2, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.2, 1.1, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.4, 1.2, 1.1, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.2, 1.4, 1.1, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.4, 1.1, 1.2, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.4, 1.6, 1.6, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.2, 1.2, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-    (1.4, 1.4, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
-])
+@pytest.mark.parametrize(
+    'search_level_param, initial_margin_param, collateral_release_param, rejection_reason_param, error_details_param', [
+        (1.1, 1.2, 1.4, None, False),
+        (1.1, 1.4, 1.2, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.2, 1.1, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.4, 1.2, 1.1, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.2, 1.4, 1.1, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.4, 1.1, 1.2, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.4, 1.6, 1.6, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.2, 1.2, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+        (1.4, 1.4, 1.4, 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', True),
+    ])
 @pytest.mark.network_infra
 @pytest.mark.network_params
-def test_network_parameters_market_margin_scaling_factors(context, search_level_param, initial_margin_param, collateral_release_param, rejection_reason_param, error_details_param):
+def test_network_parameters_market_margin_scaling_factors(context, search_level_param, initial_margin_param,
+                                                          collateral_release_param, rejection_reason_param,
+                                                          error_details_param):
     """
         For market.margin.scalingFactors set in genesis.json or in a governance proposal
         we validate the format and the fact that "1.0 <= search <= initial <= release";
@@ -196,7 +187,7 @@ def test_network_parameters_market_margin_scaling_factors(context, search_level_
     param_string = 'market.margin.scalingFactors'
     network_parameters = GetNetworkParams().get('networkParameters')
 
-    #get the value of the market.margin.scalingFactors param
+    # get the value of the market.margin.scalingFactors param
     scaling_factors_param = list(filter(lambda item: item.get('key') == param_string, network_parameters))
 
     # get the search_level value inside the param
@@ -209,7 +200,7 @@ def test_network_parameters_market_margin_scaling_factors(context, search_level_
     collateral_release = json.loads(scaling_factors_param[0].get('value')).get('collateral_release')
     logging.info(f'{scaling_factors_param=}')
 
-    #assert that "1.0 <= search <= initial <= release"
+    # assert that "1.0 <= search <= initial <= release"
     assert 1.0 < search_level < initial_margin < collateral_release
 
     new_value = '{' + f'"search_level": {search_level_param}, "initial_margin": {initial_margin_param}, "collateral_release": {collateral_release_param}' + '}'
@@ -219,7 +210,7 @@ def test_network_parameters_market_margin_scaling_factors(context, search_level_
     rejected_proposal = NetworkParam(context, keyChange=param_string, valChange=new_value)
 
     rejected_proposal.propose(proposer, voter_profile=proposer, state='Enacted',
-                     proposal_exception_expected=True)
+                              proposal_exception_expected=True)
 
     if rejection_reason_param is not None:
         assert rejected_proposal.rejection_reason == rejection_reason_param
@@ -244,11 +235,12 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
     network_parameters = GetNetworkParams().get('networkParameters')
 
-    #get the value of the market.monitor.price.defaultParameters param
+    # get the value of the market.monitor.price.defaultParameters param
     market_monitor_price_default_param = list(filter(lambda item: item.get('key') == param_string, network_parameters))
 
     # get the auction_extension value inside the param
-    auction_extension = json.loads(market_monitor_price_default_param[0].get('value')).get('triggers')[0].get('auction_extension')
+    auction_extension = json.loads(market_monitor_price_default_param[0].get('value')).get('triggers')[0].get(
+        'auction_extension')
 
     # get the horizon value inside the param
     horizon = json.loads(market_monitor_price_default_param[0].get('value')).get('triggers')[0].get('horizon')
@@ -261,7 +253,9 @@ def test_network_parameters_market_monitor_price_default_param(context):
     assert type(probability).__name__ == 'str'
 
     rejection_reason_string = 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED'
-    error_details_string = ['unable to validate market.monitor.price.defaultParameters: unable to unmarshal value, json: cannot unmarshal ', '', ' into Go struct field ', '', ' of type ','']
+    error_details_string = [
+        'unable to validate market.monitor.price.defaultParameters: unable to unmarshal value, json: cannot unmarshal ',
+        '', ' into Go struct field ', '', ' of type ', '']
 
     # new value to be used to cause the rejection
     new_value_auction_extension = '{"triggers": [{"auction_extension": "300", "horizon": 43200, "probability": "0.9999999"}]}'
@@ -273,16 +267,16 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
     networkMod.stakeholders(context)
     proposer = context['valid_proposer'][0][0]
-    rejected_proposal_auction_extension = NetworkParam(context, keyChange=param_string, valChange=new_value_auction_extension)
+    rejected_proposal_auction_extension = NetworkParam(context, keyChange=param_string,
+                                                       valChange=new_value_auction_extension)
 
     rejected_proposal_auction_extension.propose(proposer, voter_profile=proposer, state='Enacted',
-                              proposal_exception_expected=True)
-
+                                                proposal_exception_expected=True)
 
     assert rejected_proposal_auction_extension.rejection_reason == rejection_reason_string
     assert rejected_proposal_auction_extension.error_details == ''.join(error_details_string)
 
-    #new value to be used to cause the rejection
+    # new value to be used to cause the rejection
     new_value_horizon = '{"triggers": [{"auction_extension": 300, "horizon": "43200", "probability": "0.9999999"}]}'
 
     # compose error string
@@ -290,28 +284,101 @@ def test_network_parameters_market_monitor_price_default_param(context):
     error_details_string[3] = 'PriceMonitoringTrigger.triggers.horizon'
     error_details_string[5] = 'int64'
     rejected_proposal_horizon = NetworkParam(context, keyChange=param_string,
-                                                       valChange=new_value_horizon)
+                                             valChange=new_value_horizon)
 
     rejected_proposal_horizon.propose(proposer, voter_profile=proposer, state='Enacted',
-                                                proposal_exception_expected=True)
+                                      proposal_exception_expected=True)
     assert rejected_proposal_horizon.rejection_reason == rejection_reason_string
     assert rejected_proposal_horizon.error_details == ''.join(error_details_string)
 
     # new value to be used to cause the rejection
     new_value_probability = '{"triggers": [{"auction_extension": 300, "horizon": 43200, "probability": 0.9999999}]}'
 
-    #compose error string
+    # compose error string
     error_details_string[1] = 'number'
     error_details_string[3] = 'PriceMonitoringTrigger.triggers.probability'
     error_details_string[5] = 'string'
     rejected_proposal_probability = NetworkParam(context, keyChange=param_string,
-                                             valChange=new_value_probability)
+                                                 valChange=new_value_probability)
 
     rejected_proposal_probability.propose(proposer, voter_profile=proposer, state='Enacted',
-                                      proposal_exception_expected=True)
+                                          proposal_exception_expected=True)
 
     assert rejected_proposal_probability.rejection_reason == rejection_reason_string
     assert rejected_proposal_probability.error_details == ''.join(error_details_string)
 
 
+@pytest.mark.network_infra
+@pytest.mark.network_params
+def test_target_stake_triggering_ratio_update(context, proposer):
+    """
+    When the network parameter market.liquidity.targetstake.triggering.ratio is updated via governance, future new
+    market and update market proposals which do not specify a triggeringRatio should copy the new network parameter as
+    the market parameter value. (0035-LIQM-009)
+    """
+    # create a market with default triggering ratio=0
+    market1 = governMod.Market(context, proposer)
+    market1.propose(proposer)
+    ordersMod.reset_market(context, market1.id, keep_orders=True)
+    market1_data = marketsTrading.get_market(market1.id)
 
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='0.5')
+    # create a second market without specifying triggering ratio, so it picks up the new value
+    market2 = governMod.Market(context, proposer)
+    market2.propose(proposer)
+    ordersMod.reset_market(context, market2.id, keep_orders=True)
+    market2_data = marketsTrading.get_market(market2.id)
+
+    # update first market, not specifying triggering ratio, to upgrade to new value
+    market1_upd = governMod.UpdateMarket(context,
+                                         marketId=market1.id,
+                                         proposer=proposer,
+                                         oracle_settlement_value='100')
+    market1_upd.propose(proposer)
+    market1_upd_data = marketsTrading.get_market(market1.id)
+
+    assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.0
+    assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
+    assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
+
+
+@pytest.mark.network_infra
+@pytest.mark.network_params
+def test_market_triggering_ratio_update_affects_auction_entry(context, proposer, traders):
+    """
+    0035-LIQM-010
+    When the market parameter triggeringRatio for an existing market is updated via governance, the next time conditions
+    for entering auction are evaluated, the new triggering ratio is applied.
+
+    # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
+    """
+    # setup a new market and retrieve a couple of context traders
+    tr1, tr2 = traders[:2]
+
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id, keep_orders=True)
+
+    # update network param to a safe value that will keep market continuous after trade
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='0.02')
+    # create some open interest to potentially trigger a liquidity auction
+    order_profile_dict = [
+        {"market": market.id, 'size': 51_000, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
+        {"market": market.id, 'size': 51_000, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'}]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    ordersMod.WaitOrderFilled(order_list[1][0])
+    marketsTrading.wait_for_market_data_update(market.id, "targetStake", '14100332250000000000000000')
+
+    # make sure we're still active
+    marketsTrading.wait_for_market_state(market.id, 'STATE_ACTIVE')
+
+    # update net param to re-evaluate the calculation for target stake and go into auction
+    governMod.param_change(context,
+                           keyChange='market.liquidity.targetstake.triggering.ratio',
+                           valChange='1')
+
+    marketsTrading.wait_for_market_state(market.id, 'STATE_SUSPENDED')
