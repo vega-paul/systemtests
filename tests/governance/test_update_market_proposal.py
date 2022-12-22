@@ -384,7 +384,25 @@ def test_required_participation_affects_future_proposals(context):
     required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
     Proposals that have already been submitted are not affected.
     """
-    min_required_tokens = governMod.token_threshold(type='Market')
+
+    logging.info(f'REQPART: {networkMod.get_network_param("governance.proposal.updateMarket.requiredParticipationLP")}')
+
+    min_stake = governMod.minimum_proposer_stake('UpdateMarket')
+    stake_holder_profile = [('ELS_proposer', 1, min_stake * 200)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profile)
+    els_proposer = context['ELS_proposer'][0][0]
+
+    # propose a market with the valid proposer
+    market = Market(context, proposer=els_proposer)
+    market.propose(els_proposer)
+
+    # update the requiredParticipationLP param to a ridiculous value and fail to propose a second time
+    governMod.param_change(context, 'governance.proposal.updateMarket.requiredParticipationLP', '0.5')
+    market_upd = UpdateMarket(context, proposer=els_proposer, marketId=market.id)
+    market_upd.propose(els_proposer,
+                    state='Rejected',
+                    proposal_exception_expected=True)
+    assert 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED' in market_upd.declined_reason
 
 
 def test_required_majority_lp_affects_future_proposals():
