@@ -394,4 +394,4 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
     market_upd.propose(stakeholder,
                        state='Rejected',
                        proposal_exception_expected=True)
-    # assert error_text in market_upd.declined_reason
+    assert error_text in market_upd.declined_reason
