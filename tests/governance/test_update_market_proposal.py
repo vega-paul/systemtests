@@ -363,8 +363,8 @@ def set_stakeholders(context):
 
 @pytest.mark.parametrize('els_proposer, net_param, upd_value, error_text', [
     ('ELS_proposer', 'minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
-    ('REQ_MAJORITY_proposer', 'requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
-    ('REQ_PARTICIPATION_proposer', 'requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
+    ('REQ_MAJORITY_proposer', 'requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
+    ('REQ_PARTICIPATION_proposer', 'requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
 ])
 def test_future_proposals_affected_by_updating_network_param(context, set_stakeholders, els_proposer, net_param, upd_value, error_text):
     """
