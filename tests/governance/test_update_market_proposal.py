@@ -351,64 +351,33 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
     assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
 
 
-def test_els_update_affects_future_proposals(context):
-    """
-    0028-GOVE-064
-    Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
-    the minimum proposer ELS for a market change proposal for all future proposals. Proposals that have already been
-    submitted are not affected.
-    """
-    # setup a proposer with valid stake amount
+@pytest.fixture(scope='module')
+def set_stakeholders(context):
+    # set and increase minimum stake for the new stakeholders
     min_stake = governMod.minimum_proposer_stake('UpdateMarket')
-    stake_holder_profile = [('ELS_proposer', 1, min_stake*200)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profile)
-    els_proposer = context['ELS_proposer'][0][0]
+    stake_holder_profiles = [('ELS_proposer', 1, min_stake * 200),
+                             ('REQ_MAJORITY_proposer', 1, min_stake * 200),
+                             ('REQ_PARTICIPATION_proposer', 1, min_stake * 200)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
+
+
+@pytest.mark.parametrize('els_proposer, net_param, upd_value, error_text', [
+    ('ELS_proposer', 'minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
+    ('REQ_MAJORITY_proposer', 'requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
+    ('REQ_PARTICIPATION_proposer', 'requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
+])
+def test_all_three(context, set_stakeholders, els_proposer, net_param, upd_value, error_text):
+    stakeholder = context[els_proposer][0][0]
 
     # propose a market with the valid proposer
-    market = Market(context, proposer=els_proposer)
+    market = Market(context, proposer=stakeholder)
     market.propose(els_proposer)
 
-    # update the ELS param to a ridiculous value and fail to propose a second time
-    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.99')
-    market_upd = UpdateMarket(context, proposer=els_proposer, marketId=market.id)
-    market_upd.propose(els_proposer,
-                    state='Rejected',
-                    proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in market_upd.declined_reason
+    # update the network param to a ridiculous value and fail to propose a second time
+    governMod.param_change(context, f'governance.proposal.updateMarket.{net_param}', upd_value)
 
-
-def test_required_participation_affects_future_proposals(context):
-    """
-    0028-GOVE-065
-    Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
-    required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
-    Proposals that have already been submitted are not affected.
-    """
-
-    logging.info(f'REQPART: {networkMod.get_network_param("governance.proposal.updateMarket.requiredParticipationLP")}')
-
-    min_stake = governMod.minimum_proposer_stake('UpdateMarket')
-    stake_holder_profile = [('ELS_proposer', 1, min_stake * 200)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profile)
-    els_proposer = context['ELS_proposer'][0][0]
-
-    # propose a market with the valid proposer
-    market = Market(context, proposer=els_proposer)
-    market.propose(els_proposer)
-
-    # update the requiredParticipationLP param to a ridiculous value and fail to propose a second time
-    governMod.param_change(context, 'governance.proposal.updateMarket.requiredParticipationLP', '0.5')
-    market_upd = UpdateMarket(context, proposer=els_proposer, marketId=market.id)
-    market_upd.propose(els_proposer,
-                    state='Rejected',
-                    proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED' in market_upd.declined_reason
-
-
-def test_required_majority_lp_affects_future_proposals():
-    """
-    0028-GOVE-066
-    Change of the network parameter governance.proposal.updateMarket.requiredMajorityLP will immediately change the
-    required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
-    that have already been submitted are not affected.
-    """
+    market_upd = UpdateMarket(context, proposer=stakeholder, marketId=market.id)
+    market_upd.propose(stakeholder,
+                       state='Rejected',
+                       proposal_exception_expected=True)
+    assert error_text in market_upd.declined_reason
