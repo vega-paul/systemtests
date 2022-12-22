@@ -360,19 +360,20 @@ def test_els_update_affects_future_proposals(context):
     """
     # setup a proposer with valid stake amount
     min_stake = governMod.minimum_proposer_stake('Market')
-    stake_holder_profile = [('ELS_proposer', 1, min_stake*2)]
+    stake_holder_profile = [('ELS_proposer', 1, min_stake*200)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profile)
     els_proposer = context['ELS_proposer'][0][0]
 
     # propose a market with the valid proposer
-    market = Market(context, els_proposer)
+    market = Market(context, proposer=els_proposer)
     market.propose(els_proposer)
+
     # update the ELS param to a ridiculous value and fail to propose a second time
-    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.9')
-
-    market2 = Market(context, els_proposer)
-    market2.propose(els_proposer, state='Rejected', proposal_exception_expected=True)
-
+    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.99')
+    market2 = Market(context, proposer=els_proposer)
+    market2.propose(els_proposer,
+                    state='Rejected',
+                    proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in market2.declined_reason
 
 
