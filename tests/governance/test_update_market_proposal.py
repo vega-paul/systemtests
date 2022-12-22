@@ -358,25 +358,22 @@ def test_els_update_affects_future_proposals(context):
     the minimum proposer ELS for a market change proposal for all future proposals. Proposals that have already been
     submitted are not affected.
     """
-    # setup proposers with valid and invalid stake amount
-    min_stake = governMod.minimum_proposer_stake(type='Market')
-    stake_holder_profiles = [('ELS_proposer', 1, min_stake * 2),
-                             ('ELS_invalid_proposer', 1, min_stake - (1 * (10 ** 18)))]
-    # assert governMod.network_param_equals('governance.proposal.updateMarket.minProposerEquityLikeShare', '0.5')
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
-    els_proposer = context['ELS_proposer'][0]
-    els_inv_proposer = context['ELS_invalid_proposer'][0]
+    # setup a proposer with valid stake amount
+    min_stake = governMod.minimum_proposer_stake('Market')
+    stake_holder_profile = [('ELS_proposer', 1, min_stake*2)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profile)
+    els_proposer = context['ELS_proposer'][0][0]
 
     # propose a market with the valid proposer
     market = Market(context, els_proposer)
     market.propose(els_proposer)
+    # update the ELS param to a ridiculous value and fail to propose a second time
+    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.9')
 
-    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.5')
+    market2 = Market(context, els_proposer)
+    market2.propose(els_proposer, state='Rejected', proposal_exception_expected=True)
 
-    market2 = Market(context, els_inv_proposer)
-    response = market2.propose(els_inv_proposer, state='Rejected', proposal_exception_expected=True)
-
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in response.rejection_reason
+    assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in market2.declined_reason
 
 
 def test_required_participation_affects_future_proposals():
