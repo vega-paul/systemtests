@@ -226,7 +226,7 @@ def get_node_wallet_master_key(node_details=None):
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
-    command = [VEGA_BIN, "wallet", "info", "-w", wallet_name, "--home", node_home, "create", "--output", "json",
+    command = [VEGA_BIN, "wallet", "describe", "-w", wallet_name, "--home", node_home, "create", "--output", "json",
                "--passphrase-file", wallet_passphrase]
     output = subprocess.run(command,
                             capture_output=True,
