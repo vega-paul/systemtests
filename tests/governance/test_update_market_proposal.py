@@ -355,12 +355,13 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
 def set_stakeholders(context):
     # set and increase minimum stake for the new stakeholders
     min_stake = governMod.minimum_proposer_stake('UpdateMarket')
-    stake_holder_profiles = [('ELS_proposer', 1, min_stake * 200),
+    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200),
                              ('REQ_MAJORITY_proposer', 1, min_stake * 200),
                              ('REQ_PARTICIPATION_proposer', 1, min_stake * 200)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
 
 
+@pytest.mark.trio
 @pytest.mark.parametrize('els_proposer, net_param, upd_value, error_text', [
     ('ELS_proposer', 'minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
     ('REQ_MAJORITY_proposer', 'requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
@@ -381,17 +382,39 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
     required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
     that have already been submitted are not affected.
     """
-    stakeholder = context[els_proposer][0][0]
+    sh1, sh2, sh3 = context[els_proposer][0][0], context[els_proposer][1][0], context[els_proposer][2][0]
 
     # propose a market with the valid proposer
-    market = Market(context, proposer=stakeholder)
-    market.propose(stakeholder)
+    market = Market(context, proposer=sh1)
+    market.propose(sh1)
+
+
+    # test bit
+    ordersMod.ProvideLiquidity(context=context,
+                               marketId=market.id,
+                               trader=sh2,
+                               commitment=50_000_000,
+                               fee=0.3,
+                               buyshape=[[2, "bestBidPrice", 1]],
+                               sellshape=[[13, "bestOfferPrice", 1]],
+                               ref=utils.stringRand(10),
+                               already_scaled=False)
+
+    ordersMod.ProvideLiquidity(context=context,
+                               marketId=market.id,
+                               trader=sh3,
+                               commitment=100_000_000,
+                               fee=0.3,
+                               buyshape=[[2, "bestBidPrice", 1]],
+                               sellshape=[[13, "bestOfferPrice", 1]],
+                               ref=utils.stringRand(10),
+                               already_scaled=False)
 
     # update the network param to a ridiculous value and fail to propose a second time
     governMod.param_change(context, f'governance.proposal.updateMarket.{net_param}', upd_value)
 
-    market_upd = UpdateMarket(context, proposer=stakeholder, marketId=market.id)
-    market_upd.propose(stakeholder,
+    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
+    market_upd.propose(sh1,
                        state='Rejected',
                        proposal_exception_expected=True)
     assert error_text in market_upd.declined_reason
