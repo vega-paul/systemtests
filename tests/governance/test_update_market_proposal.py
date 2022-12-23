@@ -417,4 +417,4 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
     # debug line
     logging.info(f'\nERROR DETAILS:\n{market_upd.error_details}\n')
 
-    assert error_text in market_upd.declined_reason
+    assert error_text in market_upd.rejection_reason
