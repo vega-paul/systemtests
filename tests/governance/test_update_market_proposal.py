@@ -355,19 +355,17 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
 def set_stakeholders(context):
     # set and increase minimum stake for the new stakeholders
     min_stake = governMod.minimum_proposer_stake('UpdateMarket')
-    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200),
-                             ('REQ_MAJORITY_proposer', 1, min_stake * 200),
-                             ('REQ_PARTICIPATION_proposer', 1, min_stake * 200)]
+    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
 
 
 @pytest.mark.trio
-@pytest.mark.parametrize('els_proposer, net_param, upd_value, error_text', [
-    ('ELS_proposer', 'minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
-    ('REQ_MAJORITY_proposer', 'requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
-    ('REQ_PARTICIPATION_proposer', 'requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
+@pytest.mark.parametrize('net_param, upd_value, error_text', [
+    ('minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
+    ('requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
+    ('requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
 ])
-def test_future_proposals_affected_by_updating_network_param(context, set_stakeholders, els_proposer, net_param, upd_value, error_text):
+def test_future_proposals_affected_by_updating_network_param(context, set_stakeholders, net_param, upd_value, error_text):
     """
     0028-GOVE-064
     Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
@@ -382,14 +380,14 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
     required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
     that have already been submitted are not affected.
     """
-    sh1, sh2, sh3 = context[els_proposer][0][0], context[els_proposer][1][0], context[els_proposer][2][0]
+    # prepare the stakeholders
+    sh1, sh2, sh3 = context['ELS_proposers'][0][0], context['ELS_proposers'][1][0], context['ELS_proposers'][2][0]
 
-    # propose a market with the valid proposer
+    # propose a market with a valid proposer
     market = Market(context, proposer=sh1)
     market.propose(sh1)
 
-
-    # test bit
+    # provide liquidity from the other two stakeholders
     ordersMod.ProvideLiquidity(context=context,
                                marketId=market.id,
                                trader=sh2,
@@ -410,11 +408,13 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
                                ref=utils.stringRand(10),
                                already_scaled=False)
 
-    # update the network param to a ridiculous value and fail to propose a second time
+    # update the required network param to a ridiculous value and fail to propose a market update
     governMod.param_change(context, f'governance.proposal.updateMarket.{net_param}', upd_value)
-
     market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
     market_upd.propose(sh1,
                        state='Rejected',
                        proposal_exception_expected=True)
+    # debug line
+    logging.info(f'\nERROR DETAILS:\n{market_upd.error_details}\n')
+
     assert error_text in market_upd.declined_reason
