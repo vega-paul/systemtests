@@ -181,6 +181,7 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
     Network.remove_node(new_datanode)
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/1605")
 @pytest.mark.full
 @pytest.mark.dehistory
 @pytest.mark.dehistory_datanodes
