@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066
 - [1570](https://github.com/vegaprotocol/system-tests/pull/1570) - Coverage for liq monitoring 009 010
 - [1544](https://github.com/vegaprotocol/system-tests/pull/1544) - Coverage for `PLUP-004`, `PLUP-005`, `PLUP-026` and `PLUP-027`.
 - [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for `MATC-010` and `MATC-038`
