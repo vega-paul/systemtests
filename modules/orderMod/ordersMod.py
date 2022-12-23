@@ -2006,8 +2006,7 @@ def fund_insurance_bal_by_closeout(context,
     if not trades_only:
         if market is not None:
             # market supplied - update params to allow closeout
-            updated_market = governMod.UpdateMarket(context, market.id, proposer,
-                                          rmodp_sgm=1.2)
+            updated_market = governMod.UpdateMarket(context, market.id, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2)
             updated_market.propose(proposer=proposer)
         else:
             if oracle is None:

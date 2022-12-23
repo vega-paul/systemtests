@@ -4,9 +4,8 @@ from modules.orderMod import ordersMod
 
 
 @pytest.mark.full
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/7144')
 @pytest.mark.insurance_fund
-def test_update_market_generate_insurance_balanace(context,
+def test_update_market_generate_insurance_balance(context,
                                             proposer,
                                             asset
                                             ):
@@ -24,7 +23,7 @@ def test_update_market_generate_insurance_balanace(context,
 
 @pytest.mark.insurance_fund
 @pytest.mark.full
-def test_create_market_generate_insurance_balanace(context,
+def test_create_market_generate_insurance_balance(context,
                                             proposer,
                                             asset
                                             ):
