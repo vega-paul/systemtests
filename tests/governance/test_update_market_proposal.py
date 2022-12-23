@@ -351,21 +351,13 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
     assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
 
 
-@pytest.fixture(scope='module')
-def set_stakeholders(context):
-    # set and increase minimum stake for the new stakeholders
-    min_stake = governMod.minimum_proposer_stake('UpdateMarket')
-    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200)]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
-
-
 @pytest.mark.trio
 @pytest.mark.parametrize('net_param, upd_value, error_text', [
     ('minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
     ('requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
     ('requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
 ])
-def test_future_proposals_affected_by_updating_network_param(context, set_stakeholders, net_param, upd_value, error_text):
+def test_future_proposals_affected_by_updating_network_param(context, net_param, upd_value, error_text):
     """
     0028-GOVE-064
     Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
@@ -381,6 +373,9 @@ def test_future_proposals_affected_by_updating_network_param(context, set_stakeh
     that have already been submitted are not affected.
     """
     # prepare the stakeholders
+    min_stake = governMod.minimum_proposer_stake('UpdateMarket')
+    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
     sh1, sh2, sh3 = context['ELS_proposers'][0][0], context['ELS_proposers'][1][0], context['ELS_proposers'][2][0]
 
     # propose a market with a valid proposer
