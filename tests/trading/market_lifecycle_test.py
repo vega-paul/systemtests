@@ -273,3 +273,53 @@ def test_market_cancelled(
         party=ruser, accType="General", assetId=context["AssetID"], expbal=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=50000000)
     )
     
+
+
+
+@pytest.mark.full
+@pytest.mark.market_lifecycle
+def test_market_termination_before_voting(
+        context,
+        proposer,       
+        asset,       
+):
+    """
+    Test for panic caused when market is terminated while voting takes place
+    """
+    oracle = governMod.Oracle(context,
+                              proposer,
+                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                              # avoid interference with other oracles
+                              settlement_condition="GtThanEqual",
+                              settlement_value="0",
+                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                              termination_value="True",
+                              )
+
+    ruser = utils.stringRand(10)
+    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    context["pubkeys"][ruser] = pubKey
+    astsMod.deposit_asset(context,
+                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=50000000
+                          )
+    market = governMod.Market(context, 
+        proposer=ruser, 
+        assetId=context["AssetID"], 
+        oracle=oracle,
+        enactTimeOffset=3 * 60, 
+    )
+    market.propose(proposer, state="Open")
+    wait_for_market_state(market.id, 'STATE_PROPOSED')
+
+    # the market is in proposed state and the proposal is open
+    # now let's terminate the market - we expect this to be ignored
+     # terminate the market prematurely to get it cancelled
+    oracle.send_message({oracle.termination_key_name: "True"})
+
+    # nothing should happen
+    wait_for_market_state(market.id, 'STATE_PROPOSED')    
+
+    # now vote to get the proposal rejected
+    governMod.SubmitVoteForProposal(context, voter_profile=ruser, propID=market.id, vote_profile="N")
+    wait_for_market_state(market.id, 'STATE_REJECTED')
+    
