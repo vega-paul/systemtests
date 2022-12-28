@@ -1,13 +1,10 @@
 import pytest
 from google.protobuf.json_format import MessageToDict
-
 from modules.govMod import governMod
-from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
 from modules.walletMod import walletsMod
 from vega.commands.v1 import commands_pb2 as cmd
-from modules.apiMod.apiMod import get_api
 
 
 @pytest.fixture(autouse=True, scope='module')
@@ -67,7 +64,7 @@ def test_amend_fractional_order(
                                                   amendVer="2")
             is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id1, ver=2)
+    order = ordersMod.get_order_by_id(ord_id1, ver=2)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id1,
@@ -175,7 +172,7 @@ def test_amend_partially_filled_order(
                                                   amendVer="2")
             is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id1, ver=2)
+    order = ordersMod.get_order_by_id(ord_id1, ver=2)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id1,

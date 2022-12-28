@@ -5,12 +5,13 @@ from decimal import Decimal
 
 import grpc
 import requests
-from google.protobuf.json_format import MessageToDict, MessageToJson
+from google.protobuf.json_format import MessageToDict
 import modules.utils.utils as utils
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.walletMod import walletsMod
 from settings import *
 from vega.commands.v1 import commands_pb2 as cmd
@@ -155,7 +156,7 @@ def deposit_to_treasury_account(
         assetID
         expected final balance
         """
-    reward_acc_balance = networkMod.get_api_asset_reward_pool(assetId)
+    reward_acc_balance = rewardMod.get_api_asset_reward_pool(assetId)
     expected_final_bal = scale_to_asset_decimal_places(assetId, amount=reward_acc_balance + amount)
     logging.info(f"\nTREASURY account expected final balance :{expected_final_bal}")
     response = faucet_mint(pubKey, assetId, str(amount))
@@ -163,7 +164,7 @@ def deposit_to_treasury_account(
         accBal = 0
         now = time.time()
         while accBal != expected_final_bal and now + 30 > time.time():
-            accBal = networkMod.get_api_asset_reward_pool(assetId)
+            accBal = rewardMod.get_api_asset_reward_pool(assetId)
             logging.info(f'Account balance is {accBal}')
             time.sleep(0.5)
         assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"

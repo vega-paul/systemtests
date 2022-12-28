@@ -746,11 +746,11 @@ context
         timeInForce="Unspecified",
     )
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
+    response = ordersMod.get_order_by_id(lpdict.get("sells")[0])
     assert response["timeInForce"] == conftest.tifDict.get("GTC")["Name"]
     ordersMod.cancel_order(context,market=newMarketId, trader=context["traders"][2], orderId=lpdict.get("sells")[0])
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
+    response = ordersMod.get_order_by_id(lpdict.get("sells")[0])
     assert response["status"] == conftest.statusDict.get("Active")["Name"]
 
 

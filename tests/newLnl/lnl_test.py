@@ -4,8 +4,6 @@ import time
 
 import pytest
 from web3.exceptions import ContractLogicError
-
-import settings
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -13,14 +11,14 @@ from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.orderMod.ordersMod import limit_order_submit
+from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
-from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER, accTypeDict
+from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
 # Mark all tests in this module as being networkMod tests.
-from settings import network_params, CHECKPOINT_SAVE_DIR
+from settings import CHECKPOINT_SAVE_DIR
 from settings import get_w3
 
 pytestmark = pytest.mark.network_infra
@@ -656,9 +654,9 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     """
     new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
 
-    networkMod.wait_for_asset_reward_account(new_asset)
+    rewardMod.wait_for_asset_reward_account(new_asset)
 
-    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    initial_rewards_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
@@ -669,7 +667,7 @@ def test_treasury_account_balances_restored_after_network_restart(context):
     network.Network.restart_network_from_checkpoint()
 
     # get account balance after restart
-    after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    after_restart_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
 
     # assert that The network treasury account balances are restored after a network restart
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
@@ -999,7 +997,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     assert pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
     assert ins_pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
 
-    pre_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
     # Terminate and settle market
@@ -1036,7 +1034,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     adjust_accounts_for_post_checkpoint(expected_prop_accounts)
     assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
 
-    post_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{post_restart_treasury_balance=}")
     total_insurance_pool_bal_to_transfer = pre_restart_insurance_pool_bal + ins_pre_restart_insurance_pool_bal
     total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
@@ -1231,7 +1229,7 @@ def test_oracle_terminate_during_checkpoint(context,
     logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
     assert pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
     assert ins_pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
-    pre_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
@@ -1243,7 +1241,7 @@ def test_oracle_terminate_during_checkpoint(context,
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
 
-    post_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{post_restart_treasury_balance=}")
     total_insurance_pool_bal_to_transfer = ins_pre_restart_insurance_pool_bal
     total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal

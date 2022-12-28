@@ -144,7 +144,7 @@ def test_trigger_behavior_for_non_persistent_orders(context, asset, proposer, tr
         trader=traders[3],
         tforce=non_persistent_order
     )
-    order_data = ordersMod.Get_Order_ById(order_id)
+    order_data = ordersMod.get_order_by_id(order_id)
     status = order_data["status"]
     reason = order_data["reason"]
     assert status == 'STATUS_STOPPED'

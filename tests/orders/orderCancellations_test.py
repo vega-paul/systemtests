@@ -274,7 +274,7 @@ def test_CancelOrderWashedTrade(
                                                   )
     time.sleep(2)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=order_param[1], orderId=ordId)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Stopped"]["Name"]
 
 
@@ -373,7 +373,7 @@ def test_CancelFullyFilledPeggedOrder(
     )
     ordersMod.cancel_order(context, market=context["MarketID"], trader=order_param[2], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
 
 
@@ -477,7 +477,7 @@ def test_CancelPartiallyFilledIOCOrder(
     time.sleep(2)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(1)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["PartiallyFilled"]["Name"]
 
 
@@ -634,7 +634,7 @@ def test_ParkActivePeggedRefCancelled(
     time.sleep(3)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][2], orderId=ordId)
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId_1)
+    order = ordersMod.get_order_by_id(ordId_1)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID"],
@@ -802,7 +802,7 @@ def test_CancelCancelledOrder(
     )
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][5], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Cancelled"]["Name"]
 
 
@@ -856,7 +856,7 @@ def test_CancelPartiallyFilledGTCOrder(
             == ordId
     )
     # time.sleep(2)
-    # response = ordersMod.Get_Order_ById(ordId)
+    # response = ordersMod.get_order_by_id(ordId)
     # assert response.get('status') == conftest.statusDict['Cancelled']
 
 
@@ -912,7 +912,7 @@ def test_CancelFilledGTCOrder(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
 
 
@@ -969,7 +969,7 @@ def test_CancelFilledGTTOrder(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
 
 
@@ -1010,7 +1010,7 @@ def test_CancelFilledIOC(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][3], orderId=ordId)
     time.sleep(2)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
 
 
@@ -1051,7 +1051,7 @@ def test_CancelFilledFOKOrder(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][4], orderId=ordId)
     time.sleep(2)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Filled"]["Name"]
 
 
@@ -1097,7 +1097,7 @@ def test_CancelExpiredGTTOrder(
                                                   )
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Expired"]["Name"]
 
 
@@ -1112,7 +1112,7 @@ def test_CancelInvalidOrderId(context):
                            orderId="V1234001877-0000000118",
                            )
     time.sleep(3)
-    response = ordersMod.Get_Order_ById("V1234001877-0000000118")
+    response = ordersMod.get_order_by_id("V1234001877-0000000118")
     assert "order not found" in str(response)
 
 
@@ -1128,7 +1128,7 @@ def test_CancelAllParamsInvalid(context):
                            orderId="V1234001877-0000000118",
                            )
     time.sleep(3)
-    response = ordersMod.Get_Order_ById("V1234001877-0000000118")
+    response = ordersMod.get_order_by_id("V1234001877-0000000118")
     assert "order not found" in str(response)
 
 
@@ -1160,7 +1160,7 @@ def test_CancelIncorrectMarketId(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MrktID_1_Enacted"], trader=context["traders"][0], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Active"]["Name"]
 
 
@@ -1192,7 +1192,7 @@ def test_CancelIncorrectPartyId(
     assert isinstance(ordId, str)
     ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][1], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Active"]["Name"]
 
 
@@ -1291,7 +1291,7 @@ def test_CancelOrderIdExtra(
                            orderId=ordId + utils.stringRand(10),
                            )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            id=ordId,
@@ -1349,7 +1349,7 @@ def test_CancelNewPubKey(
                                            market=None, trader=context["traders"][0], orderId=ordId,
                                            errMsg="cancel order failure"
                                            )
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            id=ordId,
@@ -1861,7 +1861,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
                                  tforce="GTT",
                                  expireInSecs=120,
                                  )
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            id=ordId,
@@ -2141,7 +2141,7 @@ def test_CancelCancelledPegged(
                                                  )
     ordersMod.cancel_order(context, market=context["MarketID"], trader=order_param[2], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Cancelled"]["Name"]
 
 

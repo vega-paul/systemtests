@@ -61,7 +61,7 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
 
 @pytest.fixture(scope="module")
 def submitVerifyLimitOrder(
-    limit_order_submit, find_and_verify_order_event, Get_Order_ById, Verify_Order
+    limit_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order
 ):
     def _subVerLimOrd(order_batch):
         for i in range(len(order_batch)):
@@ -87,7 +87,7 @@ def submitVerifyLimitOrder(
                 tforce=order_batch[i][4],
                 ordtype="Limit",
             )
-            order = ordersMod.Get_Order_ById(ord_id)
+            order = ordersMod.get_order_by_id(ord_id)
             ordersMod.Verify_Order(context,
                 order,
                 id=ord_id,
@@ -109,7 +109,7 @@ def submitVerifyLimitOrder(
 
 @pytest.fixture(scope="module")
 def submitVerifyMarketOrder(
-    market_order_submit, find_and_verify_order_event, Get_Order_ById, Verify_Order
+    market_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order
 ):
     def _subVerMrktOrd(order_batch):
         for i in range(len(order_batch)):
@@ -128,7 +128,7 @@ def submitVerifyMarketOrder(
                 tforce=order_batch[i][3],
                 ordtype="Market",
             )
-            order = ordersMod.Get_Order_ById(ord_id)
+            order = ordersMod.get_order_by_id(ord_id)
             ordersMod.Verify_Order(context,
                 order,
                 id=ord_id,
@@ -280,7 +280,7 @@ def test_Amendments(
     setup_Wallets,
     amend_order,
     find_and_verify_order_event,
-    Get_Order_ById,
+    get_order_by_id,
     Verify_Order,
 ):
     setup_Wallets(traders=traders_batch_7)
@@ -311,7 +311,7 @@ def test_Amendments(
             sizeDelta=2,
         )
         time.sleep(5)
-        order = ordersMod.Get_Order_ById(ord_id)
+        order = ordersMod.get_order_by_id(ord_id)
         ordersMod.Verify_Order(context,
             order,
             id=ord_id,
@@ -343,7 +343,7 @@ def test_Cancellations(
     setup_Wallets,
     amend_order,
     find_and_verify_order_event,
-    Get_Order_ById,
+    get_order_by_id,
     cancel_order,
 ):
     """

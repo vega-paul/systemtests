@@ -15,12 +15,10 @@ from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
-from modules import *
 from tests import conftest
 from settings import *
 from modules import exceptionHandler
 from data_node.api.v2 import trading_data_pb2 as trd_v2
-from data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 
 voters = set()
@@ -2307,11 +2305,11 @@ def test_ExpiredMarketSubmitOrders(
                                          )
     ordersMod.cancel_order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=opeg)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(opeg)
+    response = ordersMod.get_order_by_id(opeg)
     assert response.get("status") == conftest.statusDict["Parked"]["Name"]
     ordersMod.cancel_order(context, market=prop_id, trader=context["valid_proposer"][2], orderId=ordId)
     time.sleep(3)
-    response = ordersMod.Get_Order_ById(ordId)
+    response = ordersMod.get_order_by_id(ordId)
     assert response.get("status") == conftest.statusDict["Rejected"]["Name"]
     assert governMod.SubmitVoteForProposal(context,
                                            trader=context["valid_proposer"][0], propID=prop_id, voteYN="Y"

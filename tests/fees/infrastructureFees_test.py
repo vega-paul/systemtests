@@ -4,6 +4,7 @@ from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from settings import network_params
 
@@ -17,7 +18,7 @@ def test_multiple_assets_infrastructure_fees(
     """
 
     # Make sure we have rewards in the global pool
-    networkMod.setup_reward_pool(context)
+    rewardMod.setup_reward_pool(context)
     np_threshold = governMod.token_threshold(type='NetworkParam')
     staking_profile = [{"stake": np_threshold, "eth_account": 1},
                        {"stake": np_threshold * 2, "eth_account": 2},

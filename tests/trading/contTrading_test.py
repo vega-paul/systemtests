@@ -1263,7 +1263,7 @@ def test_NoTradeGTC_ToStopped(
                                         tforce="FOK",
                                         ordtype="Market",
                                         )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1317,7 +1317,7 @@ def test_NoTradeGTC_ToExpiredGTT(
                                           ordtype="Limit",
                                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,

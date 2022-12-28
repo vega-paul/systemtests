@@ -1,6 +1,3 @@
-import json
-import logging
-import time
 
 import pytest
 
@@ -10,8 +7,8 @@ from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
+from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
-from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.utils import utils
 from modules.vegacapsule import network
@@ -298,13 +295,13 @@ def test_distribute_market_proposer_rewards_one_market(context):
     # The market cumulative trade volume is less than the market threshold - so NO rewards are paid out
     # Ensure there are NO rewards payout
     # utils.pause_until_new_epoch()
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount1),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=context["AssetID"],
                                               expected_events=0)
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_vega),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -333,13 +330,13 @@ def test_distribute_market_proposer_rewards_one_market(context):
 
     # The market cumulative trade volume is greater than the market threshold - so rewards are paid out
     # Ensure there are rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount1),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_vega),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -360,13 +357,13 @@ def test_distribute_market_proposer_rewards_one_market(context):
     # As the reward has been paid out already, there will be no more market proposer rewards paid out for this market
     # Ensure there are NO rewards payout
     utils.pause_until_new_epoch()
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount1),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=context["AssetID"],
                                               expected_events=0)
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_vega),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -422,13 +419,13 @@ def test_distribute_market_proposer_rewards_two_markets(context):
     utils.pause_until_new_epoch()
 
     # Ensure the rewards are paid out - check events
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=market1_proposer,
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=market1_proposer,
                                               amount=str(transfer_amount1),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["Rewards_Market1"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=market2_proposer,
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=market2_proposer,
                                               amount=str(transfer_amount2),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["Rewards_Market2"], asset_id=context["AssetID"],
@@ -610,15 +607,15 @@ def test_trading_rewards_with_trading_activity_but_unfunded_reward_accounts(cont
 
     # Now check and asset that NO reward payments have been made to the above parties
     # Check Trader 1 to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
                                               expected_events=0)
 
     # Check Trader 2 to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
                                               expected_events=0)
 
     # Check Liquidity provider (in this instance is the proposer of the market) to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               expected_events=0)
 
 
@@ -697,15 +694,15 @@ def test_trading_rewards_with_funded_reward_accounts_but_no_trading_activity(con
 
     # Check and asset that NO reward payments have been made to the above parties as NO trading activity has happened
     # Check Trader 1 to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
                                               expected_events=0)
 
     # Check Trader 2 to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
                                               expected_events=0)
 
     # Check Liquidity provider (in this instance is the proposer of the market) to ensure NO rewards are paid out
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               expected_events=0)
 
 
@@ -860,13 +857,13 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
 
     # Now check if the reward payouts are correct
     # Check Taker fees rewards
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
                                               amount="54461538461538462900",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
                                               percentage_reward="75")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
                                               amount="18153846153846154300",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
@@ -874,13 +871,13 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
 
     assert 54461538461538462900 + 18153846153846154300 == maker_fees_paid_reward_total_market1, f"Taker fees rewards paid out don't match"
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[3]],
                                               amount="36307692307692306240",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
                                               percentage_reward="80")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[1]],
                                               amount="9076923076923076560",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_PAID_FEES",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
@@ -889,13 +886,13 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
     assert 36307692307692306240 + 9076923076923076560 == maker_fees_paid_reward_total_market2, f"Taker fees rewards paid out don't match"
 
     # Check Maker fees rewards
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
                                               amount="50769230769230770500",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
                                               percentage_reward="75")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
                                               amount="16923076923076923500",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
@@ -903,13 +900,13 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
 
     assert 50769230769230770500 + 16923076923076923500 == maker_fees_received_reward_total_market1, f"Maker fees rewards paid out don't match"
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[2]],
                                               amount="33846153846153844800",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
                                               percentage_reward="80")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["pubkeys"][new_traders[0]],
                                               amount="8461538461538461200",
                                               reward_type="ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
@@ -918,13 +915,13 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
     assert 33846153846153844800 + 8461538461538461200 == maker_fees_received_reward_total_market2, f"Maker fees rewards paid out don't match"
 
     # Check the rewards payout for the LP provider
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="76307692307692309600",
                                               reward_type="ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="47692307692307690400",
                                               reward_type="ACCOUNT_TYPE_REWARD_LP_RECEIVED_FEES",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
@@ -932,25 +929,25 @@ def test_trading_rewards_multiple_markets_multiple_traders_multiple_rewards(cont
 
     # Check the rewards payout for the Market Proposer
     # There will be 4 reward payouts for the 4 markets
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="37500000000000000000",
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["MarketID"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="37500000000000000000",
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["trading_rewards_market1"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="37500000000000000000",
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["trading_rewards_market2"], asset_id=context["AssetID"],
                                               percentage_reward="100")
 
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount="37500000000000000000",
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context["trading_rewards_market3"], asset_id=context["AssetID"],
@@ -1105,7 +1102,7 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=context["MarketID"])
     assert market_cumulative_trade_volume > market_threshold
     # Ensure there are rewards payout
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount1),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=context["AssetID"],
@@ -1123,7 +1120,7 @@ def test_multiple_rewards_from_several_reward_pools_with_different_payout_assets
     logging.info('EPOCH 4')
     # Ensure there are rewards payout
 
-    transfer2.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount_vega),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -1248,13 +1245,13 @@ def test_reward_accounts_can_be_funded_at_a_later_epoch(context):
     logging.info('EPOCH 4')
 
     # Ensure there are rewards payout
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount1),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=context["AssetID"],
                                                percentage_reward="100")
 
-    transfer2.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount_vega),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -1366,7 +1363,7 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
     assert market_cumulative_trade_volume > market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
 
     # Ensure there are rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['MarketID'], asset_id=context["AssetID"],
@@ -1379,7 +1376,7 @@ def test_rewards_are_paid_to_different_parties_who_funded_them_from_eligible_mar
     utils.pause_until_new_epoch()
     logging.info('EPOCH 4')
     # Ensure there are rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['MarketID'], asset_id=context["AssetID"],
@@ -1495,13 +1492,13 @@ def test_simultaneous_multiple_rewards_from_several_reward_pools_with_different_
     assert market_cumulative_trade_volume > market_threshold
 
     # Ensure there are rewards payout
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount1),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=context["AssetID"],
                                                percentage_reward="100")
 
-    transfer2.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount_vega),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=context["MarketID"], asset_id=vega_asset_id,
@@ -1682,13 +1679,13 @@ def test_market_ineligible_through_metric_asset(context, proposer):
     market_cumulative_trade_volume = get_market_cumulative_trade_volume(market_id=market_id1)
     assert market_cumulative_trade_volume > market_threshold
     # Ensure there are rewards payout for first market
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=proposer,
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=proposer,
                                                amount=str(transfer_amount1),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=market_id1, asset_id=context["paid_Rewards_AssetID"],
                                                percentage_reward="100")
     # make sure second market proposer doesn't get rewards
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=proposer_specific,
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=proposer_specific,
                                                amount=str(transfer_amount1),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=market_id2, asset_id=context["specific_Rewards_AssetID"],
@@ -1782,7 +1779,7 @@ def test_reward_accounts_cannot_be_topped_up_with_one_off_transfers(context):
                                                 asset_id=context["AssetID"])
 
     # Ensure rewards are not paid out
-    transfer1.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                                amount=str(transfer_amount_scaled),
                                                reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                                market_id=market_id, asset_id=context["AssetID"],
@@ -1850,7 +1847,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
     utils.pause_until_new_epoch()
     logging.info('EPOCH 2')
     # Ensure there are no rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['MarketID'], asset_id=context["AssetID"],
@@ -1882,7 +1879,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
     assert market_cumulative_trade_volume > market_threshold, f"Expected cumulative trade volume {market_cumulative_trade_volume} > market threshold {market_threshold}"
 
     # Ensure there are rewards payout
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['MarketID'], asset_id=context["AssetID"],
@@ -1897,7 +1894,7 @@ def test_rewards_are_not_paid_if_no_eligible_party(context):
     logging.info('EPOCH 4')
 
     # Ensure there are no new rewards payout events
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['MarketID'], asset_id=context["AssetID"],
@@ -1963,7 +1960,7 @@ def test_transfer_rejected(context):
     transfer.transfer_to_reward_account(reward_market_list=[context['rejectMarketID']])
 
     # check no events emitted for a proposer reward
-    transfer.check_reward_payouts_from_events(event_type="Rewards", party_id=context["valid_proposer"][0][1],
+    rewardMod.check_reward_payouts_from_events_no_epoch(event_type="Rewards", party_id=context["valid_proposer"][0][1],
                                               amount=str(transfer_amount_scaled),
                                               reward_type="ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
                                               market_id=context['rejectMarketID'], asset_id=context["AssetID"],

@@ -34,10 +34,10 @@ def fees_setup(context):
     context['fee_factors'] = fee_factors
 
     governMod.market(context, create_new=True)
-    t0 = marketsTrading.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)
-    t1 = marketsTrading.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)
-    t2 = marketsTrading.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)
-    t3 = marketsTrading.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)
+    t0 = marketsTrading.traders(context, trader_type='fees_trader_50000', deposit=True, deposit_amount=50000)[0]
+    t1 = marketsTrading.traders(context, trader_type='fees_trader_40000', deposit=True, update_balance=True, deposit_amount=40000)[0]
+    t2 = marketsTrading.traders(context, trader_type='fees_trader_30000', deposit=True, update_balance=True, deposit_amount=30000)[0]
+    t3 = marketsTrading.traders(context, trader_type='fees_trader_1', deposit=True, update_balance=True, deposit_amount=1)[0]
     # Have to set on class currently, since Prep_data isn't a shared instance. Instances shadow the class variable
     context["cancel_traders"] = [t0, t1, t2, t3]  # This makes sure we cancel these traders' orders between tests.
 
@@ -84,9 +84,6 @@ def fees_test_setup(context):
     governMod.check_network_param("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
     ordersMod.cancel_traders_orders(context, traders=context['fees_trader_50000'] + context['fees_trader_40000'] + context['fees_trader_30000'] + context['fees_trader_1'])
 
-@pytest.fixture()
-def market(context):
-    return context['MarketID']
 
 @pytest.mark.full
 @pytest.mark.fees

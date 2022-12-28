@@ -704,18 +704,19 @@ def scan_events(
 
                         if event_type in ['BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT',
                                           "BUS_EVENT_TYPE_KEY_ROTATION"]:
-                            if len(search_list) > 0:
-                                if all(
-                                        [
-                                            str(search_string) in row
-                                            for search_string in search_list
-                                        ]
-                                ):
-                                    add_row = True
+                            if row_check(row, epoch_seq):
+                                if len(search_list) > 0:
+                                    if all(
+                                            [
+                                                str(search_string) in row
+                                                for search_string in search_list
+                                            ]
+                                    ):
+                                        add_row = True
+                                    else:
+                                        continue
                                 else:
-                                    continue
-                            else:
-                                add_row = True
+                                    add_row = True
 
                         if event_type in ['BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION',
                                           'BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED',
@@ -1133,7 +1134,7 @@ def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
         networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
     network_node.wait_until_ready()
 
-    from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
+    from_epoch = int(networkMod.getEpochData().epoch.seq) + 1
     announce_node(network_node, from_epoch)
     validator_update = wait_for_validator_update(pubkey, from_epoch, assert_results=assert_results)
     logging.info(f"found update event: {validator_update}")
@@ -1429,4 +1430,3 @@ def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_inde
 
     golden_db_connection.close()
     restored_db_connection.close()
-

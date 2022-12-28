@@ -1,14 +1,13 @@
 import pytest
 import math
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 from settings import *
 
-# these function should be moved into some rewardMod if they are now shared
-from tests.rewards.test_rewards import fund_global_reward_account, check_reward_payouts_from_events
 
 VEGA_ASSET_ID = networkMod.return_VEGA_asset_details()[1]
 
@@ -49,7 +48,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
 
     # now start the party
     logging.info("0069-VCBS-018 check tendermint rewards paid when ersatzRewardFactor is 0")
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
 
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
@@ -69,21 +68,21 @@ def test_ersatz_reward_split(context, require_five_nodes):
         capsule_node = Network.get_node(node["id"])
         networkMod.remove_node_from_multisig_contract(capsule_node)
 
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()
 
     # check none of the ersatz get a reward
     for n in ersatz:
         logging.info(f"checking no payout is found for {n['id']}")
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=VEGA_ASSET_ID, expected_events=0)
 
     logging.info("0069-VCBS-020 Ersatz validators where reward factor equals 1")
     governMod.param_change(context=context, keyChange="network.validators.ersatz.rewardFactor", valChange="1")
     utils.pause_until_new_epoch()
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
@@ -95,7 +94,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
     governMod.param_change(context=context, keyChange="network.validators.ersatz.rewardFactor", valChange="0.5")
     utils.pause_until_new_epoch()
 
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
@@ -118,7 +117,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
         networkMod.self_undelegate(context, node['id'], (1 + i) * 100, already_scaled=False)
     utils.pause_until_new_epoch()
 
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
@@ -197,21 +196,21 @@ def test_pending_get_no_rewards(context, require_five_nodes):
 
     # fund the rewards account
     utils.pause_until_new_epoch()
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()
 
     # check the pending nodes did not get rewards but the tendermint ones did
     for node in pending_nodes:
         logging.info(f"checking no reward is found for pending {node['id']}")
-        check_reward_payouts_from_events(event_type="Rewards", party_id=node["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=node["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=VEGA_ASSET_ID, expected_events=0)
 
     # check tendermint nodes get some
     for node in tendermint_nodes:
         logging.info(f"checking no reward is found for tendermint {node['id']}")
-        check_reward_payouts_from_events(event_type="Rewards", party_id=node["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=node["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=VEGA_ASSET_ID)
 
@@ -238,7 +237,7 @@ def assert_reward_received(party_id, epoch_seq, expected_amount=None):
     Checks that the given party has received a reward for the given epoch through the data-node
     """
     logging.info(f"checking if {party_id} received a reward in epoch {epoch_seq}")
-    rewards = networkMod.get_api_rewards(partyId=party_id)["rewards"]
+    rewards = rewardMod.get_api_rewards(partyId=party_id)["rewards"]
 
     rewards_in_epoch = [r for r in rewards if
                         int(r.get('epoch')) == epoch_seq and r["rewardType"] == "ACCOUNT_TYPE_GLOBAL_REWARD"]

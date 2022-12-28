@@ -881,7 +881,7 @@ class Market(Proposal):
 
 
 class BaseAssetProposal(Proposal):
-    def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=11, name='test_asset',
+    def __init__(self, context, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=10, name='test_asset',
                  sym='TAS', ref=None, decimals=18, maxDeposit=100000000, quantum=1):
         super().__init__()
         self.context = context

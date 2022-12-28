@@ -65,9 +65,9 @@ def test_position_resolution(
     status_list = [order['status'] for order in party_orders["orders"]]
     # Assert the total number of filled and active orders for the trader to be distressed
     assert status_list.count(
-        "STATUS_ACTIVE") == 1, f"Expected 1 filed order for party, but found: {status_list.count('STATUS_ACTIVE')}"
+        "STATUS_ACTIVE") == 1, f"Expected 1 active order for party, but found: {status_list.count('STATUS_ACTIVE')}"
     assert status_list.count(
-        "STATUS_FILLED") == 1, f"Expected 1 open order for party, but found: {status_list.count('STATUS_FILLED')}"
+        "STATUS_FILLED") == 1, f"Expected 1 filled order for party, but found: {status_list.count('STATUS_FILLED')}"
     # Get list of positions for party
     party_position = marketsTrading.GetPartyPosition(context, party_to_be_distressed, posFld="openVolume")
 

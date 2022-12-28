@@ -1,5 +1,3 @@
-import json
-
 from modules.marketTrad.marketsTrading import *
 from modules.acctsMod import accountsMod
 from modules.genMod import genesis
@@ -7,6 +5,7 @@ from modules.lnlMod.lnlMod import json_compare
 import logging
 
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 
 current_dir = pathlib.Path(__file__).parent
 mainnet_genesis_path = pathlib.Path(f"{current_dir}/mainnet/genesis.json")
@@ -64,7 +63,7 @@ def check_balances(balances):
         logging.info(f"Expect party {party_id} has balance {balance}")
         if party_id == "*":
             # reward pool
-            reward_balance = networkMod.get_api_asset_reward_pool(asset)
+            reward_balance = rewardMod.get_api_asset_reward_pool(asset)
             assert int(balance) == reward_balance
             continue
         elif party_id == "*ACCOUNT_TYPE_FEES_INFRASTRUCTURE":

@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import time
 from modules.acctsMod import accountsMod
+from modules.rewardMod import rewardMod
+from modules.rewardMod.rewardMod import get_api_rewards, setup_reward_pool
 from settings import *
 from modules.govMod import governMod
 from modules.networkMod import networkMod
@@ -87,7 +89,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
         data.append(response)
         with open(output_folder / f"partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
             json_output.write(json.dumps(data, indent=2))
-    reward_bal = networkMod.get_api_asset_reward_pool()
+    reward_bal = rewardMod.get_api_asset_reward_pool()
     logging.info(f"Final reward balance before shutdown {reward_bal}")
     logging.info("Output json data - end %s secs" % (get_time() - json_start))
 
@@ -251,7 +253,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
                       expect_rewards=True, global_greater_than=False):
     check_the_rewards_success = True
     if not skip_global:
-        reward_balance = networkMod.get_api_asset_reward_pool()
+        reward_balance = rewardMod.get_api_asset_reward_pool()
         logging.info(reward_balance)
         err_msg = f"Reward balance has not been restored {reward_balance}"
         if global_greater_than:
@@ -298,7 +300,7 @@ def check_rewards_new_lnl(checkpoint_json, traders, wait=10):
                 party_id = get_context()["pubkeys"][trader]
                 t_dels = [d for d in active_delegations if d['party'] == party_id]
                 assert len(t_dels) > 0, f"Trader {party_id} delegations were not found in checkpoint delegations: {active_delegations}"
-                rewards = networkMod.get_api_rewards(partyId=party_id)["rewards"]
+                rewards = get_api_rewards(partyId=party_id)["rewards"]
                 # For each epoch, check we have a reward of each type.
                 for e_num in range(restart_epoch, current_epoch):
                     logging.info(f"Checking rewards for epoch: {e_num}")
@@ -451,7 +453,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
 
 
 def check_rewards(reward_epoch_start, party, this_epoch=False):
-    rd = networkMod.get_rewards(party)
+    rd = rewardMod.get_rewards(party)
     if not rd:
         return 0
 
@@ -483,7 +485,7 @@ def check_can_accrue_new_rewards(context, checkpoint_delegations):
     # Check rewards again now that we're in a new epoch. This enables us to check that the networkMod is capable of handing
     # out new rewards after it restarts.
     new_epoch = networkMod.getEpochData().epoch.seq
-    networkMod.setup_reward_pool(context)
+    setup_reward_pool(context)
     # It takes some time for the rewards to go in. Not easy to reliably detects when this happens right now, so
     # just confirm we see some rewards in an epoch fairly soon.
     if new_epoch == networkMod.getEpochData().epoch.seq:

@@ -7,6 +7,7 @@ from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.govMod import governMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from settings import *
 import logging
@@ -23,7 +24,7 @@ def test_lnl_create_long_epoch(context):
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
-    networkMod.setup_reward_pool(context)
+    rewardMod.setup_reward_pool(context)
 
     stakeholder_type = ("valid_proposer", 2, int(context[network_params]['governance.proposal.updateMarket.minProposerBalance']))
     responses = networkMod.stakeholders(context, stakeholder_type, force_new=True)
@@ -81,7 +82,7 @@ def test_lnl_create_long_epoch(context):
     governMod.param_change(context, 'validators.epoch.length', '10m', proposers[1], voter=None,  enactTimeOffset=16)
     utils.wait_until_epoch_length_updated(10 * 60)
     # Make sure we have some money in the pool, so that we can expect rewards at the end of the loaded epoch.
-    networkMod.setup_reward_pool(context, wait_for_balance=True)
+    rewardMod.setup_reward_pool(context, wait_for_balance=True)
 
     lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
 

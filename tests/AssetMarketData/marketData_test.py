@@ -847,7 +847,7 @@ def test_OrdersByPartyId(context, order_param):
     )
     logging.info("Step2. Retrieve the order by party")
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.
-    ordersMod.Get_Order_ById(orderId=oid)
+    ordersMod.get_order_by_id(orderId=oid)
     # Now retrieve by party.
     request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
@@ -892,7 +892,7 @@ def test_OrdersByOrderId(
         tforce=order_param[4],
         ordtype="Limit",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,

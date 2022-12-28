@@ -172,7 +172,7 @@ def test_WithdrawAllUnParkPegged(
                                  )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
     # time.sleep(3)
-    # order = ordersMod.Get_Order_ById(ordId)
+    # order = ordersMod.get_order_by_id(ordId)
     assert (
             ordersMod.find_and_verify_order_event(context,
                                          market=context["MarketID"],
@@ -1459,7 +1459,7 @@ def test_ExpiredGTTOrder(
                                           )
     time.sleep(7)
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "38")
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
                            order,
@@ -1601,7 +1601,7 @@ def test_ExpirePartiallyFilledGTTOrder(
                                  )
     time.sleep(9)
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "15")
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
                            order,
@@ -1729,7 +1729,7 @@ def test_PartiallyFilled_IOCOrder(
     assert ord_id is not None
     time.sleep(2)
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "8")
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -2182,7 +2182,7 @@ def test_StopLimitOrderOnCloseout(
     )
     time.sleep(2)
     marketsTrading.assert_market_price(context["MarketID"], 'markPrice', "15000")
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
                            order,
@@ -2618,7 +2618,7 @@ def test_TimeExpireActivePeggedOrder(
                                          ordtype="Limit",
                                          )
     time.sleep(expireAt + 3)
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID"],
@@ -2840,7 +2840,7 @@ def test_PartiallyFilledPeggedOrder(
                                          )
             is not None
     )
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID"],

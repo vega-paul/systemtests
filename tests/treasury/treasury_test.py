@@ -2,6 +2,7 @@ import time
 import pytest
 from modules.assetsMod import astsMod
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from settings import VEGA_POOL_ADDR
@@ -46,7 +47,7 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-004
     # 0055-TREA-005
     time.sleep(2)  # make sure there is time on the CI/CD to create the reward account
-    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    initial_rewards_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
     astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
@@ -55,7 +56,7 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
-    final_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    final_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert final_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
 
 

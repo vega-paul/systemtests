@@ -16,6 +16,7 @@ from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.utils import utils, tendermint
 from modules.walletMod import walletsMod
 from modules.apiMod import apiMod
@@ -28,6 +29,7 @@ last_order_ref = None
 last_order_time = None
 
 api = apiMod.get_api()
+
 
 def limit_order_submit(context,
                        market,
@@ -44,11 +46,10 @@ def limit_order_submit(context,
                        confirm_status=True,
                        reason=None,
                        tx_err=None,
-                       return_request_command=False
+                       return_request_command=False,
+                       return_epoch=False
                        ):
-
     # check and convert price and size in case set to exponential
-
 
     pubkey = context["pubkeys"][trader]
     ord_id = None
@@ -58,8 +59,8 @@ def limit_order_submit(context,
     if expireInSecs:
         if isinstance(expireInSecs, int):
             expiresAt = (
-                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
-                + int(expireInSecs) * 1000000000
+                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
+                    + int(expireInSecs) * 1000000000
             )
         else:
             expiresAt = int(expireInSecs)
@@ -87,6 +88,7 @@ def limit_order_submit(context,
         return req
     logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    epoch_seq = networkMod.getEpochData().epoch.seq
     if "txHash" not in wallet_response:
         assert not confirm_order, f"Unexpected error for order: {wallet_response}"
         logging.info(f'txHash not in wallet_response: {wallet_response=}')
@@ -119,10 +121,17 @@ def limit_order_submit(context,
                 f"Could not find order in event stream. Checking to see if it can be found via API:"
             )
             order = Get_Order_ByRef(ord_ref)
-            raise AssertionError(f"Could not find expected order event in event log by ID. Finding by order reference found: {order}")
-        return_params = ord_ref, ord_id
+            raise AssertionError(
+                f"Could not find expected order event in event log by ID. Finding by order reference found: {order}")
+        if return_epoch:
+            return_params = ord_ref, ord_id, epoch_seq
+        else:
+            return_params = ord_ref, ord_id
     else:
-        return_params = ord_ref, None
+        if return_epoch:
+            return_params = ord_ref, None, epoch_seq
+        else:
+            return_params = ord_ref, None
     if confirm_datanode:
         Get_Order_ByRef(ord_ref)
     else:
@@ -254,8 +263,8 @@ def pegged_order_submit(
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
-                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
-                    + int(expireInSecs) * 1000000000
+                        int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
+                        + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
             else:
@@ -278,7 +287,8 @@ def pegged_order_submit(
             txHash = wallet_response['txHash']
             tx_errors = utils.find_tx_error_event_by_hash(txHash)
             assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
-            assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
+            assert error_msg in json.loads(tx_errors)["txErrEvent"][
+                "errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
 
         if confirm_order:
             logging.info(f"Confirming pegged order {ord_ref}")
@@ -305,7 +315,7 @@ def pegged_order_submit(
             break
     if confirm_order:
         assert (
-            ord_id is not None
+                ord_id is not None
         ), f"Unable to confirm pegged order from events after retries"
         return_params = ord_ref, ord_id
     else:
@@ -318,17 +328,17 @@ def pegged_order_submit(
 
 
 def Exception_Pegged_Order_Submit(
-    context,
-    trader,
-    market=None,
-    size=None,
-    side=None,
-    tforce=None,
-    ordType=None,
-    expireInSecs=None,
-    pegRef=None,
-    pegOffset=None,
-    errMsg=None,
+        context,
+        trader,
+        market=None,
+        size=None,
+        side=None,
+        tforce=None,
+        ordType=None,
+        expireInSecs=None,
+        pegRef=None,
+        pegOffset=None,
+        errMsg=None,
 ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -349,8 +359,8 @@ def Exception_Pegged_Order_Submit(
     if expireInSecs:
         if isinstance(expireInSecs, int):
             submission.expires_at = (
-                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
-                + int(expireInSecs) * 1000000000
+                    int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
+                    + int(expireInSecs) * 1000000000
             )
             # 120000000000
         else:
@@ -418,9 +428,9 @@ def wait_for_last_order_in_data_node():
     # There is another alternative where we indiscriminately sleep a few seconds when called, but that seems awful.
     # If the current solution doesn't prove good enough, we should invest more time in tracking across threads.
     orders = utils.scan_events(busEventTypeDict.get("Order")["Name"],
-                      tmout=time.time() + 0.05,  # Just long enough to go once through the loop.
-                      OnlyFirstOrder=False,  # Find everything
-                      )
+                               tmout=time.time() + 0.05,  # Just long enough to go once through the loop.
+                               OnlyFirstOrder=False,  # Find everything
+                               )
     if len(orders) > 5:
         orders = orders[-5:]
     logging.info(f"Checking that {len(orders)} orders appeared in data node.")
@@ -431,6 +441,7 @@ def wait_for_last_order_in_data_node():
             o_ref = order.split('"reference":"')[1].split('"')[0]
             Get_Order_ByRef(o_ref, timeout=5)
             logging.info(f"Found order ref: {o_ref}")
+
 
 @timefunc
 def cancel_all_market_orders(context, market, side=None):
@@ -458,12 +469,12 @@ def cancel_all_market_orders(context, market, side=None):
     logging.info(f"Cancel Orders processed in {time.time() - now}s")
 
 
-def cancel_order_request(market=None, orderId=None,) -> cmd.OrderCancellation:
+def cancel_order_request(market=None, orderId=None, ) -> cmd.OrderCancellation:
     cancellation = cmd.OrderCancellation()
     if market:
         cancellation.market_id = market
     if orderId:
-        order_status = Get_Order_ById(orderId)["status"]
+        order_status = get_order_by_id(orderId)["status"]
         if order_status in [
             "STATUS_FILLED",
             "STATUS_CANCELLED",
@@ -493,7 +504,7 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
         order_status = None
         now = time.time()
         while order_status != "STATUS_CANCELLED" and now + 10 > time.time():
-            order_status = Get_Order_ById(orderId)["status"]
+            order_status = get_order_by_id(orderId)["status"]
             if order_status == "STATUS_FILLED":
                 logging.info(f"Order filled during cancellation {orderId}")
                 break
@@ -504,7 +515,7 @@ def cancel_order(context, market=None, trader=None, orderId=None, confirm_cancel
 
 
 def Exception_Order_Cancellation(
-    context, market=None, trader=None, orderId=None, errMsg=None
+        context, market=None, trader=None, orderId=None, errMsg=None
 ):
     cancellation = cmd.OrderCancellation()
     if market:
@@ -519,12 +530,12 @@ def Exception_Order_Cancellation(
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     assert (
-        errMsg in wallet_response
+            errMsg in wallet_response
     ), f"Unable to find {errMsg} in wallet response {wallet_response}"
 
 
 def Limit_Order_Submit_Exception(
-    context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None
+        context, market, size, side, price, trader, tforce, errMsg=None, expireInSecs=None
 ):
     if expireInSecs:
         expires_at = str(
@@ -554,7 +565,7 @@ def Limit_Order_Submit_Exception(
 
 
 def Market_Order_Submit_Exception(
-    context, market, size, side, tforce, trader, errMsg=None
+        context, market, size, side, tforce, trader, errMsg=None
 ):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -613,7 +624,6 @@ def amend_order(
         precision_price = price
         precision_pegOff = pegOff
 
-
     # find latest version of order to amend
     order_to_amend = get_latest_order_version(orderId)
     assert order_to_amend is not None, f"cant find order {orderId} to amend"
@@ -650,7 +660,8 @@ def amend_order(
         txHash = wallet_response['txHash']
         tx_errors = utils.find_tx_error_event_by_hash(txHash)
         assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
-        assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
+        assert error_msg in json.loads(tx_errors)["txErrEvent"][
+            "errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
         if not confirm_amendment: return orderId
 
     if confirm_amendment and error_msg is None:
@@ -717,19 +728,18 @@ def amend_order_request(
     return amendment
 
 
-
 def Exception_Amend_Order(
-    context,
-    market,
-    trader,
-    orderId,
-    errMsg=None,
-    price=None,
-    sizeDelta=None,
-    expireInSecs=None,
-    timeInForce=None,
-    pegOff=None,
-    pegRef=None,
+        context,
+        market,
+        trader,
+        orderId,
+        errMsg=None,
+        price=None,
+        sizeDelta=None,
+        expireInSecs=None,
+        timeInForce=None,
+        pegOff=None,
+        pegRef=None,
 ):
     amend = amend_order_request(
         market=market,
@@ -749,16 +759,16 @@ def Exception_Amend_Order(
 
 
 def create_order_request(
-    marketId=None,
-    ordType=None,
-    side=None,
-    size=1,
-    tif=None,
-    ordRef=None,
-    pegOrdRef=None,
-    pegOrdOff=None,
-    errMsg=None,
-    price=None
+        marketId=None,
+        ordType=None,
+        side=None,
+        size=1,
+        tif=None,
+        ordRef=None,
+        pegOrdRef=None,
+        pegOrdOff=None,
+        errMsg=None,
+        price=None
 ) -> cmd.OrderSubmission:
     submission = cmd.OrderSubmission()
 
@@ -791,18 +801,17 @@ def create_order_request(
     return submission
 
 
-
 def Sub_Args_Order(
-    context,
-    trader,
-    marketId=None,
-    ordType=None,
-    side=None,
-    size=None,
-    tif=None,
-    pegOrdRef=None,
-    pegOrdOff=None,
-    errMsg=None,
+        context,
+        trader,
+        marketId=None,
+        ordType=None,
+        side=None,
+        size=None,
+        tif=None,
+        pegOrdRef=None,
+        pegOrdOff=None,
+        errMsg=None,
 ):
     submission = create_order_request(
         marketId=marketId,
@@ -889,11 +898,12 @@ def find_and_verify_order_event(
             logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             ord_id = Get_Order_ByRef(ordRef)['id']  # https://github.com/vegaprotocol/vega/issues/5441
             errs = utils.find_tx_errors(ord_id)
-            raise AssertionError(f"Could not find expected order event. Removing '{search_state}'.\nFound these events: {ebus_evnts}.\nFound these TX Errors: {errs}")
+            raise AssertionError(
+                f"Could not find expected order event. Removing '{search_state}'.\nFound these events: {ebus_evnts}.\nFound these TX Errors: {errs}")
 
         if not first:
             expected_events = 1 if expected_events is None else expected_events
-            assert len(ebus_evnts) >= expected_events,\
+            assert len(ebus_evnts) >= expected_events, \
                 f"Expecting at least {expected_events} order events but we only found one {ebus_evnts}"
         found = False
         exception = None
@@ -993,13 +1003,13 @@ def find_and_verify_order_event(
 
 
 def CheckLPOrderbookOrdersOnStream(
-    market,
-    trader=None,
-    liq_prov_id=None,
-    status=None,
-    only_first=True,
-    expected_events=None,
-    ebus_evnts=None,
+        market,
+        trader=None,
+        liq_prov_id=None,
+        status=None,
+        only_first=True,
+        expected_events=None,
+        ebus_evnts=None,
 ):
     if only_first is True and expected_events is not None and expected_events > 1:
         raise Exception("Cannot set both only_first to True and expected_events > 1")
@@ -1029,7 +1039,7 @@ def CheckLPOrderbookOrdersOnStream(
             else:
                 return
         assert (
-            len(ebus_evnts) >= expected_events
+                len(ebus_evnts) >= expected_events
         ), "Insufficient events found, expected {} but found {}".format(
             expected_events, len(ebus_evnts)
         )
@@ -1046,13 +1056,13 @@ def CheckLPOrderbookOrdersOnStream(
 
 
 def CheckLPsOnStream(
-    market,
-    trader=None,
-    liq_prov_id=None,
-    tx_id=None,
-    only_first=True,
-    expected_events=None,
-    ebus_evnts=None,
+        market,
+        trader=None,
+        liq_prov_id=None,
+        tx_id=None,
+        only_first=True,
+        expected_events=None,
+        ebus_evnts=None,
 ):
     if ebus_evnts is None:
         ebus_evnts = utils.scan_events(
@@ -1085,22 +1095,22 @@ def CheckLPsOnStream(
 
 
 def OrderStreamCheck(
-    context,
-    order,
-    market,
-    trader,
-    status,
-    tforce,
-    ordtype,
-    price,
-    size,
-    side,
-    remaining,
-    reason,
-    expiresAt,
-    amendVer,
-    pegOrdRef,
-    pegOrdOff,
+        context,
+        order,
+        market,
+        trader,
+        status,
+        tforce,
+        ordtype,
+        price,
+        size,
+        side,
+        remaining,
+        reason,
+        expiresAt,
+        amendVer,
+        pegOrdRef,
+        pegOrdOff,
 ):
     if market:
         if market != order.market_id:
@@ -1151,21 +1161,21 @@ def OrderStreamCheck(
 
 
 def Verify_Order(
-    context,
-    order,
-    id=None,
-    marketId=None,
-    partyId=None,
-    size=None,
-    price=None,
-    status=None,
-    remaining=None,
-    side=None,
-    tif=None,
-    kind=None,
-    reason=None,
-    version=None,
-    already_scaled=False
+        context,
+        order,
+        id=None,
+        marketId=None,
+        partyId=None,
+        size=None,
+        price=None,
+        status=None,
+        remaining=None,
+        side=None,
+        tif=None,
+        kind=None,
+        reason=None,
+        version=None,
+        already_scaled=False
 ):
     assert marketId is not None, f"To verify order, market must be supplied"
     if not already_scaled:
@@ -1185,7 +1195,7 @@ def Verify_Order(
     if partyId:
         if partyId in context["pubkeys"]:
             assert order["partyId"] == context["pubkeys"][partyId], (
-                "PartyId mismatch: %s" % order["id"]
+                    "PartyId mismatch: %s" % order["id"]
             )
         else:
             assert order["partyId"] == partyId, "PartyId mismatch: %s" % order["id"]
@@ -1195,11 +1205,11 @@ def Verify_Order(
         assert order["price"] == str(precision_price), "Price mismatch: %s" % order["id"]
     if remaining:
         assert order["remaining"] == str(precision_remaining), (
-            "Remaining mismatch: %s" % order["id"]
+                "Remaining mismatch: %s" % order["id"]
         )
     if status:
         assert order["status"] == statusDict.get(status)["Name"], (
-            "Status mismatch: %s" % order["id"]
+                "Status mismatch: %s" % order["id"]
         )
     if reason:
         assert order["reason"] == orderErrorDict.get(reason)["Name"], (
@@ -1210,15 +1220,15 @@ def Verify_Order(
         )
     if tif:
         assert order["timeInForce"] == tifDict.get(tif)["Name"], (
-            "TiF mismatch: %s" % order["id"]
+                "TiF mismatch: %s" % order["id"]
         )
     if side:
         assert order["side"] == sideDict.get(side)["Name"], (
-            "Side mismatch: %s" % order["id"]
+                "Side mismatch: %s" % order["id"]
         )
     if kind:
         assert order["type"] == orderTypeDict.get(kind)["Name"], (
-            "Type mismatch: %s" % order["id"]
+                "Type mismatch: %s" % order["id"]
         )
     if version:
         assert order["version"] == str(version), "Version mismatch"
@@ -1231,7 +1241,7 @@ def get_latest_order_version(orderId, start_ver=1):
     found_order = None
     retry_time = 30
     while now + retry_time > time.time():
-        found = Get_Order_ById(orderId, ver, assert_response=False)
+        found = get_order_by_id(orderId, ver, assert_response=False)
         if found is None and ver == 1:
             logging.info(f"Unable to find original order {orderId} {ver}")
             return None
@@ -1264,7 +1274,7 @@ def get_latest_order_by_id(orderId, assert_response=True, timeout=10):
     assert False, f"Unable to retrieve order_by_id {orderId}"
 
 
-def Get_Order_ById(orderId, ver=1, assert_response=True, all=False, timeout=10):
+def get_order_by_id(orderId, ver=1, assert_response=True, all=False, timeout=10):
     request = api.trd_v2.GetOrderRequest(order_id=orderId, version=ver)
     now = time.time()
     while now + timeout > time.time():
@@ -1282,7 +1292,7 @@ def Get_Order_ById(orderId, ver=1, assert_response=True, all=False, timeout=10):
         return None
 
 
-def Get_Order_ByRef(ref_id, timeout=15, assert_response=True):
+def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
     order = {}
     now = time.time()
     while time.time() <= now + timeout:
@@ -1291,15 +1301,18 @@ def Get_Order_ByRef(ref_id, timeout=15, assert_response=True):
             response = api.grpc_stub_trd_data_v2.ListOrders(request)
             if len(response.orders.edges) == 0:
                 continue
-            # Note: there is nothing stopping multiple orders having the same reference; how
-            #       do we know we've got the one we want?
-            order = to_json(response.orders.edges[0].node)
-        except grpc.RpcError as e:
+            else:
+
+                # Note: there is nothing stopping multiple orders having the same reference; how
+                #       do we know we've got the one we want?
+                order = to_json(response.orders.edges[0].node)
+                break
+        except IndexError or grpc.RpcError:
             time.sleep(0.2)
-        else:
-            break
     if assert_response:
-        assert order, f"Unable to retrieve ListOrdersRequest within {timeout} seconds {ref_id}"
+        if len(order) == 0:
+            logging.info(f"Order not found via {ref_id=}")
+        assert order, f"Unable to retrieve ListOrdersRequest within {timeout=} seconds {ref_id=} {order=}"
     return order
 
 
@@ -1342,14 +1355,14 @@ def OrderListHasAllFields(order):
 
 
 def VegaOrder(
-    marketId=None,
-    price=None,
-    size=None,
-    side=None,
-    ordType=None,
-    tif=None,
-    pegRef=None,
-    pegOff=None,
+        marketId=None,
+        price=None,
+        size=None,
+        side=None,
+        ordType=None,
+        tif=None,
+        pegRef=None,
+        pegOff=None,
 ):
     if pegRef and pegOff:
         vo = vega.Order(
@@ -1393,10 +1406,10 @@ def CheckOrdersAfterAuctionEnd(marketId):
         if "time_in_force" in m_orders["orders"][i]:
             if m_orders["orders"][i]["timeInForce"] == tifDict.get("GFA")["Val"]:
                 if (
-                    m_orders["orders"][i]["status"]
-                    != statusDict.get("Cancelled")["Val"]
-                    or m_orders["orders"][i]["status"]
-                    != statusDict.get("Filled")["Val"]
+                        m_orders["orders"][i]["status"]
+                        != statusDict.get("Cancelled")["Val"]
+                        or m_orders["orders"][i]["status"]
+                        != statusDict.get("Filled")["Val"]
                 ):
                     assert False, "GFA order not Cancelled/Filled: {}".format(
                         m_orders["orders"][i]
@@ -1404,13 +1417,13 @@ def CheckOrdersAfterAuctionEnd(marketId):
 
 
 def CheckOrderStatus(
-    order_id=None,
-    order_ref=None,
-    status="STATUS_ACTIVE",
+        order_id=None,
+        order_ref=None,
+        status="STATUS_ACTIVE",
 ):
     assert order_id or order_ref, "Please provide either order id or order ref."
     if order_id:
-        order = Get_Order_ById(order_id)
+        order = get_order_by_id(order_id)
     else:
         order = Get_Order_ByRef(order_ref)
     logging.info(order["status"])
@@ -1418,15 +1431,15 @@ def CheckOrderStatus(
 
 
 def LiqProvisionSubmission(
-    context,
-    marketId=None,
-    trader=None,
-    commitAmt=None,
-    fee=None,
-    sells=None,
-    buys=None,
-    ref=None,
-    error_msg=None
+        context,
+        marketId=None,
+        trader=None,
+        commitAmt=None,
+        fee=None,
+        sells=None,
+        buys=None,
+        ref=None,
+        error_msg=None
 ):
     submission = cmd.LiquidityProvisionSubmission(market_id=marketId)
     submission.fee = str(fee)
@@ -1448,7 +1461,8 @@ def LiqProvisionSubmission(
         txHash = wallet_response['txHash']
         tx_errors = utils.find_tx_error_event_by_hash(txHash)
         assert len(tx_errors) > 0, f"Cant find event TX_ERROR row containing {txHash}"
-        assert error_msg in json.loads(tx_errors)["txErrEvent"]["errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
+        assert error_msg in json.loads(tx_errors)["txErrEvent"][
+            "errMsg"], f"Error message mismatch {error_msg} in {tx_errors}"
     return wallet_response
 
 
@@ -1465,14 +1479,14 @@ def LiqProvisionCancellation(context, trader, marketId=None):
 
 
 def LiqProvisionAmendment(
-    context,
-    marketId=None,
-    trader=None,
-    commitAmt=None,
-    fee=None,
-    sells=None,
-    buys=None,
-    ref=None,
+        context,
+        marketId=None,
+        trader=None,
+        commitAmt=None,
+        fee=None,
+        sells=None,
+        buys=None,
+        ref=None,
 ):
     submission = cmd.LiquidityProvisionAmendment(market_id=marketId)
     submission.fee = str(fee)
@@ -1496,7 +1510,7 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
         return ordList
     if len(shapeL[0]) > 0:
         for i in range(len(shapeL)):
-            offset=str(shapeL[i][2])
+            offset = str(shapeL[i][2])
             if prec is not None:
                 offset_prec = marketsTrading.apply_market_precision(market=None,
                                                                     price=offset,
@@ -1515,32 +1529,35 @@ def LiqProOrderShapes(shapeL=None, market=None, prec=None):
             ordList.append(lpord)
     return ordList
 
+
 def provide_default_liquidity(context, market, proposer):
-    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    assetId = marketsTrading.get_market(marketId=market)["tradableInstrument"]["instrument"]["future"][
+        "settlementAsset"]
     liqProv = marketsTrading.default_liq_profile(assetId)
     result = ProvideLiquidity(context,
-                     marketId=market,
-                     trader=proposer,
-                     commitment=liqProv.get("commitment"),
-                     fee=liqProv.get("fee"),
-                     buyshape=liqProv.get("bshape"),
-                     sellshape=liqProv.get("shape"),
-                     ref='default_liqprov',
-                     already_scaled=True)
+                              marketId=market,
+                              trader=proposer,
+                              commitment=liqProv.get("commitment"),
+                              fee=liqProv.get("fee"),
+                              buyshape=liqProv.get("bshape"),
+                              sellshape=liqProv.get("shape"),
+                              ref='default_liqprov',
+                              already_scaled=True)
     utils.scan_events("BUS_EVENT_TYPE_LIQUIDITY_PROVISION", marketId=market, tx_hash=result["txHash"])
     return result
 
+
 def ProvideLiquidity(
-    context,
-    marketId=None,
-    trader=None,
-    commitment=None,
-    fee=None,
-    buyshape=None,
-    sellshape=None,
-    ref="",
-    already_scaled=False,
-    error_msg=None
+        context,
+        marketId=None,
+        trader=None,
+        commitment=None,
+        fee=None,
+        buyshape=None,
+        sellshape=None,
+        ref="",
+        already_scaled=False,
+        error_msg=None
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
@@ -1564,14 +1581,14 @@ def ProvideLiquidity(
 
 
 def AmendLiquidity(
-    context,
-    marketId=None,
-    trader=None,
-    commitment=None,
-    fee=None,
-    buyshape=None,
-    sellshape=None,
-    ref="",
+        context,
+        marketId=None,
+        trader=None,
+        commitment=None,
+        fee=None,
+        buyshape=None,
+        sellshape=None,
+        ref="",
 ):
     bshp = LiqProOrderShapes(buyshape, market=marketId)
     sshp = LiqProOrderShapes(sellshape, market=marketId)
@@ -1591,9 +1608,9 @@ def AmendLiquidity(
 
 
 def CancelLiquidity(
-    context,
-    trader,
-    marketId=None,
+        context,
+        trader,
+        marketId=None,
 ):
     LiqProvisionCancellation(context, trader, marketId=marketId)
 
@@ -1605,12 +1622,11 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
     for bs in bsList:
         for ordId in lpd.get(bs):
             if ordId != "":
-                response = catch_rpc_error(lambda: Get_Order_ById(ordId))
+                response = catch_rpc_error(lambda: get_order_by_id(ordId))
                 if isinstance(response, dict):
                     assert (
-                        response.get("status") == statusDict[status]["Name"]
+                            response.get("status") == statusDict[status]["Name"]
                     ), response
-
 
 
 def estimate_fee(req):
@@ -1642,8 +1658,8 @@ def catch_rpc_error(func):
         return func()
     except grpc.RpcError as e:
         if (
-            e.code() == grpc.StatusCode.INTERNAL
-            or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                e.code() == grpc.StatusCode.INTERNAL
+                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
         ):
             exceptionHandler.get_status_metadata(e)
         else:
@@ -1671,41 +1687,41 @@ def leave_price_mon_auction(context, marketId):
     market_details = marketsTrading.get_market(marketId=marketId)
     asset = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
     marketsTrading.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
-                      asset_to_deposit=asset)
+                           asset_to_deposit=asset)
     _tr = context['liquidity_providers']
     order_profile_dict = [
         {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
         {"market": marketId, 'size': 5, 'price': mid_price, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'}]
-    order_list =utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
     assert marketsTrading.market_check(marketId) is None
 
 
 def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100, asset_to_use='AssetID'):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    marketsTrading.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True,
-                      asset_to_deposit=asset_to_use)
+    marketsTrading.traders(context, trader_type='liquidity_providers', count=2, update_balance=True,
+                           asset_to_deposit=asset_to_use)
     _tr = context['liquidity_providers']
 
     logging.info(f"Lets now create orders to price price and liquidity")
-    order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
-                          {"market": marketId, 'size':5, 'price':951, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
-                          {"market": marketId, 'size':5, 'price':900, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
-                          {"market": marketId, 'size':5, 'price':1200, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
-                          {"market": marketId, 'size':1, 'price':bestBid, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
-                          {"market": marketId, 'size':1, 'price':bestAsk, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'}]
-    order_list =utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
+    order_profile_dict = [
+        {"market": marketId, 'size': 5, 'price': 1001, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 5, 'price': 951, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 5, 'price': 900, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 5, 'price': 1200, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 1, 'price': bestBid, 'side': 'Buy', 'trader': _tr[0], 'tforce': 'GTC'},
+        {"market": marketId, 'size': 1, 'price': bestAsk, 'side': 'Sell', 'trader': _tr[1], 'tforce': 'GTC'}]
+    order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
     # one pair of orders should have matched so we wait for that
     passive_id = order_list[0][1]
     aggressive_id = order_list[1][1]
     marketsTrading.wait_for_trade(marketId, passive_id, aggressive_id, wait_time=60)
+    marketsTrading.market_check(marketId)
 
     marketsTrading.market_check(marketId)
 
 
-
 def GetOrdersByParty(pubkey, expected=False, wait=20):
-
     if pubkey is None:
         request = api.trd_v2.ListOrdersRequest()
     else:
@@ -1730,6 +1746,7 @@ def GetOrdersByParty(pubkey, expected=False, wait=20):
     else:
         return None
 
+
 @timefunc
 def reset_market(context,
                  market,
@@ -1741,7 +1758,6 @@ def reset_market(context,
                  recursive=False,
                  asset_to_use='AssetID',
                  traders=None):
-
     if traders is None:
         try:
             traders = context['traders']
@@ -1807,7 +1823,8 @@ def reset_market(context,
             # By *this* point, however, data-node has had 5 seconds to catch up, and a single recursive call will allow
             # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
             # after here, it's like a sign that something is actually wrong.
-            logging.info("Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
+            logging.info(
+                "Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
             context['cancel_traders'] = original_cancel_traders
             reset_market(context,
                          market=market,
@@ -1963,14 +1980,14 @@ def WaitForMarketTradesCount(market, count, timeout=10):
 
     assert False, f"failed to observe {count} trades for {market}"
 
-def batch_transaction_submit(
-    context,
-    trader,
-    create_orders: Optional[List[cmd.OrderSubmission]] = None,
-    amend_orders: Optional[List[cmd.OrderAmendment]] = None,
-    cancel_orders: Optional[List[cmd.OrderCancellation]] = None
-    ) -> str:
 
+def batch_transaction_submit(
+        context,
+        trader,
+        create_orders: Optional[List[cmd.OrderSubmission]] = None,
+        amend_orders: Optional[List[cmd.OrderAmendment]] = None,
+        cancel_orders: Optional[List[cmd.OrderCancellation]] = None
+) -> str:
     submission = cmd.BatchMarketInstructions(
         cancellations=cancel_orders,
         amendments=amend_orders,
@@ -1982,7 +1999,7 @@ def batch_transaction_submit(
             submission, including_default_value_fields=True
         )
     }
-    
+
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     if "txHash" not in wallet_response:
         return wallet_response
@@ -2014,7 +2031,8 @@ def fund_insurance_bal_by_closeout(context,
             if oracle is None:
                 market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset)
             else:
-                market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset, oracle=oracle)
+                market = governMod.Market(context, proposer, rmod_tau=0.01, rmodp_r=0, rmodp_sgm=1.2, assetId=asset,
+                                          oracle=oracle)
             market.propose(proposer=proposer)
             reset_market(context, market.id)
 
@@ -2025,7 +2043,7 @@ def fund_insurance_bal_by_closeout(context,
     designated_loser = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True,
                                               deposit_amount=180000, trader_type='designated_loser')
 
-    traders= [sell_provider[0], buy_provider[0], designated_loser[0]]
+    traders = [sell_provider[0], buy_provider[0], designated_loser[0]]
     g = accountsMod.get_balances(traders, type='General', asset=asset)
     m = accountsMod.get_balances(traders, type='Margin', asset=asset)
     b = accountsMod.get_balances(traders, type='Bond', asset=asset)
@@ -2033,12 +2051,12 @@ def fund_insurance_bal_by_closeout(context,
     logging.info(f"{g=} {m=} {b=}")
 
     _, sell_provider_1 = limit_order_submit(context, market=market.id, size=290, price=960, side="Sell",
-                                                      trader=sell_provider[0], tforce="GTC", ord_ref='sell-provider-1')
+                                            trader=sell_provider[0], tforce="GTC", ord_ref='sell-provider-1')
     _, buy_provider_1 = limit_order_submit(context, market=market.id, size=1, price=950, side="Buy",
-                                                     trader=buy_provider[0], tforce="GTC", ord_ref='buy-provider-1')
+                                           trader=buy_provider[0], tforce="GTC", ord_ref='buy-provider-1')
     _, designated_loser_ref_1 = limit_order_submit(context, market=market.id, size=290, price=960, side="Buy",
-                                                             trader=designated_loser[0], tforce="GTC",
-                                                             ord_ref='designated_loser_ref_1')
+                                                   trader=designated_loser[0], tforce="GTC",
+                                                   ord_ref='designated_loser_ref_1')
 
     marketsTrading.wait_for_trade(market.id, ord1=sell_provider_1, ord2=designated_loser_ref_1)
 
@@ -2046,20 +2064,21 @@ def fund_insurance_bal_by_closeout(context,
     m2 = accountsMod.get_balances(traders, type='Margin', asset=asset)
     b2 = accountsMod.get_balances(traders, type='Bond', asset=asset)
 
-
-    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(marketId=market.id, acctype="Insurance", asset=asset, operator='>', balance=0)
-    assert insurance_pool_bal>0, f"Insurance balance for {market.id} is zero"
+    insurance_pool_bal = accountsMod.wait_for_market_acc_balance(marketId=market.id, acctype="Insurance", asset=asset,
+                                                                 operator='>', balance=0)
+    assert insurance_pool_bal > 0, f"Insurance balance for {market.id} is zero"
     logging.info(f"{insurance_pool_bal=}")
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "General", asset, 0)
     accountsMod.WaitUpdatePartyAccountBal(context, designated_loser[0], "Margin", asset, 0)
     return market.id, insurance_pool_bal
+
 
 def wait_for_lp_status(context, market, status='STATUS_STOPPED', timeout=10):
     """
     Iterate over LP orders in market and ensure all match expected status
     """
     now = time.time()
-    while now+timeout>time.time():
+    while now + timeout > time.time():
         found_diff_status = False
         all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
         for node in all_lp_for_market.get('liquidityProvisions').get('edges'):
@@ -2070,5 +2089,4 @@ def wait_for_lp_status(context, market, status='STATUS_STOPPED', timeout=10):
             # all match so lets return
             return
     raise AssertionError(f"Unable to confirm LP orders are all at {status=} {market=}")
-
 

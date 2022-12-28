@@ -229,7 +229,7 @@ def test_PriceOrderAmendment(
     find_and_verify_order_event,
     limit_order_submit,
     amend_order,
-    Get_Order_ById,
+    get_order_by_id,
     Verify_Order,
     GetMarkPrice,
 ):
@@ -274,7 +274,7 @@ def test_PriceOrderAmendment(
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,

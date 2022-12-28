@@ -292,30 +292,6 @@ class Transfers:
                                                            transfer_factor="1",
                                                            reward_market_list=reward_market_list)
 
-    def check_reward_payouts_from_events(self, event_type=None, max_wait=15, party_id=None, amount=None,
-                                         reward_type=None, market_id=None,
-                                         asset_id=None, percentage_reward=None, expected_events=None):
-
-        if amount is None and asset_id is None:
-            search_list = [party_id]
-        else:
-            search_list = [party_id, amount, asset_id, reward_type, market_id]
-        reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                           tmout=time.time() + max_wait,
-                                           search_list=search_list
-                                           )
-        # Assert the data
-        if expected_events == 0:
-            assert reward_payouts == [], f"Expected no events BUT received {reward_payouts}"
-        else:
-            for reward_payout in reward_payouts:
-                logging.info(f"Reward Payout is {reward_payout}")
-                reward_payout = json.loads(reward_payout)
-                assert reward_payout["rewardPayout"]["party"] == party_id
-                assert reward_payout["rewardPayout"]["asset"] == asset_id
-                assert reward_payout["rewardPayout"]["amount"] == amount
-                assert reward_payout["rewardPayout"]["percentOfTotalReward"] == percentage_reward
-
 
 def get_transfer_requests_for_party(party_id=None, is_to=None, is_from=None, expected_no_of_transfers=None,
                                     expected_status=None):

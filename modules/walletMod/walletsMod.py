@@ -520,7 +520,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
     wallet = WalletClient(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
-        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
         return r.text
     else:
         stats = networkMod.get_api_statistics()

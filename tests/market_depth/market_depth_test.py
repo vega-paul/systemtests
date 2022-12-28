@@ -7,7 +7,7 @@ from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
 from modules.utils import utils
-from modules.orderMod.ordersMod import Get_Order_ById
+from modules.orderMod.ordersMod import get_order_by_id
 from modules.utils.enums import OrderSide
 
 @pytest.mark.asyncio
@@ -523,7 +523,7 @@ async def test_market_liquidity_orders(context):
     liquidity_order_ids = [item.get('id') for item in initial_market_orders if item.get('liquidityProvisionId') != '']
 
     for id in liquidity_order_ids:
-        order = Get_Order_ById(id)
+        order = get_order_by_id(id)
 
         if order.get('side') == OrderSide.SIDE_BUY.value:
             liquidity_orders['initial_buy_liquidity_order'] = order
@@ -549,7 +549,7 @@ async def test_market_liquidity_orders(context):
     liquidity_order_ids = [item.get('id') for item in updated_market_orders if item.get('liquidityProvisionId') != '']
 
     for id in liquidity_order_ids:
-        order = Get_Order_ById(id)
+        order = get_order_by_id(id)
 
         if order.get('side') == OrderSide.SIDE_BUY.value:
             liquidity_orders['updated_buy_liquidity_order'] = order

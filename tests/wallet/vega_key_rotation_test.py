@@ -1,19 +1,17 @@
 import pytest
 import secrets
-
-from modules.govMod import governMod
 from modules.lnlMod import lnlMod
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule import network
 from modules.utils import utils
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from modules.govMod import governMod
 from modules.vegacapsule.network import MultiSigControlContract, Network
 from settings import *
 from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
 
-from tests.rewards.test_rewards import fund_global_reward_account, check_reward_payouts_from_events
 
 api = get_api()
 
@@ -460,11 +458,11 @@ def test_reward_and_delegations_after_rotation(context):
 
 
     logging.info("0067-KEYS-006 check rewards are still produced")
-    fund_global_reward_account(context=context, token_amount=1)
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
     epoch_seq = networkMod.get_api_epoch_data()['seq']
     utils.pause_until_new_epoch()
     for n in networkMod.get_node_details():
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=networkMod.return_VEGA_asset_details()[1])
 

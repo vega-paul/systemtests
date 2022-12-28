@@ -239,7 +239,7 @@ def test_RepriceLPOrders(
     assert len(lpdict.get("sells")) == 2
 
     # Fetch and verify orders
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[0], all=True)
+    order = ordersMod.get_order_by_id(lpdict.get("sells")[0], all=True)
     latest_order = ordersMod.get_latest_order_by_id(order['id'])
     ordersMod.Verify_Order(
         context,
@@ -253,7 +253,7 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
+    order = ordersMod.get_order_by_id(lpdict.get("sells")[1])
     latest_order = ordersMod.get_latest_order_by_id(order['id'])
     ordersMod.Verify_Order(
         context,
@@ -267,7 +267,7 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
+    order = ordersMod.get_order_by_id(lpdict.get("buys")[0])
     ordersMod.Verify_Order(
         context,
         order,
@@ -280,7 +280,7 @@ def test_RepriceLPOrders(
         kind="Limit",
     )
 
-    order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
+    order = ordersMod.get_order_by_id(lpdict.get("buys")[1])
     ordersMod.Verify_Order(
         context,
         order,

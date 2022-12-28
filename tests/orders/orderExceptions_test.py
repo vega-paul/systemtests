@@ -409,7 +409,7 @@ def test_AmendZeroPriceGTCOrder(
                                     sizeDelta=0
                                     )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -464,7 +464,7 @@ def test_AmendNegPriceGTCOrder(
                                     orderId=ord_id,
                                     price=-1,
                                     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
                            order,
@@ -538,7 +538,7 @@ def test_AmendExpiredGTTOrder(
     # Ensure no change after a little time passes (i.e: amend really was rejected)
     time.sleep(2)
     # Check if the Order has been amended
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -601,7 +601,7 @@ def test_AmendSizePartiallyFilledIOCOrder(
                           error_msg="OrderError: Invalid Order ID",
                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -932,7 +932,7 @@ def test_InvalidTimestampGTT(
                                               tforce="GTT",
                                               ordtype="Limit",
                                               )
-        order = ordersMod.Get_Order_ById(ord_id)
+        order = ordersMod.get_order_by_id(ord_id)
         ordersMod.Verify_Order(context,
                                order,
                                id=ord_id,
@@ -1081,7 +1081,7 @@ def test_AmendGTC_IOC_FOK_Order(
                           error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1128,7 +1128,7 @@ def test_AmendGTT_IOC_FOK_Order(
                           error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1672,7 +1672,7 @@ def test_Amend_Pegged_InvalidTForce_Active(
                           timeInForce=order_param["amnd_tif"],
                           error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=market,
@@ -1809,7 +1809,7 @@ def test_Amend_To_Pegged(
                           pegOff=order_param[5],
                           )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID"],
@@ -1945,7 +1945,7 @@ def test_GetNonExistOrderVersion(
                           market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=10
                           )
     time.sleep(2)
-    order = ordersMod.Get_Order_ById(orderId=ord_id, ver=5)
+    order = ordersMod.get_order_by_id(orderId=ord_id, ver=5)
     assert "order not found" in order
 
 
@@ -2070,7 +2070,7 @@ def test_Amend_Pegged_FailPrice_Active(
                           expireInSecs=60,
                           )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID"],

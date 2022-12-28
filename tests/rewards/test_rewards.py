@@ -6,16 +6,13 @@ import pytest
 import grpc
 import json
 from decimal import *
-import json
-
 from modules.networkMod import networkMod
+from modules.rewardMod import rewardMod
 from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict
-from modules.assetsMod import astsMod
-from modules.transferMod import transferMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.vegacapsule.network import Network
 from modules.vegacapsule import vega_commands, network
@@ -63,7 +60,7 @@ def test_epoch_main_loop(context):
         reset_epoch_length = True
         utils.reset_epoch(context, epoch_len='1m')
         validators_epoch_length = '1m'
-    networkMod.setup_reward_pool(context, wait_for_balance=True)
+    rewardMod.setup_reward_pool(context, wait_for_balance=True)
 
     context['mismatches'] = 0
     rewards_eth_wallet = main_eth_account
@@ -287,7 +284,7 @@ def test_epoch_main_loop(context):
                             f"Found GetRewardDetailsResponse containing {party} reward details for {node_epoch}")
                         waiting_for_epoch = False
                         parties_payment_for_epoch = Decimal(
-                            check_reward_Details(node_epoch, party, pper, core_reward_details, context))
+                            rewardMod.check_reward_Details(node_epoch, party, pper, core_reward_details, context))
                         total_parties_payment_for_epoch += parties_payment_for_epoch
 
                         logging.info(
@@ -365,7 +362,7 @@ def test_rewards_minimum_validator_stake(context):
     utils.pause_until_new_epoch()
 
     # Now that we are in a fresh epoch , fund the global rewards account
-    fund_global_reward_account(context=context, token_amount=120)
+    rewardMod.fund_global_reward_account(context=context, token_amount=120)
 
     # Wait for another epoch for the rewards payouts to happen
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -377,7 +374,7 @@ def test_rewards_minimum_validator_stake(context):
     node_details = networkMod.get_node_details()
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
 
@@ -401,7 +398,7 @@ def test_rewards_minimum_validator_stake(context):
     utils.pause_until_new_epoch()
 
     # Top up the rewards pool
-    fund_global_reward_account(context=context, token_amount=100)
+    rewardMod.fund_global_reward_account(context=context, token_amount=100)
 
     # Wait for a fresh epoch
     for i in range(0, 3):
@@ -410,7 +407,7 @@ def test_rewards_minimum_validator_stake(context):
         node_details = networkMod.get_node_details()
         # Iterate through the node details and ensure reward payouts are NOT made
         for n in node_details:
-            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+            rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                              asset_id=vega_asset_id, expected_events=0)
 
@@ -468,7 +465,7 @@ def test_rewards_validator_delegation_share(context):
     utils.pause_until_new_epoch()
 
     # Now that we are in a fresh epoch , fund the global rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for another epoch for the rewards payouts to happen
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -480,20 +477,20 @@ def test_rewards_validator_delegation_share(context):
     node_details = networkMod.get_node_details()
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
     # Iterate through the  traders and ensure reward payouts are made
     for i in range(0, 1):
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
@@ -507,7 +504,7 @@ def test_rewards_validator_delegation_share(context):
     utils.pause_until_new_epoch()
 
     # Now that we are in a fresh epoch , fund the global rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch for the rewards to be paid out
     val_rewards_delegation_share = float(networkMod.return_network_param("reward.staking.delegation.delegatorShare"))
@@ -518,21 +515,21 @@ def test_rewards_validator_delegation_share(context):
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
     # Iterate through the  traders and ensure NO reward payouts are made
     for i in range(0, 1):
         logging.info(f"Rewards Trader {i} is {context['pubkeys'][context['rewards_trader'][i][0]]}")
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id, expected_events=0)
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id, expected_events=0)
@@ -548,7 +545,7 @@ def test_rewards_validator_delegation_share(context):
     utils.pause_until_new_epoch()
 
     # Now that we are in a fresh epoch , fund the global rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch for the rewards to be paid out
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -557,20 +554,20 @@ def test_rewards_validator_delegation_share(context):
     # Iterate through the node details and ensure reward payouts are made
     # Wait for Zohar's response and then update test
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
     # Iterate through the  traders and ensure reward payouts are made
     for i in range(0, 1):
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
@@ -584,7 +581,7 @@ def test_rewards_validator_delegation_share(context):
     utils.pause_until_new_epoch()
 
     # Now that we are in a fresh epoch , fund the global rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch for the rewards to be paid out
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -592,20 +589,20 @@ def test_rewards_validator_delegation_share(context):
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
     # Iterate through the  traders and ensure reward payouts are made
     for i in range(0, 1):
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards",
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards",
                                          party_id=context["pubkeys"][context["rewards_trader"][i][0]],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
@@ -645,7 +642,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
 
     # All nodes have equal delegations, now fund the reward pool
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch for the rewards to be paid out
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -653,10 +650,10 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
@@ -672,7 +669,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     utils.pause_until_new_epoch()
 
     # Top up the rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Identify the ersatz validator
     node_details = networkMod.get_node_details()
@@ -687,20 +684,20 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     utils.pause_until_new_epoch()
 
     # Ensure the ersatz validator gets reward payments
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+    rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                      asset_id=vega_asset_id)
-    check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
+    rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=ersatz_validator_pub_key,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                      asset_id=vega_asset_id)
 
     # Iterate through the node details and ensure NO reward payouts are made for the TM validators
     for n in node_details:
         if n["pubKey"] != ersatz_validator_pub_key:
-            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+            rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                              asset_id=vega_asset_id, expected_events=0)
-            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+            rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                              asset_id=vega_asset_id, expected_events=0)
 
@@ -746,7 +743,7 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
 
     # All nodes have equal delegations, now fund the reward pool
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch for the rewards to be paid out
     epoch_seq = networkMod.getEpochData().epoch.seq
@@ -754,10 +751,10 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
 
     # Iterate through the node details and ensure reward payouts are made
     for n in node_details:
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                          asset_id=vega_asset_id)
-        check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                          epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                          asset_id=vega_asset_id)
 
@@ -819,17 +816,17 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
     utils.pause_until_new_epoch()
 
     # Top up the rewards account
-    fund_global_reward_account(context=context, token_amount=12)
+    rewardMod.fund_global_reward_account(context=context, token_amount=12)
 
     # Wait for a fresh epoch
     epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
 
     # Ensure reward payouts are made for the demoted node i.e. the new ersatz validator
-    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
+    rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                      asset_id=vega_asset_id)
-    check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
+    rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=validator_to_be_demoted_pk,
                                      epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                      asset_id=vega_asset_id)
 
@@ -838,10 +835,10 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
     node_details = networkMod.get_node_details()
     for n in node_details:
         if n["pubKey"] != validator_to_be_demoted_pk:
-            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+            rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
                                              asset_id=vega_asset_id, expected_events=0)
-            check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
+            rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=n["pubKey"],
                                              epoch_seq=epoch_seq, reward_type="ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
                                              asset_id=vega_asset_id, expected_events=0)
 
@@ -1078,63 +1075,6 @@ def get_validator_score(node_details, node_id, totalStake, minVal, numVall, comp
     return linearScore, totalValScore
 
 
-def get_reward_amount_party_epoch(epoch, party):
-    node_details = networkMod.get_node_details()
-    for n in node_details:
-        waiting_for_epoch = True
-        party_pubKey = n["pubKey"]
-        if party_pubKey == party:
-            while waiting_for_epoch:
-                try:
-                    logging.debug(f"API request GetRewardDetails {party}")
-                    reward_req = trd_v2.ListRewardsRequest(party_id=party)
-                    response = api.grpc_stub_trd_data_v2.ListRewards(reward_req)
-                except grpc.RpcError as rpc_error:
-                    if rpc_error.code() == grpc.StatusCode.UNKNOWN:
-                        logging.info(rpc_error.args[0].details)
-                        time.sleep(1)
-                        continue
-                    else:
-                        logging.info(f"grpc error reading GetRewardDetails {reward_req}")
-                        return False
-                rd = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.rewards.edges]
-                logging.debug(f"Processing GetRewardDetailsResponse to find {epoch}")
-                found_epoch_object = False
-                for core_reward_details in rd:
-                    if int(core_reward_details["epoch"]) == int(epoch):
-                        found_epoch_object = True
-                        logging.debug(
-                            f"Found GetRewardDetailsResponse containing {party} reward details for {epoch}")
-                        waiting_for_epoch = False
-                        reward_amount = int(core_reward_details["amount"])
-                        logging.info(
-                            f"***Core rewards for Epoch {epoch} pk={party} amount {reward_amount} ")
-                        return reward_amount
-                        break
-                if not found_epoch_object:
-                    logging.info(f"Cant find {int(epoch)} in GetRewardDetails response {rd}")
-                    return -1
-
-
-def check_reward_Details(node_epoch, party, percent,
-                         core_reward_details,
-                         context):
-    amount = Decimal(core_reward_details["amount"])
-    logging.debug(f"Processing reward payment {amount}")
-    # we found epoch reward payment for party - check percentage reward payment
-    core_reward_per = core_reward_details["percentageOfTotal"]
-
-    logging.info(
-        f"***Test rewards calculated for Epoch {node_epoch} pk={party} val% {percent} Reward {amount}")
-    logging.info(
-        f"***Core rewards retrieved  for Epoch {node_epoch} pk={party} val% {core_reward_per} Reward {amount}")
-
-    if round(float(core_reward_per), 2) != round(float(percent), 2):
-        logging.info('MISMATCH')
-        context['mismatches'] += 1
-        # sys.exit(1)
-    return amount
-
 
 def submit_delegation(
         context,
@@ -1158,77 +1098,6 @@ def reset_network_param(network_param_name,
                         context):
     governMod.param_change(context, network_param_name, network_param_value)
 
-
-def fund_global_reward_account(context, token_amount=None):
-    # Fund the global rewards account
-    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    transfer_from_account = context["rewards_trader"][0][0]
-    transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
-    wanted_amount = astsMod.scale_to_asset_decimal_places(asset=vega_asset_id, amount=token_amount)
-
-    # sometimes a tiny crumb of vega can be left in the rewards account from the previous epoch so we adjust
-    # the transfer amount to account because most down stream asserts expect exactly total_amount was added to
-    # account
-    current_balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
-    transfer_amount = wanted_amount - current_balance
-    logging.info(f"transferring {transfer_amount} into global account, current balance is {current_balance}")
-    assert transfer_amount >= 0, f"cannot set global reward account to {wanted_amount}, ass current balance is {current_balance} "
-
-
-
-    # All set - perform the transfer
-    transfers = transferMod.Transfers(
-                                     transfer_from_account=transfer_from_account,
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_asset=vega_asset_id,
-                                     transfer_to_account_type="Reward",
-                                     transfer_amount=str(transfer_amount))
-
-    transfers.transfer_oneoff()
-
-    # Check for Balances after Transfer
-    i = 0
-    while i < 20:
-        balance = networkMod.get_api_asset_reward_pool(asset=vega_asset_id)
-        if balance >= wanted_amount:
-            break
-        time.sleep(0.2)
-        i += 1
-    assert abs(
-        balance - wanted_amount) < 5, f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}"
-
-
-def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None, epoch_seq=None,
-                                     reward_type=None, market_id=None, amount=None,
-                                     asset_id=None, percentage_reward=None, expected_events=None):
-    search_list = [
-        f'"party":"{party_id}',
-        f'"epochSeq":"{str(epoch_seq)}',
-        f'"asset":"{asset_id}',
-        f'"rewardType":"{reward_type}',
-    ]
-
-    reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                       tmout=time.time() + max_wait,
-                                       search_list=search_list
-                                       )
-
-    # Assert the data
-    if expected_events == 0:
-        assert reward_payouts == [], f"Expected no events BUT received {reward_payouts}"
-    else:
-        assert len(reward_payouts) > 0, f"Expected at least 1 event BUT received NONE {reward_payouts}"
-        for reward_payout in reward_payouts:
-            logging.info(f"Reward Payout is {reward_payout}")
-            reward_payout = json.loads(reward_payout)
-            assert reward_payout["rewardPayout"]["party"] == party_id
-            assert reward_payout["rewardPayout"]["asset"] == asset_id
-            assert reward_payout["rewardPayout"]["epochSeq"] == str(epoch_seq)
-            assert reward_payout["rewardPayout"]["rewardType"] == reward_type
-            if amount is not None:
-                assert reward_payout["rewardPayout"]["amount"] == str(amount), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
-            if percentage_reward is not None:
-                assert reward_payout["rewardPayout"]["percentOfTotalReward"] == str(percentage_reward)
 
 
 def undelegate_all_validator_self_delegations(context=None, amount=None):

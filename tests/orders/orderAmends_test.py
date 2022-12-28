@@ -86,7 +86,7 @@ context, order_param
         market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -468,7 +468,7 @@ def test_Amend_Pegged_TForce_Parked(
         is not None
     )
     time.sleep(6)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -759,7 +759,7 @@ def test_AmendExpPeristParkPeggedOrder(
         is not None
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId_1)
+    order = ordersMod.get_order_by_id(ordId_1)
     ordersMod.Verify_Order(context,
         order,
         id=ordId_1,
@@ -1088,7 +1088,7 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -1173,7 +1173,7 @@ def test_AmendPartFillMarketGTCGTT(
         expireInSecs=expiresAt,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -1210,7 +1210,7 @@ def test_AmendPartFillMarketGTCGTT(
         is not None
     )
     # time.sleep(3)
-    # order = ordersMod.Get_Order_ById(ord_id)
+    # order = ordersMod.get_order_by_id(ord_id)
     # print(order)
     # ordersMod.Verify_Order(context,order, id=ord_id,
     #              marketId=context["MarketID"],
@@ -1256,7 +1256,7 @@ context
         sizeDelta=10,
         price=5,
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1325,7 +1325,7 @@ def test_AmendSubExpireTimeGTTOrder(
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1401,7 +1401,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1469,7 +1469,7 @@ def test_AmendPriceGTCOrder(
                                                   )
             is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1498,7 +1498,7 @@ def test_AmendPriceGTCOrder(
                                                   )
             is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=3)
+    order = ordersMod.get_order_by_id(ord_id, ver=3)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1553,7 +1553,7 @@ def test_AmendSizeIncreaseGTCOrder(
             is not None
     )
     logging.info("Step3. Order is stored with the new size")
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
     ordersMod.Verify_Order(
         context,
         order,
@@ -1619,7 +1619,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1693,7 +1693,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1758,7 +1758,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1804,7 +1804,7 @@ context
     ordersMod.amend_order(context,
         market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, price=3150
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1878,7 +1878,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -1941,7 +1941,7 @@ context
     ordersMod.amend_order(context,
         market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=3000
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2011,7 +2011,7 @@ context
     )
     assert r.status_code == 403
     assert r.text == '{"error":"the public key is tainted","details":null}'
-    # response = ordersMod.Get_Order_ById(ord_id)
+    # response = ordersMod.get_order_by_id(ord_id)
     # print(response)
 
 
@@ -2049,7 +2049,7 @@ context
     )
     # price=500000)
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2126,7 +2126,7 @@ context
         ordtype="Limit",
         amendVer="2",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2191,7 +2191,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2267,7 +2267,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2333,7 +2333,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2408,7 +2408,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2496,7 +2496,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -2573,7 +2573,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -2646,7 +2646,7 @@ context
         sizeDelta=2,
         timeInForce="Unspecified",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -2711,7 +2711,7 @@ context
     ordersMod.amend_order(context,
         market=context["MarketID"], trader=context["traders"][2], orderId=ord_id, sizeDelta=2
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2765,7 +2765,7 @@ context
         sizeDelta=5,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2821,7 +2821,7 @@ context
         sizeDelta=-9,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -2868,7 +2868,7 @@ def test_amend_all_fields_on_pegged_order(context,
     # Now amend all fields at once.
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1, pegOff=2, pegRef="bestBidPrice",
                           timeInForce="GTT", expireInSecs=order_param[0], status=order_param[1])
-    logging.info(f"Found this order at: {ordersMod.Get_Order_ById(orderId=oid_1)}")
+    logging.info(f"Found this order at: {ordersMod.get_order_by_id(orderId=oid_1)}")
     ordersMod.find_and_verify_order_event(context, market=market, trader=traders[0], ordRef=oref_1, size=2, side="Buy",
     status=order_param[1], pegOrdOff=2, pegOrdRef="bestBidPrice", price=order_param[2], amendVer=2)
 
@@ -2925,7 +2925,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3001,7 +3001,7 @@ context
     # CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=48951,
     #                     initMargin=58741, searchLev=53846, collRelLev=68531)
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3079,7 +3079,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3167,7 +3167,7 @@ context
             is not None
         )
         # time.sleep(5)
-        # order = ordersMod.Get_Order_ById(ord_id)
+        # order = ordersMod.get_order_by_id(ord_id)
         # ordersMod.Verify_Order(context,order, id=ord_id,
         #              marketId=context["MarketID"],
         #              partyId=order_batch[i][3],
@@ -3232,7 +3232,7 @@ context
         errMsg="cannot amend to time in force GFA",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3295,7 +3295,7 @@ context
         expireInSecs=expireAt,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3355,7 +3355,7 @@ context
         errMsg="cannot amend to time in force GFN",
         timeInForce="GFN",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3415,7 +3415,7 @@ context
         expireInSecs=expireAt,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3467,7 +3467,7 @@ context
         timeInForce="GTC",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3603,7 +3603,7 @@ context
     )
     assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 5
     time.sleep(8)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
     ordersMod.Verify_Order(context,
         order,
@@ -3664,11 +3664,11 @@ def test_check_amends_updated_at_updated_when_no_change(context,
         tforce="GTC",
         price=950,
     )
-    order = ordersMod.Get_Order_ById(orderId=oid_1)
+    order = ordersMod.get_order_by_id(orderId=oid_1)
     updated_at = int(order['updatedAt'])
     logging.info(f"Found {order}")
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=0, timeInForce="GTC", price=950)
-    order = ordersMod.Get_Order_ById(orderId=oid_1, ver=2)
+    order = ordersMod.get_order_by_id(orderId=oid_1, ver=2)
     assert int(order['updatedAt']) > updated_at
 
 
@@ -4178,7 +4178,7 @@ context,
         timeInForce="GTC",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -4199,7 +4199,7 @@ context,
         timeInForce="GTC",
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -4311,7 +4311,7 @@ context,
         is not None
     )
     time.sleep(6)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -4793,7 +4793,7 @@ context
         sizeDelta=-499999999999,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -4936,7 +4936,7 @@ context,
         market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ordId, sizeDelta=5
     )
     time.sleep(4)
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -5091,7 +5091,7 @@ context,
     )
     time.sleep(3)
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[17]))
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],
@@ -5154,7 +5154,7 @@ def test_AmendAfterWithdraw(
         market=context["MarketID"], trader=ruser, orderId=ord_id, sizeDelta=10000
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -5432,7 +5432,7 @@ context,
         market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
         order,
         marketId=context["MarketID"],

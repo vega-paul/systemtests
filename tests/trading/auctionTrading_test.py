@@ -329,7 +329,7 @@ def test_Amend_GTC_to_GFA(
                                     errMsg="amend order failure",
                                     )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -381,7 +381,7 @@ def test_Amend_GTT_to_GFA(
                                     errMsg="amend order failure",
                                     )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -434,7 +434,7 @@ def test_Amend_GFA_to_FOK_IOC(
                           timeInForce=param_req,
                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -502,7 +502,7 @@ def test_Amend_Pegged_to_GFA(
                                     errMsg="amend order failure",
                                     )
 
-    order = ordersMod.Get_Order_ById(ordId)
+    order = ordersMod.get_order_by_id(ordId)
     ordersMod.Verify_Order(context,
                            order,
                            id=ordId,
@@ -552,7 +552,7 @@ def test_Amend_GFA_Pegged(
                           pegOff=500,
                           )
 
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,

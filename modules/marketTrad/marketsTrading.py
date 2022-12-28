@@ -11,6 +11,7 @@ from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from modules import exceptionHandler
 from modules.networkMod import networkMod
+from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from data_node.api.v2 import trading_data_pb2 as trd_v2
@@ -381,7 +382,6 @@ def get_positions(party, timeout=10):  # not used anywhere
     raise AssertionError(f"Timed out getting positions for party {party}")
 
 
-
 def wait_for_party_positions(
         context,
         trader,
@@ -418,13 +418,13 @@ def wait_for_party_positions(
             if str(node_averageEntryPrice) == str(averageEntryPrice):
                 verified = True
                 logging.info(f"Verified {averageEntryPrice=}")
-                        
+
         if verified: break
         time.sleep(0.5)
     if not verified:
         raise AssertionError(f"Unable to reconcile position data in allotted time")
     else:
-        logging.info(f"Position data verified in {time.time()-now}secs")
+        logging.info(f"Position data verified in {time.time() - now}secs")
         return
 
 
@@ -440,7 +440,6 @@ def GetPartyPosition(context, trader, posFld=None):
         except IndexError:
             return 0
     return positions[0]['node']
-
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
@@ -518,8 +517,7 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
     raise AssertionError(f"Unable to GetLatestMarketDepth in {timeout}s with {wait_for_last_trade=}")
 
 
-
-def wait_for_market_depth_shape(market_id, side, shape, wait = 20):
+def wait_for_market_depth_shape(market_id, side, shape, wait=20):
     now = time.time()
     while now + wait > time.time():
         market_depth = get_market_depth(marketId=market_id)
@@ -534,7 +532,7 @@ def wait_for_market_depth_shape(market_id, side, shape, wait = 20):
     raise AssertionError(f"Did not find market depth for {side=} and {shape=}.")
 
 
-def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10): # used in obsolete tests
+def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):  # used in obsolete tests
     """
     Check marketdepth
     allow for timeout to validate full results
@@ -632,6 +630,7 @@ def get_market_data(marketId=None, marketData=None):
         )["marketData"]
     return marketData
 
+
 def GetOrdersByMarket(marketId):
     request = trd_v2.ListOrdersRequest(market_id=marketId)
     response = None
@@ -651,6 +650,7 @@ def GetOrdersByMarket(marketId):
     ), f"Unable to retrieve GetOrdersByMarket response for market {marketId} is: {response}"
     orders = json.loads(MessageToJson(response, including_default_value_fields=True))['orders']['edges']
     return [order['node'] for order in orders]
+
 
 def get_order_by_market_and_state(market_id, state) -> list:
     """ Filter by market id and state
@@ -880,14 +880,15 @@ def market_depth_stream_equals(actual_depth: dict,
     Example dict shape:
     {'price': '144400000', 'numberOfOrders': '1', 'volume': '3000000'}"""
     if (actual_depth.keys() == expected_depth.keys()
-        and actual_depth["price"] == expected_depth["price"]
-        and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
-        and actual_depth["volume"] == expected_depth["volume"]):
+            and actual_depth["price"] == expected_depth["price"]
+            and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
+            and actual_depth["volume"] == expected_depth["volume"]):
         return True
     return False
 
 
-def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None, is_update_stream=False) -> bool:
+def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None,
+                                      is_update_stream=False) -> bool:
     """
     Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
     md_strm - GRPC stream object
@@ -1062,7 +1063,7 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
                             fromAcct is not None
                             and fromAcct
                             in txfrEvtsList[i]
-                            [j]
+                    [j]
                             .Entries[m]
                             .from_account
                             or toAcct is not None
@@ -1436,7 +1437,6 @@ def calc_balance_diffs(assetId, trade, settlement_data=0):
     return buyer_change, seller_change
 
 
-
 def FindTradeInEventBus(
         context,
         trdsList,
@@ -1544,11 +1544,12 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
     logging.info(f"get_market {market_details_trading_mode} {market_details}")
 
     # wait 10s to collect all marketdata events and check last row
-    md_events = utils.scan_events('BUS_EVENT_TYPE_MARKET_DATA', marketId=marketId) # run full 10s
+    md_events = utils.scan_events('BUS_EVENT_TYPE_MARKET_DATA', marketId=marketId)  # run full 10s
     last_md_event = md_events.pop()
     last_market_data_event_trading_mode_found = json.loads(last_md_event)['marketData']['marketTradingMode']
     last_market_data_event_block_found = json.loads(last_md_event)['id']
-    logging.info(f"[Market state mismatch] market_data event->{last_market_data_event_block_found} {last_market_data_event_trading_mode_found=} {last_md_event}")
+    logging.info(
+        f"[Market state mismatch] market_data event->{last_market_data_event_block_found} {last_market_data_event_trading_mode_found=} {last_md_event}")
 
     logging.info(f"[Market state mismatch] These orders are still persistent on book")
     orders = GetOrdersByMarket(marketId)
@@ -1607,9 +1608,11 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
         if str(path_value) == str(exp_value): break
         logging.info(f"Market param {param} is currently: {path_value=}")
         time.sleep(0.2)
-    assert str(path_value) == str(exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
+    assert str(path_value) == str(
+        exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
-def wait_for_market_data_update(market_id, param, exp_value:str, timeout=10):
+
+def wait_for_market_data_update(market_id, param, exp_value: str, timeout=10):
     market_data = get_market_data(market_id)
     logging.info(f'Market with id: {market_id} and data: {market_data}')
     logging.info(f"Market param {param} is currently: {market_data[param]}")
@@ -1619,7 +1622,8 @@ def wait_for_market_data_update(market_id, param, exp_value:str, timeout=10):
         market_data = get_market_data(market_id)
         if market_data[param] == exp_value: break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-    assert market_data[param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
+    assert market_data[
+               param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
 
 
 def get_orders_by_side(order_list, order_side):
@@ -1627,6 +1631,7 @@ def get_orders_by_side(order_list, order_side):
     orders_by_side = list(
         filter(lambda d: d['side'] in filter_value_side_list, order_list))
     return orders_by_side
+
 
 def get_orders_by_price(order_list, order_price):
     filter_value_price_list = [order_price]
@@ -1640,7 +1645,8 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
     market_orders_by_side = get_orders_by_side(market_orders, order_side)
     market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
 
-    logging.info(f'Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}')
+    logging.info(
+        f'Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}')
     logging.info(f"Market orders count by side and price is currently: {len(market_orders_by_side_and_price)}")
 
     start = time.time()
@@ -1651,9 +1657,11 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
         market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
 
         if market_orders_by_side_and_price == exp_count: break
-        logging.info(f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}")
+        logging.info(
+            f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}")
 
-    assert len(market_orders_by_side_and_price) == exp_count, f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
+    assert len(
+        market_orders_by_side_and_price) == exp_count, f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
@@ -1688,6 +1696,7 @@ def wait_for_market_terminated(market_id, timeout=10):
 def wait_for_market_settled(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
+
 def wait_for_party_position(context, trader, expected_val, posFld, timeout=10):  # used in obsolete test
     now = time.time()
     matched = False
@@ -1719,7 +1728,7 @@ def party_proposals_sub(pubKey):  # not used anywhere
     return api.grpc_stub_trd_data_v2.ObserveGovernance(pprop_sub_req, timeout=300)
 
 
-def mdata_sub(marketId): # not used anywhere
+def mdata_sub(marketId):  # not used anywhere
     mdata_sub_req = trd_v2.ObserveMarketsDataRequest(market_id=marketId)
     return api.grpc_stub_trd_data_v2.ObserveMarketsData(mdata_sub_req, timeout=300)
 
@@ -1777,7 +1786,7 @@ def mdepth_update_sub(marketId, timeout=30):
     return api.grpc_stub_trd_data_v2.ObserveMarketsDepthUpdates(mdepth_upd_req, timeout=timeout)
 
 
-def transfers_subscribe_req(): # not used anywhere
+def transfers_subscribe_req():  # not used anywhere
     return api.grpc_stub_trd_data_v2.TransferResponsesSubscribe(Empty(), timeout=90)
 
 
@@ -1811,7 +1820,7 @@ def apply_position_precision(market, size=None):
         if int(position_precision) >= 0:
             precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
         else:
-            precision_size = float(size) / 10**abs(int(position_precision))
+            precision_size = float(size) / 10 ** abs(int(position_precision))
         return int(precision_size)
     else:
         return None
@@ -2088,6 +2097,7 @@ def traders(
         else:
             logging.info(
                 f"Trader processing - attempting trader balance top up {deposit_amount} for type {trader_type}")
+            deposit = True
     else:
         logging.info("Trader processing - didn't find enough traders. Adding more and topping up all traders.")
         deposit = True if deposit is None else deposit
@@ -2107,6 +2117,76 @@ def traders(
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")
     return [trader[0] for trader in build_list]
+
+
+def get_market_cumulative_trade_volume(market_id):
+    market_cumulative_trade_volume = 0
+    # Retrieve and store the market decimal places
+    market_decimal_places = int(get_market(marketId=market_id)["decimalPlaces"])
+    market_scale_precision = 10 ** market_decimal_places
+    market_details = get_market(marketId=market_id)
+    market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
+    # Retrieve the list of trades for the market and iterate and calculate size * price
+    market_trades = GetTradesForMarket(marketId=market_id)
+    logging.info(f"List of trades for market {market_id} is {market_trades}")
+
+    for trade in market_trades:
+        market_cumulative_trade_volume = market_cumulative_trade_volume + (
+                int(trade["size"]) / market_scale_precision * int(trade["price"]) / market_scale_precision)
+
+    logging.info(f"Calculated market cumulative trade volume is {market_cumulative_trade_volume}")
+    market_cumulative_trade_volume = market_cumulative_trade_volume * settlement_asset_quantum
+    return market_cumulative_trade_volume
+
+
+def calculate_market_threshold_value(market_id):
+    # Retrieve the quantum value of the settlement asset and store for calcs
+    market_details = get_market(marketId=market_id)
+    market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
+    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
+    logging.info(f"Settlement Asset quantum is {settlement_asset_quantum}")
+
+    # Retrieve the rewards.marketCreationQuantumMultiple network param for calcs
+    market_quantum_multiple = int(networkMod.return_network_param("rewards.marketCreationQuantumMultiple"))
+    logging.info(
+        f"Market Creation Quantum multiple param rewards.marketCreationQuantumMultiple value is {market_quantum_multiple} ")
+    # Market threshold is the product of settlement quantum and network param rewards.marketCreationQuantumMultiple
+    market_threshold = settlement_asset_quantum * market_quantum_multiple
+    logging.info(f"Calculated market threshold for rewards payout is {market_threshold}")
+    return market_threshold
+
+
+def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
+    trades = []
+    for o in orders:
+        order_id = ordersMod.Get_Order_ByRef(o[0])['id']
+        request = trd_v2.ListTradesRequest(order_id=order_id)
+        now = time.time()
+        logging.info(f"Waiting for orders to produce trade....")
+        while now + wait_time > time.time():
+            try:
+                response = api.grpc_stub_trd_data_v2.ListTrades(request)
+                trade_json = json.loads(MessageToJson(response, including_default_value_fields=True))
+                if len(trade_json) > 0:
+                    trades.append(trade_json['trades']['edges'][0]['node'])
+                    break
+            except:
+                continue
+    if len(trades) == 0 and expected_orders is True:
+        utils.find_tx_errors(orders)
+        raise AssertionError(f"No trades found for orders {orders}")
+    trades = [i for n, i in enumerate(trades) if i not in trades[n + 1:]]
+    return trades
+
+
+def get_trade_values(market_id):
+    """
+    Return totalled trade value amounts across all market trades
+    """
+    trades = GetTradesForMarket(market_id)
+    trade_value_total = sum([int(tr['price']) * int(tr['size']) for tr in trades])
+    return trade_value_total
 
 
 def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
