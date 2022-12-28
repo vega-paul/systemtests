@@ -2016,9 +2016,11 @@ def test_graphql_queries(context):
     utils.pause_until_new_epoch()
 
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
-    test_graphql_front_end_queries(context=context, input_params=input_params, restored_datanode=restored_dehistory_node_url)
+    test_graphql_front_end_queries(context=context, input_params=input_params,
+                                   restored_datanode=restored_dehistory_node_url,
+                                   assert_queries=True)
 
-    # Before running the graphql tests , compare the database row counts and table hashes
+    # After running the graphql tests , compare the database row counts and table hashes
     utils.get_database_row_count_and_table_hash(golden_dn_index=golden_datanode_index,
                                                 restored_dn_index=new_dehistory_datanode.get_index())
 

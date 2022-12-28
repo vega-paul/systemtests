@@ -149,7 +149,7 @@ class API:
             result = client.execute(query, variable_values=input_params)
         except gqlExceptions.TransportQueryError as error:
             logging.info(f"Error details {error}")
-            result = "Error - " + error.errors[0]["message"]
+            result = "Error - " + str(error)
 
         if restored_datanode is not None:
             logging.info(
@@ -158,29 +158,40 @@ class API:
                 result_restored_node = restored_client.execute(query, variable_values=input_params)
             except gqlExceptions.TransportQueryError as error:
                 logging.info(f"Error details {error}")
-                result_restored_node = "Error - " + error.errors[0]["message"]
+                result_restored_node = "Error - " + str(error)
 
+            data_mismatch = False
             if result != result_restored_node:
-                data_mismatch = check_datanode_data_mismatches(query=input_query, source_data=result,
-                                                                 restored_data=result_restored_node)
-                if data_mismatch:
-                    logging.info(f"***** Data Mismatch *****")
-                    logging.info(
-                        f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
-                    logging.info(f"Query = {input_query}")
-                    logging.info(f"Source Data = {result}")
-                    logging.info(f"Restor Data = {result_restored_node}")
-                    logging.info(f"***** Data Mismatch End *****")
-            else:
-                assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
-                logging.info(f"***** Data Match *****")
-                logging.info(f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                logging.info(f"***** Data Before Cleanup *****")
+                logging.info(
+                    f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
                 logging.info(f"Query = {input_query}")
                 logging.info(f"Source Data = {result}")
                 logging.info(f"Restor Data = {result_restored_node}")
+                logging.info(f"***** Data Before Cleanup End *****")
+                if "Error - " not in result and "Error - " not in result_restored_node:
+                    logging.info(f"***** Calling Data Check Function *****")
+                    data_mismatch = check_datanode_data_mismatches(query=input_query, source_data=result,
+                                                                   restored_data=result_restored_node)
+            else:
+                assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+
+            if data_mismatch:
+                logging.info(f"***** Data Mismatch *****")
+            else:
+                logging.info(f"***** Data Match *****")
+
+            logging.info(
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+            logging.info(f"Query = {input_query}")
+            logging.info(f"Source Data = {result}")
+            logging.info(f"Restor Data = {result_restored_node}")
+
+            if data_mismatch:
+                logging.info(f"***** Data Mismatch End *****")
+            else:
                 logging.info(f"***** Data Match End *****")
 
-        logging.info(f"Query Result with new library is {result}")
         return result
 
     def execute_graphql_subscription(subscription=None):
@@ -403,13 +414,17 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
     # If the restored data node doesn't have all the history data , then it's possible that the data will mismatch
     # However we can assert that the data in the restored datanode is a subset of the data in the source node
     if "query LedgerEntries" in query:
-        for data in restored_data["ledgerEntries"]["edges"]:
-            # assert data in source_data["ledgerEntries"]["edges"]
-            if data in source_data["ledgerEntries"]["edges"]:
-                data_mismatch = False
-            else:
-                data_mismatch = True
-                return data_mismatch
+        if restored_data["ledgerEntries"]["edges"] != []:
+            for data in restored_data["ledgerEntries"]["edges"]:
+                # assert data in source_data["ledgerEntries"]["edges"]
+                if data in source_data["ledgerEntries"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
 
     if "query Stats" in query or "query Statistics" in query:
         assert abs(int(source_data["statistics"]["blockHeight"])-int(restored_data["statistics"]["blockHeight"])) < 5, "Datanode blockheights are far apart"
@@ -442,17 +457,14 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
     if "query MarketsCandles" in query or "query MarketCandles" in query:
         for market in restored_data["marketsConnection"]["edges"]:
             if market["node"]["candlesConnection"]["edges"] is not None:
-                i = 0
-                for market_candle in market["node"]["candlesConnection"]["edges"]:
-                    # assert market_candle in source_data["marketsConnection"]["edges"][i]["node"]["candlesConnection"]["edges"]
-                    if market_candle in source_data["marketsConnection"]["edges"][i]["node"]["candlesConnection"]["edges"]:
-                        i += 1
-                        data_mismatch = False
-                    else:
-                        data_mismatch = True
-                        return data_mismatch
+                if market in source_data["marketsConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
             else:
                 data_mismatch = False
+        return data_mismatch
 
     if "query ExplorerMarkets" in query:
         for market in restored_data["marketsConnection"]["edges"]:
@@ -560,6 +572,30 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
             else:
                 data_mismatch = True
                 return data_mismatch
+
+    if "query AccountHistory" in query:
+        if restored_data["balanceChanges"]["edges"] != []:
+            for balance_change in restored_data["balanceChanges"]["edges"]:
+                if balance_change in source_data["balanceChanges"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
+
+    if "query AccountsWithBalance" in query:
+        if restored_data["balanceChanges"]["edges"] != []:
+            for balance_change in restored_data["balanceChanges"]["edges"]:
+                if balance_change in source_data["balanceChanges"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
 
     return data_mismatch
 

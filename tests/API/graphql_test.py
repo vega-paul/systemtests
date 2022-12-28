@@ -51,7 +51,7 @@ def test_Assets():
             assert False, "No assets from GraphQL query"
 
 
-def test_graphql_front_end_queries(context, input_params=None, restored_datanode=None):
+def test_graphql_front_end_queries(context, input_params=None, restored_datanode=None, assert_queries=True):
     try:
         utils.fetch_latest_fe_graphql_queries_file()
     except Exception:
@@ -99,7 +99,8 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             query = "query " + query
 
         # Skipping the Erc20Approval and AssetListBundle queries as they are run elsewhere
-        queries_to_exclude = ["Erc20Approval", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawal"]
+        queries_to_exclude = ["Erc20Approval", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawal",
+                              "WithdrawalApproval"]
         if run_query and any(x in query for x in queries_to_exclude):
             total_queries_skipped += 1
             run_query = False
@@ -142,7 +143,7 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
 
     if len(failing_queries) > 0:
         logging.info(f"Failing queries and responses are : {failing_queries}")
-    if restored_datanode is None:
+    if assert_queries:
         assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
                                                           f"queries successfully returning data {total_successful_queries}, Failing queries are {failing_queries}"
 
@@ -236,4 +237,6 @@ def test_gql_subscription_new():
     for result in client.subscribe(query):
         logging.info(f"Results from subscription is {result}")
         print(result)
+
+
 

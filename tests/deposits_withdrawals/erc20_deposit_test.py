@@ -54,7 +54,8 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     withdrawal_id = withdrawal_logs.get("withdrawal_id")
 
     # List of graphql queries to be executed
-    graphql_queries_to_execute = ["Erc20Approval", "Withdrawals", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawalNew"]
+    graphql_queries_to_execute = ["Erc20Approval", "Withdrawals", "AssetListBundle", "ExplorerNodeVote",
+                                  "ExplorerWithdrawalNew", "WithdrawalApproval"]
 
     # Input values required for the above graphql queries to run
     graphql_input_params = {"withdrawalId": withdrawal_id,

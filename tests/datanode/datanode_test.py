@@ -181,7 +181,6 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
     Network.remove_node(new_datanode)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/1605")
 @pytest.mark.full
 @pytest.mark.dehistory
 @pytest.mark.dehistory_datanodes
@@ -241,6 +240,10 @@ def test_datanode_restore_from_dehistory(context, market):
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
+    # Let the network run for a while and create some more history segments
+    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    time.sleep(dehistory_snapshot_interval * 3)
+
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
     for n in Network.list_nodes(mode='full'):
         restored_dn_url = settings.get_restored_datanode_url(datanode_index=n.get_index())
@@ -248,7 +251,7 @@ def test_datanode_restore_from_dehistory(context, market):
         utils.get_database_row_count_and_table_hash(golden_dn_index=golden_datanode_index,
                                                     restored_dn_index=n.get_index())
         test_graphql_front_end_queries(context=context, input_params=input_params,
-                                       restored_datanode=restored_dn_url)
+                                       restored_datanode=restored_dn_url, assert_queries=False)
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     for n in Network.list_nodes(mode='full'):
@@ -261,6 +264,11 @@ def test_datanode_restore_from_dehistory(context, market):
         # Check that the block height of the restored node is close to the block height of golden node
         networkMod.compare_block_heights_across_datanodes(restored_datanode=n, block_height_tolerance=50)
         assert len(hist_segment) > datanode_hist_segment_count[n.get_name()]
+
+    # To troubleshoot - print history segments of all data nodes available
+    logging.info("Printing history segment at end of test.")
+    networkMod.get_history_segments_of_all_datanodes()
+
 
 
 @pytest.mark.full
