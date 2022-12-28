@@ -89,6 +89,7 @@ def limit_order_submit(context,
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     if "txHash" not in wallet_response:
         assert not confirm_order, f"Unexpected error for order: {wallet_response}"
+        logging.info(f'txHash not in wallet_response: {wallet_response=}')
         return wallet_response
     if tx_err:
         assert tx_err in utils.find_tx_error_event_by_hash(wallet_response["txHash"])
@@ -126,6 +127,7 @@ def limit_order_submit(context,
         Get_Order_ByRef(ord_ref)
     else:
         set_last_order(ord_ref)
+    logging.info(f'return_params: {return_params=}')
     return return_params
 
 

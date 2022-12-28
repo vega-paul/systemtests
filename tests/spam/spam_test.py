@@ -1,17 +1,13 @@
 import inspect
 import json
-import threading
 import time
 import pytest
-import uuid
 
 import settings
-from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
-from modules.marketTrad import marketsTrading
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
 from settings import *

@@ -185,4 +185,5 @@
 - [1533](https://github.com/vegaprotocol/system-tests/pull/1533) - Tests for `0054-NETP-network-parameters.md`
 - [1548](https://github.com/vegaprotocol/system-tests/pull/1548) - Additional tests for `0073-LIMN-limited_network_life.md`
 - [1558](https://github.com/vegaprotocol/system-tests/pull/1558) - Fix for failing spam tests.
+- [1602](https://github.com/vegaprotocol/system-tests/pull/1602) - Fix for failing spam test `test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off`.
 
