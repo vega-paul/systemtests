@@ -691,7 +691,11 @@ def get_node_details(node=None):
     nodes = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.nodes.edges]
 
     if node is not None:
-        return next(item for item in nodes if item["id"] == node)
+        try:
+            return next(item for item in nodes if item["id"] == node)
+        except Exception as err:
+            logging.info(f"Cant find {node} in {nodes}")
+            raise err
     else:
         return nodes
 

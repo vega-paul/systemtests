@@ -54,6 +54,7 @@ def rewards_asset_setup(context):
             logging.info(f"Full node removed {node}")
 
 
+
 @pytest.mark.full
 @pytest.mark.trading_rewards
 def test_transfers_to_metric_based_reward_accounts_must_be_recurring_transfers(context):
