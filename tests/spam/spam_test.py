@@ -245,7 +245,7 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
     Making more than 3 proposals in one epoch (spam.protection.max.proposals) (0062-SPAM-004)
     """
     if not governMod.network_param_equals('spam.protection.max.proposals', '3'):
-        governMod.param_change(settings.context, 'spam.protection.max.proposals', '3')
+        governMod.param_change(settings.context, 'spam.protection.max.proposals', '3', reset_param=True)
     utils.reset_epoch(settings.context, '30s')
 
     max = networkMod.return_network_param('spam.protection.max.proposals')
@@ -555,6 +555,110 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
                                                            tforce="GTC",
                                                            confirm_order=True
                                                            )
+
+
+@pytest.mark.parametrize("epoch_length, ban_duration, sleep_time", [
+    ('140s', 30, 2),
+    ('1776s', 37, 2)
+])
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_time, setup_spam_proposer):
+    """
+    If 50% of a parties votes/transactions are post-block-rejected, it is blocked for 4 Epochs and unblocked afterwards again (0062-SPAM-008)
+    Parties that continue spamming are blocked and eventually unblocked again (0062-SPAM-011)
+    A blocked account is unblocked after the maximum of 1/48 of an Epoch or 30 seconds. (0072-SPPW-006)
+    It is possible for spam transactions to fill a block (0062-SPAM-010)
+    """
+
+    # 4 proposals from same party (concurrently)
+    # 2 will be blocked and 2 accepted
+    # so party is blocked for the maximum of 1/48 of an Epoch or 30 seconds
+
+    # Wait for a new epoch to start the test, else the spam.protection.max.proposals will interfere with the tests
+    utils.pause_until_new_epoch()
+
+    proposer = settings.context['spam_np_proposer'][0]
+    logging.info(f'{proposer=}')
+
+    if not governMod.network_param_equals('spam.protection.max.proposals', '2'):
+        governMod.param_change(settings.context, 'spam.protection.max.proposals', '2')
+
+    # governMod.param_change(context=context, keyChange="validators.epoch.length", valChange=epoch_length)
+    utils.reset_epoch(settings.context, epoch_len=epoch_length)
+
+    logging.info(f"Submitting multiple proposals in epoch...")
+    market_profile = [
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '1_possible_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '2_possible_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '3_possible_spam'},
+        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
+
+
+    retries = 10
+    try_count = 1
+    # In this case, we need the following things to be true:
+    # - A party which is not currently over their max proposals per epoch
+    # - That party to submit at least one valid proposal in a block.
+    # - That party to submit at least as many proposals in the same block which are deemed invalid, due to being over
+    # that party's per-epoch limit
+    # This will cause them to be banned for 4 epochs for submitting too many proposals in a block, which is a subtly
+    # different case to the case where proposals are rejected for too many per epoch, and the party is not banned, just
+    # rejected/ignored for current epoch.
+    # We will attempt this as follows:
+    # Submit 4 proposals. We hope they will all be in the same block, but they may not. There are several ways these
+    # proposals may actually be spread, some of which will trigger the banning, and some of which will trigger the
+    # normal case where proposals are simply rejected (without a txHash) because they are over the regular per-epoch
+    # limit, for the rest of the current epoch.
+    # Valid: Block 1: All 4 proposals. Result Banned.
+    # Valid: Block 1: 1 proposal, Block 2: 3 proposals. Result: Banned.
+    # Invalid: Block 1: 3 proposals, Block 2: 1 proposal. Result: Not banned (33% props invalid in block 1).
+    # Invalid: Block 1: 2 proposals, Block 2: 2 proposals. Result: Not banned (spam rejections on proposals 3&4).
+    # Invalid: Any case with proposals spread over 3 or 4 blocks. Result: Not banned (spam rejections on proposals 3&4).
+
+    success = False
+    ban_timestamp = None
+    pool = utils.return_pool(workers=4)
+    while try_count <= retries and not success:
+        pool_wallet_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile, pool=pool)
+        assert len(pool_wallet_response) == 4, f"Not all proposal responses were returned {pool_wallet_response}"
+        if scenario_achieved(pool_wallet_response):
+            ban_timestamp = time.time()
+            success = True
+            break
+        try_count += 1
+
+        utils.pause_until_new_epoch()
+
+    if not ban_timestamp:
+        ban_timestamp = time.time()
+
+    assert success, f"Failed to get proposals in the right blocks. See logs for more details."
+
+    # party should be blocked for 4 epochs
+    logging.info(f"Checking {proposer=} is banned from submitting proposal for the next {ban_duration} seconds")
+
+    # get the unix time now
+    now = time.time()
+
+    # this is the ban duration that will be used to timeout
+    timeout = ban_duration + 5
+
+    while time.time() <= now + timeout:
+
+        proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open',
+                                                          wallet_exception_expected=True,
+                                                          proposal_exception_expected='Spam')
+
+        if 'party is banned from submitting proposal until the earlier between' in proposal_response:
+            continue
+        else:
+            break
+
+    logging.info(f'ban_duration - tolerance: {ban_duration - 3}')
+    logging.info(f'time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}')
+    logging.info(f'ban_duration + tolarance: {ban_duration + 3}')
+    assert ban_duration - 3 < time.time() - ban_timestamp < ban_duration + 3, f'Ban not according to ban duration plus/minus tolerance.'
 
 
 def scenario_achieved(pool_wallet_response):
