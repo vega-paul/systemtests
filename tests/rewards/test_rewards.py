@@ -251,7 +251,7 @@ def test_rewards_minimum_validator_stake(context):
 @pytest.mark.testrewards
 def test_rewards_validator_delegation_share(context):
     """
-    Test to satisfy Acceptance Criteria - 0061-REWP-003, 0061-REWP-004, 0061-REWP-005
+    Test to satisfy Acceptance Criteria - 0061-REWP-003, 0061-REWP-004, 0061-REWP-005, 0061-REWP-011
     """
     # Retrieve and store the delegator share
     val_rewards_delegation_share = float(networkMod.return_network_param("reward.staking.delegation.delegatorShare"))

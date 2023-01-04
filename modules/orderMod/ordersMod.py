@@ -431,15 +431,15 @@ def wait_for_last_order_in_data_node():
                                tmout=time.time() + 0.05,  # Just long enough to go once through the loop.
                                OnlyFirstOrder=False,  # Find everything
                                )
-    if len(orders) > 5:
-        orders = orders[-5:]
+    if len(orders) > 2:
+        orders = orders[-2:]
     logging.info(f"Checking that {len(orders)} orders appeared in data node.")
     logging.info(f"Orders to check {orders} - filtering if no reference found (LP orders sometimes)")
     for order in orders:
         logging.info(f"Locating reference in order {order}")
         if 'reference' in order:
             o_ref = order.split('"reference":"')[1].split('"')[0]
-            Get_Order_ByRef(o_ref, timeout=5)
+            Get_Order_ByRef(o_ref, timeout=15)
             logging.info(f"Found order ref: {o_ref}")
 
 

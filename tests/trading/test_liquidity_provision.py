@@ -1024,11 +1024,11 @@ def test_max_shape_size_cutoff(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_liquidity_change_stake_to_ccy_siskas_to_zero(
+def test_liquidity_change_stake_to_ccy_volume_to_zero(
     context,
 ):
     """
-    If market.liquidity.stakeToCcySiskas is set to 0.0 then the LP provision order places 0 volume on the book
+    If market.liquidity.stakeToCcyVolume is set to 0.0 then the LP provision order places 0 volume on the book
     for the LP regardless of the shape submitted and regardless of the stake committed. (0044-LIME-007)
     """
     # Setup trader
@@ -1063,7 +1063,7 @@ def test_liquidity_change_stake_to_ccy_siskas_to_zero(
     #         Place orders with param value 0               #
     #########################################################
     governMod.param_change(
-        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="0"
+        context, keyChange="market.liquidity.stakeToCcyVolume", valChange="0"
     )
     result = ordersMod.ProvideLiquidity(
         context,
@@ -1088,11 +1088,11 @@ def test_liquidity_change_stake_to_ccy_siskas_to_zero(
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_liquidity_change_stakeToCcySiskas(
+def test_liquidity_change_stakeToCcyVolume(
     context,
 ):
     """
-    Changing the stakeToCcySiskas changes the liquidity obligation from a stake, thus
+    Changing the stakeToCcyVolume changes the liquidity obligation from a stake, thus
     changing the amounts deployed on the book (0044-LIME-004)
     """
     # Setup trader
@@ -1130,7 +1130,7 @@ def test_liquidity_change_stakeToCcySiskas(
     #########################################################
 
     governMod.param_change(
-        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="1"
+        context, keyChange="market.liquidity.stakeToCcyVolume", valChange="1"
     )
     result = ordersMod.ProvideLiquidity(
         context,
@@ -1173,11 +1173,11 @@ def test_liquidity_change_stakeToCcySiskas(
     assert len(lp_pre_dict.get("buys", {})) == 3
 
     ############################################################################
-    #         Now Update the level of stakeToCcySiskas and prod the market     #
+    #         Now Update the level of stakeToCcyVolume and prod the market     #
     ############################################################################
 
     governMod.param_change(
-        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="0.5"
+        context, keyChange="market.liquidity.stakeToCcyVolume", valChange="0.5"
     )
 
     ordersMod.limit_order_submit(
@@ -1213,7 +1213,7 @@ def test_liquidity_change_stakeToCcySiskas(
     ############################################################################
 
     governMod.param_change(
-        context, keyChange="market.liquidity.stakeToCcySiskas", valChange="1"
+        context, keyChange="market.liquidity.stakeToCcyVolume", valChange="1"
     )
 
     ordersMod.limit_order_submit(
