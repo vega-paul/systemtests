@@ -309,90 +309,85 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
 @pytest.mark.parametrize(
     'param_string, spec_lower_bound, spec_upper_bound, new_lower_value, new_upper_value, error_details', [
-        # ('market.liquidity.providers.fee.distributionTimeStep', '1', 'Unlimited', '-1s', None, 'unable to validate market.liquidity.providers.fee.distributionTimeStep: expect >= 0s got -1s'),
-        # ('market.liquidity.providers.fee.distributionTimeStep', '1', 'Unlimited', None, '43800m', 'unable to validate market.liquidity.providers.fee.distributionTimeStep: expect <= 720h0m0s got 730h0m0s'),
-        # ('market.liquidity.probabilityOfTrading.tau.scaling', '1', 'Unlimited', '0', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
-        # ('market.liquidity.probabilityOfTrading.tau.scaling', '1', 'Unlimited', None, '1001', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
-        # ('market.liquidity.minimum.probabilityOfTrading.lpOrders', '1', 'Unlimited', '1e-13', None, 'unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect >= 0.000000000001 got 0.0000000000001'),
-        # ('market.liquidity.minimum.probabilityOfTrading.lpOrders', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect <= 0.1 got 0.2'),
+        ('market.liquidity.providers.fee.distributionTimeStep', '1', 'Unlimited', '-1s', None, 'unable to validate market.liquidity.providers.fee.distributionTimeStep: expect >= 0s got -1s'),
+        ('market.liquidity.providers.fee.distributionTimeStep', '1', 'Unlimited', None, '43800m', 'unable to validate market.liquidity.providers.fee.distributionTimeStep: expect <= 720h0m0s got 730h0m0s'),
+        ('market.liquidity.probabilityOfTrading.tau.scaling', '1', 'Unlimited', '0', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
+        ('market.liquidity.probabilityOfTrading.tau.scaling', '1', 'Unlimited', None, '1001', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
+        ('market.liquidity.minimum.probabilityOfTrading.lpOrders', '1', 'Unlimited', '1e-13', None, 'unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect >= 0.000000000001 got 0.0000000000001'),
+        ('market.liquidity.minimum.probabilityOfTrading.lpOrders', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect <= 0.1 got 0.2'),
 
-        #dunno yet how to test these
+        #dunno yet how to test these - NewJSON(&proto.PriceMonitoringParameters{}, checks.PriceMonitoringParametersAuctionExtension(5*time.Second, 30*24*time.Hour), checks.PriceMonitoringParametersHorizon(5*time.Second, 30*24*time.Hour), checks.PriceMonitoringParametersProbability(num.DecimalFromFloat(0.9), num.DecimalOne())).Mutable(true).MustUpdate(`{"triggers": []}`),
         # ('market.monitor.price.defaultParameters', '1', 'Unlimited', '1e-12', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
         # ('market.monitor.price.defaultParameters', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
 
-        #does not exist in the keys
-        # ('network.checkpoint.marketFreezeDate', '1', 'Unlimited', '1e-12', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
-        # ('network.checkpoint.marketFreezeDate', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
+        ('governance.proposal.freeform.minProposerBalance', '1', 'Unlimited', '0', None, 'unable to validate governance.proposal.freeform.minProposerBalance: expect >= 1 got 0'),
+        ('governance.proposal.freeform.minProposerBalance', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate governance.proposal.freeform.minProposerBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935'),
 
-        # ('governance.proposal.freeform.minProposerBalance', '1', 'Unlimited', '0', None, 'unable to validate governance.proposal.freeform.minProposerBalance: expect >= 1 got 0'),
-        # ('governance.proposal.freeform.minProposerBalance', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate governance.proposal.freeform.minProposerBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935'),
-        #
-        # ('governance.proposal.freeform.minVoterBalance', '1', 'Unlimited', '0', None, 'unable to validate governance.proposal.freeform.minVoterBalance: expect >= 1 got 0'),
-        # ('governance.proposal.freeform.minVoterBalance', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate governance.proposal.freeform.minVoterBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935'),
-        #
-        # ('governance.proposal.freeform.maxClose', '1', 'Unlimited', '0s', None, 'unable to validate governance.proposal.freeform.maxClose: expect >= 1s got 0s'),
-        # ('governance.proposal.freeform.maxClose', '1', 'Unlimited', None, '525601m', 'unable to validate governance.proposal.freeform.maxClose: expect <= 8760h0m0s got 8760h1m0s'),
-        #
-        # ('governance.proposal.freeform.requiredMajority', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.freeform.requiredMajority: expect >= 0 got -0.1'),
-        # ('governance.proposal.freeform.requiredMajority', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.freeform.requiredMajority: expect <= 1 got 1.1'),
-        #
-        # ('governance.proposal.updateMarket.requiredMajorityLP', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect >= 0 got -0.1'),
-        # ('governance.proposal.updateMarket.requiredMajorityLP', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect <= 1 got 1.1'),
-        #
-        # ('governance.proposal.updateMarket.requiredParticipationLP', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect >= 0 got -0.1'),
-        # ('governance.proposal.updateMarket.requiredParticipationLP', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect <= 1 got 1.1'),
-        #
-        # ('governance.proposal.updateMarket.minProposerEquityLikeShare', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect >= 0 got -0.1'),
-        # ('governance.proposal.updateMarket.minProposerEquityLikeShare', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect <= 1 got 1.1'),
-        #
-        # ('market.liquidityProvision.minLpStakeQuantumMultiple', '1', 'Unlimited', '-0.1', None, 'unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect > 0 got -0.1'),
-        # ('market.liquidityProvision.minLpStakeQuantumMultiple', '1', 'Unlimited', None, '1.1', 'unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect <= 1 got 1.1'),
-        #
-        # ('network.validators.ersatz.rewardFactor', '1', 'Unlimited', '-0.1', None, 'unable to validate network.validators.ersatz.rewardFactor: expect >= 0 got -0.1'),
-        # ('network.validators.ersatz.rewardFactor', '1', 'Unlimited', None, '1.1', 'unable to validate network.validators.ersatz.rewardFactor: expect <= 1 got 1.1'),
+        ('governance.proposal.freeform.minVoterBalance', '1', 'Unlimited', '0', None, 'unable to validate governance.proposal.freeform.minVoterBalance: expect >= 1 got 0'),
+        ('governance.proposal.freeform.minVoterBalance', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate governance.proposal.freeform.minVoterBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935'),
+
+        ('governance.proposal.freeform.maxClose', '1', 'Unlimited', '0s', None, 'unable to validate governance.proposal.freeform.maxClose: expect >= 1s got 0s'),
+        ('governance.proposal.freeform.maxClose', '1', 'Unlimited', None, '525601m', 'unable to validate governance.proposal.freeform.maxClose: expect <= 8760h0m0s got 8760h1m0s'),
+
+        ('governance.proposal.freeform.requiredMajority', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.freeform.requiredMajority: expect >= 0 got -0.1'),
+        ('governance.proposal.freeform.requiredMajority', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.freeform.requiredMajority: expect <= 1 got 1.1'),
+
+        ('governance.proposal.updateMarket.requiredMajorityLP', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect >= 0 got -0.1'),
+        ('governance.proposal.updateMarket.requiredMajorityLP', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect <= 1 got 1.1'),
+
+        ('governance.proposal.updateMarket.requiredParticipationLP', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect >= 0 got -0.1'),
+        ('governance.proposal.updateMarket.requiredParticipationLP', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect <= 1 got 1.1'),
+
+        ('governance.proposal.updateMarket.minProposerEquityLikeShare', '1', 'Unlimited', '-0.1', None, 'unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect >= 0 got -0.1'),
+        ('governance.proposal.updateMarket.minProposerEquityLikeShare', '1', 'Unlimited', None, '1.1', 'unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect <= 1 got 1.1'),
+
+        ('market.liquidityProvision.minLpStakeQuantumMultiple', '1', 'Unlimited', '-0.1', None, 'unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect > 0 got -0.1'),
+        ('market.liquidityProvision.minLpStakeQuantumMultiple', '1', 'Unlimited', None, '1e11', 'unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect < 10000000000 got 100000000000'),
+
+        ('network.validators.ersatz.rewardFactor', '1', 'Unlimited', '-0.1', None, 'unable to validate network.validators.ersatz.rewardFactor: expect >= 0 got -0.1'),
+        ('network.validators.ersatz.rewardFactor', '1', 'Unlimited', None, '1.1', 'unable to validate network.validators.ersatz.rewardFactor: expect <= 1 got 1.1'),
 
         #overflow issue
         #('network.validators.multisig.numberOfSigners', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.multisig.numberOfSigners: expect >= 0 got -1'),
-        # ('network.validators.multisig.numberOfSigners', '1', 'Unlimited', None, '501', 'unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501'),
+        ('network.validators.multisig.numberOfSigners', '1', 'Unlimited', None, '501', 'unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501'),
 
         #overflow issue
         # ('network.validators.tendermint.number', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.tendermint.number: expect >= 0 got -1'),
-        # ('network.validators.tendermint.number', '1', 'Unlimited', None, '501', 'unable to validate network.validators.tendermint.number: expect <= 500 got 501'),
+        ('network.validators.tendermint.number', '1', 'Unlimited', None, '501', 'unable to validate network.validators.tendermint.number: expect <= 500 got 501'),
 
-        # ('network.validators.incumbentBonus', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.incumbentBonus: expect >= 0 got -1'),
+        ('network.validators.incumbentBonus', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.incumbentBonus: expect >= 0 got -1'),
         #TBD
         #('network.validators.incumbentBonus', '1', 'Unlimited', None, '1157920892373161954235709850086879078532699846656405640394575840079131296399367', 'unable to validate network.validators.incumbentBonus: expect <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639936'),
 
         #TBD
         # ('network.validators.ersatz.multipleOfTendermintValidators', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.ersatz.multipleOfTendermintValidators: expect >= 0 got -1'),
-        #('network.validators.ersatz.multipleOfTendermintValidators', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639937', 'unable to validate network.validators.ersatz.multipleOfTendermintValidators: expect <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639936'),
 
-        # ('network.validators.minimumEthereumEventsForNewValidator', '1', 'Unlimited', '-1', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
+        #TBD -1 accepted
+        # ('network.validators.minimumEthereumEventsForNewValidator', '1', 'Unlimited', '-1', None, 'unable to validate network.validators.minimumEthereumEventsForNewValidator: expect >= 1 got 0'),
         #TBD - it does not trigger the validation
         #('network.validators.minimumEthereumEventsForNewValidator', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate network.validators.ersatz.multipleOfTendermintValidators: expect <= 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639937'),
 
         # delay accepted as -1s
         # ('network.floatingPointUpdates.delay', '1', 'Unlimited', '-1s', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
 
-        # ('spam.protection.maxUserTransfersPerEpoch', '1', 'Unlimited', '-9223372036854775808', None, 'unable to validate spam.protection.maxUserTransfersPerEpoch: expect >= 0 got -9223372036854775808'),
-        # ('spam.protection.maxUserTransfersPerEpoch', '1', 'Unlimited', None, '9223372036854775808', 'unable to validate spam.protection.maxUserTransfersPerEpoch: strconv.ParseInt: parsing "9223372036854775808": value out of range'),
+        ('spam.protection.maxUserTransfersPerEpoch', '1', 'Unlimited', '-9223372036854775808', None, 'unable to validate spam.protection.maxUserTransfersPerEpoch: expect >= 0 got -9223372036854775808'),
+        ('spam.protection.maxUserTransfersPerEpoch', '1', 'Unlimited', None, '9223372036854775808', 'unable to validate spam.protection.maxUserTransfersPerEpoch: strconv.ParseInt: parsing "9223372036854775808": value out of range'),
 
         #hash function cannot validate that
         # ('spam.pow.hashFunction', '1', 'Unlimited', '1e-12', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
         # ('spam.pow.hashFunction', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
 
-        # ('spam.pow.numberOfPastBlocks', '1', 'Unlimited', '4', None, 'unable to validate spam.pow.numberOfPastBlocks: expect >= 5 got 4'),
-        # ('spam.pow.numberOfPastBlocks', '1', 'Unlimited', None, '501', 'unable to validate spam.pow.numberOfPastBlocks: expect <= 500 got 501'),
+        ('spam.pow.numberOfPastBlocks', '1', 'Unlimited', '4', None, 'unable to validate spam.pow.numberOfPastBlocks: expect >= 5 got 4'),
+        ('spam.pow.numberOfPastBlocks', '1', 'Unlimited', None, '501', 'unable to validate spam.pow.numberOfPastBlocks: expect <= 500 got 501'),
 
-        # negative value accepted -1
-        ('spam.pow.increaseDifficulty', '1', 'Unlimited', '-1', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
+        # negative value accepted -1 - overflow to 2^256-1 - boolean
+        # ('spam.pow.increaseDifficulty', '1', 'Unlimited', '-1', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
         # ('spam.pow.increaseDifficulty', '1', 'Unlimited', None, '115792089237316195423570985008687907853269984665640564039457584007913129639935', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
 
-        # ('transfer.minTransferQuantumMultiple', '1', 'Unlimited', '1e-12', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
-        # ('transfer.minTransferQuantumMultiple', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
-        #
-        # ('transfer.fee.factor', '1', 'Unlimited', '1e-12', None, 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0'),
-        # ('transfer.fee.factor', '1', 'Unlimited', None, '0.2', 'unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001'),
+        ('transfer.minTransferQuantumMultiple', '1', 'Unlimited', '-1', None, 'unable to validate transfer.minTransferQuantumMultiple: expect >= 0 got -1'),
+
+        ('transfer.fee.factor', '1', 'Unlimited', '-1', None, 'unable to validate transfer.fee.factor: expect >= 0 got -1'),
+        ('transfer.fee.factor', '1', 'Unlimited', None, '2', 'unable to validate transfer.fee.factor: expect <= 1 got 2'),
 
 
         # ('spam.protection.max.votes', '1', 'Unlimited', '0', None, 'unable to validate spam.protection.max.votes: expect >= 1 got 0'),
