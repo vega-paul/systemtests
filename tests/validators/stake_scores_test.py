@@ -80,7 +80,7 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0})
 
     # change optimalStakeMultiplier from 1 to 3.5 meaning that the large penalty doesn't kick in more than 3.5 times the optimal stake
-    governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "5.0")
+    governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "3.5")
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0.1666666667})
