@@ -28,6 +28,9 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
 
     0069-VCBS-009 
     tendermint FULL anti-whaling
+
+    0061-REWP-010 
+    changes to reward.staking.delegation.optstakemultipolier
     """
     # refresh the delegations
     networkMod.undelegate_all_existing_parties(context)
@@ -54,9 +57,6 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.2, {})
 
-
-
-
     logging.info("0069-VCBS-008 tendermint anti-whaling")
     tm_nodes, _, _ = utils.wait_for_node_types(5, 1, 0)
     chosen_node = tm_nodes[0]
@@ -67,15 +67,23 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.1818181818181818, {chosen_node["id"]: 0.2})
 
-
-
-
     logging.info("0069-VCBS-009 tendermint FULL anti-whaling")
     networkMod.self_delegate(context, chosen_node["id"], 95)
     utils.pause_until_new_epoch()
     epoch_data = get_previous_epoch()
     assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {})
 
+    # change optimalStakeMultiplier from 3 to 1 meaning that large penalty kicks in when stake is the optimal stake
+    governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "1.0")
+    utils.pause_until_new_epoch()
+    epoch_data = get_previous_epoch()
+    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0})
+
+    # change optimalStakeMultiplier from 1 to 3.5 meaning that the large penalty doesn't kick in more than 3.5 times the optimal stake
+    governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "3.5")
+    utils.pause_until_new_epoch()
+    epoch_data = get_previous_epoch()
+    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0.1666666667})
 
 @pytest.mark.network_infra
 @pytest.mark.validators
@@ -177,7 +185,7 @@ def assert_stake_score(node_details, node_type, expected_score, exception_ids):
 
         expected_stake_score = expected_score
 
-        if node_detail['id'] in exception_ids.keys():
+        if node_detail['id'] in exception_ids:
             expected_stake_score = exception_ids[node_detail['id']]
 
         assert math.isclose(float(expected_stake_score), float(stake_score)), f"expected stake score of {node_detail['id']} to be {expected_stake_score}, got {stake_score}"

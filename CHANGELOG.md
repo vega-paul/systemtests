@@ -83,7 +83,7 @@
 - [1430](https://github.com/vegaprotocol/system-tests/issues/1430) - Add cover for `0048-DSRI-013` and `0048-DSRI-014`
 - [1515](https://github.com/vegaprotocol/system-tests/issues/1515) - Add cover for `0076-DANO-016` and `0076-DANO-017`
 - [1596](https://github.com/vegaprotocol/system-tests/issues/1596) - Add test for panic caused when terminating a market in proposed state
-
+- [1585](https://github.com/vegaprotocol/system-tests/issues/1585) - Add cover for `0061-REWP-010` and `0061-REWP-011`
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
