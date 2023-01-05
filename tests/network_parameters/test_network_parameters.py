@@ -432,18 +432,25 @@ def test_network_parameters_parameter_ranges(context):
          "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
     ]
 
+    # Dictionaries to store the results of the test for each parameter
     assert_rejection_reason = {}
     assert_error_details = {}
+
+    # List to store the threads
     threads = []
+
+    #Iterate through the parameters and run the change param function and expect the corresponding proposal error
     for param in params:
         t = threading.Thread(target=run_change_network_param_test,
                              args=(context, param, assert_rejection_reason, assert_error_details,))
         threads.append(t)
         t.start()
 
+    # Wait for all threads to finish
     for t in threads:
         t.join()
 
+    # Check that all parameters passed the test
     assert False not in [x['passed'] for x in list(assert_rejection_reason.values())], 'failed params: {}'.format(
         {param_string: values for param_string, values in assert_rejection_reason.items() if not values['passed']})
     assert False not in [x['passed'] for x in list(assert_error_details.values())], 'failed params: {}'.format(
@@ -459,28 +466,33 @@ def run_change_network_param_test(context, param, assert_rejection_reason, asser
         new_value = param.get("new_upper_value")
         boundary_type = 'upper'
 
+    #Change param
     rejected_param_change = NetworkParam(context, keyChange=param.get("param_string"), valChange=new_value)
     proposer = context['valid_proposer'][0][0]
+
+    #Get proposal rejection reason and error details
     rejected_param_change.propose(proposer, voter_profile=proposer, state='Enacted', proposal_exception_expected=True)
     rejection_reason = 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED'
 
-    logging.info(f'{rejected_param_change=}')
-
+    #Use this to add to the assert_rejection_reason all the cases where the test is passing and where it is failing
+    #pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
     if rejected_param_change.rejection_reason == rejection_reason:
-        assert_rejection_reason[param.get('param_string')+'-'+boundary_type] = {'passed': True, 'new_value': new_value,
+        assert_rejection_reason[param.get('param_string') + '-' + boundary_type] = {'passed': True, 'new_value': new_value,
                                                               'actual_rejection_reason': rejected_param_change.rejection_reason,
                                                               'expected_rejection_reason': rejection_reason}
     else:
-        assert_rejection_reason[param.get('param_string')+'-'+boundary_type] = {'passed': False, 'new_value': new_value,
+        assert_rejection_reason[param.get('param_string') + '-' + boundary_type] = {'passed': False, 'new_value': new_value,
                                                               'actual_rejection_reason': rejected_param_change.rejection_reason,
                                                               'expected_rejection_reason': rejection_reason}
 
+    # Use this to add to the assert_error_details all the cases where the test is passing and where it is failing
+    # pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
     if rejected_param_change.error_details == param.get("error_details"):
-        assert_error_details[param.get('param_string')+'-'+boundary_type] = {'passed': True, 'new_value': new_value,
+        assert_error_details[param.get('param_string') + '-' + boundary_type] = {'passed': True, 'new_value': new_value,
                                                            'actual_error_details': rejected_param_change.error_details,
                                                            'expected_error_details': param.get("error_details")}
     else:
-        assert_error_details[param.get('param_string')+'-'+boundary_type] = {'passed': False, 'new_value': new_value,
+        assert_error_details[param.get('param_string') + '-' + boundary_type] = {'passed': False, 'new_value': new_value,
                                                            'actual_error_details': rejected_param_change.error_details,
                                                            'expected_error_details': param.get("error_details")}
 
