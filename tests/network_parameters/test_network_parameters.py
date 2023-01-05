@@ -406,7 +406,8 @@ def test_network_parameters_parameter_ranges(context):
         All network parameter ranges, as specified in the defaults file,
         are not able to be set less or greater than the range boundaries. (0054-NETP-006)
     """
-    params = [{"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": "-1s",
+    params = [
+              {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": "-1s",
                "new_upper_value": None,
                "error_details": "unable to validate market.liquidity.providers.fee.distributionTimeStep: expect >= 0s got -1s"},
               {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": None,
@@ -501,7 +502,25 @@ def test_network_parameters_parameter_ranges(context):
               {"param_string": "transfer.fee.factor", "new_lower_value": "-1", "new_upper_value": None,
                "error_details": "unable to validate transfer.fee.factor: expect >= 0 got -1"},
               {"param_string": "transfer.fee.factor", "new_lower_value": None, "new_upper_value": "2",
-               "error_details": "unable to validate transfer.fee.factor: expect <= 1 got 2"}]
+               "error_details": "unable to validate transfer.fee.factor: expect <= 1 got 2"},
+              {"param_string": "reward.staking.delegation.minimumValidatorStake", "new_lower_value": '-1', "new_upper_value": None,
+               "error_details": "unable to validate reward.staking.delegation.minimumValidatorStake: expect >= 0 got -1"},
+              {"param_string": "reward.staking.delegation.optimalStakeMultiplier", "new_lower_value": '0',
+              "new_upper_value": None,
+              "error_details": "unable to validate reward.staking.delegation.optimalStakeMultiplier: expect >= 1 got 0"},
+              {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": '-1',
+              "new_upper_value": None,
+              "error_details": "unable to validate reward.staking.delegation.delegatorShare: expect >= 0 got -1"},
+              {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": '2',
+              "new_upper_value": None,
+              "error_details": "unable to validate reward.staking.delegation.delegatorShare: expect <= 1 got 2"},
+              {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": '-1',
+              "new_upper_value": None,
+              "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect >= 0 got -1"},
+              {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": '101',
+              "new_upper_value": None,
+              "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
+              ]
 
     assert_rejection_reason = {}
     assert_error_details = {}
