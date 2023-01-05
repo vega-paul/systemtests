@@ -275,6 +275,8 @@ def get_graphql_queries_from_file():
     graphql_queries = graphql_queries.replace("fragment", "query fragment")
     graphql_queries = " ".join(graphql_queries.split())
     # TODO: To be deleted once the front end query is updated
+    graphql_queries = graphql_queries.replace("assetSource amount nonce signatures targetAddress expiry creation",
+                                              "assetSource amount nonce signatures targetAddress creation")
     graphql_queries = graphql_queries.replace("query ExplorerAsset($id: ID!) { asset(id: $id)",
                                               "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)")
     graphql_queries = graphql_queries.replace("query ExplorerMarket($id: ID!) { market(id: $id)",
