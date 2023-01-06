@@ -308,7 +308,7 @@ def test_network_parameters_market_monitor_price_default_param(context):
     assert rejected_proposal_probability.error_details == ''.join(error_details_string)
 
 
-@pytest.mark.network_infra
+@pytest.mark.full
 @pytest.mark.network_params
 def test_network_parameters_parameter_ranges(context):
     """
@@ -427,8 +427,8 @@ def test_network_parameters_parameter_ranges(context):
         {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": '-1',
          "new_upper_value": None,
          "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect >= 0 got -1"},
-        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": '101',
-         "new_upper_value": None,
+        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": None,
+         "new_upper_value": '101',
          "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
     ]
 
@@ -451,13 +451,19 @@ def test_network_parameters_parameter_ranges(context):
         t.join()
 
     # Check that all parameters passed the test
-    assert False not in [x['passed'] for x in list(assert_rejection_reason.values())], 'failed params: {}'.format(
-        {param_string: values for param_string, values in assert_rejection_reason.items() if not values['passed']})
-    assert False not in [x['passed'] for x in list(assert_error_details.values())], 'failed params: {}'.format(
-        {param_string: values for param_string, values in assert_error_details.items() if not values['passed']})
+    rejection_reason_results = [x['passed'] for x in list(assert_rejection_reason.values())]
+    rejection_error_details = [x['passed'] for x in list(assert_error_details.values())]
+    all_tests_rejection_reason_passed = False not in rejection_reason_results
+    all_tests_error_details_passed = False not in rejection_error_details
+
+    assert all_tests_rejection_reason_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        {param_string: values for param_string, values in assert_rejection_reason.items() if not values['passed']}, rejection_reason_results)
+    assert all_tests_error_details_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        {param_string: values for param_string, values in assert_error_details.items() if not values['passed']}, rejection_error_details)
 
 
 def run_change_network_param_test(context, param, assert_rejection_reason, assert_error_details):
+    new_value = None
     if param.get("new_lower_value") is not None:
         new_value = param.get("new_lower_value")
         boundary_type = 'lower'
@@ -466,12 +472,16 @@ def run_change_network_param_test(context, param, assert_rejection_reason, asser
         new_value = param.get("new_upper_value")
         boundary_type = 'upper'
 
+    if new_value is None:
+        raise AssertionError(f"Values for new_lower_value or new_upper_value not specified for {param.get('param_string')}. "
+                             f"Please specify corresponding values in the params dictionary of the test.")
+
     #Change param
     rejected_param_change = NetworkParam(context, keyChange=param.get("param_string"), valChange=new_value)
     proposer = context['valid_proposer'][0][0]
 
     #Get proposal rejection reason and error details
-    rejected_param_change.propose(proposer, voter_profile=proposer, state='Enacted', proposal_exception_expected=True)
+    rejected_param_change.propose(proposer, voter_profile=proposer, proposal_exception_expected=True)
     rejection_reason = 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED'
 
     #Use this to add to the assert_rejection_reason all the cases where the test is passing and where it is failing
