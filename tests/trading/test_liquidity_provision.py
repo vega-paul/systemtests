@@ -1029,7 +1029,7 @@ def test_liquidity_change_stake_to_ccy_volume_to_zero(
 ):
     """
     If market.liquidity.stakeToCcyVolume is set to 0.0 then the LP provision order places 0 volume on the book
-    for the LP regardless of the shape submitted and regardless of the stake committed. (0044-LIME-007)
+    for the LP regardless of the shape submitted and regardless of the stake committed. (0044-LIME-011)
     """
     # Setup trader
     (ruser, ruser2) = marketsTrading.traders(
@@ -1092,8 +1092,8 @@ def test_liquidity_change_stakeToCcyVolume(
     context,
 ):
     """
-    Changing the stakeToCcyVolume changes the liquidity obligation from a stake, thus
-    changing the amounts deployed on the book (0044-LIME-004)
+    Change of market.liquidity.stakeToCcyVolume will change the liquidity obligation 
+    hence change the size of the LP orders on the order book. (0044-LIME-010)
     """
     # Setup trader
     (ruser, ruser2) = marketsTrading.traders(
