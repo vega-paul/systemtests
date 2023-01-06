@@ -13,7 +13,7 @@ from modules.networkMod.networkMod import GetNetworkParams
 from modules.networkMod import networkMod
 from settings import *
 from modules.marketTrad import marketsTrading
-
+import threading
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context, proposer):
@@ -306,6 +306,208 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
     assert rejected_proposal_probability.rejection_reason == rejection_reason_string
     assert rejected_proposal_probability.error_details == ''.join(error_details_string)
+
+
+@pytest.mark.full
+@pytest.mark.network_params
+def test_network_parameters_parameter_ranges(context):
+    """
+        All network parameter ranges, as specified in the defaults file,
+        are not able to be set less or greater than the range boundaries. (0054-NETP-006)
+    """
+    params = [
+        {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": "-1s",
+         "new_upper_value": None,
+         "error_details": "unable to validate market.liquidity.providers.fee.distributionTimeStep: expect >= 0s got -1s"},
+        {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": None,
+         "new_upper_value": "43800m",
+         "error_details": "unable to validate market.liquidity.providers.fee.distributionTimeStep: expect <= 720h0m0s got 730h0m0s"},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": "0",
+         "new_upper_value": None,
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect >= 1 got 0"},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": None,
+         "new_upper_value": "1001",
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: expect <= 1000 got 1001"},
+        {"param_string": "market.liquidity.minimum.probabilityOfTrading.lpOrders", "new_lower_value": "1e-13",
+         "new_upper_value": None,
+         "error_details": "unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect >= 0.000000000001 got 0.0000000000001"},
+        {"param_string": "market.liquidity.minimum.probabilityOfTrading.lpOrders", "new_lower_value": None,
+         "new_upper_value": "0.2",
+         "error_details": "unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: expect <= 0.1 got 0.2"},
+        {"param_string": "governance.proposal.freeform.minProposerBalance", "new_lower_value": "0",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.freeform.minProposerBalance: expect >= 1 got 0"},
+        {"param_string": "governance.proposal.freeform.minProposerBalance", "new_lower_value": None,
+         "new_upper_value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+         "error_details": "unable to validate governance.proposal.freeform.minProposerBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935"},
+        {"param_string": "governance.proposal.freeform.minVoterBalance", "new_lower_value": "0",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.freeform.minVoterBalance: expect >= 1 got 0"},
+        {"param_string": "governance.proposal.freeform.minVoterBalance", "new_lower_value": None,
+         "new_upper_value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+         "error_details": "unable to validate governance.proposal.freeform.minVoterBalance: expect < 115792089237316195423570985008687907853269984665640564039457584007913129639935 got 115792089237316195423570985008687907853269984665640564039457584007913129639935"},
+        {"param_string": "governance.proposal.freeform.maxClose", "new_lower_value": "0s",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.freeform.maxClose: expect >= 1s got 0s"},
+        {"param_string": "governance.proposal.freeform.maxClose", "new_lower_value": None,
+         "new_upper_value": "525601m",
+         "error_details": "unable to validate governance.proposal.freeform.maxClose: expect <= 8760h0m0s got 8760h1m0s"},
+        {"param_string": "governance.proposal.freeform.requiredMajority", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.freeform.requiredMajority: expect >= 0 got -0.1"},
+        {"param_string": "governance.proposal.freeform.requiredMajority", "new_lower_value": None,
+         "new_upper_value": "1.1",
+         "error_details": "unable to validate governance.proposal.freeform.requiredMajority: expect <= 1 got 1.1"},
+        {"param_string": "governance.proposal.updateMarket.requiredMajorityLP", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect >= 0 got -0.1"},
+        {"param_string": "governance.proposal.updateMarket.requiredMajorityLP", "new_lower_value": None,
+         "new_upper_value": "1.1",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredMajorityLP: expect <= 1 got 1.1"},
+        {"param_string": "governance.proposal.updateMarket.requiredParticipationLP", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect >= 0 got -0.1"},
+        {"param_string": "governance.proposal.updateMarket.requiredParticipationLP", "new_lower_value": None,
+         "new_upper_value": "1.1",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredParticipationLP: expect <= 1 got 1.1"},
+        {"param_string": "governance.proposal.updateMarket.minProposerEquityLikeShare", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect >= 0 got -0.1"},
+        {"param_string": "governance.proposal.updateMarket.minProposerEquityLikeShare", "new_lower_value": None,
+         "new_upper_value": "1.1",
+         "error_details": "unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: expect <= 1 got 1.1"},
+        {"param_string": "market.liquidityProvision.minLpStakeQuantumMultiple", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect > 0 got -0.1"},
+        {"param_string": "market.liquidityProvision.minLpStakeQuantumMultiple", "new_lower_value": None,
+         "new_upper_value": "1e11",
+         "error_details": "unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: expect < 10000000000 got 100000000000"},
+        {"param_string": "network.validators.ersatz.rewardFactor", "new_lower_value": "-0.1",
+         "new_upper_value": None,
+         "error_details": "unable to validate network.validators.ersatz.rewardFactor: expect >= 0 got -0.1"},
+        {"param_string": "network.validators.ersatz.rewardFactor", "new_lower_value": None,
+         "new_upper_value": "1.1",
+         "error_details": "unable to validate network.validators.ersatz.rewardFactor: expect <= 1 got 1.1"},
+        {"param_string": "network.validators.multisig.numberOfSigners", "new_lower_value": None,
+         "new_upper_value": "501",
+         "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501"},
+        {"param_string": "network.validators.tendermint.number", "new_lower_value": None,
+         "new_upper_value": "501",
+         "error_details": "unable to validate network.validators.tendermint.number: expect <= 500 got 501"},
+        {"param_string": "network.validators.incumbentBonus", "new_lower_value": "-1", "new_upper_value": None,
+         "error_details": "unable to validate network.validators.incumbentBonus: expect >= 0 got -1"},
+        {"param_string": "spam.protection.maxUserTransfersPerEpoch", "new_lower_value": "-9223372036854775808",
+         "new_upper_value": None,
+         "error_details": "unable to validate spam.protection.maxUserTransfersPerEpoch: expect >= 0 got -9223372036854775808"},
+        {"param_string": "spam.protection.maxUserTransfersPerEpoch", "new_lower_value": None,
+         "new_upper_value": "9223372036854775808",
+         "error_details": "unable to validate spam.protection.maxUserTransfersPerEpoch: strconv.ParseInt: parsing \"9223372036854775808\": value out of range"},
+        {"param_string": "spam.pow.numberOfPastBlocks", "new_lower_value": "4", "new_upper_value": None,
+         "error_details": "unable to validate spam.pow.numberOfPastBlocks: expect >= 5 got 4"},
+        {"param_string": "spam.pow.numberOfPastBlocks", "new_lower_value": None, "new_upper_value": "501",
+         "error_details": "unable to validate spam.pow.numberOfPastBlocks: expect <= 500 got 501"},
+        {"param_string": "transfer.minTransferQuantumMultiple", "new_lower_value": "-1", "new_upper_value": None,
+         "error_details": "unable to validate transfer.minTransferQuantumMultiple: expect >= 0 got -1"},
+        {"param_string": "transfer.fee.factor", "new_lower_value": "-1", "new_upper_value": None,
+         "error_details": "unable to validate transfer.fee.factor: expect >= 0 got -1"},
+        {"param_string": "transfer.fee.factor", "new_lower_value": None, "new_upper_value": "2",
+         "error_details": "unable to validate transfer.fee.factor: expect <= 1 got 2"},
+        {"param_string": "reward.staking.delegation.minimumValidatorStake", "new_lower_value": '-1',
+         "new_upper_value": None,
+         "error_details": "unable to validate reward.staking.delegation.minimumValidatorStake: expect >= 0 got -1"},
+        {"param_string": "reward.staking.delegation.optimalStakeMultiplier", "new_lower_value": '0',
+         "new_upper_value": None,
+         "error_details": "unable to validate reward.staking.delegation.optimalStakeMultiplier: expect >= 1 got 0"},
+        {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": '-1',
+         "new_upper_value": None,
+         "error_details": "unable to validate reward.staking.delegation.delegatorShare: expect >= 0 got -1"},
+        {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": '2',
+         "new_upper_value": None,
+         "error_details": "unable to validate reward.staking.delegation.delegatorShare: expect <= 1 got 2"},
+        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": '-1',
+         "new_upper_value": None,
+         "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect >= 0 got -1"},
+        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": None,
+         "new_upper_value": '101',
+         "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
+    ]
+
+
+    # List to store the threads
+    threads = []
+
+    #Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    for param in params:
+        t = utils.ThreadWithResult(target=run_change_network_param_test,
+                             args=(context, param))
+        threads.append(t)
+        t.start()
+
+    # Wait for all threads to finish
+    [t.join() for t in threads]
+
+    result_threads = [t.result for t in threads]
+
+    rejection_reason_results = [x[0]['passed'] for x in result_threads]
+    rejection_error_details = [x[1]['passed'] for x in result_threads]
+    all_tests_rejection_reason_passed = False not in rejection_reason_results
+    all_tests_error_details_passed = False not in rejection_error_details
+
+    assert all_tests_rejection_reason_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        [x[0] for x in result_threads if not x[0].get('passed')],
+        rejection_reason_results)
+    assert all_tests_error_details_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        [x[1] for x in result_threads if not x[0].get('passed')],
+        rejection_error_details)
+
+
+def run_change_network_param_test(context, param):
+    new_value = None
+    if param.get("new_lower_value") is not None:
+        new_value = param.get("new_lower_value")
+
+    if param.get("new_upper_value") is not None:
+        new_value = param.get("new_upper_value")
+
+    if new_value is None:
+        raise AssertionError(f"Values for new_lower_value or new_upper_value not specified for {param.get('param_string')}. "
+                             f"Please specify corresponding values in the params dictionary of the test.")
+
+    #Change param
+    rejected_param_change = NetworkParam(context, keyChange=param.get("param_string"), valChange=new_value)
+    proposer = context['valid_proposer'][0][0]
+
+    #Get proposal rejection reason and error details
+    rejected_param_change.propose(proposer, voter_profile=proposer, proposal_exception_expected=True)
+    rejection_reason = 'PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED'
+
+    #Use this to add to the assert_rejection_reason all the cases where the test is passing and where it is failing
+    #pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
+    if rejected_param_change.rejection_reason == rejection_reason:
+        return_rejection_reason = {'passed': True, 'new_value': new_value,
+                                                              'actual_rejection_reason': rejected_param_change.rejection_reason,
+                                                              'expected_rejection_reason': rejection_reason}
+    else:
+        return_rejection_reason = {'passed': False, 'new_value': new_value,
+                                   'actual_rejection_reason': rejected_param_change.rejection_reason,
+                                   'expected_rejection_reason': rejection_reason}
+
+    # Use this to add to the assert_error_details all the cases where the test is passing and where it is failing
+    # pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
+    if rejected_param_change.error_details == param.get("error_details"):
+        return_error_code = {'passed': True, 'new_value': new_value,
+                             'actual_error_details': rejected_param_change.error_details,
+                             'expected_error_details': param.get("error_details")}
+
+    else:
+        return_error_code = {'passed': False, 'new_value': new_value,
+                             'actual_error_details': rejected_param_change.error_details,
+                             'expected_error_details': param.get("error_details")}
+
+
+
+    return (return_rejection_reason, return_error_code)
+
 
 
 @pytest.mark.network_infra
