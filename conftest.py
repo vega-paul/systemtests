@@ -364,7 +364,12 @@ def save_logs(request, last_lines=None):
     log_path = os.path.join(*log_path)
 
     logging.debug(f"Saving eventscanner files for test to {log_path}")
+
+    #address os issue with large files
+    log_path = log_path[:255]
+
     os.makedirs(log_path, exist_ok=True)
+
     files = glob.glob(eventscanner_path + '/*')
     # Copy all lines that came after the last line we saw before the test began.
     for f in files:
