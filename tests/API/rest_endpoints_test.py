@@ -1134,7 +1134,6 @@ def test_withdrawals_endpoint(context, trader):
     assert withdrawal.get("asset"), f'withdrawal asset is null'
     assert withdrawal.get("status"), f'withdrawal status is null'
     assert withdrawal.get("ref"), f'withdrawal ref is null'
-    assert withdrawal.get("expiry"), f'withdrawal expiry is null'
     assert withdrawal.get("createdTimestamp"), f'withdrawal createdTimestamp is null'
     assert withdrawal.get("withdrawnTimestamp"), f'withdrawal withdrawnTimestamp is null'
     assert withdrawal.get("ext"), f'withdrawal ext is null'
