@@ -432,45 +432,42 @@ def test_network_parameters_parameter_ranges(context):
          "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
     ]
 
-    # Dictionaries to store the results of the test for each parameter
-    assert_rejection_reason = {}
-    assert_error_details = {}
 
     # List to store the threads
     threads = []
 
     #Iterate through the parameters and run the change param function and expect the corresponding proposal error
     for param in params:
-        t = threading.Thread(target=run_change_network_param_test,
-                             args=(context, param, assert_rejection_reason, assert_error_details,))
+        t = utils.ThreadWithResult(target=run_change_network_param_test,
+                             args=(context, param))
         threads.append(t)
         t.start()
 
     # Wait for all threads to finish
-    for t in threads:
-        t.join()
+    [t.join() for t in threads]
 
-    # Check that all parameters passed the test
-    rejection_reason_results = [x['passed'] for x in list(assert_rejection_reason.values())]
-    rejection_error_details = [x['passed'] for x in list(assert_error_details.values())]
+    result_threads = [t.result for t in threads]
+
+    rejection_reason_results = [x[0]['passed'] for x in result_threads]
+    rejection_error_details = [x[1]['passed'] for x in result_threads]
     all_tests_rejection_reason_passed = False not in rejection_reason_results
     all_tests_error_details_passed = False not in rejection_error_details
 
     assert all_tests_rejection_reason_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        {param_string: values for param_string, values in assert_rejection_reason.items() if not values['passed']}, rejection_reason_results)
+        [x[0] for x in result_threads if not x[0].get('passed')],
+        rejection_reason_results)
     assert all_tests_error_details_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        {param_string: values for param_string, values in assert_error_details.items() if not values['passed']}, rejection_error_details)
+        [x[1] for x in result_threads if not x[0].get('passed')],
+        rejection_error_details)
 
 
-def run_change_network_param_test(context, param, assert_rejection_reason, assert_error_details):
+def run_change_network_param_test(context, param):
     new_value = None
     if param.get("new_lower_value") is not None:
         new_value = param.get("new_lower_value")
-        boundary_type = 'lower'
 
     if param.get("new_upper_value") is not None:
         new_value = param.get("new_upper_value")
-        boundary_type = 'upper'
 
     if new_value is None:
         raise AssertionError(f"Values for new_lower_value or new_upper_value not specified for {param.get('param_string')}. "
@@ -487,24 +484,29 @@ def run_change_network_param_test(context, param, assert_rejection_reason, asser
     #Use this to add to the assert_rejection_reason all the cases where the test is passing and where it is failing
     #pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
     if rejected_param_change.rejection_reason == rejection_reason:
-        assert_rejection_reason[param.get('param_string') + '-' + boundary_type] = {'passed': True, 'new_value': new_value,
+        return_rejection_reason = {'passed': True, 'new_value': new_value,
                                                               'actual_rejection_reason': rejected_param_change.rejection_reason,
                                                               'expected_rejection_reason': rejection_reason}
     else:
-        assert_rejection_reason[param.get('param_string') + '-' + boundary_type] = {'passed': False, 'new_value': new_value,
-                                                              'actual_rejection_reason': rejected_param_change.rejection_reason,
-                                                              'expected_rejection_reason': rejection_reason}
+        return_rejection_reason = {'passed': False, 'new_value': new_value,
+                                   'actual_rejection_reason': rejected_param_change.rejection_reason,
+                                   'expected_rejection_reason': rejection_reason}
 
     # Use this to add to the assert_error_details all the cases where the test is passing and where it is failing
     # pytest assert is avoided here in order not to fail the entire test if one of the param test does not pass
     if rejected_param_change.error_details == param.get("error_details"):
-        assert_error_details[param.get('param_string') + '-' + boundary_type] = {'passed': True, 'new_value': new_value,
-                                                           'actual_error_details': rejected_param_change.error_details,
-                                                           'expected_error_details': param.get("error_details")}
+        return_error_code = {'passed': True, 'new_value': new_value,
+                             'actual_error_details': rejected_param_change.error_details,
+                             'expected_error_details': param.get("error_details")}
+
     else:
-        assert_error_details[param.get('param_string') + '-' + boundary_type] = {'passed': False, 'new_value': new_value,
-                                                           'actual_error_details': rejected_param_change.error_details,
-                                                           'expected_error_details': param.get("error_details")}
+        return_error_code = {'passed': False, 'new_value': new_value,
+                             'actual_error_details': rejected_param_change.error_details,
+                             'expected_error_details': param.get("error_details")}
+
+
+
+    return (return_rejection_reason, return_error_code)
 
 
 
