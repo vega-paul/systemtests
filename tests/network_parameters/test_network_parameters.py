@@ -15,6 +15,9 @@ from settings import *
 from modules.marketTrad import marketsTrading
 import threading
 
+
+
+
 @pytest.fixture(autouse=True, scope='module')
 def setup(context, proposer):
     proposal_dict = [{"proposer": proposer, "keyChange": "spam.protection.max.votes", "valChange": 1000},
@@ -310,6 +313,141 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+def test_network_parameters_parameter_data_types(context):
+    """
+        For each of the remaining parameter whether set in genesis.json or in a governance proposal
+        we validate the data type, reject invalid and validate the range of allowable values;
+        if these are invalid a useful error is returned. (0054-NETP-005)
+    """
+    params = [
+        {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": "-1",
+         "error_details": 'unable to validate market.liquidity.providers.fee.distributionTimeStep: time: missing unit in duration "-1"'},
+        {"param_string": "market.liquidity.providers.fee.distributionTimeStep", "new_lower_value": 'True',
+         "error_details": 'unable to validate market.liquidity.providers.fee.distributionTimeStep: time: invalid duration "True"'},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": "0s",
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert 0s to decimal"},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": "True",
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": "True",
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "market.liquidity.probabilityOfTrading.tau.scaling", "new_lower_value": "string",
+         "error_details": "unable to validate market.liquidity.probabilityOfTrading.tau.scaling: can't convert string to decimal"},
+        {"param_string": "market.liquidity.minimum.probabilityOfTrading.lpOrders", "new_lower_value": "True",
+         "error_details": "unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "market.liquidity.minimum.probabilityOfTrading.lpOrders", "new_lower_value": "string",
+         "error_details": "unable to validate market.liquidity.minimum.probabilityOfTrading.lpOrders: can't convert string to decimal"},
+        {"param_string": "governance.proposal.freeform.minProposerBalance", "new_lower_value": "True",
+         "error_details": 'unable to validate governance.proposal.freeform.minProposerBalance: invalid uint'},
+        {"param_string": "governance.proposal.freeform.minProposerBalance", "new_lower_value": "nil",
+         "error_details": 'unable to validate governance.proposal.freeform.minProposerBalance: invalid uint'},
+        {"param_string": "governance.proposal.freeform.minVoterBalance", "new_lower_value": "True",
+         "error_details": 'unable to validate governance.proposal.freeform.minVoterBalance: invalid uint'},
+        {"param_string": "governance.proposal.freeform.minVoterBalance", "new_lower_value": "nil",
+         "error_details": 'unable to validate governance.proposal.freeform.minVoterBalance: invalid uint'},
+        {"param_string": "governance.proposal.freeform.maxClose", "new_lower_value": "0",
+         "error_details": "unable to validate governance.proposal.freeform.maxClose: expect >= 1s got 0s"},
+        {"param_string": "governance.proposal.freeform.maxClose", "new_lower_value": "True",
+         "error_details": 'unable to validate governance.proposal.freeform.maxClose: time: invalid duration "True"'},
+        {"param_string": "governance.proposal.freeform.maxClose", "new_lower_value": "nil",
+         "error_details": 'unable to validate governance.proposal.freeform.maxClose: time: invalid duration "nil"'},
+        {"param_string": "governance.proposal.freeform.requiredMajority", "new_lower_value": "True",
+         "error_details": "unable to validate governance.proposal.freeform.requiredMajority: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "governance.proposal.freeform.requiredMajority", "new_lower_value": "nil",
+         "error_details": "unable to validate governance.proposal.freeform.requiredMajority: can't convert nil to decimal"},
+        {"param_string": "governance.proposal.updateMarket.requiredMajorityLP", "new_lower_value": "True",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredMajorityLP: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "governance.proposal.updateMarket.requiredMajorityLP", "new_lower_value": "nil",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredMajorityLP: can't convert nil to decimal"},
+        {"param_string": "governance.proposal.updateMarket.requiredParticipationLP", "new_lower_value": "True",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredParticipationLP: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "governance.proposal.updateMarket.requiredParticipationLP", "new_lower_value": "nil",
+         "error_details": "unable to validate governance.proposal.updateMarket.requiredParticipationLP: can't convert nil to decimal"},
+        {"param_string": "governance.proposal.updateMarket.minProposerEquityLikeShare", "new_lower_value": "True",
+         "error_details": "unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "governance.proposal.updateMarket.minProposerEquityLikeShare", "new_lower_value": "nil",
+         "error_details": "unable to validate governance.proposal.updateMarket.minProposerEquityLikeShare: can't convert nil to decimal"},
+        {"param_string": "market.liquidityProvision.minLpStakeQuantumMultiple", "new_lower_value": "True",
+         "error_details": "unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "market.liquidityProvision.minLpStakeQuantumMultiple", "new_lower_value": "nil",
+         "error_details": "unable to validate market.liquidityProvision.minLpStakeQuantumMultiple: can't convert nil to decimal"},
+        {"param_string": "network.validators.ersatz.rewardFactor", "new_lower_value": "True",
+         "error_details": "unable to validate network.validators.ersatz.rewardFactor: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "network.validators.ersatz.rewardFactor", "new_lower_value": "nil",
+         "error_details": "unable to validate network.validators.ersatz.rewardFactor: can't convert nil to decimal"},
+        {"param_string": "network.validators.multisig.numberOfSigners", "new_lower_value": "True",
+         "error_details": 'unable to validate network.validators.multisig.numberOfSigners: invalid uint'},
+        {"param_string": "network.validators.multisig.numberOfSigners", "new_lower_value": "nil",
+         "error_details": 'unable to validate network.validators.multisig.numberOfSigners: invalid uint'},
+        {"param_string": "network.validators.tendermint.number", "new_lower_value": "True",
+         "error_details": 'unable to validate network.validators.tendermint.number: invalid uint'},
+        {"param_string": "network.validators.tendermint.number", "new_lower_value": "nil",
+         "error_details": 'unable to validate network.validators.tendermint.number: invalid uint'},
+        {"param_string": "network.validators.incumbentBonus", "new_lower_value": "True", "new_upper_value": None,
+         "error_details": "unable to validate network.validators.incumbentBonus: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "network.validators.incumbentBonus", "new_lower_value": None, "new_upper_value": "nil",
+         "error_details": "unable to validate network.validators.incumbentBonus: can't convert nil to decimal"},
+        {"param_string": "spam.protection.maxUserTransfersPerEpoch", "new_lower_value": "True",
+         "error_details": 'unable to validate spam.protection.maxUserTransfersPerEpoch: strconv.ParseInt: parsing "True": invalid syntax'},
+        {"param_string": "spam.protection.maxUserTransfersPerEpoch", "new_lower_value": "nil",
+         "error_details": 'unable to validate spam.protection.maxUserTransfersPerEpoch: strconv.ParseInt: parsing "nil": invalid syntax'},
+        {"param_string": "spam.pow.numberOfPastBlocks", "new_lower_value": "True", "new_upper_value": None,
+         "error_details": 'unable to validate spam.pow.numberOfPastBlocks: invalid uint'},
+        {"param_string": "spam.pow.numberOfPastBlocks", "new_lower_value": None, "new_upper_value": "nil",
+         "error_details": 'unable to validate spam.pow.numberOfPastBlocks: invalid uint'},
+        {"param_string": "transfer.minTransferQuantumMultiple", "new_lower_value": "True", "new_upper_value": None,
+         "error_details": "unable to validate transfer.minTransferQuantumMultiple: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "transfer.minTransferQuantumMultiple", "new_lower_value": None, "new_upper_value": "nil",
+         "error_details": "unable to validate transfer.minTransferQuantumMultiple: can't convert nil to decimal"},
+        {"param_string": "transfer.fee.factor", "new_lower_value": "True", "new_upper_value": None,
+         "error_details": "unable to validate transfer.fee.factor: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "transfer.fee.factor", "new_lower_value": None, "new_upper_value": "nil",
+         "error_details": "unable to validate transfer.fee.factor: can't convert nil to decimal"},
+        {"param_string": "reward.staking.delegation.minimumValidatorStake", "new_lower_value": 'True',
+         "error_details": "unable to validate reward.staking.delegation.minimumValidatorStake: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "reward.staking.delegation.minimumValidatorStake", "new_lower_value": "nil",
+         "error_details": "unable to validate reward.staking.delegation.minimumValidatorStake: can't convert nil to decimal"},
+        {"param_string": "reward.staking.delegation.optimalStakeMultiplier", "new_lower_value": 'True',
+         "error_details": "unable to validate reward.staking.delegation.optimalStakeMultiplier: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "reward.staking.delegation.optimalStakeMultiplier", "new_lower_value": "nil",
+         "error_details": "unable to validate reward.staking.delegation.optimalStakeMultiplier: can't convert nil to decimal"},
+        {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": 'True',
+         "error_details": "unable to validate reward.staking.delegation.delegatorShare: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "reward.staking.delegation.delegatorShare", "new_lower_value": "nil",
+         "error_details": "unable to validate reward.staking.delegation.delegatorShare: can't convert nil to decimal"},
+        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": 'True',
+         "error_details": "unable to validate market.liquidity.stakeToCcyVolume: can't convert True to decimal: exponent is not numeric"},
+        {"param_string": "market.liquidity.stakeToCcyVolume", "new_lower_value": "nil",
+         "error_details": "unable to validate market.liquidity.stakeToCcyVolume: can't convert nil to decimal"},
+    ]
+    # List to store the threads
+    threads = []
+
+    #Iterate through the parameters and run the change param function and expect the corresponding proposal error
+    for param in params:
+        t = utils.ThreadWithResult(target=run_change_network_param_test,
+                             args=(context, param))
+        threads.append(t)
+        t.start()
+
+    # Wait for all threads to finish
+    [t.join() for t in threads]
+
+    result_threads = [t.result for t in threads]
+
+    rejection_reason_results = [x[0]['passed'] for x in result_threads]
+    rejection_error_details = [x[1]['passed'] for x in result_threads]
+    all_tests_rejection_reason_passed = False not in rejection_reason_results
+    all_tests_error_details_passed = False not in rejection_error_details
+
+    assert all_tests_rejection_reason_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        [x[0] for x in result_threads if not x[0].get('passed')],
+        rejection_reason_results)
+    assert all_tests_error_details_passed, "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
+        [x[1] for x in result_threads if not x[0].get('passed')],
+        rejection_error_details)
+
+@pytest.mark.full
+@pytest.mark.network_params
 def test_network_parameters_parameter_ranges(context):
     """
         All network parameter ranges, as specified in the defaults file,
@@ -431,8 +569,6 @@ def test_network_parameters_parameter_ranges(context):
          "new_upper_value": '101',
          "error_details": "unable to validate market.liquidity.stakeToCcyVolume: expect <= 100 got 101"},
     ]
-
-
     # List to store the threads
     threads = []
 
