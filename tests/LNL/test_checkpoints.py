@@ -122,6 +122,7 @@ def check_network_params(network_params):
         'network.checkpoint.networkEndOfLifeDate': 'https://github.com/vegaprotocol/vega/issues/6189',
         'network.checkpoint.marketFreezeDate': 'https://github.com/vegaprotocol/vega/issues/6189',
         'market.monitor.price.updateFrequency': 'https://github.com/vegaprotocol/vega/issues/5624',
+        'market.liquidity.stakeToCcySiskas': 'https://github.com/vegaprotocol/vega/issues/7232',
     }
 
     allow_unexplained_params = [
@@ -142,6 +143,7 @@ def check_network_params(network_params):
         "network.transactions.minBlockCapacity",
         "network.markPriceUpdateMaximumFrequency",
         "validator.performance.scaling.factor", # https://github.com/vegaprotocol/vega/commit/113a3ed62baf92efae92a60de81e3c9d9a9c34b3
+        "market.liquidity.stakeToCcyVolume", # https://github.com/vegaprotocol/vega/issues/7232
     ]
 
     # With that done, we can compare, and keep a list of the different params
