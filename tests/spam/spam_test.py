@@ -618,8 +618,8 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
 
     success = False
     ban_timestamp = None
-    pool = utils.return_pool(workers=4)
     while try_count <= retries and not success:
+        pool = utils.return_pool(workers=4)
         pool_wallet_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile, pool=pool)
         assert len(pool_wallet_response) == 4, f"Not all proposal responses were returned {pool_wallet_response}"
         if scenario_achieved(pool_wallet_response):
