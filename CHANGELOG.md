@@ -14,6 +14,7 @@
 - [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for `MATC-010` and `MATC-038`
 - [1499](https://github.com/vegaprotocol/system-tests/pull/1499) - Additional tests for MRKP
 - [1378](https://github.com/vegaprotocol/system-tests/pull/1378) - Streamline network start behaviour.
+- [1528](https://github.com/vegaprotocol/system-tests/pull/1528) - Add `toxiproxy` between core and data node
 - [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
 - [1381](https://github.com/vegaprotocol/system-tests/pull/1381) - more coverage for 0011MARA

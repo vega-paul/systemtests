@@ -36,8 +36,6 @@ GID=$(shell id -g)
 
 SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/tests/LNL/system_state"
 
-# always compile for docker containers
-export GOOS=linux
 export GOARCH=$(shell go env GOARCH)
 
 # Input arguments
@@ -179,6 +177,13 @@ build-visor:
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
 	@echo "Build visor core: End"
 
+.PHONY: build-toxiproxy
+build-toxiproxy:
+	@echo "Build toxiproxy: Start"
+	@cd "${TESTS_DIR}" && GOBIN="${TESTS_DIR}" go install github.com/Shopify/toxiproxy/v2/cmd/server@v2.5.0 && mv server toxiproxy
+	@cp "${SYSTEM_TEST_DIR}"/toxiproxy.json "${TESTS_DIR}"
+	@echo "Build toxiproxy: End"
+
 .PHONE: rebuild
 rebuild: check \
 		 vegacapsule-prepare \
@@ -186,6 +191,7 @@ rebuild: check \
 		 build-vega-core \
 		 build-vega-core-upgrade-version \
 		 build-visor \
+		 build-toxiproxy \
 		 build-vega-tools \
 		 build-test-proto \
 		 poetry-install
