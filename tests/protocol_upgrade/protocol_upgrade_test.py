@@ -899,7 +899,7 @@ def test_proposals_not_stored_in_checkpoint(context):
     if not governMod.network_param_equals("network.checkpoint.timeElapsedBetweenCheckpoints", "10s"):
         governMod.param_change(context, "network.checkpoint.timeElapsedBetweenCheckpoints", "10s")
 
-    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 30
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     # Initially set up all nodes to propose the upgrade.
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     networkMod.check_protocol_upgrade_proposal_in_data_node(block_height=upgrade_block_height, approvers=nodes, tag=tag,

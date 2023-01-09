@@ -28,6 +28,7 @@ coincurve = "^17.0.0"
 pytest-asyncio = "^0.20.0"
 gitpython = "^3.1.24"
 psycopg2-binary = "^2.9.5"
+toxiproxy = {git = "https://github.com/douglas/toxiproxy-python.git"}
 
 [tool.poetry.group.dev.dependencies]
 black = "^22.8.0"
