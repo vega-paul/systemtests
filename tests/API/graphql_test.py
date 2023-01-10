@@ -9,6 +9,10 @@ from modules.apiMod import apiMod
 from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
 
+parties_query = "query Parties {partiesConnection {edges {node {id}}}}"
+assets_query = "query Assets {assetsConnection {edges {node {id}}}}"
+markets_query = "query Markets {marketsConnection {edges {node {id}}}}"
+
 
 def test_Assets():
     """

@@ -406,6 +406,19 @@ def execute_graphql_queries(query_list=None, input_params=None, assert_data=True
             assert "Error" not in resp, f"Graphql query {graphql_query} not returning valid data, response is {resp}"
 
 
+def execute_and_compare_graphql_query_results(query=None, input_params=None, restored_datanode_client=None,
+                                              assert_data_match=False, assert_data_mismatch=False):
+    golden_node_result = API.execute_graphql_query(query=query)
+    restored_node_result = API.execute_graphql_query(query=query, client=restored_datanode_client)
+    if assert_data_match:
+        assert golden_node_result == restored_node_result
+
+    if assert_data_mismatch:
+        assert golden_node_result != restored_node_result
+
+    return golden_node_result, restored_node_result
+
+
 # TODO: Asserts in the below function have been commented and instead if loop comparisions are used
 # This is due to this issue https://github.com/vegaprotocol/vega/issues/7112
 # Once the above issue is resolved , the asserts can be switched ON

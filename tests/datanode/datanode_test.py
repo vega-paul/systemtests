@@ -13,10 +13,11 @@ from settings import *
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.apiMod import apiMod
-from tests.API.graphql_test import test_graphql_front_end_queries
+from tests.API.graphql_test import *
 import settings
 from concurrent.futures import ThreadPoolExecutor
-from modules.orderMod import ordersMod
+from toxiproxy import Toxiproxy
+from modules.orderMod.ordersMod import limit_order_submit
 import urllib.parse
 import requests
 
@@ -494,4 +495,60 @@ def test_add_node_in_loop(context):
         hist_segments = networkMod.get_history_segments_from_node(datanode_home=datanode.get_datanode_home())
         logging.info(f"Data Node LOOP {datanode.get_datanode_home()} hist segments are {hist_segments}")
         time.sleep(60)
+
+
+@pytest.mark.datanode_disconnection
+@pytest.mark.full
+@pytest.mark.dehistory
+def test_datanode_disconnection(context):
+    """
+    Nodes must be able to start processing new blocks having loaded the only the most recent history (0076-DANO-023)
+    The DataNode must be able to handle brief network outages and disconnects from the vega node (0076-DANO-015)
+    If a DataNode loses connection to a Vega node if will attempt to reconnect and if the cached data received from the
+    Vega node is enough to continue working it can resume being a DataNode. (0076-DANO-019)
+    """
+    # First create a new datanode from latest dehistory
+    datanode = networkMod.add_datanode(context=context, datanode_start_block="FROM_LATEST",
+                                       core_node_start_block="FROM_OLD_SNAPSHOT")
+
+    restored_datanode_url = settings.get_restored_datanode_url(datanode_index=datanode.get_index())
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_url)
+    queries_list = [parties_query, assets_query, markets_query]
+
+    # Check and ensure that the data in both the data nodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(query=query,
+                                                         restored_datanode_client=restored_datanode_client,
+                                                         assert_data_match=True)
+
+    # Now that the datanodes are in sync , disconnect the new datanode
+    server = Toxiproxy()
+    proxy = server.get_proxy("datanode-proxy-" + str(datanode.get_index()))
+    proxy.disable()
+
+    # Create some transactions / data
+    astsMod.create_asset(context=context, asset_name="DeHist_AssetID", create_new=True)
+    marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
+    governMod.market(context=context, create_new=True)
+
+    # Now check that the data in the data nodes are out of sync as the connection has been broken
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(query=query,
+                                                         restored_datanode_client=restored_datanode_client,
+                                                         assert_data_mismatch=True)
+
+    # Now, re enable the connection between the datanode and core
+    proxy.enable()
+
+    # Wait for an epoch for the datanode to catch up
+    utils.pause_until_new_epoch()
+
+    # Now check if the data in the datanodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(query=query,
+                                                         restored_datanode_client=restored_datanode_client,
+                                                         assert_data_match=True)
+
+
+
 
