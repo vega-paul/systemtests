@@ -1319,3 +1319,24 @@ def test_transfer_to_and_from_the_insurance_account(context, traders, market, tr
     assert error in str(
         utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash],
                           tmout=time.time() + 10)), f"Transfer error not found in TX_ERROR event"
+
+@pytest.mark.full
+@pytest.mark.transfers
+def test_reject_invalid_transfer(context):
+    """
+    0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type 
+    """
+    invalid_types = ["Margin","Infra","Liquidity","Maker","Bond", "Reward_MakerPaidFees", "Reward_MakerReceivedFees", "Reward_LPFees", "Reward_MarketProposer", "Insurance", "Settlement"]
+
+    for tp in invalid_types:
+        transfers = transferMod.Transfers(transfer_from_account=context["trader"][0][0],
+                                        transfer_from_account_type="General",
+                                        transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
+                                        transfer_to_account_type=tp,
+                                        transfer_amount=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200),
+        )
+        
+        transfer_response = transfers.transfer_oneoff()
+        assert 'txHash' not in transfer_response
+        assert 'errors' in transfer_response
+        assert 'account type is not valid for one off transfer' in transfer_response
