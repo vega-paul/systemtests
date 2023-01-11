@@ -351,7 +351,7 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
     assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
 
 
-@pytest.mark.trio
+@pytest.mark.full
 @pytest.mark.parametrize('net_param, upd_value, error_text', [
     ('minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
     ('requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
@@ -386,7 +386,7 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
     ordersMod.ProvideLiquidity(context=context,
                                marketId=market.id,
                                trader=sh2,
-                               commitment=50_000_000,
+                               commitment=30_000_000,
                                fee=0.3,
                                buyshape=[[2, "bestBidPrice", 1]],
                                sellshape=[[13, "bestOfferPrice", 1]],
@@ -403,11 +403,28 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
                                ref=utils.stringRand(10),
                                already_scaled=False)
 
+    # set the participation for VEGA to high so that we will consider ELS instead
+    governMod.param_change(context, f'governance.proposal.updateMarket.requiredParticipation', "1")
+
     # update the required network param to a ridiculous value and fail to propose a market update
     governMod.param_change(context, f'governance.proposal.updateMarket.{net_param}', upd_value)
-    market_upd = UpdateMarket(context, proposer=sh1, marketId=market.id)
-    market_upd.propose(sh1,
-                       state='Rejected',
-                       proposal_exception_expected=True)
+    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
+    if error_text == "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE":
+        # proposer does not have enough ELS and proposal is rejected
+        market_upd.propose(sh3,
+                           voter_profile=[sh3],
+                           state='Rejected',
+                           proposal_exception_expected=True)
+        assert error_text in market_upd.rejection_reason
+        return
 
-    assert error_text in market_upd.rejection_reason
+        # sh3 will vote yes with ~0.74 els, sh2 will vote no with ~0.22
+        # so we have a participation of ~0.97 and a vote YES majority of ~0.74
+        # so when participication is 0.99 the proposal will be declined
+        # and when the majority is 0.99 is will also be decline
+    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
+    market_upd.propose(sh3,
+                       voter_profile=[sh3, sh2],
+                       vote_profile=['Y', 'N'],
+                       state='Declined')
+    assert error_text in market_upd.declined_reason
