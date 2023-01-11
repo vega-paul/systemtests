@@ -26,6 +26,7 @@
 - [1259](https://github.com/vegaprotocol/system-tests/pull/1259) - Tests for batch market instructions
 - [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test.
 - [1299](https://github.com/vegaprotocol/system-tests/pull/1299) - Additional tests for proposals
+- [563](https://github.com/vegaprotocol/system-tests/issues/563) - Test that collateral movement generates ledger events `0005-COLL-001`
 - [1243](https://github.com/vegaprotocol/system-tests/pull/1243) - Tests for rewards
 - [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
