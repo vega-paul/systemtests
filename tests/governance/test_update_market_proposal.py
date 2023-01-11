@@ -418,11 +418,10 @@ def test_future_proposals_affected_by_updating_network_param(context, net_param,
         assert error_text in market_upd.rejection_reason
         return
 
-        # sh3 will vote yes with ~0.74 els, sh2 will vote no with ~0.22
-        # so we have a participation of ~0.97 and a vote YES majority of ~0.74
-        # so when participication is 0.99 the proposal will be declined
-        # and when the majority is 0.99 is will also be decline
-    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
+    # sh3 will vote YES with ~0.74 els, sh2 will vote NO with ~0.22
+    # so we have a participation of ~0.97 and a vote YES majority of ~0.74
+    # so when participation is 0.99 the proposal will be declined
+    # and when the majority is 0.99 is will also be declined
     market_upd.propose(sh3,
                        voter_profile=[sh3, sh2],
                        vote_profile=['Y', 'N'],
