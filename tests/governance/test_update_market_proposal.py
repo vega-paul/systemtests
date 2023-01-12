@@ -12,7 +12,6 @@ from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_sta
 from modules.acctsMod.accountsMod import check_account_balances, get_balances
 
 
-
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def update_market_setup(context):
@@ -23,8 +22,8 @@ def update_market_setup(context):
 
     min_proposal_token = governMod.token_threshold(type='NetworkParam')
     stake_holder_profiles = [('threshold_proposer', 4, min_proposal_token),
-                            ('threshold_voter', 3, min_proposal_token),
-                            ('valid_proposer', 2, vote_token),
+                             ('threshold_voter', 3, min_proposal_token),
+                             ('valid_proposer', 2, vote_token),
                              ('less_threshold_voter', 1, vote_token - (1 * (10 ** 18)))]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
@@ -73,9 +72,8 @@ def test_upd_mkt_majority_not_reached(context):
     market.propose(proposer)
     updated_market = UpdateMarket(context, market.id, proposer)
     updated_market.propose(proposer, state='Declined', voter_profile=[voter1],
-                                            vote_profile=['Y'])
+                           vote_profile=['Y'])
     wait_for_proposal_state(prop_id=updated_market.id, state="STATE_DECLINED")
-
 
 
 @pytest.mark.full
@@ -107,7 +105,7 @@ def test_upd_mkt_oracle(context):
     market_details = marketsTrading.get_market(marketId=market.id)
     assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
 
-    check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId) # commitment removed from balance
+    check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId)  # commitment removed from balance
     ordersMod.reset_market(context, market.id)
 
     # send termination trx from oracle - it should fail
@@ -123,8 +121,10 @@ def test_upd_mkt_oracle(context):
     settlement_data = 1
     wrong_price = 2
     order_profile_dict = [
-        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC', 'already_scaled': False},
-        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC', 'already_scaled': False}]
+        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC',
+         'already_scaled': False},
+        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC',
+         'already_scaled': False}]
 
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[1][0])
@@ -151,8 +151,8 @@ def test_upd_mkt_oracle(context):
     # Market settles and balances/fees transferred - confirms settlement was successful
     marketsTrading.wait_for_market_settled(market.id)
     trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                              search_list=[orders[0][1], orders[1][1]],
-                              rows_reqd=1)[0])['trade']
+                                         search_list=[orders[0][1], orders[1][1]],
+                                         rows_reqd=1)[0])['trade']
 
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_data)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_data=set_price)
@@ -277,14 +277,14 @@ def test_upd_mkt_targetstake_timewindow(context):
     ordersMod.WaitOrderFilled(orders[0][0])
 
     now_first_period = time.time()
-    time_left = time_window_default - (now_first_period-start_time)
+    time_left = time_window_default - (now_first_period - start_time)
     logging.info(f"In time period after market enactment - remaining time {time_left}s")
-    time.sleep(time_window_default-(now_first_period-start_time))  # leaves timewindow time_window_default
+    time.sleep(time_window_default - (now_first_period - start_time))  # leaves timewindow time_window_default
     start_second_period = time.time()
 
     # measure openInterest over previous time period
-    first_oi = marketsTrading.get_market_data(market.id, "openInterest") # for previous time window
-    assert first_oi == '1500000' # includes orders during reset market
+    first_oi = marketsTrading.get_market_data(market.id, "openInterest")  # for previous time window
+    assert first_oi == '1500000'  # includes orders during reset market
     order_profile_dict = [
         {"market": market.id, 'price': 990, 'side': 'Sell', 'size': 5, 'trader': tr1, 'tforce': 'GTC'},
         {"market": market.id, 'price': 990, 'side': 'Buy', 'size': 5, 'trader': tr2, 'tforce': 'GTC'}]
@@ -294,7 +294,7 @@ def test_upd_mkt_targetstake_timewindow(context):
     now_second_period = time.time()
     time_left = time_window_default - (now_second_period - start_second_period)
     logging.info(f"In time period once 1st time window elapsed - remaining time {time_left}s")
-    time.sleep(time_left) # leaves timewindow time_window_default
+    time.sleep(time_left)  # leaves timewindow time_window_default
 
     # max_OI is taking the largest openinterest across the 60s time_window
     second_oi = marketsTrading.get_market_data(market.id, "openInterest")
@@ -349,3 +349,81 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
 
     updated_market.propose(proposer2, state='Rejected', proposal_exception_expected=True)
     assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
+
+
+@pytest.mark.full
+@pytest.mark.parametrize('net_param, upd_value, error_text', [
+    ('minProposerEquityLikeShare', '0.99', 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE'),
+    ('requiredParticipationLP', '0.99', 'PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED'),
+    ('requiredMajorityLP', '0.99', 'PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED'),
+])
+def test_future_proposals_affected_by_updating_network_param(context, net_param, upd_value, error_text):
+    """
+    0028-GOVE-064
+    Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
+    the minimum proposer ELS for a market change proposal for all future proposals. Proposals that have already been
+    submitted are not affected.
+    0028-GOVE-065
+    Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
+    required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
+    Proposals that have already been submitted are not affected.
+    0028-GOVE-066
+    Change of the network parameter governance.proposal.updateMarket.requiredMajorityLP will immediately change the
+    required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
+    that have already been submitted are not affected.
+    """
+    # prepare the stakeholders
+    min_stake = governMod.minimum_proposer_stake('UpdateMarket')
+    stake_holder_profiles = [('ELS_proposers', 3, min_stake * 200)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
+    sh1, sh2, sh3 = context['ELS_proposers'][0][0], context['ELS_proposers'][1][0], context['ELS_proposers'][2][0]
+
+    # propose a market with a valid proposer
+    market = Market(context, proposer=sh1)
+    market.propose(sh1)
+
+    # provide liquidity from the other two stakeholders
+    ordersMod.ProvideLiquidity(context=context,
+                               marketId=market.id,
+                               trader=sh2,
+                               commitment=30_000_000,
+                               fee=0.3,
+                               buyshape=[[2, "bestBidPrice", 1]],
+                               sellshape=[[13, "bestOfferPrice", 1]],
+                               ref=utils.stringRand(10),
+                               already_scaled=False)
+
+    ordersMod.ProvideLiquidity(context=context,
+                               marketId=market.id,
+                               trader=sh3,
+                               commitment=100_000_000,
+                               fee=0.3,
+                               buyshape=[[2, "bestBidPrice", 1]],
+                               sellshape=[[13, "bestOfferPrice", 1]],
+                               ref=utils.stringRand(10),
+                               already_scaled=False)
+
+    # set the participation for VEGA to high so that we will consider ELS instead
+    governMod.param_change(context, f'governance.proposal.updateMarket.requiredParticipation', "1")
+
+    # update the required network param to a ridiculous value and fail to propose a market update
+    governMod.param_change(context, f'governance.proposal.updateMarket.{net_param}', upd_value)
+    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
+    if error_text == "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE":
+        # proposer does not have enough ELS and proposal is rejected
+        market_upd.propose(sh3,
+                           voter_profile=[sh3],
+                           state='Rejected',
+                           proposal_exception_expected=True)
+        assert error_text in market_upd.rejection_reason
+        return
+
+    # sh3 will vote YES with ~0.74 els, sh2 will vote NO with ~0.22
+    # so we have a participation of ~0.97 and a vote YES majority of ~0.74
+    # so when participation is 0.99 the proposal will be declined
+    # and when the majority is 0.99 is will also be declined
+    market_upd.propose(sh3,
+                       voter_profile=[sh3, sh2],
+                       vote_profile=['Y', 'N'],
+                       state='Declined')
+    assert error_text in market_upd.declined_reason
