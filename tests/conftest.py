@@ -323,7 +323,7 @@ def new_node_generator():
     of the number of nodes create, the fixture will cleanup and remove all nodes at the end of the test
     """
 
-    context = settings.context
+    context = settings.get_context()
 
     new_nodes = []
     def _add_new_node():
@@ -368,13 +368,27 @@ def new_node_generator():
     yield _add_new_node
 
     try:
+
+        all_nodes = networkMod.get_node_details()
+        for node in new_nodes:
+            network_node = node['network_node']
+            node_detail = next((item for item in all_nodes if item["id"] == network_node.get_node_id()), None)
+            node["details"] = node_detail
+
+        # remove the nodes and remove them from the multisig contract if there were on it
+        for node in new_nodes:
+            networkMod.remove_node_from_multisig_contract(node["network_node"])
+        
+        # if none of the nodes even made it to the network we have nothing to do (network restart may have occurred earlier)
+        if not any(n["details"] for n in new_nodes):
+            return
+
         # shorten the epoch length to speed up cleanup and set minimumValidatorStake to 0 so that all
         # original nodes can recover and get promoted again
         utils.reset_epoch(context, epoch_len="5s")
 
         # for some reason these proposals take a log time to appear in a block so we need to extend the closetime and enacttime offset to
         # avoid close time too soon error
-        # parallelise the param changes for speed
         proposal_dict = [
             {"keyChange": "reward.staking.delegation.minimumValidatorStake", "valChange": "0",
              "closeTimeOffset": 18, "enactTimeOffset": 18},
@@ -382,15 +396,6 @@ def new_node_generator():
              "closeTimeOffset": 18, "enactTimeOffset": 18},
             ]
         utils.submit_to_pool(context, governMod.param_change, proposal_dict)
-        # remove the nodes and remove them from the multisig contract if there were on it
-        for node in new_nodes:
-            networkMod.remove_node_from_multisig_contract(node["network_node"])
-
-        all_nodes = networkMod.get_node_details()
-        for node in new_nodes:
-            network_node = node['network_node']
-            node_detail = next((item for item in all_nodes if item["id"] == network_node.get_node_id()), None)
-            node["details"] = node_detail
 
         for node in new_nodes:
             node_details = node["details"]

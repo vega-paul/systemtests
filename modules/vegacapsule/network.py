@@ -552,7 +552,7 @@ class Node:
         return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletPublicKey"]
 
     def get_node_id(self):
-        return vega_commands.get_node_wallet_master_key(self)['id']
+        return self._payload["Vega"]["NodeWalletInfo"]["VegaWalletID"]
 
     def get_ethereum_address(self):
         return self._payload["Vega"]["NodeWalletInfo"]["EthereumAddress"]
@@ -567,41 +567,25 @@ class Node:
     def get_mode(self):
         return self._payload["Mode"]
 
-    def start(self, snapshot=None):
+    def start(self, snapshot=None, height=None):
         """
         Start the node
         """
-        assert snapshot in { None, "local", "statesync", "manual", "old_snapshot"}, f"unsupported snapshot start type {snapshot}"
+        assert snapshot in { None, "local", "statesync", "manual"}, f"unsupported snapshot start type {snapshot}"
 
+        logging.info(f"starting {self.get_name()} from snapshot type {snapshot} at height {height}")
         tm_config = self.read_tm_config()
         vega_config = self.read_vega_config()
         if snapshot == "statesync":
-            trust_height, trust_hash = tendermint.trusted_block_hash()
-            
+            trust_height, trust_hash = tendermint.trusted_block_hash(block_height=height)
             tm_config["statesync"]["enable"] = "true"
             tm_config["statesync"]["trust_height"] = trust_height
             tm_config["statesync"]["trust_hash"] = trust_hash
-
-        if snapshot == "old_snapshot":
-            trust_height, trust_hash = tendermint.trusted_block_hash()
-
-            # Retrieve the network param to calculate the expected number of history segments
-            dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
-            # Calculate the block height of a snapshot thats 3 behind
-            snapshot_block_height = int(
-                int(trust_height) / dehistory_snapshot_interval) * dehistory_snapshot_interval - 2 * dehistory_snapshot_interval
-
-            vega_config["Snapshot"]["StartHeight"] = snapshot_block_height
-            # Now retrieve and store the trusted block height and hash for the snapshot block
-            trust_height, trust_hash = tendermint.trusted_block_hash(block_height=snapshot_block_height)
-
-            tm_config["statesync"]["enable"] = "true"
-            tm_config["statesync"]["trust_height"] = trust_height
-            tm_config["statesync"]["trust_hash"] = trust_hash
+            vega_config["Snapshot"]["StartHeight"] = -1 if height is None else height
 
         if snapshot == "local":
             tm_config["statesync"]["enable"] = "false"
-            vega_config["Snapshot"]["StartHeight"] = -1
+            vega_config["Snapshot"]["StartHeight"] = -1 if height is None else height
 
         if snapshot == "manual":
             logging.info("caller has set custom snapshot options")

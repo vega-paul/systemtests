@@ -15,6 +15,11 @@ GatewayEnabled = true
   Port = 3{{ printf "%02d" .NodeNumber }}7
   CoreNodeGRPCPort = 3{{ printf "%02d" .NodeNumber }}2
 
+
+[Admin]
+    [Admin.Server]
+      SocketPath = "{{.NodeHomeDir}}/datanode.sock"
+
 [Pprof]
   Level = "Info"
   Enabled = true

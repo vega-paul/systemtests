@@ -877,6 +877,49 @@ def test_protocol_upgrade_promotions_demotions(context, new_node_generator):
     check_proposal_rejected(upgrade_block_height, tag, approvers=[node.get_vega_pub_key() for node in voting_nodes])
 
 
+@pytest.mark.network_infra
+def test_proposals_stored_in_snapshot(context, new_node_generator):
+    """
+    0075-PLUP-025 Node starting from snapshot which has a proposal at a given block, ensure during replay 
+    when the block height is reached a new version is loaded and also post load an upgrade takes place at target block.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Make sure we're on the right version for the test
+    nodes = network.Network.list_nodes(mode="validator")
+    start_version = nodes[0].statistics().app_version
+    assert start_version != tag
+
+    # this node will be stopped and restored from a snapshot between the upgrade votes being accepted
+    # and the upgrade proposal block
+    new_node = new_node_generator()['network_node']
+    new_node.wait_until_ready()
+
+    # Ask VC to prep the directories for upgrade, so that the upgrade could be successful if the vote passed.
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + max(2 * snapshot_interval, 40)
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes])
+
+    # wait for next snapshot then stop the node
+    snapshot_block = utils.wait_for_new_snapshot()
+    new_node.stop()
+    assert snapshot_block < upgrade_block_height, f"test was too slow, next snapshot: {snapshot_block}, protocol upgrade: {upgrade_block_height} < {snapshot_block}"
+    assert int(networkMod.get_api_statistics().statistics.block_height) < upgrade_block_height, f"test was too slow, node stopped after protocol upgrade"
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag, nodes_to_check=nodes)
+    new_node.start(snapshot="local", height=snapshot_block)
+
+    # wait until its caught up then check its version is the new one
+    new_node.wait_until_ready()
+    stats = new_node.statistics()
+    assert stats.app_version == tag, f"node started from pre-upgrade snapshot did not upgrade, app_version: {stats.app_version}, release tag: {tag}"
+
+
+
 
 @pytest.mark.network_infra
 def test_proposals_not_stored_in_checkpoint(context):
