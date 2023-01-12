@@ -22,21 +22,7 @@ from coincurve import PublicKey
 from sha3 import keccak_256
 
 
-def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
-    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
-    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(name=name,
-                                       sym=sym,
-                                       contract_address=contract_address,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=decimals,
-                                       )
-    # Create the token in ganache
-    erc20_asset.deploy_contract()
 
-    logging.info(f'Created unlisted {erc20_asset=}')
-    return erc20_asset
 
 
 @pytest.mark.full
@@ -87,7 +73,7 @@ def test_propose_new_erc20_token(context, proposer, traders):
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
     # Now deposit some tokens for this asset
-    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+    erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey,
                               amount=trader_deposit)
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                amount=1)
@@ -367,11 +353,11 @@ def test_invalid_withdraw_signature_bundle(context, proposer, deployed_unlisted_
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
     erc20_asset.list_asset()
-    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+    erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey,
                               amount=trader_deposit)
 
     # Submit withdraw request to vega.
-    wth_id = networkMod.submit_vega_withdraw_asset(context,
+    wth_id,_ = networkMod.submit_vega_withdraw_asset(context,
                                                    trader=traders[0],
                                                    erc20_asset_id=erc20_asset.vega_asset_id,
                                                    amount=1,
@@ -527,7 +513,7 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     test_asset_decimals = 18
 
     # create erc20 asset
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Create the proposal in vega. Vote.
     erc20_asset.propose(proposer)
@@ -588,7 +574,7 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Override name param in asset submission.
     erc20_asset.name = test_asset_name[::-1]
@@ -618,7 +604,7 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Override name param in asset submission.
     erc20_asset.name = test_asset_name[::-1]
@@ -646,7 +632,7 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Override name param in asset submission.
     erc20_asset.decimals = test_asset_decimals - 1
@@ -667,7 +653,7 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Create a proposal with closeTimeOffSec==validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=12, enactTimeOffSec=13, validTimeOffSec=12, state="Rejected",
@@ -712,7 +698,7 @@ def test_erc20_asset_proposal_validation_occurs_according_to_validation_timestam
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     # Create a proposal with closeTimeOffSec==validTimeOffSec
     erc20_asset.propose(proposer, closeTimeOffSec=1, enactTimeOffSec=2, validTimeOffSec=0, state="Rejected",
@@ -739,7 +725,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
     # create the bridge
     bridge = network.ERC20Bridge()
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     withdrawal_delay = 10
     withdrawal_uom = 's'  # seconds
@@ -751,7 +737,7 @@ def test_erc20_asset_withdrawal_delay_threshold(context, proposer, traders):
 
     trader1_pubkey = context["pubkeys"][traders[0]]
     trader_deposit = 100000
-    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+    erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey,
                               amount=trader_deposit)
     # withdrawal in asset X above t1 will be rejected
     erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
@@ -796,7 +782,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
 
     bridge = network.ERC20Bridge()
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
 
     withdrawal_delay = 10
     withdrawal_uom = 's'  # seconds
@@ -808,7 +794,7 @@ def test_erc20_asset_withdrawal_changed_delay_threshold(context, proposer, trade
 
     trader1_pubkey = context["pubkeys"][traders[0]]
     trader_deposit = 100000
-    erc20_asset.deposit_asset(to_vega_wallet=trader1_pubkey,
+    erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey,
                               amount=trader_deposit)
     withdrawal_under_threshold = erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
                                                             amount=1999, withdraw_retry=True)
@@ -843,7 +829,7 @@ def test_contract_invalid_address_validated(context, proposer):
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
     erc20_asset.contract_address = 'bogus-0x7D88CD817227D599815d407D929af18Bb8D57176'
 
     # Create a proposal with invalid contract address
@@ -871,7 +857,7 @@ def test_contract_address_validated(context, proposer):
     test_asset_code = "".join(choices(ascii_uppercase, k=3))
     test_asset_decimals = 18
 
-    erc20_asset = create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
+    erc20_asset = astsMod.create_unlisted_asset(name=test_asset_name, sym=test_asset_code, decimals=test_asset_decimals)
     erc20_asset.contract_address = get_random_eth_address()
 
     # Create a proposal with invalid contract address

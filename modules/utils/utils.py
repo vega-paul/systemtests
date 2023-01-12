@@ -3,7 +3,6 @@ import sys
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 from typing import List
-
 import psycopg2
 
 if "modules.utils.assertion_rewriter" not in sys.modules:
@@ -1054,20 +1053,32 @@ def find_tx_errors(search_string):
 
 @timefunc
 def reset_network_params(context, param_key=test_level_param_changes, clear_context=True):
+    """
+    teardown param changes and reset back to original setting
+    """
     if param_key in context:
         if type(context[param_key]) != dict:
             raise AssertionError(f'context param for checking is not a dict {context[param_key]}')
+        epoch_param = 'validators.epoch.length'
+        # if epoch reset needed - do this first
+        if 'validators.epoch.length' in context[param_key]:
+            reset_epoch(context, context[param_key][epoch_param])
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
+
+        already_reset_epoch = False
         for key, val in context[param_key].items():
-            logging.debug(f"Comparing param {key} : {val}")
-            current_val = networkMod.return_network_param(key)
-            if current_val != val:
-                logging.info(f"Resetting param {key} to {val} was {current_val}")
-                governMod.param_change(context, key, val)
+            if key != epoch_param:
+                logging.debug(f"Comparing param {key} : {val}")
+                current_val = networkMod.return_network_param(key)
+                if current_val != val:
+                    logging.info(f"Resetting param {key} to {val} was {current_val}")
+                    governMod.param_change(context, key, val)
         if clear_context:
             context[param_key] = {}
         logging.info(f"Network Param reset - completed")
+    else:
+        logging.info(f"param_key param set empty - nothing to reset")
 
 
 def formatNumber(num):

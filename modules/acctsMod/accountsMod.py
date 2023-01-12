@@ -91,7 +91,8 @@ def GetAccBalance(context, market, trader, asset, type="General"):
 def get_balances(traders:list,
                  type="General",
                  asset=None,
-                 market=None
+                 market=None,
+                 pubkeys:list=None
                  ):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work.

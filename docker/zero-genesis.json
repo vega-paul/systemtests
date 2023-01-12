@@ -42,6 +42,7 @@
       "spam.protection.max.delegations": "3",
       "spam.protection.delegation.min.tokens": "1000000000000000000",
       "spam.protection.maxUserTransfersPerEpoch": "20",
+      "spam.protection.minimumWitdrawalQuantumMultiple": "10",
       "reward.staking.delegation.competitionLevel": "1.1",
       "reward.staking.delegation.delegatorShare": "0.883",
       "reward.staking.delegation.maxPayoutPerParticipant": "0",
