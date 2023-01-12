@@ -5,6 +5,8 @@
 # rest: 3009
 # metrics: 2112
 # pprof: 6060
+# swarm port: 4005
+# ipfs webui port 5005
 
 ### Custom ports
 # webui: 6000 + $nodeIndex
@@ -13,6 +15,8 @@
 # rest: 7300 + $nodeIndex
 # metrics: 2100 + $nodeIndex
 # pprof: 7600 + $nodeIndex
+# swarm port: 8000 + $nodeIndex
+# ipfs webui port: 8300 + $nodeIndex
 
 GatewayEnabled = true
 [SQLStore]
@@ -58,18 +62,33 @@ GatewayEnabled = true
 
 
 [DeHistory]
-  Level = "Info"
+  Level = "Debug"
   Enabled = true
   WipeOnStartup = true
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
+  [DeHistory.Initialise]
+    GrpcAPIPorts = [{{- range $i, $peer := .IPSFPeers -}}
+      {{- if ne $i 0 }},{{end -}}
+      {{ add $peer.Index 6300}}
+    {{- end -}}]
+    MinimumBlockCount = 157
+    TimeOut = "5m0s"
+    ToSegment = ""
   [DeHistory.Store]
-    IdSeed = "{{ b64enc "system-tests" }}-3479-439f-b7b7-{{.NodeNumber}}"
-    UseIpfsDefaultPeers = true
-    BootstrapPeers = []
-    SwarmPort = 40{{.NodeNumber}}5
+    UseIpfsDefaultPeers = false
+    PeerID = "{{.GetDehistoryPeerID .NodeNumber}}"
+    PrivKey = "{{.GetDehistoryPrivKey .NodeNumber}}"
+    
+    BootstrapPeers = [{{- range $i, $peer := .IPSFPeers -}}
+      {{- if ne $i 0 }},{{end -}}
+      "/ip4/127.0.0.1/tcp/{{ add $peer.Index 8000 }}/ipfs/{{ $peer.ID }}"
+    {{- end -}}]
+
+    SwarmPort = {{ add .NodeNumber 8000 }}
     StartWebUI = false
-    WebUIPort = 50{{.NodeNumber}}5
+    WebUIPort = {{ add .NodeNumber 8300 }}
+    SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
   [DeHistory.Snapshot]
     PanicOnSnapshotCreationError = true
-    WaitForCreationLockTimeout = "5m"
+    WaitForCreationLockTimeout = "1h"
