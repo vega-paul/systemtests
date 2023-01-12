@@ -5,7 +5,7 @@ network "vega-mainnet" {
   ethereum {
     chain_id   = "1"
     network_id = "1"
-    endpoint   = "https://mainnet.infura.io/v3/63f0f9cb9e6d4c67aeb84d3a2134e719"
+    endpoint   = "https://mainnet.infura.io/v3/68383ed758074388a0a3785821e13d90"
   }
 
   faucet "faucet-1" {
@@ -45,7 +45,7 @@ EOT
         POSTGRES_DB="vega"
       }
       static_port {
-        value = 5432
+        value = 5532
         to = 5432
       }
       resources {
