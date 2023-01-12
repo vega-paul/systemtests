@@ -358,5 +358,4 @@ vegacapsule-build-data-node: build-data-node
 vegacapsule-build-vega-wallet: build-vega-wallet
 vegacapsule-build-vegacapsule: build-vegacapsule
 vegacapsule-build-visor: build-visor
-vegacapsule-build: build
 prepare: check
