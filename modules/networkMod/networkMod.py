@@ -2347,12 +2347,15 @@ def find_protocol_upgrade_events(tx_hash, block_height, version, timeout=None):
 
 
 @timefunc
-def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
+def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90, nodes_to_check=None):
     """Waits until upgrade has taken places."""
 
+    if nodes_to_check is None:
+        nodes_to_check = Network.list_nodes(mode="validator")
+        
     def upgrade_done():
         try:
-            for node in Network.list_nodes(mode="validator"):
+            for node in nodes_to_check:
                 stats = node.statistics()
                 if stats.block_height <= upgrade_block_height:
                     logging.info(
@@ -2379,7 +2382,7 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90):
     while time.time() < now + timeout:
         if upgrade_done():
             # we have to restart the scanners because they will have become disconnected when the nodes stopped and started
-            conftest.restart_scanners(clean=False)
+            conftest.restart_scanners(clean=False, reason="protocol upgrade")
             return
         time.sleep(0.2)
     raise AssertionError(f"Upgrade did not complete in {timeout} seconds.")
@@ -2649,7 +2652,16 @@ def add_and_wait_for_datanode(context, datanode_start_block=None, core_node_star
         if core_node_start_block == "FROM_LATEST":
             datanode.start(snapshot="statesync")
         elif core_node_start_block == "FROM_OLD_SNAPSHOT":
-            datanode.start(snapshot="old_snapshot")
+
+            stats = get_api_statistics()
+            block_height = int(stats.statistics.block_height)
+
+            # Retrieve the network param to calculate the expected number of history segments
+            dehistory_snapshot_interval = int(return_network_param('snapshot.interval.length'))
+            # Calculate the block height of a snapshot thats 3 behind
+            snapshot_block_height = int(
+                block_height / dehistory_snapshot_interval) * dehistory_snapshot_interval - 2 * dehistory_snapshot_interval
+            datanode.start(snapshot="statesync", height=snapshot_block_height)
         else:
             datanode.start()
 

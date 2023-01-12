@@ -128,7 +128,7 @@
       "limits.assets.proposeEnabledFrom"
     ]
   },
-  "chain_id": "vega-mainnet-0009",
+  "chain_id": "vega-mainnet-0001",
   "consensus_params": {
     "block": {
       "max_bytes": "22020096",

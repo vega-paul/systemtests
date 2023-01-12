@@ -60,6 +60,24 @@ def propstate(in_state):
         return proposalStateDict[in_state].get("Name")
 
 
+def wait_for_new_snapshot():
+    """
+    Wait until the network has taken a new snapshot and return its the block height
+    """
+    last_snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
+    timeout = time.time() + int(networkMod.return_network_param('snapshot.interval.length')) + 5
+    logging.info(f"waiting for next snapshot, last_snapshot: {last_snapshot}")
+    while time.time() < timeout:
+        snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
+        if snapshot > last_snapshot:
+            break
+        time.sleep(0.5)
+
+    snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
+    assert snapshot > last_snapshot, f"next snapshot never happened, last_snapshot was at {last_snapshot}"
+    logging.info(f"next snapshot found and taken at: {snapshot}")
+    return snapshot 
+
 def wait_for_epoch(target_epoch, max_wait=30):
     epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
     epoch_expiry = (
