@@ -12,6 +12,7 @@ from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
+from modules.vegacapsule import network
 from modules.orderMod import ordersMod
 from modules.transferMod import transferMod
 from modules.utils import utils
@@ -25,6 +26,19 @@ from decimal import *
 api = get_api()
 
 tol = 1e-5
+
+
+def setup_rewards_trader(deposit=1000):
+    """
+    Setup a trader that will fund the global rewards accounts throughout the rewardsMod
+    """
+    context = settings.get_context()
+    networkMod.stakeholders(context, force_new=True, stakeholder_type=('rewards_trader', 2, 2000000000000000000000))
+
+    if deposit > 0:
+        network.ERC20Bridge().erc20_deposits(context, network.Token(), context["rewards_trader"][0][0],
+                                             networkMod.get_eth_accounts()[8], deposit, True, True)
+    return context["rewards_trader"][0][0]
 
 
 def check_for_pk_reward_payment(epoch: int,
@@ -572,8 +586,11 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
         if balance >= wanted_amount:
             break
         time.sleep(0.2)
-    assert abs(
-        balance - wanted_amount) < 5, f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}"
+
+    if not abs(balance - wanted_amount) < 5:
+        tx_error = utils.find_tx_error_event_by_hash(transfers.txHash)
+        assert False, f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
+        
     context['global_reward_account'] = balance
     logging.info(f"Global reward balance {balance}")
 

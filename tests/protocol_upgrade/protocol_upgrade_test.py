@@ -19,6 +19,7 @@ from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
+from modules.rewardMod import rewardMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
@@ -996,25 +997,45 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     # Set up a user which can fund the transfer.
     traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
     trader0_pubkey = context["pubkeys"][traders[0]]
+    trader1_pubkey = context["pubkeys"][traders[1]]
     # And some users which have stake delegated, so that they can earn rewards.
     delegators = networkMod.delegate_stake_for_default_proposers()
 
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
 
+    # set up a trade with funds to deposit into the global rewards account as a one-off transfer
+    rewardMod.setup_rewards_trader()
+
     # Longer epoch easier to work with for rewards. Chose 40 seconds so that one epoch is likely to pass before
     # upgrade, and one afterwards.
-    utils.reset_epoch(context, "120s")
+    utils.reset_epoch(context, "60s")
     start_epoch = networkMod.getEpochData().epoch.seq
-    accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
+
+    # set up events that will happen at the end of an epoch, which will be post protocol-upgrade
+
+    # 1) Rewards distribution:
+    # a one-off-transfer into the rewards account, which will then get distributed at the end of an epoch
+    rewardMod.fund_global_reward_account(context=context, token_amount=100)
+
+    # 2) Recurring transfer
+    # setup a recurring transfer between two traders that will be executed at the end of the epoch
+    accountsMod.check_account_balances([traders[0], traders[1]], start_balances=[balance, "0"], asset=vega_asset_id)
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
-        transfer_to_account=settings.GLOBAL_REWARDS_ACCOUNT_NUMBER,
-        transfer_to_account_type="Reward",
+        transfer_to_account=trader1_pubkey,
+        transfer_to_account_type="General",
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),
     )
     transfer = t.transfer_recurring(transfer_start_epoch=start_epoch)
+
+    # 3) A change the network topology 
+    # change network parameters such that 5 TM -> 4 TM, 1 EZ a the next epoch
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    utils.wait_for_node_types(5, 0, 0) # just check no change happens immeditately
+
+
 
     # Choose a block height which stands a strong chance of being in the current epoch. We can check it later
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 30
@@ -1031,10 +1052,25 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     assert epoch_num == start_epoch -1, f"Test took too long to arrange the upgrade. Epoch already passed."
 
     utils.wait_for_epoch(start_epoch+1)
-    accountsMod.check_account_balances([traders[0]], start_balances=[balance],
-                                       diff=[-transfer_cost],
+
+    # 1) check rewards got paid
+    logging.info(f"delegators {delegators}")
+    delegator_pubkeys = [context["pubkeys"][d] for d in delegators]
+    logging.info(f"delegators pubkeys {delegator_pubkeys}")
+    reward_parties = [n['pubKey'] for n in networkMod.get_node_details()] + delegator_pubkeys
+    for pubkey in reward_parties:
+        rewardMod.check_reward_payouts_from_events(event_type="Rewards", party_id=pubkey,
+                                         epoch_seq=epoch_after, reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+                                         asset_id=networkMod.return_VEGA_asset_details()[1])
+
+    # 2) check the recurring transfer happened by checking a balance reduction in the from-account
+    accountsMod.check_account_balances([traders[0], traders[1]], start_balances=[balance, "0"],
+                                       diff=[-transfer_cost, transfer_amount],
                                        asset=vega_asset_id,
                                        wait=60)
+
+    # 3) check that the node topology changed as expected
+    utils.wait_for_node_types(4, 1, 0) # just check no change happens immeditately
 
 
 def get_last_epoch_before_upgrade(upgrade_block):

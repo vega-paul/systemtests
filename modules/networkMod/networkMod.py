@@ -2382,7 +2382,7 @@ def wait_for_upgrade(upgrade_block_height, release_tag, timeout=90, nodes_to_che
     while time.time() < now + timeout:
         if upgrade_done():
             # we have to restart the scanners because they will have become disconnected when the nodes stopped and started
-            conftest.restart_scanners(clean=False)
+            conftest.restart_scanners(clean=False, reason="protocol upgrade")
             return
         time.sleep(0.2)
     raise AssertionError(f"Upgrade did not complete in {timeout} seconds.")
