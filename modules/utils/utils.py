@@ -1007,6 +1007,25 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
             reset_epoch(context, context[param_key][epoch_param])
+
+        if (
+            "network.validators.tendermint.number" in context[param_key]
+            and "network.validators.multisig.numberOfSigners" in context[param_key]
+        ):
+            # these two network parameters are dependent on each other so we must restore in the correct order
+            current_value = networkMod.return_network_param("network.validators.tendermint.number")
+            old_value = context[param_key]["network.validators.tendermint.number"]
+            tm_first = int(old_value) > int(current_value)
+            if tm_first:
+                governMod.param_change(context, "network.validators.tendermint.number", old_value)
+            governMod.param_change(
+                context,
+                "network.validators.multisig.numberOfSigners",
+                context[param_key]["network.validators.multisig.numberOfSigners"],
+            )
+            if not tm_first:
+                governMod.param_change(context, "network.validators.tendermint.number", old_value)
+
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
 
