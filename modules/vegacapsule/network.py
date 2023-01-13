@@ -1,4 +1,7 @@
 from web3.exceptions import ContractLogicError
+
+from decorators import timefunc
+
 """
 Utility functions and objects for interacting with particular nodes in a vega networkMod
 """
@@ -1272,18 +1275,19 @@ class ERC20Bridge:
         logging.info("ERC20 Token deposit - end %s secs" % (get_time() - start))
         return deposit_logs, ebus_evnts
 
+    @timefunc
     def erc20_deposit_workflow(
             self,
             token,
             wallet_public_key,
             test_eth_account,
-            no_of_tokens_to_mint_override=None
+            no_of_tokens_to_mint_override=None,
     ):
         asset_id = self.get_vega_asset_id(token.address)
-
         # Get balance of account [0] wallet created by ganache
+
         pre_issue_eth_token_balance = token.getTokenWalletBalance(test_eth_account)
-        logging.info(f"ERC20 Ethereum token balance before issue {pre_issue_eth_token_balance=}")
+        logging.info(f"Token pre-issue balance={pre_issue_eth_token_balance}")
         if no_of_tokens_to_mint_override is not None:
             tokens = no_of_tokens_to_mint_override
         else:
@@ -1291,12 +1295,10 @@ class ERC20Bridge:
 
         #  minting tokens into local wallet
         token.issue_token(tokens, test_eth_account, self.main_eth_address)
-
         # possible there may be already a balance at the eth address with want to issue to
         updated_token_balance = token.getTokenWalletBalance(test_eth_account)
         assert updated_token_balance == pre_issue_eth_token_balance + tokens, f"Ethereum wallet balance mismatch after issue {pre_issue_eth_token_balance=} {tokens=} {updated_token_balance=}"
-
-        logging.info(f"Ethereum wallet now has updated balance {updated_token_balance=}")
+        logging.info(f"Token post-issue balance={updated_token_balance}")
 
         # use token contract to approve the bridge to spend
         approval_receipt = token.approve_transaction(self.address,
@@ -1310,9 +1312,7 @@ class ERC20Bridge:
                                                                   wallet_public_key,
                                                                   test_eth_account)
         assert txn_hash, f"Failed to deposit ERC20 token with error: {deposit_receipt}"
-
         assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
-        logging.info(f"Pubkey {wallet_public_key} deposited {tokens} erc20 tokens")
 
         event = self.instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         eth_token_balance = token.getTokenWalletBalance(test_eth_account)
@@ -1325,9 +1325,7 @@ class ERC20Bridge:
         log_dict["vega_wallet_balance"] = tokens
         # check final balance on token instance for from account
 
-        assert eth_token_balance == updated_token_balance - tokens, f"Ethereum wallet balance mismatch after deposit {eth_token_balance=} {updated_token_balance=} {tokens=}"
-        logging.info(
-            f"Deposit to Vega for pubkey {wallet_public_key} successful/Eth wallet balance is now {eth_token_balance}")
+        assert eth_token_balance == updated_token_balance - tokens, f"Token balance mismatch after deposit {eth_token_balance=} {updated_token_balance=} {tokens=}"
         return log_dict
 
     def erc20_withdrawals(self,
@@ -1351,7 +1349,7 @@ class ERC20Bridge:
         logging.info(f"Pre withdraw vega wallet balance {pre_bal}")
 
         # sign/confirm withdraw submission
-        wth_id = networkMod.submit_vega_withdraw_asset(context,
+        wth_id, found_state = networkMod.submit_vega_withdraw_asset(context,
                                                        trader,
                                                        erc20_asset_id,
                                                        amount,
@@ -1359,13 +1357,13 @@ class ERC20Bridge:
                                                        already_scaled=already_scaled,
                                                        expected_status=expected_status)
 
-        if expected_status == 'STATUS_REJECTED' and expected_status in wth_id:
-            return expected_status
+        if (expected_status == 'STATUS_REJECTED' and found_state == 'STATUS_REJECTED') or confirm_withdrawal == False:
+            return wth_id, found_state
 
         pubkey = context["pubkeys"][trader]
         response_erc20_vega = networkMod.get_withdrawal_vega_approval(wth_id)
         logging.info(f"Running smart contract withdrawing {amount} from vega wallet {pubkey} to eth {trader_eth}")
-        withdrawal_logs = self.erc20_withdrawal_workflow(
+        withdrawal_response = self.erc20_withdrawal_workflow(
             token,
             wallet_public_key=pubkey,
             response_erc20_vega=response_erc20_vega,
@@ -1378,8 +1376,8 @@ class ERC20Bridge:
         scaled_withdrawal_amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         assert networkMod.confirm_withdraw_success(context, pre_bal, scaled_withdrawal_amount, trader, "General",
                                                    erc20_asset_id)
-        withdrawal_logs["withdrawal_id"] = wth_id
-        return withdrawal_logs
+        withdrawal_response["withdrawal_id"] = wth_id
+        return withdrawal_response
 
     def erc20_withdrawal_workflow(self,
                                   token,

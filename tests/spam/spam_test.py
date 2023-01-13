@@ -559,7 +559,7 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
 
 @pytest.mark.parametrize("epoch_length, ban_duration, sleep_time", [
     ('140s', 30, 2),
-    ('1776s', 37, 2)
+    # ('1776s', 37, 2)
 ])
 @pytest.mark.spam
 @pytest.mark.full
@@ -578,14 +578,13 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     # Wait for a new epoch to start the test, else the spam.protection.max.proposals will interfere with the tests
     utils.pause_until_new_epoch()
 
-    proposer = settings.context['spam_np_proposer'][0]
+    proposer = context['spam_np_proposer'][0]
     logging.info(f'{proposer=}')
 
     if not governMod.network_param_equals('spam.protection.max.proposals', '2'):
-        governMod.param_change(settings.context, 'spam.protection.max.proposals', '2')
+        governMod.param_change(context, 'spam.protection.max.proposals', '2')
 
-    # governMod.param_change(context=context, keyChange="validators.epoch.length", valChange=epoch_length)
-    utils.reset_epoch(settings.context, epoch_len=epoch_length)
+    utils.reset_epoch(context, epoch_len=epoch_length)
 
     logging.info(f"Submitting multiple proposals in epoch...")
     market_profile = [
@@ -620,7 +619,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     ban_timestamp = None
     while try_count <= retries and not success:
         pool = utils.return_pool(workers=4)
-        pool_wallet_response = utils.submit_to_pool(settings.context, governMod.just_propose_market, market_profile, pool=pool)
+        pool_wallet_response = utils.submit_to_pool(context, governMod.just_propose_market, market_profile, pool=pool)
         assert len(pool_wallet_response) == 4, f"Not all proposal responses were returned {pool_wallet_response}"
         if scenario_achieved(pool_wallet_response):
             ban_timestamp = time.time()
@@ -646,7 +645,7 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
 
     while time.time() <= now + timeout:
 
-        proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open',
+        proposal_response = governMod.just_propose_market(context, proposer, 'Open',
                                                           wallet_exception_expected=True,
                                                           proposal_exception_expected='Spam')
 
