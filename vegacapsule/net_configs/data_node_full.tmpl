@@ -41,19 +41,19 @@ GatewayEnabled = true
   [Broker.SocketConfig]
     Port = 3{{ printf "%02d" .NodeNumber }}5
 
-[DeHistory]
+[NetworkHistory]
   Level = "Info"
   Enabled = true
   WipeOnStartup = true
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
-  [DeHistory.Store]
+  [NetworkHistory.Store]
     IdSeed = "{{ b64enc "system-tests" }}-3479-439f-b7b7-{{.NodeNumber}}"
     UseIpfsDefaultPeers = true
     BootstrapPeers = []
     SwarmPort = 40{{.NodeNumber}}5
     StartWebUI = false
     WebUIPort = 50{{.NodeNumber}}5
-  [DeHistory.Snapshot]
+  [NetworkHistory.Snapshot]
     PanicOnSnapshotCreationError = true
     WaitForCreationLockTimeout = "5s"

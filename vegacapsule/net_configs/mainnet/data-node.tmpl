@@ -77,9 +77,9 @@ GatewayEnabled = true
     ToSegment = ""
   [NetworkHistory.Store]
     UseIpfsDefaultPeers = false
-    PeerID = "{{.GetDehistoryPeerID .NodeNumber}}"
-    PrivKey = "{{.GetDehistoryPrivKey .NodeNumber}}"
-    
+    PeerID = "{{.GetNetworkHistoryPeerID .NodeNumber}}"
+    PrivKey = "{{.GetNetworkHistoryPrivKey .NodeNumber}}"
+
     BootstrapPeers = [{{- range $i, $peer := .IPSFPeers -}}
       {{- if ne $i 0 }},{{end -}}
       "/ip4/127.0.0.1/tcp/{{ add $peer.Index 8000 }}/ipfs/{{ $peer.ID }}"
