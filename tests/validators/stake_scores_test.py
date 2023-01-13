@@ -109,6 +109,7 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context, tokens=45)
 
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.75"

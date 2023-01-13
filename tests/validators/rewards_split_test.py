@@ -59,6 +59,7 @@ def test_ersatz_reward_split(context, require_five_nodes):
         assert_reward_received(nodes["pubKey"], epoch_seq)
 
     logging.info("0069-VCBS-019 with two ersatz they get no rewards when when ersatzRewardFactor is 0")
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.75"
@@ -200,6 +201,7 @@ def test_pending_get_no_rewards(context, require_five_nodes):
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     utils.pause_until_new_epoch()
 
