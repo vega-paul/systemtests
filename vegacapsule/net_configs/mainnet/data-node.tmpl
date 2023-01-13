@@ -61,13 +61,13 @@ GatewayEnabled = true
     Port = {{ add .NodeNumber 5000 }}
 
 
-[DeHistory]
+[NetworkHistory]
   Level = "Debug"
   Enabled = true
   WipeOnStartup = true
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
-  [DeHistory.Initialise]
+  [NetworkHistory.Initialise]
     GrpcAPIPorts = [{{- range $i, $peer := .IPSFPeers -}}
       {{- if ne $i 0 }},{{end -}}
       {{ add $peer.Index 6300}}
@@ -75,7 +75,7 @@ GatewayEnabled = true
     MinimumBlockCount = 157
     TimeOut = "5m0s"
     ToSegment = ""
-  [DeHistory.Store]
+  [NetworkHistory.Store]
     UseIpfsDefaultPeers = false
     PeerID = "{{.GetDehistoryPeerID .NodeNumber}}"
     PrivKey = "{{.GetDehistoryPrivKey .NodeNumber}}"
@@ -89,6 +89,6 @@ GatewayEnabled = true
     StartWebUI = false
     WebUIPort = {{ add .NodeNumber 8300 }}
     SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
-  [DeHistory.Snapshot]
+  [NetworkHistory.Snapshot]
     PanicOnSnapshotCreationError = true
     WaitForCreationLockTimeout = "1h"

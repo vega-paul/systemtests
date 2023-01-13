@@ -2480,11 +2480,11 @@ def compare_history_segments_across_nodes(source_hist_segments=None, target_hist
 def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None):
     dehistory_datanode_config = datanode.read_datanode_config()
     # Make the config changes to initialise datanode from dehistory
-    dehistory_datanode_config["AutoInitialiseFromDeHistory"] = True
+    dehistory_datanode_config["AutoInitialiseFromNetworkHistory"] = True
     if to_segment is not None:
-        dehistory_datanode_config["DeHistory"]["Initialise"]["ToSegment"] = to_segment
+        dehistory_datanode_config["NetworkHistory"]["Initialise"]["ToSegment"] = to_segment
     if fetch_timeout is not None:
-        dehistory_datanode_config["DeHistory"]["Initialise"]["TimeOut"] = fetch_timeout
+        dehistory_datanode_config["NetworkHistory"]["Initialise"]["TimeOut"] = fetch_timeout
     # Save the config change
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 

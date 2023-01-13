@@ -123,6 +123,7 @@
 - [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
+- [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`

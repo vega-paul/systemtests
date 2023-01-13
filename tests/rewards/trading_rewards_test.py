@@ -1976,7 +1976,7 @@ def test_transfer_rejected(context):
 
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_graphql_queries(context):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(context=context, datanode_start_block="FROM_LATEST",

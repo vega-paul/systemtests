@@ -71,7 +71,7 @@ def datanode_test_setup(context):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_list_history_segments(context):
     """
     To ensure that new nodes joining the network have access to all historical data; nodes must be able to have access
@@ -115,7 +115,7 @@ def test_datanode_list_history_segments(context):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_fetch_history_segments_into_datanode(context):
     """
     Historical data must be available to load into the datanode and must not be dependent on any centralized entity.
@@ -151,7 +151,6 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     assert hist_seg_to_fetch_from in history_fetched
 
 
-@pytest.mark.dehistory_fetch_hanging
 def test_datanode_fetch_invalid_history_segments_into_datanode(context):
     # Retrieve and store the network param for calculations
     dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
@@ -183,8 +182,7 @@ def test_datanode_fetch_invalid_history_segments_into_datanode(context):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
-@pytest.mark.dehistory_datanodes
+@pytest.mark.network_history
 def test_datanode_restore_from_dehistory(context, market):
     """
     A datanode restored from decentralised history for a given block span must match exactly the state of a datanode
@@ -273,8 +271,7 @@ def test_datanode_restore_from_dehistory(context, market):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
-@pytest.mark.dehistory_failure
+@pytest.mark.network_history
 def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
     """
     Starting a core node at block height greater than the data-nodes block height must result in an error
@@ -292,8 +289,7 @@ def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
-@pytest.mark.dehistory_failure
+@pytest.mark.network_history
 def test_datanode_restore_failure_and_datanode_will_not_start(context):
     """
     If a data-node snapshot fails during the restore the process, it should error
@@ -316,7 +312,7 @@ def test_datanode_restore_failure_and_datanode_will_not_start(context):
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_history_segments_are_deterministic(context):
     """
     For a given block span, a datanode history segment must be identical across all dat-nodes in the network that are
@@ -499,7 +495,7 @@ def test_add_node_in_loop(context):
 
 @pytest.mark.datanode_disconnection
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_disconnection(context):
     """
     Nodes must be able to start processing new blocks having loaded the only the most recent history (0076-DANO-023)

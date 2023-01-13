@@ -570,7 +570,7 @@ def datanode_decentralised_history_list_history_segments(node_home):
     Return History Segments available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "show", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
@@ -588,7 +588,7 @@ def datanode_decentralised_history_fetch_history_segments(node_home, history_seg
     Fetch History Segments into the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "fetch",
+    command = [VEGA_BIN, "datanode", "network-history", "fetch",
                history_segment, str(block_count),
                "--home", node_home]
     logging.info(" ".join(command))
@@ -607,7 +607,7 @@ def datanode_decentralised_history_list_active_peers(node_home):
     Return active peers available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "list-active-peers", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "list-active-peers", "--home", node_home]
     logging.info(" ".join(command))
     output = subprocess.run(command,
                             capture_output=True,
