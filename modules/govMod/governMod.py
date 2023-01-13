@@ -1317,10 +1317,11 @@ class ERC20Asset(BaseAsset):
         return bundle, nonce
 
     def deposit_asset(self,
-                      to_vega_wallet,
+                      vega_pubkey,
                       amount,
                       from_eth_acc=None,
                       add_precision=True,
+                      wallet_id=None
                       ):
         """
         Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
@@ -1329,23 +1330,24 @@ class ERC20Asset(BaseAsset):
         if from_eth_acc is None:
             from_eth_acc = get_w3().eth.accounts[0]  # Account we deploy the contract with by default, which is given tokens.
         logging.info(
-            f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {to_vega_wallet} from eth account: {from_eth_acc}")
+            f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {vega_pubkey} from eth account: {from_eth_acc}")
         if add_precision:
             amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id,
-                                                           amount=amount)
-        trader = utils.inverse_trader_lookup(get_context(),
-                                             pubkey=to_vega_wallet)
+                                                          amount=amount)
+        if wallet_id is None:
+            wallet_id = utils.inverse_trader_lookup(get_context(),
+                                                 pubkey=vega_pubkey)
 
-        balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
+        balance_before = accountsMod.get_balances([wallet_id], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = network.ERC20Bridge()
         bridge.erc20_deposit_workflow(
             self.token,
-            wallet_public_key=to_vega_wallet,
+            wallet_public_key=vega_pubkey,
             test_eth_account=from_eth_acc,
-            no_of_tokens_to_mint_override=amount
+            no_of_tokens_to_mint_override=amount,
         )
-        accountsMod.check_account_balances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
+        accountsMod.check_account_balances([wallet_id], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
     def withdraw_asset(self,
                        from_vega_wallet,
@@ -1353,6 +1355,7 @@ class ERC20Asset(BaseAsset):
                        to_eth_acc=None,
                        add_precision=True,
                        withdraw_retry=False,
+                       expected_status='STATUS_FINALIZED'
                        ):
         """
         Makes an ERC20 withdrawal via the asset bridge, from the supplied vega wallet, to the supplied eth account (or
@@ -1369,19 +1372,24 @@ class ERC20Asset(BaseAsset):
                                              pubkey=from_vega_wallet)
 
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
-        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
+        logging.info(f"Vega PK starting balance for asset {self.vega_asset_id}: {balance_before}")
         bridge = network.ERC20Bridge()
-        withdrawal_logs = bridge.erc20_withdrawals(
+        withdrawal_response = bridge.erc20_withdrawals(
             get_context(),
             self.token,
             trader=trader,
             trader_eth=to_eth_acc,
             amount=amount,
             already_scaled=True,
+            expected_status=expected_status,
             withdraw_retry=withdraw_retry,
         )
+        if 'STATUS_REJECTED' in withdrawal_response:
+            # return back withdrawalId for further testing if needed
+            return withdrawal_response
+
         accountsMod.check_account_balances([trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id)
-        return withdrawal_logs
+        return withdrawal_response
 
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
@@ -2381,6 +2389,7 @@ def param_change(context,
                  voter=None,
                  reset_param=True,
                  **kwargs):
+
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)

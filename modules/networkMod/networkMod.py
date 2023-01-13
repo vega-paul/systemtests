@@ -206,9 +206,9 @@ def submit_vega_withdraw_asset(context,
 
     if expected_status == 'STATUS_REJECTED':
         logging.info(f"{expected_status} found - returning to caller")
-        return events[0]
+        return wth_id, expected_status
 
-    return wth_id
+    return wth_id, state
 
 
 def get_withdrawal_vega_approval(withdrawal_id):

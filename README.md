@@ -145,7 +145,7 @@ easy to use tool; very much like `npm`. It's an alternative to using `requiremen
 To get up and running first make sure poetry is installed:
 
 ```sh
-curl -sSL https://install.python-poetry.org | python3 - --version 1.2.0
+curl -sSL https://install.python-poetry.org | python3 - --version 1.3.2
 ```
 
 ### Installing the project dependencies
@@ -157,6 +157,16 @@ To install all the dependencies in a 'virtual' python environment:
 ```sh
 poetry install
 ```
+
+#### Installation failure
+
+1. Update you poetry to the very last version. Be sure to use the official installer.
+1. Remove the virtual environment. Use `poetry env info -p` to find it.
+1. Ensure `pyenv` resolves to the right Python version, using `pyenv local`.
+1. Run `poetry env info` to ensure the path and version used are the right ones. If the version of Python doesn't strictly match the one defined in the `.python-version`, the `pyproject.toml`, and the one resolved by `pyenv local`, the dependency resolution might fail.
+1. Run `poetry install`. No errors nor warnings should be seen.
+
+If everything succeeds, you should be fine. If it doesn't, reach out to the development team.
 
 ### Using of the project environment
 
