@@ -33,29 +33,33 @@ def setup_rewards_trader(deposit=1000):
     Setup a trader that will fund the global rewards accounts throughout the rewardsMod
     """
     context = settings.get_context()
-    networkMod.stakeholders(context, force_new=True, stakeholder_type=('rewards_trader', 2, 2000000000000000000000))
+    networkMod.stakeholders(context, force_new=True, stakeholder_type=("rewards_trader", 2, 2000000000000000000000))
 
     if deposit > 0:
-        network.ERC20Bridge().erc20_deposits(context, network.Token(), context["rewards_trader"][0][0],
-                                             networkMod.get_eth_accounts()[8], deposit, True, True)
+        network.ERC20Bridge().erc20_deposits(
+            context,
+            network.Token(),
+            context["rewards_trader"][0][0],
+            networkMod.get_eth_accounts()[8],
+            deposit,
+            True,
+            True,
+        )
     return context["rewards_trader"][0][0]
 
 
-def check_for_pk_reward_payment(epoch: int,
-                                party: str,
-                                asset: str = None,
-                                reward_type: str = None,
-                                expected_events: bool = True):
+def check_for_pk_reward_payment(
+    epoch: int, party: str, asset: str = None, reward_type: str = None, expected_events: bool = True
+):
     e_filter = f'"epochSeq":"{str(epoch)}'
     p_filter = f'"party":"{party}'
     a_filter = f'"asset":"{asset}' if asset is not None else None
     r_filter = f'"rewardType":"{reward_type}' if reward_type is not None else None
     full_list = [e_filter, p_filter, a_filter, r_filter]
     search_list = [filter for filter in full_list if filter is not None]
-    reward_payouts = utils.scan_events(busEventTypeDict.get("Rewards")["Name"],
-                                       tmout=time.time() + 5,
-                                       search_list=search_list
-                                       )
+    reward_payouts = utils.scan_events(
+        busEventTypeDict.get("Rewards")["Name"], tmout=time.time() + 5, search_list=search_list
+    )
     if expected_events:
         assert len(reward_payouts) > 0, f"{expected_events} but found events"
     else:
@@ -65,23 +69,27 @@ def check_for_pk_reward_payment(epoch: int,
 
 def sum_by_party_asset_epoch_rewardType(data):
     df = pd.DataFrame(data)
-    grouped = df.groupby(['party', 'asset', 'epochSeq', 'rewardType'])
+    grouped = df.groupby(["party", "asset", "epochSeq", "rewardType"])
     sum = grouped.sum()
-    aggregated = [{'party': r[0], 'asset': r[1], 'epochSeq': r[2], 'rewardType': r[3],
-                   'amount': kv.to_dict().get('amount')} for r, kv in sum.iterrows()]
+    aggregated = [
+        {"party": r[0], "asset": r[1], "epochSeq": r[2], "rewardType": r[3], "amount": kv.to_dict().get("amount")}
+        for r, kv in sum.iterrows()
+    ]
     return aggregated
 
 
-def verify_validator_staking_pos_rewards(epoch: int,
-                                         transfer_amnt: int = 0,
-                                         transfer_asset: str = None,
-                                         trades: list = None,
-                                         markets: list = None,
-                                         payees: list = None,
-                                         check_infra_fee_rewards=True,
-                                         global_reward_bal=0,
-                                         infra_rewards=True,
-                                         already_scaled=True):
+def verify_validator_staking_pos_rewards(
+    epoch: int,
+    transfer_amnt: int = 0,
+    transfer_asset: str = None,
+    trades: list = None,
+    markets: list = None,
+    payees: list = None,
+    check_infra_fee_rewards=True,
+    global_reward_bal=0,
+    infra_rewards=True,
+    already_scaled=True,
+):
     """
     global_reward_bal - if supplied we expect ACCOUNT_TYPE_GLOBAL_REWARD for all network participants (split TM/ersatz)
     trades - allows us to iterate and calc trade level infra payments using normalised node scores
@@ -95,9 +103,9 @@ def verify_validator_staking_pos_rewards(epoch: int,
     Obtain the performance score as per validator performance specification. Update validatorScore <- validatorScore x performance_score.
     """
 
-    infra_fee = float(networkMod.get_network_param('market.fee.factors.infrastructureFee').network_parameter.value)
+    infra_fee = float(networkMod.get_network_param("market.fee.factors.infrastructureFee").network_parameter.value)
     delegators_share = float(networkMod.return_network_param("reward.staking.delegation.delegatorShare"))
-    asset_precision = int(astsMod.get_asset_by_id(asset=transfer_asset)['details']['decimals'])
+    asset_precision = int(astsMod.get_asset_by_id(asset=transfer_asset)["details"]["decimals"])
 
     logging.info(f"Verify rewards start...{epoch=} {infra_fee=} {delegators_share=} {asset_precision=}")
 
@@ -116,7 +124,7 @@ def verify_validator_staking_pos_rewards(epoch: int,
         reward_scores = networkMod.getEpochData(id=epoch, return_json=True)
         # Split asset trade value total across node types
         tm_balance, ersatz_balance = calc_reward_split(global_reward_bal)
-        split_by_node_type = {'tm_balance': tm_balance, 'ersatz_balance': ersatz_balance}
+        split_by_node_type = {"tm_balance": tm_balance, "ersatz_balance": ersatz_balance}
 
         validators_rewards = {}
         delegators_rewards = {}
@@ -125,19 +133,21 @@ def verify_validator_staking_pos_rewards(epoch: int,
         # split validator rewards across nodes by rewardscore normalised_score
         node_details = networkMod.get_node_details()
         for n in node_details:
-            pubkey = n['pubKey']
+            pubkey = n["pubKey"]
 
             # only interested in validators which have a rewardScore
             try:
                 # get the node status at reward payment
-                validator_status = \
-                    [validators['rewardScore']['validatorStatus'] for validators in reward_scores['epoch']['validators']
-                     if
-                     validators['pubKey'] == pubkey][0]
-                normalised_score = \
-                    [validators['rewardScore']['normalisedScore'] for validators in reward_scores['epoch']['validators']
-                     if
-                     validators['pubKey'] == pubkey][0]
+                validator_status = [
+                    validators["rewardScore"]["validatorStatus"]
+                    for validators in reward_scores["epoch"]["validators"]
+                    if validators["pubKey"] == pubkey
+                ][0]
+                normalised_score = [
+                    validators["rewardScore"]["normalisedScore"]
+                    for validators in reward_scores["epoch"]["validators"]
+                    if validators["pubKey"] == pubkey
+                ][0]
 
                 if float(normalised_score) > 0:
                     # normalised_score = float(all_nodes_scores[pubkey]['normalisedScore'])
@@ -150,31 +160,33 @@ def verify_validator_staking_pos_rewards(epoch: int,
                     #  The amount that is for the validator to keep (subject to delay and max payout per participant) is
                     #  valAmt = nodeAmount x (1 - delegatorShare).
 
-                    node_type_balance = tm_balance if 'TENDERMINT' in validator_status else ersatz_balance
-                    staked_by_operator = int(n['stakedByOperator'])
-                    staked_by_delegator = int(n['stakedByDelegates'])
+                    node_type_balance = tm_balance if "TENDERMINT" in validator_status else ersatz_balance
+                    staked_by_operator = int(n["stakedByOperator"])
+                    staked_by_delegator = int(n["stakedByDelegates"])
                     nodeAmount = node_type_balance * float(normalised_score)
-                    delegators_fraction = delegators_share * staked_by_delegator / (
-                                staked_by_delegator + staked_by_operator)
+                    delegators_fraction = (
+                        delegators_share * staked_by_delegator / (staked_by_delegator + staked_by_operator)
+                    )
                     validator_fraction = 1 - delegators_fraction
                     validator_amount = nodeAmount * validator_fraction
                     delegators_amount = nodeAmount * delegators_fraction
 
                     logging.info(
-                        f"Node interim scores={epoch=} {pubkey=} {validator_status=} {normalised_score=} {node_type_balance} {nodeAmount=} {delegators_share=} {validator_fraction=} {validator_amount=} {delegators_fraction=} {delegators_amount=}")
+                        f"Node interim scores={epoch=} {pubkey=} {validator_status=} {normalised_score=} {node_type_balance} {nodeAmount=} {delegators_share=} {validator_fraction=} {validator_amount=} {delegators_fraction=} {delegators_amount=}"
+                    )
 
                     # The amount to be distributed among all the parties that delegated to this validator is
                     # allDelegatorsAmt := nodeAmount x delegatorShare x score_val / total_score.
 
-                    validators_rewards[n['pubKey']] = validator_amount
-                    delegators_rewards[n['pubKey']] = delegators_amount
-                    delegators_total_for_node[n['pubKey']] = int(n['stakedByDelegates'])
+                    validators_rewards[n["pubKey"]] = validator_amount
+                    delegators_rewards[n["pubKey"]] = delegators_amount
+                    delegators_total_for_node[n["pubKey"]] = int(n["stakedByDelegates"])
             except KeyError:
                 logging.info(f"No rewardScore from epoch data for {pubkey=} no need to calc payouts")
 
         # build pk list and delegation amounts
-        node_pks = [n['pubKey'] for n in node_details]
-        delegators_pks = [d['party'] for d in epoch_delegations['delegations'] if d['party'] not in node_pks]
+        node_pks = [n["pubKey"] for n in node_details]
+        delegators_pks = [d["party"] for d in epoch_delegations["delegations"] if d["party"] not in node_pks]
         all_pks = node_pks + delegators_pks
 
         # build expected reward results
@@ -184,37 +196,52 @@ def verify_validator_staking_pos_rewards(epoch: int,
                 payout = validators_rewards.get(pk)
                 # node level POS rewards (delegations) and infra rewards (delegations)
                 logging.info(
-                    f"Global Reward/Node Interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {payout=}")
+                    f"Global Reward/Node Interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {payout=}"
+                )
                 if payout is not None:
-                    node_level_reward_payouts.append({'party': pk,
-                                                      'rewardType': 'ACCOUNT_TYPE_GLOBAL_REWARD',
-                                                      'epochSeq': str(epoch),
-                                                      'asset': transfer_asset,
-                                                      'amount': payout})
+                    node_level_reward_payouts.append(
+                        {
+                            "party": pk,
+                            "rewardType": "ACCOUNT_TYPE_GLOBAL_REWARD",
+                            "epochSeq": str(epoch),
+                            "asset": transfer_asset,
+                            "amount": payout,
+                        }
+                    )
                     i_payout = payout * infra_fee
                     logging.info(
-                        f"Global Reward/Node Interim calc {pk=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {transfer_asset=} {i_payout=}")
+                        f"Global Reward/Node Interim calc {pk=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {transfer_asset=} {i_payout=}"
+                    )
 
-                    node_level_reward_payouts.append({'party': pk,
-                                                      'rewardType': 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE',
-                                                      'epochSeq': str(epoch),
-                                                      'asset': transfer_asset,
-                                                      'amount': i_payout})
+                    node_level_reward_payouts.append(
+                        {
+                            "party": pk,
+                            "rewardType": "ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                            "epochSeq": str(epoch),
+                            "asset": transfer_asset,
+                            "amount": i_payout,
+                        }
+                    )
             if pk in delegators_pks and delegators_share > 0:
                 # get delegation details
-                ed = [d for d in epoch_delegations['delegations'] if d['party'] == pk][0]
-                party = ed['party']
-                node_id = ed['nodeId']
-                delegator_i_delegation = int(ed['amount'])
-                node_pk = [n['pubKey'] for n in node_details if n['id'] == node_id][0]
+                ed = [d for d in epoch_delegations["delegations"] if d["party"] == pk][0]
+                party = ed["party"]
+                node_id = ed["nodeId"]
+                delegator_i_delegation = int(ed["amount"])
+                node_pk = [n["pubKey"] for n in node_details if n["id"] == node_id][0]
                 nodes_delegators_share = delegators_rewards.get(node_pk)
                 logging.info(
-                    f"Global Reward/Delegator interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {nodes_delegators_share=}")
-                node_level_reward_payouts.append({'party': party,
-                                                  'rewardType': 'ACCOUNT_TYPE_GLOBAL_REWARD',
-                                                  'epochSeq': str(epoch),
-                                                  'asset': transfer_asset,
-                                                  'amount': nodes_delegators_share})
+                    f"Global Reward/Delegator interim calc {pk=} 'ACCOUNT_TYPE_GLOBAL_REWARD' {epoch=} {transfer_asset=} {nodes_delegators_share=}"
+                )
+                node_level_reward_payouts.append(
+                    {
+                        "party": party,
+                        "rewardType": "ACCOUNT_TYPE_GLOBAL_REWARD",
+                        "epochSeq": str(epoch),
+                        "asset": transfer_asset,
+                        "amount": nodes_delegators_share,
+                    }
+                )
 
         reward_payouts = reward_payouts + node_level_reward_payouts
 
@@ -222,11 +249,11 @@ def verify_validator_staking_pos_rewards(epoch: int,
     # Vega transfer fee should result in node infra fee payments for stakers
     if transfer_amnt > 0:
         if not already_scaled:
-            transfer_amnt = transfer_amnt * (10 ** asset_precision)
+            transfer_amnt = transfer_amnt * (10**asset_precision)
 
         # Split asset trade value total across node types
         tm_balance, ersatz_balance = calc_reward_split(transfer_amnt)
-        split_by_node_type = {'tm_balance': tm_balance, 'ersatz_balance': ersatz_balance}
+        split_by_node_type = {"tm_balance": tm_balance, "ersatz_balance": ersatz_balance}
         logging.info(f"Transfer/Node/Interim calc {split_by_node_type=}")
 
         # calculate validator infra rewards based on transfer amount
@@ -234,33 +261,43 @@ def verify_validator_staking_pos_rewards(epoch: int,
             payout = float(split_by_node_type[asset_payout])
             if payout > 0:
                 for n in node_details:
-                    node_pubkey = n['pubKey']
-                    normalised_score = float(all_nodes_scores[node_pubkey]['normalisedScore'])
+                    node_pubkey = n["pubKey"]
+                    normalised_score = float(all_nodes_scores[node_pubkey]["normalisedScore"])
                     if normalised_score > 0:
                         infra_reward = payout * infra_fee
                         payment = infra_reward * normalised_score
                         logging.info(
-                            f"Transfer/Node/Interim calc {node_pubkey=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {transfer_asset=} {infra_reward=} {normalised_score=} {payment=}")
-                        reward_payouts.append({'party': node_pubkey,
-                                               'rewardType': 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE',
-                                               'epochSeq': epoch,
-                                               'asset': transfer_asset,
-                                               'amount': payment})
+                            f"Transfer/Node/Interim calc {node_pubkey=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {transfer_asset=} {infra_reward=} {normalised_score=} {payment=}"
+                        )
+                        reward_payouts.append(
+                            {
+                                "party": node_pubkey,
+                                "rewardType": "ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                "epochSeq": epoch,
+                                "asset": transfer_asset,
+                                "amount": payment,
+                            }
+                        )
 
         if markets is not None:
             # Calc transfer amount is equally paid across all markets provided
             number_of_markets = len(markets)
             reward_distribution = int(transfer_amnt / number_of_markets)
             for marketId in markets:
-                proposer = governMod.GetProposalByID(marketId)['data']['proposal']['partyId']
+                proposer = governMod.GetProposalByID(marketId)["data"]["proposal"]["partyId"]
                 logging.info(
-                    f"Transfer/Market/Interim calc 'ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS' {epoch=} {marketId=} {number_of_markets=} {transfer_asset=} {transfer_amnt=} {reward_distribution=}")
-                reward_payouts.append({'party': proposer,
-                                       'rewardType': 'ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS',
-                                       'epochSeq': epoch,
-                                       'asset': transfer_asset,
-                                       'market': marketId,
-                                       'amount': reward_distribution})
+                    f"Transfer/Market/Interim calc 'ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS' {epoch=} {marketId=} {number_of_markets=} {transfer_asset=} {transfer_amnt=} {reward_distribution=}"
+                )
+                reward_payouts.append(
+                    {
+                        "party": proposer,
+                        "rewardType": "ACCOUNT_TYPE_REWARD_MARKET_PROPOSERS",
+                        "epochSeq": epoch,
+                        "asset": transfer_asset,
+                        "market": marketId,
+                        "amount": reward_distribution,
+                    }
+                )
 
     # if trades were executed then that would generate infra payments for stakeholders
     # but we need transfer into the reward account to fund the payments
@@ -279,76 +316,87 @@ def verify_validator_staking_pos_rewards(epoch: int,
             total_maker_fee_by_market_party = {}
             total_maker_fees = 0
             for t in trades:
-                m = t['marketId']
-                p = t['buyer'] if int(t['sellerFee']['makerFee']) > 0 else t['seller']
-                if m + '/' + p not in total_maker_fee_by_market:
-                    total_maker_fee_by_market[m + '/' + p] = 0
-                total_maker_fee_by_market[m + '/' + p] += int(t['sellerFee']['makerFee'])
-                total_maker_fee_by_market[m + '/' + p] += int(t['buyerFee']['makerFee'])
-                total_maker_fee_by_market_party[m + '/' + p] = t['buyer'] if int(t['sellerFee']['makerFee']) > 0 else t[
-                    'seller']
-                total_maker_fees += total_maker_fee_by_market[m + '/' + p]
+                m = t["marketId"]
+                p = t["buyer"] if int(t["sellerFee"]["makerFee"]) > 0 else t["seller"]
+                if m + "/" + p not in total_maker_fee_by_market:
+                    total_maker_fee_by_market[m + "/" + p] = 0
+                total_maker_fee_by_market[m + "/" + p] += int(t["sellerFee"]["makerFee"])
+                total_maker_fee_by_market[m + "/" + p] += int(t["buyerFee"]["makerFee"])
+                total_maker_fee_by_market_party[m + "/" + p] = (
+                    t["buyer"] if int(t["sellerFee"]["makerFee"]) > 0 else t["seller"]
+                )
+                total_maker_fees += total_maker_fee_by_market[m + "/" + p]
 
             for m_p in total_maker_fee_by_market:
-                m, p = m_p.split('/')
+                m, p = m_p.split("/")
                 contribution = total_maker_fee_by_market[m_p] / (total_maker_fees)
                 if contribution > 0:
                     payment = transfer_amnt * contribution
                     logging.info(
-                        f"Transfer/Trade/Interim calc 'ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES' {epoch=} {m=} {p=} {transfer_asset=} {transfer_amnt=} {contribution=} {payment=}")
-                    reward_payouts.append({'party': p,
-                                           'rewardType': 'ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES',
-                                           'epochSeq': epoch,
-                                           'asset': transfer_asset,
-                                           'market': m,
-                                           'amount': payment})
+                        f"Transfer/Trade/Interim calc 'ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES' {epoch=} {m=} {p=} {transfer_asset=} {transfer_amnt=} {contribution=} {payment=}"
+                    )
+                    reward_payouts.append(
+                        {
+                            "party": p,
+                            "rewardType": "ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES",
+                            "epochSeq": epoch,
+                            "asset": transfer_asset,
+                            "market": m,
+                            "amount": payment,
+                        }
+                    )
 
         # Calculate trade level infra fees rewards for stakers
         # Calculate the infra fee based on trade value rather than taking the trade infra fee field
         trade_level_reward_payouts = []
         for t in trades:
-            m = t['marketId']
-            infrastructure_fee = int(t['buyerFee']['infrastructureFee']) + int(t['sellerFee']['infrastructureFee'])
+            m = t["marketId"]
+            infrastructure_fee = int(t["buyerFee"]["infrastructureFee"]) + int(t["sellerFee"]["infrastructureFee"])
             market_details = marketsTrading.get_market(marketId=m)
             trade_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
             for n in node_details:
-                node_pubkey = n['pubKey']
+                node_pubkey = n["pubKey"]
                 try:
-                    validator_status = \
-                        [validators['rewardScore']['validatorStatus'] for validators in
-                         reward_scores['epoch']['validators'] if
-                         validators['pubKey'] == node_pubkey][0]
-                    normalised_score = \
-                        [validators['rewardScore']['normalisedScore'] for validators in
-                         reward_scores['epoch']['validators'] if
-                         validators['pubKey'] == node_pubkey][0]
+                    validator_status = [
+                        validators["rewardScore"]["validatorStatus"]
+                        for validators in reward_scores["epoch"]["validators"]
+                        if validators["pubKey"] == node_pubkey
+                    ][0]
+                    normalised_score = [
+                        validators["rewardScore"]["normalisedScore"]
+                        for validators in reward_scores["epoch"]["validators"]
+                        if validators["pubKey"] == node_pubkey
+                    ][0]
                     # normalised_score = float(all_nodes_scores[node_pubkey]['normalisedScore'])
                     if float(normalised_score) > 0:
                         tm_balance, ersatz_balance = calc_reward_split(infrastructure_fee)
-                        node_type_infra_payment = tm_balance if 'TENDERMINT' in validator_status else ersatz_balance
+                        node_type_infra_payment = tm_balance if "TENDERMINT" in validator_status else ersatz_balance
                         payment = node_type_infra_payment * float(normalised_score)
                         logging.info(
-                            f"Trade/Node/Interim calc {node_pubkey=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {trade_asset=} {infrastructure_fee=} {payment=} {validator_status=} {node_type_infra_payment=} {normalised_score=}")
-                        trade_level_reward_payouts.append({'party': node_pubkey,
-                                                           'rewardType': 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE',
-                                                           'epochSeq': epoch,
-                                                           'asset': trade_asset,
-                                                           'amount': payment})
+                            f"Trade/Node/Interim calc {node_pubkey=} 'ACCOUNT_TYPE_FEES_INFRASTRUCTURE' {epoch=} {trade_asset=} {infrastructure_fee=} {payment=} {validator_status=} {node_type_infra_payment=} {normalised_score=}"
+                        )
+                        trade_level_reward_payouts.append(
+                            {
+                                "party": node_pubkey,
+                                "rewardType": "ACCOUNT_TYPE_FEES_INFRASTRUCTURE",
+                                "epochSeq": epoch,
+                                "asset": trade_asset,
+                                "amount": payment,
+                            }
+                        )
                 except KeyError:
                     continue
 
         if len(trade_level_reward_payouts) > 0:
             aggregated_rewards = sum_by_party_asset_epoch_rewardType(trade_level_reward_payouts)
             for a in aggregated_rewards:
-                logging.info(
-                    f"Trade/Node/Interim calc aggregated {a}")
+                logging.info(f"Trade/Node/Interim calc aggregated {a}")
             reward_payouts = reward_payouts + aggregated_rewards
 
     # now grab all events for epoch under test (for all pubkeys)
-    reward_payouts_events = utils.scan_events(busEventTypeDict.get("Rewards")["Name"],
-                                              tmout=time.time() + 5,
-                                              epoch_seq=str(epoch)
-                                              )
+    reward_payouts_events = utils.scan_events(
+        busEventTypeDict.get("Rewards")["Name"], tmout=time.time() + 5, epoch_seq=str(epoch)
+    )
     verify_reward_payment(reward_payouts, reward_payouts_events)
 
 
@@ -356,36 +404,43 @@ def verify_reward_payment(reward_payouts, reward_payouts_events):
     mismatch = False
     found_calculated = 0
     for nr in reward_payouts:
-        reward_epoch = str(nr['epochSeq'])
-        rewarded_party = nr['party']
-        rewarded_type = nr['rewardType']
-        rewarded_amount = nr['amount']
-        rewarded_asset = nr['asset']
-        rewarded_market = nr['market'] if 'market' in nr else None
+        reward_epoch = str(nr["epochSeq"])
+        rewarded_party = nr["party"]
+        rewarded_type = nr["rewardType"]
+        rewarded_amount = nr["amount"]
+        rewarded_asset = nr["asset"]
+        rewarded_market = nr["market"] if "market" in nr else None
         matched_event = False
         for rew_ev in reward_payouts_events:
-            json_event = json.loads(rew_ev)['rewardPayout']
+            json_event = json.loads(rew_ev)["rewardPayout"]
 
-            reward_epoch_event = str(json_event['epochSeq'])
-            if reward_epoch_event != reward_epoch: continue
+            reward_epoch_event = str(json_event["epochSeq"])
+            if reward_epoch_event != reward_epoch:
+                continue
 
-            rewarded_party_event = json_event['party']
-            if rewarded_party_event != rewarded_party: continue
+            rewarded_party_event = json_event["party"]
+            if rewarded_party_event != rewarded_party:
+                continue
 
-            rewarded_type_event = json_event['rewardType']
-            if rewarded_type_event != rewarded_type: continue
+            rewarded_type_event = json_event["rewardType"]
+            if rewarded_type_event != rewarded_type:
+                continue
 
-            rewarded_asset_event = json_event['asset']
-            if rewarded_asset_event != rewarded_asset: continue
+            rewarded_asset_event = json_event["asset"]
+            if rewarded_asset_event != rewarded_asset:
+                continue
 
-            rewarded_market_event = json_event['market'] if 'market' in json_event else None
-            if rewarded_market_event == "!" and rewarded_market is not None: continue
-            if rewarded_market_event != "!" and rewarded_market_event != rewarded_market: continue
+            rewarded_market_event = json_event["market"] if "market" in json_event else None
+            if rewarded_market_event == "!" and rewarded_market is not None:
+                continue
+            if rewarded_market_event != "!" and rewarded_market_event != rewarded_market:
+                continue
 
-            rewarded_amount_event = json_event['amount']
+            rewarded_amount_event = json_event["amount"]
             if not math.isclose(Decimal(rewarded_amount_event), Decimal(rewarded_amount), rel_tol=tol):
                 logging.info(
-                    f"Only reward diff was amount {Decimal(rewarded_amount)} <> {Decimal(rewarded_amount_event)}")
+                    f"Only reward diff was amount {Decimal(rewarded_amount)} <> {Decimal(rewarded_amount_event)}"
+                )
                 continue
             matched_event = True
             logging.info(f"***Reward reconciled {nr}")
@@ -403,13 +458,11 @@ def verify_reward_payment(reward_payouts, reward_payouts_events):
 
 
 def get_global_balance(hash):
-    account_balance = utils.scan_events(busEventTypeDict.get("Transfer")["Name"],
-                                        tmout=time.time() + 5,
-                                        tx_hash=hash,
-                                        rows_reqd=1
-                                        )
+    account_balance = utils.scan_events(
+        busEventTypeDict.get("Transfer")["Name"], tmout=time.time() + 5, tx_hash=hash, rows_reqd=1
+    )
     assert len(account_balance) > 0
-    return int(json.loads(account_balance[0]).get('transfer', 0).get('amount'))
+    return int(json.loads(account_balance[0]).get("transfer", 0).get("amount"))
 
 
 def calc_reward_split(reward_pool) -> tuple:
@@ -426,47 +479,58 @@ def calc_reward_split(reward_pool) -> tuple:
     """
     node_details = networkMod.get_node_details()
     ersatz_rewardFactor = float(
-        networkMod.get_network_param('network.validators.ersatz.rewardFactor').network_parameter.value)
+        networkMod.get_network_param("network.validators.ersatz.rewardFactor").network_parameter.value
+    )
     total_delegation_tm = sum(
-        [int(n["stakedTotal"]) if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT" else 0 for n in
-         node_details])
+        [
+            int(n["stakedTotal"]) if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_TENDERMINT" else 0
+            for n in node_details
+        ]
+    )
     total_delegation_ersatz = sum(
-        [int(n["stakedTotal"]) if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ" else 0 for n in
-         node_details])
+        [
+            int(n["stakedTotal"]) if n["rankingScore"]["status"] == "VALIDATOR_NODE_STATUS_ERSATZ" else 0
+            for n in node_details
+        ]
+    )
     if total_delegation_tm > 0:
         tm_balance_share = total_delegation_tm / (total_delegation_tm + total_delegation_ersatz * ersatz_rewardFactor)
         tm_balance = reward_pool * tm_balance_share
         ersatz_balance_share = 1 - tm_balance_share
         ersatz_balance = reward_pool * ersatz_balance_share
         logging.info(
-            f"Calculate reward balance split {reward_pool=} {ersatz_rewardFactor=} {total_delegation_tm=} {total_delegation_ersatz=} {tm_balance_share=} {ersatz_balance_share=} {tm_balance=} {ersatz_balance=}")
+            f"Calculate reward balance split {reward_pool=} {ersatz_rewardFactor=} {total_delegation_tm=} {total_delegation_ersatz=} {tm_balance_share=} {ersatz_balance_share=} {tm_balance=} {ersatz_balance=}"
+        )
     else:
         tm_balance_share = 0
         ersatz_balance = 0
     return tm_balance, ersatz_balance
 
 
-def verify_market_activity_rewards(party_id,
-                                   reward_type,
-                                   reward_bal=0,
-                                   asset_id=None,
-                                   market_id=None,
-                                   expected_events=True,
-                                   max_wait=5,
-                                   return_payout=False,
-                                   already_scaled=True,
-                                   epoch=None,
-                                   orders=None):
+def verify_market_activity_rewards(
+    party_id,
+    reward_type,
+    reward_bal=0,
+    asset_id=None,
+    market_id=None,
+    expected_events=True,
+    max_wait=5,
+    return_payout=False,
+    already_scaled=True,
+    epoch=None,
+    orders=None,
+):
     """
     Search reward events and filter for specific epoch/party/asset/type.
     amount and percentage_reward, if supplied are asserted against results
     """
 
     # if trades id list is supplied then we can directly access all the passive parties to find the rewards
-    if orders is None: orders = []
+    if orders is None:
+        orders = []
 
     if epoch is None:
-        epoch = networkMod.get_api_epoch_data()['seq']
+        epoch = networkMod.get_api_epoch_data()["seq"]
 
     if len(orders) > 0:
         # get all fees for payment and calc proportional payments for each based proportional contribution to market reward total
@@ -475,9 +539,9 @@ def verify_market_activity_rewards(party_id,
         # Total market maker fees
         market_total_maker = defaultdict(int)
         for t in trades:
-            market_total_maker[t['marketId']] += int(t['buyerFee']['makerFee']) if t[
-                                                                                       'aggressor'] == 'SIDE_BUY' else int(
-                t['sellerFee']['makerFee'])
+            market_total_maker[t["marketId"]] += (
+                int(t["buyerFee"]["makerFee"]) if t["aggressor"] == "SIDE_BUY" else int(t["sellerFee"]["makerFee"])
+            )
 
         # sum all market maker fees for all markets
         sum_all_market_fees = sum([v for v in market_total_maker.values()])
@@ -496,23 +560,30 @@ def verify_market_activity_rewards(party_id,
         reward_check_profile = ()
         reward_set_to_assert = []
         for t in trades:
-            m = t['marketId']
-            a = t['aggressor']
+            m = t["marketId"]
+            a = t["aggressor"]
 
             # determine fee and party receiving reward
-            if a == 'SIDE_BUY':
-                o = t['sellOrder']
-                mf = int(t['buyerFee']['makerFee'])
+            if a == "SIDE_BUY":
+                o = t["sellOrder"]
+                mf = int(t["buyerFee"]["makerFee"])
             else:
-                o = t['buyOrder']
-                mf = int(t['sellerFee']['makerFee'])
+                o = t["buyOrder"]
+                mf = int(t["sellerFee"]["makerFee"])
 
             r = int((mf / market_total_maker[m]) * reward_split_by_market[m])
 
-            fee_receiver_party = ordersMod.get_order_by_id(orderId=o, assert_response=False)['partyId']
-            assert_params = {'party_id': fee_receiver_party, 'epoch': epoch, 'asset_id': asset_id,
-                             'reward_type': reward_type,
-                             'amount': r, 'market_id': m, 'max_wait': max_wait, 'expected_events': expected_events}
+            fee_receiver_party = ordersMod.get_order_by_id(orderId=o, assert_response=False)["partyId"]
+            assert_params = {
+                "party_id": fee_receiver_party,
+                "epoch": epoch,
+                "asset_id": asset_id,
+                "reward_type": reward_type,
+                "amount": r,
+                "market_id": m,
+                "max_wait": max_wait,
+                "expected_events": expected_events,
+            }
             reward_set_to_assert.append(assert_params)
 
         results = utils.submit_to_pool(settings.get_context(), assert_party_rewards, reward_set_to_assert)
@@ -530,7 +601,7 @@ def assert_party_rewards(context, party_id, epoch, asset_id, reward_type, amount
             f'"epochSeq":"{str(epoch)}',
             f'"asset":"{asset_id}',
             f'"rewardType":"{reward_type}',
-            f'"amount":"{amount}'
+            f'"amount":"{amount}',
         ]
     else:
         search_list = [
@@ -538,13 +609,11 @@ def assert_party_rewards(context, party_id, epoch, asset_id, reward_type, amount
             f'"epochSeq":"{str(epoch)}',
             f'"asset":"{asset_id}',
             f'"rewardType":"{reward_type}',
-            f'"amount":"{amount}'
+            f'"amount":"{amount}',
         ]
-    reward_payouts = utils.scan_events(busEventTypeDict.get("Rewards")["Name"],
-                                       tmout=time.time() + max_wait,
-                                       search_list=search_list,
-                                       rows_reqd=1
-                                       )
+    reward_payouts = utils.scan_events(
+        busEventTypeDict.get("Rewards")["Name"], tmout=time.time() + max_wait, search_list=search_list, rows_reqd=1
+    )
     # Assert the data
     logging.info(f"{len(reward_payouts)} reward events found for {search_list=}")
     if not expected_events:
@@ -567,7 +636,9 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
     current_balance = get_api_asset_reward_pool(asset=vega_asset_id)
     transfer_amount = wanted_amount - current_balance
     logging.info(f"Transferring {transfer_amount} into global account, current balance is {current_balance}")
-    assert transfer_amount >= 0, f"cannot set global reward account to {wanted_amount}, ass current balance is {current_balance} "
+    assert (
+        transfer_amount >= 0
+    ), f"cannot set global reward account to {wanted_amount}, ass current balance is {current_balance} "
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
@@ -575,7 +646,8 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
         transfer_to_account=transfer_to_account,
         transfer_asset=vega_asset_id,
         transfer_to_account_type="Reward",
-        transfer_amount=str(transfer_amount))
+        transfer_amount=str(transfer_amount),
+    )
 
     transfer_response = transfers.transfer_oneoff()
 
@@ -589,9 +661,11 @@ def fund_global_reward_account(context, token_amount=None, timeout=10):
 
     if not abs(balance - wanted_amount) < 5:
         tx_error = utils.find_tx_error_event_by_hash(transfers.txHash)
-        assert False, f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
-        
-    context['global_reward_account'] = balance
+        assert (
+            False
+        ), f"Balance mismatch in transfer to account - expected {wanted_amount} found {balance}, tx-error: {tx_error}"
+
+    context["global_reward_account"] = balance
     logging.info(f"Global reward balance {balance}")
 
     return balance  # this is the current balance and will be used for calculated reward payments
@@ -631,7 +705,8 @@ def get_api_asset_reward_pool(asset=None, expected_value=None) -> int:
             time.sleep(0.2)
             continue
     raise AssertionError(
-        f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}")
+        f"Did not find expected value for Reward Pool balance: {expected_value} instead found {reward_balance}"
+    )
 
 
 def wait_for_asset_reward_account(asset) -> int:
@@ -669,10 +744,11 @@ def setup_reward_pool(context, wait_for_balance=False):
     epoch_data = networkMod.getEpochData()
     reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
-    assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \
-        "Probably not safe to call this function when epoch end is so close."
+    assert not (
+        wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)
+    ), "Probably not safe to call this function when epoch end is so close."
     logging.info("Deposit rewards pool- start")
-    vega_pool = '0' * 64
+    vega_pool = "0" * 64
     tokens = 100
     networkMod.deposit_vega_in_pubkey(vega_pool, tokens=tokens, wait_for_balance=False)
     logging.info("Deposit rewards pool- end %s secs" % (get_time() - pool_start))
@@ -681,7 +757,7 @@ def setup_reward_pool(context, wait_for_balance=False):
         c = 0
         start = time.time()
         balance = int(get_api_asset_reward_pool())
-        expected_balance = tokens * 10 ** 18
+        expected_balance = tokens * 10**18
         while (time.time() - start < timeout) and balance != expected_balance:
             time.sleep(0.2)
             balance = int(get_api_asset_reward_pool())
@@ -699,7 +775,8 @@ def get_validator_scores():
     min_number_of_validators = int(networkMod.return_network_param("reward.staking.delegation.minValidators"))
     competition_level = float(networkMod.return_network_param("reward.staking.delegation.competitionLevel"))
     optimal_stake_multiplier = float(
-        networkMod.return_network_param("reward.staking.delegation.optimalStakeMultiplier"))
+        networkMod.return_network_param("reward.staking.delegation.optimalStakeMultiplier")
+    )
     node_details = networkMod.get_node_details()
     number_of_nodes = len(node_details)
     valScore = {}
@@ -735,7 +812,7 @@ def get_scores(epoch_seq):
             all_scores = {}
             epoch_details = networkMod.getEpochData(id=epoch_seq, return_json=True)
             for validator in epoch_details["epoch"]["validators"]:
-                all_scores[validator['pubKey']] = validator.get('rewardScore', {'rewardScore': {}})
+                all_scores[validator["pubKey"]] = validator.get("rewardScore", {"rewardScore": {}})
             logging.info(f"Validator scores for {epoch_seq=} {all_scores=}")
             return all_scores
         except KeyError:
@@ -769,12 +846,10 @@ def get_reward_amount_party_epoch(epoch, party):
                 for core_reward_details in rd:
                     if int(core_reward_details["epoch"]) == int(epoch):
                         found_epoch_object = True
-                        logging.debug(
-                            f"Found GetRewardDetailsResponse containing {party} reward details for {epoch}")
+                        logging.debug(f"Found GetRewardDetailsResponse containing {party} reward details for {epoch}")
                         waiting_for_epoch = False
                         reward_amount = int(core_reward_details["amount"])
-                        logging.info(
-                            f"***Core rewards for Epoch {epoch} pk={party} amount {reward_amount} ")
+                        logging.info(f"***Core rewards for Epoch {epoch} pk={party} amount {reward_amount} ")
                         return reward_amount
                         break
                 if not found_epoch_object:
@@ -782,22 +857,18 @@ def get_reward_amount_party_epoch(epoch, party):
                     return -1
 
 
-def check_reward_Details(node_epoch, party, percent,
-                         core_reward_details,
-                         context):
+def check_reward_Details(node_epoch, party, percent, core_reward_details, context):
     amount = Decimal(core_reward_details["amount"])
     logging.debug(f"Processing reward payment {amount}")
     # we found epoch reward payment for party - check percentage reward payment
     core_reward_per = core_reward_details["percentageOfTotal"]
 
-    logging.info(
-        f"***Test rewards calculated for Epoch {node_epoch} pk={party} val% {percent} Reward {amount}")
-    logging.info(
-        f"***Core rewards retrieved  for Epoch {node_epoch} pk={party} val% {core_reward_per} Reward {amount}")
+    logging.info(f"***Test rewards calculated for Epoch {node_epoch} pk={party} val% {percent} Reward {amount}")
+    logging.info(f"***Core rewards retrieved  for Epoch {node_epoch} pk={party} val% {core_reward_per} Reward {amount}")
 
     if round(float(core_reward_per), 2) != round(float(percent), 2):
-        logging.info('MISMATCH')
-        context['mismatches'] += 1
+        logging.info("MISMATCH")
+        context["mismatches"] += 1
         # sys.exit(1)
     return amount
 
@@ -809,21 +880,32 @@ def assert_reward_received(party_id, epoch_seq, expected_amount=None):
     logging.info(f"checking if {party_id} received a reward in epoch {epoch_seq}")
     rewards = get_api_rewards(partyId=party_id)["rewards"]
 
-    rewards_in_epoch = [r for r in rewards if
-                        int(r.get('epoch')) == epoch_seq and r["rewardType"] == "ACCOUNT_TYPE_GLOBAL_REWARD"]
-    assert len(
-        rewards_in_epoch) == 1, f"only expected one reward in epoch {epoch_seq} for {party_id}, got {len(rewards_in_epoch)}"
+    rewards_in_epoch = [
+        r for r in rewards if int(r.get("epoch")) == epoch_seq and r["rewardType"] == "ACCOUNT_TYPE_GLOBAL_REWARD"
+    ]
+    assert (
+        len(rewards_in_epoch) == 1
+    ), f"only expected one reward in epoch {epoch_seq} for {party_id}, got {len(rewards_in_epoch)}"
 
-    reward = rewards_in_epoch[0].get('amount')
+    reward = rewards_in_epoch[0].get("amount")
     if expected_amount is not None:
         assert int(reward) == int(expected_amount), f"expected reward of {expected_amount} got {reward}"
 
     return int(reward)
 
 
-def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None, epoch_seq=None,
-                                     reward_type=None, market_id=None, amount=None,
-                                     asset_id=None, percentage_reward=None, expected_events=None):
+def check_reward_payouts_from_events(
+    event_type=None,
+    max_wait=5,
+    party_id=None,
+    epoch_seq=None,
+    reward_type=None,
+    market_id=None,
+    amount=None,
+    asset_id=None,
+    percentage_reward=None,
+    expected_events=None,
+):
     search_list = [
         f'"party":"{party_id}',
         f'"epochSeq":"{str(epoch_seq)}',
@@ -831,10 +913,9 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
         f'"rewardType":"{reward_type}',
     ]
 
-    reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                       tmout=time.time() + max_wait,
-                                       search_list=search_list
-                                       )
+    reward_payouts = utils.scan_events(
+        busEventTypeDict.get(event_type)["Name"], tmout=time.time() + max_wait, search_list=search_list
+    )
 
     # Assert the data
     if expected_events == 0:
@@ -850,22 +931,30 @@ def check_reward_payouts_from_events(event_type=None, max_wait=5, party_id=None,
             assert reward_payout["rewardPayout"]["rewardType"] == reward_type
             if amount is not None:
                 assert reward_payout["rewardPayout"]["amount"] == str(
-                    amount), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
+                    amount
+                ), f"unexpected payout for {party_id} {amount} != {reward_payout['rewardPayout']['amount']}"
             if percentage_reward is not None:
                 assert reward_payout["rewardPayout"]["percentOfTotalReward"] == str(percentage_reward)
 
 
-def check_reward_payouts_from_events_no_epoch(event_type=None, max_wait=15, party_id=None, amount=None,
-                                              reward_type=None, market_id=None,
-                                              asset_id=None, percentage_reward=None, expected_events=None):
+def check_reward_payouts_from_events_no_epoch(
+    event_type=None,
+    max_wait=15,
+    party_id=None,
+    amount=None,
+    reward_type=None,
+    market_id=None,
+    asset_id=None,
+    percentage_reward=None,
+    expected_events=None,
+):
     if amount is None and asset_id is None:
         search_list = [party_id]
     else:
         search_list = [party_id, amount, asset_id, reward_type, market_id]
-    reward_payouts = utils.scan_events(busEventTypeDict.get(event_type)["Name"],
-                                       tmout=time.time() + max_wait,
-                                       search_list=search_list
-                                       )
+    reward_payouts = utils.scan_events(
+        busEventTypeDict.get(event_type)["Name"], tmout=time.time() + max_wait, search_list=search_list
+    )
     # Assert the data
     if expected_events == 0:
         assert reward_payouts == [], f"Expected no events BUT received {reward_payouts}"

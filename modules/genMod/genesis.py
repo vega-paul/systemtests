@@ -10,7 +10,7 @@ class Genesis(object):
             np = self.genesis["app_state"]["network_parameters"]
 
             for key, val in np.items():
-                key = key.replace('.', '_')
+                key = key.replace(".", "_")
                 self.__setattr__(key, val)
 
             override_params = None

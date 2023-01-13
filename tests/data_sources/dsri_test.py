@@ -13,38 +13,37 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 context = None
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def dsri_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope='module')
-def dsri_proposer(context,
-                  dsri_available_stakeholders,
-                  ):
+@pytest.fixture(scope="module")
+def dsri_proposer(
+    context,
+    dsri_available_stakeholders,
+):
     prop = dsri_available_stakeholders[0][0]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset='AssetID')
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset="AssetID")
     return prop
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope="function")
 def dsri_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders')
+    return marketsTrading.traders(context, count=2, deposit=True, trader_type="traders")
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.parametrize("filter_condition, time_delta", [
-    pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
-    pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
-    ])
-def test_internal_oracle_filters(context,
-                                 market,
-                                 dsri_proposer,
-                                 dsri_traders,
-                                 filter_condition,
-                                 time_delta):
+@pytest.mark.parametrize(
+    "filter_condition, time_delta",
+    [
+        pytest.param("GtThan", 60, id="0047-DSRF-020-GtThan"),
+        pytest.param("GtThanEqual", 60, id="0047-DSRF-022-GtThanEqual"),
+    ],
+)
+def test_internal_oracle_filters(context, market, dsri_proposer, dsri_traders, filter_condition, time_delta):
     """
     0048-COSMICELEVATOR-005
     When trading termination time is set in the future, market settles automatically at timestamp
@@ -57,11 +56,9 @@ def test_internal_oracle_filters(context,
     trading_stamp = str(int(time.time()) + time_delta)
 
     # create internal oracle with timestamp for termination
-    oracle = governMod.OracleInternal(context=context,
-                                      public_key=proposer,
-                                      termination_condition=filter_condition,
-                                      termination_value=trading_stamp
-                                      )
+    oracle = governMod.OracleInternal(
+        context=context, public_key=proposer, termination_condition=filter_condition, termination_value=trading_stamp
+    )
 
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
@@ -80,13 +77,7 @@ def test_internal_oracle_filters(context,
         tforce="GTC",
     )
     order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=1,
-        price=100,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=_market.id, size=1, price=100, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order2ref, 20)
 
@@ -100,9 +91,7 @@ def test_oracle_updated_with_termination_trigger():
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_update_term_future_trigger(context,
-                                    dsri_proposer,
-                                    dsri_traders):
+def test_update_term_future_trigger(context, dsri_proposer, dsri_traders):
     """
     Change a cash settled futures market so the trading terminated trigger source becomes a time
     triggered blank Value data source (or one with any value, to be discarded) with the trigger
@@ -115,11 +104,9 @@ def test_update_term_future_trigger(context,
     proposer = dsri_proposer
     # create internal oracle with timestamp for termination far in the future
     trading_stamp = str(int(time.time()) + 500)
-    oracle = governMod.OracleInternal(context=context,
-                                      public_key=proposer,
-                                      termination_condition='GtThanEqual',
-                                      termination_value=trading_stamp
-                                      )
+    oracle = governMod.OracleInternal(
+        context=context, public_key=proposer, termination_condition="GtThanEqual", termination_value=trading_stamp
+    )
 
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
@@ -129,9 +116,13 @@ def test_update_term_future_trigger(context,
 
     # update market termination trigger to a future time
     updated_trading_stamp = str(int(time.time()) + 20)
-    _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
-                                     oracle_termination_value=updated_trading_stamp,
-                                     oracle_termination_condition='GtThanEqual')
+    _update = governMod.UpdateMarket(
+        context,
+        marketId=_market.id,
+        proposer=proposer,
+        oracle_termination_value=updated_trading_stamp,
+        oracle_termination_condition="GtThanEqual",
+    )
     _update.propose(proposer)
     # wait for termination (include term condition)
     marketsTrading.wait_for_market_terminated(_market.id, 20)
@@ -139,15 +130,16 @@ def test_update_term_future_trigger(context,
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.parametrize('time_delta', [
-    pytest.param(30, id='future_time'),
-    # pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
-])
-def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
-                                                                      dsri_proposer,
-                                                                      liq_prov,
-                                                                      dsri_traders,
-                                                                      time_delta):
+@pytest.mark.parametrize(
+    "time_delta",
+    [
+        pytest.param(30, id="future_time"),
+        # pytest.param(-15, id='past_time', marks=pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/5972'))
+    ],
+)
+def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(
+    context, dsri_proposer, liq_prov, dsri_traders, time_delta
+):
     """
     0045-DSRC-008
     Changes in data source references (e.g. via governance vote) must allow changing between any valid data source
@@ -168,14 +160,15 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
     """
     proposer = dsri_proposer
     # create external oracle
-    oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
-                              termination_key_name="trading.termination",  # first filter reacts to a boolean
-                              termination_value="True",
-                              settlement_key_name="price.BTC.value",
-                              settlement_condition="GtThan",
-                              settlement_value="120",
-                              )
+    oracle = governMod.Oracle(
+        context=context,
+        public_key=proposer,
+        termination_key_name="trading.termination",  # first filter reacts to a boolean
+        termination_value="True",
+        settlement_key_name="price.BTC.value",
+        settlement_condition="GtThan",
+        settlement_value="120",
+    )
     _market = governMod.Market(context, proposer=proposer, oracle=oracle)
     _market.propose(proposer)
     # Take market into continuous trading
@@ -183,14 +176,18 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
 
     # update market to internal oracle with a vega time termination trigger
     termination_timestamp = str(int(time.time()) + time_delta)
-    _update = governMod.UpdateMarket(context, marketId=_market.id, proposer=proposer,
-                                     oracle_settlement_condition="LessThan",
-                                     oracle_settlement_value="100",
-                                     oracle_settlement_key_name="price.BTC.value",
-                                     oracle_termination_value=termination_timestamp,
-                                     oracle_termination_key_type='Timestamp',
-                                     oracle_termination_condition='GtThan',
-                                     oracle_termination_key_name='vegaprotocol.builtin.timestamp')  # Second filter happens at delta_time seconds in the future
+    _update = governMod.UpdateMarket(
+        context,
+        marketId=_market.id,
+        proposer=proposer,
+        oracle_settlement_condition="LessThan",
+        oracle_settlement_value="100",
+        oracle_settlement_key_name="price.BTC.value",
+        oracle_termination_value=termination_timestamp,
+        oracle_termination_key_type="Timestamp",
+        oracle_termination_condition="GtThan",
+        oracle_termination_key_name="vegaprotocol.builtin.timestamp",
+    )  # Second filter happens at delta_time seconds in the future
     _update.propose(proposer)
     # try and fail to terminate immediately with a boolean
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -198,7 +195,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(context,
     # wait for the first 10/20 seconds to make sure termination failed
     if time_delta > 0:
         with pytest.raises(AssertionError):
-             marketsTrading.wait_for_market_terminated(_market.id)
+            marketsTrading.wait_for_market_terminated(_market.id)
 
     # now wait the second 10/20 more seconds for termination by vega time of the market
     marketsTrading.wait_for_market_terminated(_market.id, timeout=20)

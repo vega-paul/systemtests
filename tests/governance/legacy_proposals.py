@@ -4,8 +4,6 @@ from decorators import *
 prep_data = Prep_Data()
 
 
-
-
 # voters = set()
 # global testpropMarkets
 # testpropMarkets = {}
@@ -34,7 +32,7 @@ prep_data = Prep_Data()
 # traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
 # @pytest.fixture(scope="module", autouse=True)
-# 
+#
 # def setup_propose_new_market(wallet_create_auth,
 #                           DepositAsset,
 #                           NewAsset):
@@ -58,7 +56,7 @@ prep_data = Prep_Data()
 
 #
 # @pytest.fixture(scope="module", autouse=True)
-# 
+#
 # def createWallets_topUpAccounts(
 #         grpc_stub_trd,
 #         wallet_create_auth,
@@ -160,15 +158,17 @@ prep_data = Prep_Data()
 #
 #
 
+
 @timefunc
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def setup(context):
     marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
-    marketsTrading.traders(context, count=1, new_trader_set=True, deposit_amount=1, trader_type='lowBalance')
-    stake_holder_profiles = [('lessMinProposerBalance', 1, int(context['spam_protection_proposal_min_tokens']) - 1),
-                             ('minProposerBalance', 1, int(context['spam_protection_proposal_min_tokens']))]
+    marketsTrading.traders(context, count=1, new_trader_set=True, deposit_amount=1, trader_type="lowBalance")
+    stake_holder_profiles = [
+        ("lessMinProposerBalance", 1, int(context["spam_protection_proposal_min_tokens"]) - 1),
+        ("minProposerBalance", 1, int(context["spam_protection_proposal_min_tokens"])),
+    ]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-
 
     #
     # @pytest.fixture(autouse=True)
@@ -255,6 +255,3 @@ def setup(context):
     #     "Open": context["MarketID_Open"],
     # }
     # # 'Rejected': context["MarketID_Rejected"]}
-
-
-

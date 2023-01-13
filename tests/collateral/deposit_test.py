@@ -22,12 +22,8 @@ def test_deposit_collateral(context):
     trader, pubkey = utils.setup_quick_user(context)
     trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 42
-    deposit_logs, _ = bridge.erc20_deposits(
-        context, token, trader, trader_eth, amount_to_mint, True, True
-    )
-    assert isinstance(
-        deposit_logs["txn_hash"], str
-    ), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
+    deposit_logs, _ = bridge.erc20_deposits(context, token, trader, trader_eth, amount_to_mint, True, True)
+    assert isinstance(deposit_logs["txn_hash"], str), f"ERC20 Deposit to Vega failed - no hash {deposit_logs=}"
 
     now = time.time()
     raw_events = utils.scan_events(
@@ -61,7 +57,5 @@ def test_deposit_collateral(context):
     assert ledger_entry["toAccount"]["owner"] == pubkey
 
     # Ledger movement should also tell us our balances (currently only reports 'toAccount', this is a bug)
-    our_balance = next(
-        bal for bal in ledger_movement["balances"] if bal["account"]["owner"] == pubkey
-    )
+    our_balance = next(bal for bal in ledger_movement["balances"] if bal["account"]["owner"] == pubkey)
     assert our_balance["balance"] == expected_amount_str

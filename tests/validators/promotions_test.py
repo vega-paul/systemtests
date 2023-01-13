@@ -1,7 +1,6 @@
-'''
+"""
 Test set for complex validator promotions/demotions
-'''
-
+"""
 
 
 import pytest
@@ -33,18 +32,16 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     networkMod.all_nodes_self_delegate(context, tokens=500)
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
 
-
     # given we are stopping 2 nodes out of 5 we need the remaining 3 to have >70% of the delegations otherwise the network stops
     # so we undelegate some from the shutdown ones
     for n in chosen_nodes:
-        networkMod.self_undelegate(context, n['id'], 400, already_scaled=False)
+        networkMod.self_undelegate(context, n["id"], 400, already_scaled=False)
 
     # announce a new node that will be promoted
     new_node = node_generator()
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['id'], 200, already_scaled=False)
-    _,ez_nodes,_ = utils.wait_for_node_types(5, 1, 0)
-
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], 200, already_scaled=False)
+    _, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
 
     # now shutdown the nodes
     for n in nodes_to_shutdown:
@@ -63,19 +60,28 @@ def test_swap_due_to_shutdown_nodes(context, require_five_nodes, new_node_genera
     for n in nodes_to_shutdown:
         n.start()
 
-    # check that the node we expected to be promoted was, and that one of the shutdown ones was demoted    
-    assert new_node['id'] in {n['id'] for n in tm_nodes}, f"expected {new_node['id']} to be promoted to tendermint, it was not"
-    assert ez_nodes[0]['id'] in {n['id'] for n in chosen_nodes}, f"{ez_nodes[0]['id']} was demoted and not a node that was shutdown"
+    # check that the node we expected to be promoted was, and that one of the shutdown ones was demoted
+    assert new_node["id"] in {
+        n["id"] for n in tm_nodes
+    }, f"expected {new_node['id']} to be promoted to tendermint, it was not"
+    assert ez_nodes[0]["id"] in {
+        n["id"] for n in chosen_nodes
+    }, f"{ez_nodes[0]['id']} was demoted and not a node that was shutdown"
 
     # check voting power of nodes
     logging.info("checking votingPower calculations check out...")
-    ranking_score_sum = sum([float(d['rankingScore']['stakeScore']) * float(d['rankingScore']['performanceScore']) for d in tm_nodes ])
+    ranking_score_sum = sum(
+        [float(d["rankingScore"]["stakeScore"]) * float(d["rankingScore"]["performanceScore"]) for d in tm_nodes]
+    )
     for node_detail in tm_nodes:
-        ranking = node_detail['rankingScore']
-        logging.info(f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}")
-        tm_voting_power = 10000 * float(ranking['stakeScore']) * float(ranking['performanceScore'])/ranking_score_sum
-        assert int(ranking['votingPower']) == int(tm_voting_power), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
-
+        ranking = node_detail["rankingScore"]
+        logging.info(
+            f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}"
+        )
+        tm_voting_power = 10000 * float(ranking["stakeScore"]) * float(ranking["performanceScore"]) / ranking_score_sum
+        assert int(ranking["votingPower"]) == int(
+            tm_voting_power
+        ), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
 
 
 def pick_nodes_to_shutdown(n_nodes):
@@ -86,15 +92,16 @@ def pick_nodes_to_shutdown(n_nodes):
     """
 
     # this is the port of the node we *don't* want to pick
-    core_rpc_port = int(get_base_url()['core_grpc_node'].split(":")[-1])
+    core_rpc_port = int(get_base_url()["core_grpc_node"].split(":")[-1])
     logging.info(f"looking for nodes without RPC port of {core_rpc_port}")
+
     def _get_port(n):
         cfg = n.read_vega_config()
         return cfg["API"]["Port"]
 
     # we go from node_details -> network_nodes -> list of node ports -> index of the port we don't want
     node_details = networkMod.get_node_details()
-    all_network_nodes = [Network.get_node(n['id']) for n in node_details]
+    all_network_nodes = [Network.get_node(n["id"]) for n in node_details]
     all_network_node_ports = [_get_port(n) for n in all_network_nodes]
     logging.info(f"all ports {all_network_node_ports}")
 
@@ -115,46 +122,44 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
     All tendermint nodes have zero ranking scores and one is demoted at random
     """
 
-    self_stakes = [int(n['stakedByOperator']) for n in networkMod.get_node_details()]
+    self_stakes = [int(n["stakedByOperator"]) for n in networkMod.get_node_details()]
     biggest_stake = max(self_stakes)
-    new_node_stake = biggest_stake + (biggest_stake//10) 
+    new_node_stake = biggest_stake + (biggest_stake // 10)
     logging.info(f"setting minValStake to {new_node_stake} when all node stakes are {self_stakes}")
 
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange=str(new_node_stake))
+    governMod.param_change(
+        context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(new_node_stake)
+    )
 
     utils.pause_until_new_epoch()
     logging.info(f"checking that all ranking scores are zero due to having too little self-stake")
     for n in networkMod.get_node_details():
-        ranking_score = n['rankingScore']['rankingScore']
+        ranking_score = n["rankingScore"]["rankingScore"]
         assert "0" == ranking_score, f"expected a 0 ranking score for node_id {n['id']}, got {ranking_score}"
-
 
     # add a new node which will get promoted
     node_generator = new_node_generator
     new_node = node_generator()
 
     # announce the node
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     utils.wait_for_node_types(5, 0, 1)
 
     # now delegate that stake
-    ruser = utils.inverse_trader_lookup(context, pubkey=new_node['pubKey'])
-    networkMod.Delegate_Submission(context, new_node['id'], ruser, str(new_node_stake))
-    utils.pause_until_new_epoch() 
+    ruser = utils.inverse_trader_lookup(context, pubkey=new_node["pubKey"])
+    networkMod.Delegate_Submission(context, new_node["id"], ruser, str(new_node_stake))
+    utils.pause_until_new_epoch()
 
     logging.info(f"checking that the new node is promoted straight to TM status")
     tm_nodes, _, _ = utils.wait_for_node_types(5, 1, 0)
-    assert new_node['id'] in [n['id'] for n in tm_nodes], f"{new_node['id']} was not promoted to tendermint"
+    assert new_node["id"] in [n["id"] for n in tm_nodes], f"{new_node['id']} was not promoted to tendermint"
 
     # demote the node again
     governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
-    networkMod.self_undelegate(context, new_node['id'], tokens=new_node_stake, already_scaled=True)
+    networkMod.self_undelegate(context, new_node["id"], tokens=new_node_stake, already_scaled=True)
     utils.pause_until_new_epoch()
     _, ez_nodes, _ = utils.wait_for_node_types(5, 1, 0)
-    assert new_node['id'] in [n['id'] for n in ez_nodes], f"{new_node['id']} was not demoted to ersatz"
-
-
+    assert new_node["id"] in [n["id"] for n in ez_nodes], f"{new_node['id']} was not demoted to ersatz"
 
 
 @pytest.mark.network_infra
@@ -178,48 +183,43 @@ def test_validators_increased_slots(context, require_five_nodes, new_node_genera
     tendermint_validators_count = "network.validators.tendermint.number"
     ersatz_validators_count = "network.validators.ersatz.multipleOfTendermintValidators"
 
+    if return_network_param(tendermint_validators_count) != "5":
+        governMod.param_change(context=context, keyChange=tendermint_validators_count, valChange="5")
 
-    if return_network_param(tendermint_validators_count) != '5':
-        governMod.param_change(context=context, keyChange=tendermint_validators_count,
-                               valChange="5")
-
-    governMod.param_change(context=context, keyChange=ersatz_validators_count,
-                           valChange="0")
+    governMod.param_change(context=context, keyChange=ersatz_validators_count, valChange="0")
 
     # add a new node which will get promoted
     node_generator = new_node_generator
     new_node = node_generator()
 
     # announce the node and check it is in pending state
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     logging.info(f"checking that the new node is pending")
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
-    assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
+    assert new_node["id"] in [n["id"] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
     # increase the number of tendermint validators to 6
-    governMod.param_change(context=context, keyChange=tendermint_validators_count,
-                           valChange="6")
+    governMod.param_change(context=context, keyChange=tendermint_validators_count, valChange="6")
 
     utils.pause_until_new_epoch()
 
     # verify that at the beginning of the next epoch the pending validator is still pending as their performance score is 0 (no self-stake)
     logging.info(f"checking that the new node is still pending")
     _, _, pd_nodes = utils.wait_for_node_types(5, 0, 1)
-    assert new_node['id'] in [n['id'] for n in pd_nodes], f"{new_node['id']} is not in pending state"
+    assert new_node["id"] in [n["id"] for n in pd_nodes], f"{new_node['id']} is not in pending state"
 
     # self-delegate to the pending validator
-    networkMod.self_delegate(context, new_node['id'], 10)
+    networkMod.self_delegate(context, new_node["id"], 10)
     utils.pause_until_new_epoch()
 
     # verify that at the end of the epoch they are promoted to tendermint validator
     logging.info(f"checking that the new node is promoted to tendermint")
     td_nodes, _, _ = utils.wait_for_node_types(6, 0, 0)
-    assert new_node['id'] in [n['id'] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
+    assert new_node["id"] in [n["id"] for n in td_nodes], f"{new_node['id']} is not in tendermint state"
 
-    governMod.param_change(context=context, keyChange=tendermint_validators_count,
-                           valChange="5")
-    governMod.param_change(context=context, keyChange=ersatz_validators_count,
-                           valChange="0")
+    governMod.param_change(context=context, keyChange=tendermint_validators_count, valChange="5")
+    governMod.param_change(context=context, keyChange=ersatz_validators_count, valChange="0")
+
 
 @pytest.mark.validators
 @pytest.mark.network_infra
@@ -232,30 +232,33 @@ def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
     networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
 
-
     # change network parameter so we have 3 TM and 2 Erstaz
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
-    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8")
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8"
+    )
     utils.wait_for_node_types(3, 2, 0)
 
     # announce two nodes and delegate the same amount of tokens as everyone else
     new_nodes = []
     node_generator = new_node_generator
-    for i in range(1,3):
+    for i in range(1, 3):
         new_node_details = node_generator()
-        new_node_details['id'] = utils.announce_node_to_pending(new_node_details["network_node"], new_node_details['pubKey'], new_node_details['index'])
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
+        )
         networkMod.self_delegate(context, new_node_details["id"], 1000)
         _, _, pnodes = utils.wait_for_node_types(3, 2, i)
 
-        assert new_node_details['id'] in {n['id'] for n in pnodes}, f"expected {new_node_details['id']} to be a pending node but it is not"
+        assert new_node_details["id"] in {
+            n["id"] for n in pnodes
+        }, f"expected {new_node_details['id']} to be a pending node but it is not"
         new_nodes.append(new_node_details)
-
 
     utils.pause_until_new_epoch()
     logging.info("checking that the pending nodes have still not been promoted")
     _, _, pnodes = utils.wait_for_node_types(3, 2, 2)
-    assert {n['id'] for n in pnodes} == {n['id'] for n in new_nodes}
-
+    assert {n["id"] for n in pnodes} == {n["id"] for n in new_nodes}
 
 
 @pytest.mark.network_infra
@@ -268,14 +271,17 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     networkMod.all_nodes_remove_self_stake()
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=150, already_scaled=False)
 
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(network.Token().erc20_token_formatter(10)))
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange=str(network.Token().erc20_token_formatter(10)),
+    )
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
     governMod.param_change(context, "reward.staking.delegation.competitionLevel", "5.0")
     node_generator = new_node_generator
 
     # two new nodes please
     new_nodes = [node_generator(), node_generator()]
-
 
     # first get some stake for out new nodes and wait for them to be alive
     from_epoch = announce_nodes_in_preparation(new_nodes, "100", 2)
@@ -287,10 +293,10 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     # now undelegate from one of the 4 tendermint nodes
     chosen_node = tm_nodes[-1]
     logging.info(f"chosen node: {chosen_node}")
-    networkMod.self_undelegate(context, chosen_node['id'], 145, already_scaled=False)
+    networkMod.self_undelegate(context, chosen_node["id"], 145, already_scaled=False)
 
     # wait until the announced nodes will appear
-    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
+    while int(networkMod.get_api_epoch_data()["seq"]) < int(from_epoch):
         utils.pause_until_new_epoch()
     tm_nodes, _, _ = utils.wait_for_node_types(5, 0, 2)
 
@@ -298,17 +304,22 @@ def test_validators_promotion_swap(context, require_five_nodes, new_node_generat
     utils.pause_until_new_epoch()
     tm_nodes, _, _ = utils.wait_for_node_types(6, 1, 0)
     for n in new_nodes:
-        assert n['pubKey'] in { n['pubKey'] for n in tm_nodes}
-
+        assert n["pubKey"] in {n["pubKey"] for n in tm_nodes}
 
     # check the ranking scores of all tendermint nodes check out
-    ranking_score_sum = sum([float(d['rankingScore']['stakeScore']) * float(d['rankingScore']['performanceScore']) for d in tm_nodes ])
+    ranking_score_sum = sum(
+        [float(d["rankingScore"]["stakeScore"]) * float(d["rankingScore"]["performanceScore"]) for d in tm_nodes]
+    )
     logging.info(f"checking votingPower calculations check out... {ranking_score_sum} ")
     for node_detail in tm_nodes:
-        ranking = node_detail['rankingScore']
-        logging.info(f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}")
-        tm_voting_power = 10000 * float(ranking['stakeScore']) * float(ranking['performanceScore'])/ranking_score_sum
-        assert int(ranking['votingPower']) == int(tm_voting_power), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
+        ranking = node_detail["rankingScore"]
+        logging.info(
+            f"{node_detail['id']}: perf-score {ranking['performanceScore']}, stake-score: {ranking['stakeScore']}, stake-sum {ranking_score_sum}"
+        )
+        tm_voting_power = 10000 * float(ranking["stakeScore"]) * float(ranking["performanceScore"]) / ranking_score_sum
+        assert int(ranking["votingPower"]) == int(
+            tm_voting_power
+        ), f"expected votingPower of {node_detail['id']} to be {ranking['votingPower']}, got {tm_voting_power}"
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
 
 
@@ -321,43 +332,47 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
     token = network.Token()
     scaled_stake = token.erc20_token_formatter(to_stake)
 
-
-    # the staking and waiting until the nodes are ready take time so we do those first before announcing so that we do 
+    # the staking and waiting until the nodes are ready take time so we do those first before announcing so that we do
     # not get to `from_epoch` too quickly
     for node in nodes_to_annouce:
-        networkMod.set_stake_holder(context, int(scaled_stake), eth_account=node["index"], pub_wallet=node["pubKey"], already_scaled=True)
+        networkMod.set_stake_holder(
+            context, int(scaled_stake), eth_account=node["index"], pub_wallet=node["pubKey"], already_scaled=True
+        )
         node["network_node"].wait_until_ready()
 
-    # +2 epochs to get us by the delegation submissions and then +epoch-delay for the caller chosen delay 
+    # +2 epochs to get us by the delegation submissions and then +epoch-delay for the caller chosen delay
     # to announing nodes
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2 + epoch_delay
-    for node in nodes_to_annouce:    
+    for node in nodes_to_annouce:
         utils.announce_node(node["network_node"], from_epoch)
         validator_update = utils.wait_for_validator_update(node["pubKey"], from_epoch)
         logging.info(f"found update event: {validator_update}")
-        node['id'] = validator_update['validatorUpdate']['nodeId']
+        node["id"] = validator_update["validatorUpdate"]["nodeId"]
 
         # now delegate what was staked earlier
-        ruser = utils.inverse_trader_lookup(context, pubkey=node['pubKey'])
-        networkMod.Delegate_Submission(context, node['id'], ruser, str(scaled_stake), confirm_delegation=False)
+        ruser = utils.inverse_trader_lookup(context, pubkey=node["pubKey"])
+        networkMod.Delegate_Submission(context, node["id"], ruser, str(scaled_stake), confirm_delegation=False)
 
     return from_epoch
+
 
 @pytest.mark.validators
 @pytest.mark.validators_empty_spots
 @pytest.mark.network_infra
-def test_two_empty_spots_only_one_available_replace(context, require_five_nodes, new_node_generator, with_dropped_nodes):
+def test_two_empty_spots_only_one_available_replace(
+    context, require_five_nodes, new_node_generator, with_dropped_nodes
+):
     """
-        0069-VCBS-043
-        1. Set up a network with 7 slots for Tendermint validators and 5 actual Tendermint validators.
-        2. Self-delegate to all of them.
-        3. Announce 2 new nodes but self-delegate only to one of them.
-        4. Verify that, after 1000 blocks and on the following epoch, only the validator to which we self-delegated
-           got promoted, and we now have 4 Tendermint validators and 1 pending validator.
+    0069-VCBS-043
+    1. Set up a network with 7 slots for Tendermint validators and 5 actual Tendermint validators.
+    2. Self-delegate to all of them.
+    3. Announce 2 new nodes but self-delegate only to one of them.
+    4. Verify that, after 1000 blocks and on the following epoch, only the validator to which we self-delegated
+       got promoted, and we now have 4 Tendermint validators and 1 pending validator.
     """
     key_change_tendermint_number = "network.validators.tendermint.number"
 
-    #add two extra nodes on top of the default 5 nodes
+    # add two extra nodes on top of the default 5 nodes
     node_generator = new_node_generator
     new_node1 = node_generator()
     new_node2 = node_generator()
@@ -371,12 +386,12 @@ def test_two_empty_spots_only_one_available_replace(context, require_five_nodes,
     # announce the nodes to get to 7 nodes
     utils.announce_nodes_to_pending([new_node1, new_node2])
 
-    #self-delegate to only one of the nodes
+    # self-delegate to only one of the nodes
     networkMod.self_delegate(context, new_node1["network_node"].get_node_id(), 10, already_scaled=False)
 
     utils.pause_until_new_epoch(no_epochs=1)
 
-    #assert that only one node was promoted to tendermint and the other one is still pending
+    # assert that only one node was promoted to tendermint and the other one is still pending
     utils.wait_for_node_types(6, 0, 1)
 
 
@@ -403,7 +418,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     # Set incumbent bonus to something high e.g. 1.1
     governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
-    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0")
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
+    )
     utils.reset_epoch(context, epoch_len="60s")
 
     # choose a node that we will shut down for a bit
@@ -413,19 +430,15 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     node_generator = new_node_generator
     new_node = node_generator()
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
-    networkMod.self_delegate(context, new_node['id'], 100, already_scaled=False)
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
+    networkMod.self_delegate(context, new_node["id"], 100, already_scaled=False)
 
-
-
-
-    node_detail = networkMod.get_node_details(node=new_node['id'])
+    node_detail = networkMod.get_node_details(node=new_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
     utils.pause_until_new_epoch()
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
 
-    
     # stop it
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
     node_to_shutdown.stop()
@@ -437,18 +450,20 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
-    assert pnodes[0]['id'] == chosen_node['id']
+    assert pnodes[0]["id"] == chosen_node["id"]
     utils.pause_until_new_epoch()
 
-    node_detail = networkMod.get_node_details(node=chosen_node['id'])
-    if node_detail['rankingScore']['performanceScore'] == "0":
+    node_detail = networkMod.get_node_details(node=chosen_node["id"])
+    if node_detail["rankingScore"]["performanceScore"] == "0":
         logging.info("performance score was 0, wait another epoch for a positive one")
         utils.pause_until_new_epoch()
-    
-    node_detail = networkMod.get_node_details(node=chosen_node['id'])
+
+    node_detail = networkMod.get_node_details(node=chosen_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
-    ranking_score = node_detail['rankingScore']['rankingScore']
-    stake_score = node_detail['rankingScore']['stakeScore']
-    performance_score = node_detail['rankingScore']['performanceScore']
-    assert performance_score != "0", f"restarted node {chosen_node['id']} should have a positive performance score by now"
-    assert math.isclose(float(ranking_score), float(performance_score)*float(stake_score))
+    ranking_score = node_detail["rankingScore"]["rankingScore"]
+    stake_score = node_detail["rankingScore"]["stakeScore"]
+    performance_score = node_detail["rankingScore"]["performanceScore"]
+    assert (
+        performance_score != "0"
+    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))

@@ -12,11 +12,11 @@ def test_lnl_check(
     context,
     checkpoint_loaded,
     checkpoint_delegations,
-    ):
+):
     logging.info("Setting input folder %s" % lnlMod.input_folder)
     logging.info("Retrieve and compare data using APIs from new networkMod")
 
-    filename = lnlMod.input_folder / 'epoch.txt'
+    filename = lnlMod.input_folder / "epoch.txt"
     epoch_info = filename.read_text().split(",")
     # Need to know when the checkpoint was taken, since we can't query back in time past then.
     # The number stored in reward_epoch_start
@@ -27,14 +27,14 @@ def test_lnl_check(
     # check delegations/rewards
     ##########################
     # We topped up 100000000000000000000. Will have paid out some number in intervening epochs.
-    reward_result = lnlMod.check_the_rewards(99999999999990000000,  # A rough number we should be definitely larger than
-                                             checkpoint_delegations,
-                                             reward_epoch_start,
-                                             skip_global=False,
-                                             expect_rewards=True,
-                                             global_greater_than=True,  # Dealing with lots of epochs. Being course.
-                                             )
-
+    reward_result = lnlMod.check_the_rewards(
+        99999999999990000000,  # A rough number we should be definitely larger than
+        checkpoint_delegations,
+        reward_epoch_start,
+        skip_global=False,
+        expect_rewards=True,
+        global_greater_than=True,  # Dealing with lots of epochs. Being course.
+    )
 
     ##########################
     # ensure we can retrieve pending delegations for future epochs
@@ -43,8 +43,7 @@ def test_lnl_check(
     current_epoch = networkMod.getEpochData().epoch.seq
     pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch + 1)) > 0
     if pending_delegation_result:
-        logging.info(
-            f"{pending_delegation_result} Pending Delegations are found next epoch {current_epoch+1}")
+        logging.info(f"{pending_delegation_result} Pending Delegations are found next epoch {current_epoch+1}")
     else:
         logging.info(f"!!!!!!!!!!!!!!!!Pending Delegations are not found for next epoch {current_epoch+1}")
 
@@ -72,7 +71,9 @@ def test_lnl_check(
     # check that current and next epoch delegations are same for one party/delegation combo
     # no forced undelegation was made because of not having sufficient stake to cover the delegation
     ##########################
-    logging.info("Confirm no forced undelegation was made because of not having sufficient stake to cover the delegation")
+    logging.info(
+        "Confirm no forced undelegation was made because of not having sufficient stake to cover the delegation"
+    )
     current_epoch = networkMod.getEpochData().epoch.seq
     curr_delegation = networkMod.get_api_delegations(epoch_seq=current_epoch)["delegations"][0]
     party = curr_delegation["party"]
@@ -80,30 +81,33 @@ def test_lnl_check(
     delegation_amount = curr_delegation["amount"]
     utils.pause_until_new_epoch()
     new_epoch = networkMod.getEpochData().epoch.seq
-    curr_delegation = networkMod.get_api_delegations(epoch_seq=new_epoch,
-                                          party=party,
-                                          node_id=nodeId)["delegations"][0]
+    curr_delegation = networkMod.get_api_delegations(epoch_seq=new_epoch, party=party, node_id=nodeId)["delegations"][0]
     rolled_delegation_amount = curr_delegation["amount"]
     if rolled_delegation_amount != delegation_amount:
         matching_delegation_result = False
-        logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Delegations across epochs are not matching {delegation_amount} and {rolled_delegation_amount}")
+        logging.info(
+            f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Delegations across epochs are not matching {delegation_amount} and {rolled_delegation_amount}"
+        )
     else:
         matching_delegation_result = True
         logging.info(f"Delegations across epochs are matching {delegation_amount} and {rolled_delegation_amount}")
 
     new_reward_result = lnlMod.check_can_accrue_new_rewards(context, checkpoint_delegations)
 
-    assert all([reward_result,
-                stake_result,
-                parties_result,
-                np_result,
-                accounts_result,
-                pending_delegation_result,
-                matching_delegation_result,
-                new_reward_result,
-                ]), \
-        "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
+    assert all(
+        [
+            reward_result,
+            stake_result,
+            parties_result,
+            np_result,
+            accounts_result,
+            pending_delegation_result,
+            matching_delegation_result,
+            new_reward_result,
+        ]
+    ), "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     logging.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WE'RE GOOD!")
+
 
 def check_epoch_data(checkpoint_epoch, epoch_info):
     # Expect to be several epochs down the line, since several 5s epochs passed during the checkpoint downtime.
@@ -141,12 +145,13 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
         last_epoch_expiry = new_epoch_expiry
         last_epoch_end = float(new_epoch_data.epoch.timestamps.end_time) / 1000000000
 
+
 def get_checkpoint_epoch():
     """Return the epoch number saved in the checkpoint"""
     # Go find the checkpoint we actually used to restart the networkMod
     latest_checkpoint = lnlMod.get_latest_checkpoint(resume_cp_dir=True)
     # Turn that into json.
     lnlMod.convert_to_json(latest_checkpoint)
-    with open(lnlMod.INTERMEDIATE_JSON, 'r') as json_file:
+    with open(lnlMod.INTERMEDIATE_JSON, "r") as json_file:
         cp_json = json.load(json_file)
     return int(cp_json["epoch"]["seq"])

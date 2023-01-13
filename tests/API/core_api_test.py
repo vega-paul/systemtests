@@ -16,7 +16,7 @@ from modules.apiMod import apiMod
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from settings import *
-from modules.govMod.governMod import NetworkParam, Market,wait_for_proposal_votes, wait_for_proposal_state
+from modules.govMod.governMod import NetworkParam, Market, wait_for_proposal_votes, wait_for_proposal_state
 from modules.marketTrad import marketsTrading
 import vega.api.v1.core_pb2 as core_proto
 import vega.commands.v1.commands_pb2 as commands_protos
@@ -31,46 +31,55 @@ api = apiMod.get_api()
 rest_base_url = None
 core_rest_base_url = None
 
+
 @pytest.fixture(scope="session", autouse=True)
 def core_api_test_session_setup():
     # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
     # TODO: Rework so that they grab it a more sensible way.
     global rest_base_url
     global core_rest_base_url
-    rest_base_url = get_base_url()['data_rest_url']
-    core_rest_base_url = get_base_url()['core_rest_url']
+    rest_base_url = get_base_url()["data_rest_url"]
+    core_rest_base_url = get_base_url()["core_rest_url"]
+
 
 def get_new_test_asset_symbol():
     return "tUSDC"
 
+
 def append_line_to_file(line):
     with open("grpc_test_logs.txt", "a") as f:
-        f.write("{}".format(line)+"\n")
+        f.write("{}".format(line) + "\n")
+
 
 def get_yaml(yaml_file):
     with open(yaml_file) as file:
         rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-    selectors={}
+    selectors = {}
     for item in rest_bindings.get("http").get("rules"):
-        selectors[item.get("selector")]=item.get("get")
+        selectors[item.get("selector")] = item.get("get")
 
     return selectors
 
+
 def get_random_asset_name():
     # return random string of characters consisting of a-z and 0-9
-    return ''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(10))
+    return "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(10))
+
 
 def get_url_selector(selector, selector_parameters):
     final_selector = selector + "/" + urllib.parse.urlencode(selector_parameters)
     return final_selector
 
+
 def call_rest_blockheight():
-    res = api.get_rest(get_base_url()['core_rest_url'], ["blockchain/height"])
+    res = api.get_rest(get_base_url()["core_rest_url"], ["blockchain/height"])
     return res.json()["height"]
+
 
 def call_grpc_blockheight():
     res = api.grpc_stub_trd_core.LastBlockHeight(Empty())
     return MessageToDict(res, including_default_value_fields=True)["height"]
+
 
 def get_key_node_details():
     # Retrieve and store key data that's required for the proof of work calculation
@@ -82,9 +91,11 @@ def get_key_node_details():
     chain_id = node_statistics.statistics.chain_id
     return block_height, block_hash, chain_id
 
-selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
+
+selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
 
 # TODO: change grpc to grpc
+
 
 @pytest.mark.full
 @pytest.mark.grpc
@@ -94,20 +105,21 @@ def test_List_Governance_Proposals(context, traders, proposer):
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    
+
     proposal_ids = []
 
     # generate proposals
     for proposal_idx in range(5):
-        erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="SYM",
-                                       contract_address=None,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
-        erc20_asset.deploy_contract()    
-        erc20_asset.propose(proposer, state="Open") # submit_only=True)
+        erc20_asset = governMod.ERC20Asset(
+            name="Test Asset",
+            sym="SYM",
+            contract_address=None,
+            withdraw_threshold=as_withdraw_thresh,
+            lifetime_limit=as_life_limit,
+            decimals=18,
+        )
+        erc20_asset.deploy_contract()
+        erc20_asset.propose(proposer, state="Open")  # submit_only=True)
         proposal_ids.append(erc20_asset.id)
 
     # List all proposals via REST
@@ -122,10 +134,10 @@ def test_List_Governance_Proposals(context, traders, proposer):
     # core grpc
     core_grpc_response = api.grpc_stub_trd_corestate.ListProposals(Empty())
     core_grpc_proposals = MessageToDict(core_grpc_response, including_default_value_fields=True)
-    
-    #core rest
+
+    # core rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["proposals"])
-    core_rest_proposals = core_rest_response.json()["proposals"]   
+    core_rest_proposals = core_rest_response.json()["proposals"]
 
     for id in proposal_ids:
         # id matches only one proposal where proposal.proposal.id == id
@@ -133,7 +145,9 @@ def test_List_Governance_Proposals(context, traders, proposer):
         assert len(proposal) == 1
 
         # id matches only one proposal from grpc_response where proposal.proposal.id == id
-        grpc_proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals['connection']['edges']))
+        grpc_proposal = list(
+            filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals["connection"]["edges"])
+        )
         assert len(grpc_proposal) == 1
 
         core_grpc_proposal = list(filter(lambda proposal: proposal["id"] == id, core_grpc_proposals["proposals"]))
@@ -141,6 +155,7 @@ def test_List_Governance_Proposals(context, traders, proposer):
 
         core_rest_proposal = list(filter(lambda proposal: proposal["id"] == id, core_rest_proposals))
         assert len(core_rest_proposal) == 1
+
 
 @pytest.mark.full
 @pytest.mark.grpc
@@ -151,31 +166,32 @@ def test_List_Governance_Proposals_By_Party(context, traders, proposer):
 
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    
+
     proposal_ids = []
 
     # generate proposals
     for proposal_idx in range(5):
-        erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="SYM",
-                                       contract_address=None,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
-        erc20_asset.deploy_contract()    
-        erc20_asset.propose(proposer, state="Open") # submit_only=True)
+        erc20_asset = governMod.ERC20Asset(
+            name="Test Asset",
+            sym="SYM",
+            contract_address=None,
+            withdraw_threshold=as_withdraw_thresh,
+            lifetime_limit=as_life_limit,
+            decimals=18,
+        )
+        erc20_asset.deploy_contract()
+        erc20_asset.propose(proposer, state="Open")  # submit_only=True)
         proposal_ids.append(erc20_asset.id)
 
     proposer_pubkey = context["pubkeys"][proposer]
 
     # List all proposals via REST
     selector = selectors["datanode.api.v2.TradingDataService.ListGovernanceData"]
-    selector_parameters={"proposer_party_id": proposer_pubkey}
+    selector_parameters = {"proposer_party_id": proposer_pubkey}
     proposals_url = urllib.parse.urljoin(api_v2_url, selector)
     response = api.get_rest(rest_base_url=rest_base_url, urls=[proposals_url], params=selector_parameters)
     proposals = response.json()["connection"]["edges"]
-    
+
     # get proposals from the GRPC endpoint
     request = api.trd_v2.ListGovernanceDataRequest(proposer_party_id=proposer_pubkey)
     grpc_response = api.grpc_stub_trd_data_v2.ListGovernanceData(request)
@@ -185,17 +201,21 @@ def test_List_Governance_Proposals_By_Party(context, traders, proposer):
     core_grpc_request = api.crs.ListProposalsRequest(proposer=proposer_pubkey)
     core_grpc_response = api.grpc_stub_trd_corestate.ListProposals(core_grpc_request)
     core_grpc_proposals = MessageToDict(core_grpc_response, including_default_value_fields=True)
-    
-    #core rest
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["proposals?proposer={}".format(proposer_pubkey)])
-    core_rest_proposals = core_rest_response.json()["proposals"]   
+
+    # core rest
+    core_rest_response = api.get_rest(
+        rest_base_url=core_rest_base_url, urls=["proposals?proposer={}".format(proposer_pubkey)]
+    )
+    core_rest_proposals = core_rest_response.json()["proposals"]
 
     for id in proposal_ids:
         # id matches only one proposal where proposal.proposal.id == id
         proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, proposals))
         assert len(proposal) == 1
         # id matches only one proposal from grpc_response where proposal.proposal.id == id
-        grpc_proposal = list(filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals["connection"]["edges"]))
+        grpc_proposal = list(
+            filter(lambda proposal: proposal["node"]["proposal"]["id"] == id, grpc_proposals["connection"]["edges"])
+        )
         assert len(grpc_proposal) == 1
 
         core_grpc_proposal = list(filter(lambda proposal: proposal["id"] == id, core_grpc_proposals["proposals"]))
@@ -203,7 +223,6 @@ def test_List_Governance_Proposals_By_Party(context, traders, proposer):
 
         core_rest_proposal = list(filter(lambda proposal: proposal["id"] == id, core_rest_proposals))
         assert len(core_rest_proposal) == 1
-
 
 
 @pytest.mark.full
@@ -214,39 +233,40 @@ def test_List_Governance_Proposal_By_ID(context, traders, proposer):
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    
+
     proposer_pubkey = context["pubkeys"][proposer]
     # generate proposals
     for proposal_idx in range(5):
-        erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="SYM",
-                                       contract_address=None,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
-        erc20_asset.deploy_contract()    
-        erc20_asset.propose(proposer, state="Open") # submit_only=True)
+        erc20_asset = governMod.ERC20Asset(
+            name="Test Asset",
+            sym="SYM",
+            contract_address=None,
+            withdraw_threshold=as_withdraw_thresh,
+            lifetime_limit=as_life_limit,
+            decimals=18,
+        )
+        erc20_asset.deploy_contract()
+        erc20_asset.propose(proposer, state="Open")  # submit_only=True)
         id = erc20_asset.id
 
-        selector = selector=selectors["datanode.api.v2.TradingDataService.GetGovernanceData"]
-        selector_parameters={"proposal_id": id}
+        selector = selector = selectors["datanode.api.v2.TradingDataService.GetGovernanceData"]
+        selector_parameters = {"proposal_id": id}
         proposal_url = urllib.parse.urljoin(api_v2_url, selector)
         response = api.get_rest(rest_base_url=rest_base_url, urls=[proposal_url], params=selector_parameters)
         proposal = response.json()["data"]
-        
+
         request = api.trd_v2.GetGovernanceDataRequest(proposal_id=id)
         grpc_response = api.grpc_stub_trd_data_v2.GetGovernanceData(request)
         grpc_proposal = MessageToDict(grpc_response, including_default_value_fields=True)
-       
+
         # core grpc
         core_grpc_request = api.crs.ListProposalsRequest(proposal=id)
         core_grpc_response = api.grpc_stub_trd_corestate.ListProposals(core_grpc_request)
         core_grpc_proposals = MessageToDict(core_grpc_response, including_default_value_fields=True)
-        
+
         # core rest
         core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["proposals?proposal={}".format(id)])
-        core_rest_proposals = core_rest_response.json()["proposals"]   
+        core_rest_proposals = core_rest_response.json()["proposals"]
 
         core_grpc_proposal = list(filter(lambda proposal: proposal["id"] == id, core_grpc_proposals["proposals"]))
         assert len(core_grpc_proposal) == 1
@@ -257,37 +277,44 @@ def test_List_Governance_Proposal_By_ID(context, traders, proposer):
         assert proposal["proposal"]["id"] == id
         assert grpc_proposal["data"]["proposal"]["id"] == id
 
+
 @pytest.mark.full
 @pytest.mark.grpc
 def test_List_Votes(context, traders, proposer):
     """
     0020-APIS-004 - Retrieve a list of votes via REST & GRPC
     """
-    marketsTrading.traders(context, 3, trader_type='no_tokens')
-    min_proposal_token = governMod.token_threshold(type='NetworkParam')
-    min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
+    marketsTrading.traders(context, 3, trader_type="no_tokens")
+    min_proposal_token = governMod.token_threshold(type="NetworkParam")
+    min_proposer = governMod.minimum_proposer_stake(type="NetworkParam")
     stake_holder_profiles = [
-        ('threshold_proposer', 4, min_proposal_token),
-        ('threshold_voter', 3, min_proposal_token),
-        ('less_threshold_voter', 2, min_proposal_token - (1 * (10 ** 18))),
-        ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
+        ("threshold_proposer", 4, min_proposal_token),
+        ("threshold_voter", 3, min_proposal_token),
+        ("less_threshold_voter", 2, min_proposal_token - (1 * (10**18))),
+        ("less_stake_proposer", 1, min_proposer - (1 * (10**18))),
     ]
     logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
-    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
-    context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
-    context['np_min_proposal_token'] = min_proposal_token
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
+    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    context["less_stake_proposer_traders"] = [x[0] for x in context["less_stake_proposer"]]
+    context["np_min_proposal_token"] = min_proposal_token
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    
-    local_proposer = context['threshold_proposer_traders'][0]
-    voter = context['threshold_proposer_traders'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4', closeTimeOffset=24 * 60 * 60,
-                          enactTimeOffset=3 * 24 * 60 * 60)
-    proposal.propose(local_proposer, state='Open')
-    proposal.vote(voter_profile=[local_proposer, voter],
-                     vote_profile=['Y', 'N'], vote_closure_time=proposal.closeTimeOffset)
+
+    local_proposer = context["threshold_proposer_traders"][0]
+    voter = context["threshold_proposer_traders"][1]
+    proposal = NetworkParam(
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange="4",
+        closeTimeOffset=24 * 60 * 60,
+        enactTimeOffset=3 * 24 * 60 * 60,
+    )
+    proposal.propose(local_proposer, state="Open")
+    proposal.vote(
+        voter_profile=[local_proposer, voter], vote_profile=["Y", "N"], vote_closure_time=proposal.closeTimeOffset
+    )
 
     wait_for_proposal_votes(proposal.id, 1, 1)
 
@@ -302,29 +329,35 @@ def test_List_Votes(context, traders, proposer):
     # core grpc
     core_grpc_request = api.crs.ListVotesRequest(proposal=proposal.id)
     core_grpc_response = api.grpc_stub_trd_corestate.ListVotes(core_grpc_request)
-    core_grpc_votes= MessageToDict(core_grpc_response, including_default_value_fields=True)
+    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
     # get vote where value is "VALUE_YES", there should be only 1
     core_grpc_votes_yes = list(filter(lambda vote: vote["value"] == "VALUE_YES", core_grpc_votes["votes"]))
     assert len(core_grpc_votes_yes) == 1
 
     proposer_pubkey = context["pubkeys"][proposer]
-    
+
     # get votes by party public key
     # core rest
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["votes?party={}".format(context["pubkeys"][voter])])
+    core_rest_response = api.get_rest(
+        rest_base_url=core_rest_base_url, urls=["votes?party={}".format(context["pubkeys"][voter])]
+    )
     core_rest_votes = core_rest_response.json()["votes"]
     # get vote where value is "VALUE_YES", there should be only 1 and the proposal id should match
-    core_rest_votes_yes = list(filter(lambda vote: vote["value"] == "VALUE_NO" and vote["proposalId"] == proposal.id, core_rest_votes))
+    core_rest_votes_yes = list(
+        filter(lambda vote: vote["value"] == "VALUE_NO" and vote["proposalId"] == proposal.id, core_rest_votes)
+    )
     assert len(core_rest_votes_yes) == 1
 
     # core grpc
     core_grpc_request = api.crs.ListVotesRequest(party=context["pubkeys"][voter])
     core_grpc_response = api.grpc_stub_trd_corestate.ListVotes(core_grpc_request)
-    core_grpc_votes= MessageToDict(core_grpc_response, including_default_value_fields=True)
+    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
     # get vote where value is "VALUE_YES", there should be only 1 and the proposal id should match
-    core_grpc_votes_yes = list(filter(lambda vote: vote["value"] == "VALUE_NO" and vote["proposalId"] == proposal.id, core_grpc_votes["votes"]))
+    core_grpc_votes_yes = list(
+        filter(lambda vote: vote["value"] == "VALUE_NO" and vote["proposalId"] == proposal.id, core_grpc_votes["votes"])
+    )
     assert len(core_grpc_votes_yes) == 1
-    
+
 
 @pytest.mark.full
 @pytest.mark.grpc
@@ -332,56 +365,60 @@ def test_governance_stake(context, traders, proposer):
     """
     0020-APIS-005 - Retrieve the governance stake for a specified party via REST & GRPC
     """
-    
-    marketsTrading.traders(context, 3, trader_type='no_tokens')
-    min_proposal_token = governMod.token_threshold(type='NetworkParam')
-    min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
+
+    marketsTrading.traders(context, 3, trader_type="no_tokens")
+    min_proposal_token = governMod.token_threshold(type="NetworkParam")
+    min_proposer = governMod.minimum_proposer_stake(type="NetworkParam")
     stake_holder_profiles = [
-        ('threshold_proposer', 4, min_proposal_token),
-        ('threshold_voter', 3, min_proposal_token),
-        ('less_threshold_voter', 2, min_proposal_token - (1 * (10 ** 18))),
-        ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
+        ("threshold_proposer", 4, min_proposal_token),
+        ("threshold_voter", 3, min_proposal_token),
+        ("less_threshold_voter", 2, min_proposal_token - (1 * (10**18))),
+        ("less_stake_proposer", 1, min_proposer - (1 * (10**18))),
     ]
     logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
-    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
-    context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
-    context['np_min_proposal_token'] = min_proposal_token
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
+    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    context["less_stake_proposer_traders"] = [x[0] for x in context["less_stake_proposer"]]
+    context["np_min_proposal_token"] = min_proposal_token
 
-    staker = context['threshold_proposer_traders'][1]
+    staker = context["threshold_proposer_traders"][1]
 
     # core rest before staking
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])])
+    core_rest_response = api.get_rest(
+        rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])]
+    )
     core_rest_votes = core_rest_response.json()
     stake_before = core_rest_votes["partiesStake"][0]["currentStakeAvailable"]
 
     # core grpc before staking
     core_grpc_request = api.crs.ListPartiesStakeRequest(party=context["pubkeys"][staker])
     core_grpc_response = api.grpc_stub_trd_corestate.ListPartiesStake(core_grpc_request)
-    core_grpc_votes= MessageToDict(core_grpc_response, including_default_value_fields=True)
+    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
     # assert stake_before equals the first element in the list of partiesStake.currentStakeAvailable
     assert stake_before == core_grpc_votes["partiesStake"][0]["currentStakeAvailable"]
 
     # we add 1 token to the balance to exceed the required participation across both votes of 9.7 tokens
-    stake_holder_profiles = [('threshold_proposer', 4,
-                              int(1 * (10 ** 18)))]                              
+    stake_holder_profiles = [("threshold_proposer", 4, int(1 * (10**18)))]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
-    
+
     # core rest after staking
-    core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])])
+    core_rest_response = api.get_rest(
+        rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])]
+    )
     core_rest_votes = core_rest_response.json()
     stake_after = core_rest_votes["partiesStake"][0]["currentStakeAvailable"]
 
     # core grpc after staking
     core_grpc_request = api.crs.ListPartiesStakeRequest(party=context["pubkeys"][staker])
     core_grpc_response = api.grpc_stub_trd_corestate.ListPartiesStake(core_grpc_request)
-    core_grpc_votes= MessageToDict(core_grpc_response, including_default_value_fields=True)
+    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
     # assert stake_after equals the first element in the list of partiesStake.currentStakeAvailable
     assert stake_after == core_grpc_votes["partiesStake"][0]["currentStakeAvailable"]
 
     # assert stake after is int(1 * (10 ** 18)) more than stake before
-    assert int(stake_after) == int(stake_before) + int(1 * (10 ** 18))
+    assert int(stake_after) == int(stake_before) + int(1 * (10**18))
+
 
 @pytest.mark.full
 @pytest.mark.grpc
@@ -391,18 +428,25 @@ def test_List_Markets(context, traders, proposer):
     """
 
     """SETUP"""
-    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
+    networkMod.stakeholders(context, ("valid_proposer", 1, governMod.token_threshold(type="Asset")))
     asset = Asset(decimals=12)
-    asset.propose(context['valid_proposer'][0][0])
+    asset.propose(context["valid_proposer"][0][0])
     context["asset_precision_12"] = asset.id
-    marketsTrading.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
-    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
+    marketsTrading.traders(
+        context, 2, deposit=True, asset_to_deposit="asset_precision_12", trader_type="market_traders"
+    )
+    networkMod.stakeholders(
+        context,
+        ("valid_proposer", 1, governMod.token_threshold(type="Asset")),
+        asset_to_deposit="asset_precision_12",
+        force_new=True,
+    )
+    context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
     """END SETUP"""
 
     # create new market
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer, dec=12, assetId=context['asset_precision_12'])
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(context, proposer, dec=12, assetId=context["asset_precision_12"])
     market.propose(proposer)
 
     # get market list via rest
@@ -418,6 +462,7 @@ def test_List_Markets(context, traders, proposer):
     # assert market.id is in the list of markets.id
     assert market.id in [x["id"] for x in core_grpc_markets]
 
+
 @pytest.mark.full
 @pytest.mark.grpc
 def test_List_Market_by_id(context, traders, proposer):
@@ -426,18 +471,25 @@ def test_List_Market_by_id(context, traders, proposer):
     """
 
     """SETUP"""
-    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')))
+    networkMod.stakeholders(context, ("valid_proposer", 1, governMod.token_threshold(type="Asset")))
     asset = Asset(decimals=12)
-    asset.propose(context['valid_proposer'][0][0])
+    asset.propose(context["valid_proposer"][0][0])
     context["asset_precision_12"] = asset.id
-    marketsTrading.traders(context, 2, deposit=True, asset_to_deposit='asset_precision_12', trader_type='market_traders')
-    networkMod.stakeholders(context, ('valid_proposer', 1, governMod.token_threshold(type='Asset')), asset_to_deposit="asset_precision_12", force_new=True,  )
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
+    marketsTrading.traders(
+        context, 2, deposit=True, asset_to_deposit="asset_precision_12", trader_type="market_traders"
+    )
+    networkMod.stakeholders(
+        context,
+        ("valid_proposer", 1, governMod.token_threshold(type="Asset")),
+        asset_to_deposit="asset_precision_12",
+        force_new=True,
+    )
+    context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
     """END SETUP"""
 
     # create new market
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer, dec=12, assetId=context['asset_precision_12'])
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(context, proposer, dec=12, assetId=context["asset_precision_12"])
     market.propose(proposer)
 
     # get market list via rest
@@ -445,7 +497,7 @@ def test_List_Market_by_id(context, traders, proposer):
     core_rest_markets = core_rest_response.json()["markets"]
     # assert market.id is in the list of markets.id once and only once
     assert core_rest_markets[0]["id"] == market.id
-    assert (len(core_rest_markets) == 1)
+    assert len(core_rest_markets) == 1
 
     # get market list via grpc
     core_grpc_request = api.crs.ListMarketsRequest(market=market.id)
@@ -453,8 +505,8 @@ def test_List_Market_by_id(context, traders, proposer):
     core_grpc_markets = MessageToDict(core_grpc_response, including_default_value_fields=True)["markets"]
     # assert market.id is in the list of markets.id once and only once
     assert core_grpc_markets[0]["id"] == market.id
-    assert (len(core_grpc_markets) == 1)
-    
+    assert len(core_grpc_markets) == 1
+
 
 @pytest.mark.full
 @pytest.mark.grpc
@@ -464,20 +516,21 @@ def test_List_Market_by_id(context, traders, proposer):
     """
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    
+
     proposal_ids = []
 
     # generate proposals
     for proposal_idx in range(5):
-        erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="SYM",
-                                       contract_address=None,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
-        erc20_asset.deploy_contract()    
-        erc20_asset.propose(proposer, state="Open") # submit_only=True)
+        erc20_asset = governMod.ERC20Asset(
+            name="Test Asset",
+            sym="SYM",
+            contract_address=None,
+            withdraw_threshold=as_withdraw_thresh,
+            lifetime_limit=as_life_limit,
+            decimals=18,
+        )
+        erc20_asset.deploy_contract()
+        erc20_asset.propose(proposer, state="Open")  # submit_only=True)
         proposal_ids.append(erc20_asset.id)
 
     # get asset list via rest
@@ -500,9 +553,10 @@ def test_List_Parties(context, traders, proposer):
     """
     0020-APIS-009 - List all party IDs via REST & GRPC
     """
-    
-    trader = networkMod.stakeholders(context=context, stakeholder_type="test_stakeholder", force_new=True,
-                                    top_up_stake=False, deposit=False)
+
+    trader = networkMod.stakeholders(
+        context=context, stakeholder_type="test_stakeholder", force_new=True, top_up_stake=False, deposit=False
+    )
 
     # get party list via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["parties"])
@@ -525,15 +579,17 @@ def test_List_Parties(context, traders, proposer):
 def test_List_Parties(context, traders, proposer):
     """
     0020-APIS-010 - List all network parameters & their current values via REST & GRPC
-    """    
-    #get network parameters via rest
+    """
+    # get network parameters via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["network/parameters"])
     core_rest_network_parameters = core_rest_response.json()["networkParameters"]
 
-    #get network parameters via grpc
+    # get network parameters via grpc
     core_grpc_request = api.crs.ListNetworkParametersRequest()
     core_grpc_response = api.grpc_stub_trd_corestate.ListNetworkParameters(core_grpc_request)
-    core_grpc_network_parameters = MessageToDict(core_grpc_response, including_default_value_fields=True)["networkParameters"]
+    core_grpc_network_parameters = MessageToDict(core_grpc_response, including_default_value_fields=True)[
+        "networkParameters"
+    ]
 
     found_keys_rest = []
     found_keys_grpc = []
@@ -549,12 +605,13 @@ def test_List_Parties(context, traders, proposer):
     # assert all keys in found_keys_rest are in found_keys_grpc
     assert all(x in found_keys_grpc for x in found_keys_rest)
 
+
 @pytest.mark.full
 @pytest.mark.grpc
 def test_get_block_height():
     """
     0020-APIS-011 - Retrieve the current block height REST & GRPC
-    """  
+    """
 
     grpc_rest_blocks_aligned = False
     retry = 0
@@ -563,8 +620,7 @@ def test_get_block_height():
         pool = utils.return_pool(workers=1)
 
         utils.pause_for_n_blocks(1)
-        raw_results = [pool.apply_async(call_rest_blockheight, ()),
-                    pool.apply_async(call_grpc_blockheight, ())]
+        raw_results = [pool.apply_async(call_rest_blockheight, ()), pool.apply_async(call_grpc_blockheight, ())]
 
         results = [x.get() for x in raw_results]
 
@@ -578,8 +634,7 @@ def test_get_block_height():
         # wait for 1 block
         utils.pause_for_n_blocks(1)
 
-        raw_results = [pool.apply_async(call_rest_blockheight, ()),
-                    pool.apply_async(call_grpc_blockheight, ())]
+        raw_results = [pool.apply_async(call_rest_blockheight, ()), pool.apply_async(call_grpc_blockheight, ())]
 
         results_after = [x.get() for x in raw_results]
         core_grpc_block_height2 = results_after[1]
@@ -600,12 +655,13 @@ def test_get_block_height():
     if not grpc_rest_blocks_aligned:
         raise AssertionError(f"Unable to align block heights from grpc and rest over {retry} iterations")
 
+
 @pytest.mark.full
 @pytest.mark.grpc
 def test_get_vega_time(context, traders, proposer):
     """
     0020-APIS-012 - Retrieve the current vega time REST & GRPC
-    """  
+    """
     # get vega time via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["time"])
     core_rest_vega_time = core_rest_response.json()["timestamp"]
@@ -623,7 +679,7 @@ def test_get_vega_time(context, traders, proposer):
 def test_get_statistics(context, traders, proposer):
     """
     0020-APIS-013 - Retrieve statistics about the network via REST & GRPC
-    """  
+    """
     # get network statistics via rest
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["statistics"])
     core_rest_network_statistics = core_rest_response.json()["statistics"]
@@ -635,10 +691,10 @@ def test_get_statistics(context, traders, proposer):
     # for each key in the core_rest_network_statistics the value should be the same as the core_grpc_network_statistics and the value of each key should be the same
     for key in core_rest_network_statistics:
 
-        if(key == "currentTime"):
+        if key == "currentTime":
             # skipping currentTime because it changes between rest and grpc calls
             continue
-        assert core_rest_network_statistics[key] == core_grpc_network_statistics[key]        
+        assert core_rest_network_statistics[key] == core_grpc_network_statistics[key]
 
 
 @pytest.mark.full
@@ -648,28 +704,33 @@ def test_submit_transaction_grpc(context, traders, proposer):
     0020-APIS-014 - Submit a valid transaction via GRPC
     """
     # create proposal
-    marketsTrading.traders(context, 3, trader_type='no_tokens')
-    min_proposal_token = governMod.token_threshold(type='NetworkParam')
-    min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
+    marketsTrading.traders(context, 3, trader_type="no_tokens")
+    min_proposal_token = governMod.token_threshold(type="NetworkParam")
+    min_proposer = governMod.minimum_proposer_stake(type="NetworkParam")
     stake_holder_profiles = [
-        ('threshold_proposer', 4, min_proposal_token),
-        ('threshold_voter', 3, min_proposal_token),
-        ('less_threshold_voter', 2, min_proposal_token - (1 * (10 ** 18))),
-        ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
+        ("threshold_proposer", 4, min_proposal_token),
+        ("threshold_voter", 3, min_proposal_token),
+        ("less_threshold_voter", 2, min_proposal_token - (1 * (10**18))),
+        ("less_stake_proposer", 1, min_proposer - (1 * (10**18))),
     ]
     logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
-    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
-    context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
-    context['np_min_proposal_token'] = min_proposal_token
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
+    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    context["less_stake_proposer_traders"] = [x[0] for x in context["less_stake_proposer"]]
+    context["np_min_proposal_token"] = min_proposal_token
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    local_proposer = context['threshold_proposer_traders'][0]
-    voter = context['threshold_proposer_traders'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4', closeTimeOffset=24 * 60 * 60,
-                          enactTimeOffset=3 * 24 * 60 * 60)
-    proposal.propose(local_proposer, state='Open')
+    local_proposer = context["threshold_proposer_traders"][0]
+    voter = context["threshold_proposer_traders"][1]
+    proposal = NetworkParam(
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange="4",
+        closeTimeOffset=24 * 60 * 60,
+        enactTimeOffset=3 * 24 * 60 * 60,
+    )
+    proposal.propose(local_proposer, state="Open")
 
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = get_key_node_details()
@@ -677,26 +738,25 @@ def test_submit_transaction_grpc(context, traders, proposer):
     # Creating a vote submission transaction for testing purposes
     # Providing a dummy / arbitrary value for the proposal ID
     transaction_type = "vote_submission"
-    transaction = commands_protos.VoteSubmission(
-        value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id=proposal.id
-    )
+    transaction = commands_protos.VoteSubmission(value=proposalVoteDict.get("Yes")["Val"], proposal_id=proposal.id)
 
     transaction_info = {transaction_type: transaction}
-    
+
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = bytes(hex(random.getrandbits(256))[2:], "utf-8")
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
-     # Create the input data
+    # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -721,7 +781,7 @@ def test_submit_transaction_grpc(context, traders, proposer):
     pub_key = context["valid_proposer"][0][1]
 
     # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
@@ -742,16 +802,11 @@ def test_submit_transaction_grpc(context, traders, proposer):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Then submit the request - currently causes an INTERNAL-ERROR which I suspect is because
     # the junk signature won't verify. This is a bug, it should return a valid SubmitTransactionReponse
@@ -764,10 +819,9 @@ def test_submit_transaction_grpc(context, traders, proposer):
     # check that the vote has been submitted
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["votes?party={}".format(pub_key)])
     core_rest_votes = core_rest_response.json()["votes"]
-    
+
     assert len([vote for vote in core_rest_votes if vote["proposalId"] == proposal.id]) == 1
     assert core_rest_votes[0]["value"] == "VALUE_YES"
-
 
 
 @pytest.mark.full
@@ -777,28 +831,33 @@ def test_submit_transaction_rest(context, traders, proposer):
     0020-APIS-014 - Submit a valid transaction via REST
     """
     # create proposal
-    marketsTrading.traders(context, 3, trader_type='no_tokens')
-    min_proposal_token = governMod.token_threshold(type='NetworkParam')
-    min_proposer = governMod.minimum_proposer_stake(type='NetworkParam')
+    marketsTrading.traders(context, 3, trader_type="no_tokens")
+    min_proposal_token = governMod.token_threshold(type="NetworkParam")
+    min_proposer = governMod.minimum_proposer_stake(type="NetworkParam")
     stake_holder_profiles = [
-        ('threshold_proposer', 4, min_proposal_token),
-        ('threshold_voter', 3, min_proposal_token),
-        ('less_threshold_voter', 2, min_proposal_token - (1 * (10 ** 18))),
-        ('less_stake_proposer', 1, min_proposer - (1 * (10 ** 18)))
+        ("threshold_proposer", 4, min_proposal_token),
+        ("threshold_voter", 3, min_proposal_token),
+        ("less_threshold_voter", 2, min_proposal_token - (1 * (10**18))),
+        ("less_stake_proposer", 1, min_proposer - (1 * (10**18))),
     ]
     logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
-    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
-    context['less_stake_proposer_traders'] = [x[0] for x in context['less_stake_proposer']]
-    context['np_min_proposal_token'] = min_proposal_token
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
+    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    context["less_stake_proposer_traders"] = [x[0] for x in context["less_stake_proposer"]]
+    context["np_min_proposal_token"] = min_proposal_token
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    local_proposer = context['threshold_proposer_traders'][0]
-    voter = context['threshold_proposer_traders'][1]
-    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange='4', closeTimeOffset=24 * 60 * 60,
-                          enactTimeOffset=3 * 24 * 60 * 60)
-    proposal.propose(local_proposer, state='Open')
+    local_proposer = context["threshold_proposer_traders"][0]
+    voter = context["threshold_proposer_traders"][1]
+    proposal = NetworkParam(
+        context,
+        keyChange="spam.protection.max.votes",
+        valChange="4",
+        closeTimeOffset=24 * 60 * 60,
+        enactTimeOffset=3 * 24 * 60 * 60,
+    )
+    proposal.propose(local_proposer, state="Open")
 
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = get_key_node_details()
@@ -806,26 +865,25 @@ def test_submit_transaction_rest(context, traders, proposer):
     # Creating a vote submission transaction for testing purposes
     # Providing a dummy / arbitrary value for the proposal ID
     transaction_type = "vote_submission"
-    transaction = commands_protos.VoteSubmission(
-        value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id=proposal.id
-    )
+    transaction = commands_protos.VoteSubmission(value=proposalVoteDict.get("Yes")["Val"], proposal_id=proposal.id)
 
     transaction_info = {transaction_type: transaction}
-    
+
     # Create a random transaction ID
-    tx_id = bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    tx_id = bytes(hex(random.getrandbits(256))[2:], "utf-8")
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
-     # Create the input data
+    # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -850,7 +908,7 @@ def test_submit_transaction_rest(context, traders, proposer):
     pub_key = context["valid_proposer"][0][1]
 
     # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
@@ -871,21 +929,16 @@ def test_submit_transaction_rest(context, traders, proposer):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Then submit the request to core
-    url = urllib.parse.urljoin(core_rest_base_url,"transaction")
+    url = urllib.parse.urljoin(core_rest_base_url, "transaction")
     jsons = json.loads(MessageToJson(request, including_default_value_fields=True))
-    
+
     resp = requests.post(url=url, json=jsons)
     assert int(resp.json()["code"]) == 0
 
@@ -894,7 +947,7 @@ def test_submit_transaction_rest(context, traders, proposer):
     # check that the vote has been submitted
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["votes?party={}".format(pub_key)])
     core_rest_votes = core_rest_response.json()["votes"]
-    
+
     # ensure one and only one of core_rest_votes["proposalId"] contains the proposal id
     assert len([vote for vote in core_rest_votes if vote["proposalId"] == proposal.id]) == 1
 

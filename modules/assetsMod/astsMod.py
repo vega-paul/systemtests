@@ -61,39 +61,52 @@ def GetWithdrawalsForParty(context, partyId=None):
     request = api.trd_v2.ListWithdrawalsRequest(party_id=context["pubkeys"][partyId])
     response = api.grpc_stub_trd_data_v2.ListWithdrawals(request)
     if response:
-        withdrawals = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.withdrawals.edges]
+        withdrawals = [
+            MessageToDict(edge.node, including_default_value_fields=True) for edge in response.withdrawals.edges
+        ]
         return {"withdrawals": withdrawals}
     else:
         assert False, "Unable to submit Deposits request for the party"
 
-def deposit_asset(context=None,
-                  t_dict=None,
-                  trader_id=None,
-                  pubKey=None,
-                  asset_id=None,
-                  amount=None,
-                  add_precision=True,
-                  ):
+
+def deposit_asset(
+    context=None,
+    t_dict=None,
+    trader_id=None,
+    pubKey=None,
+    asset_id=None,
+    amount=None,
+    add_precision=True,
+):
     if context is None:
         context = get_context()
     asset = get_asset_by_id(asset_id)
-    if 'builtinAsset' in asset["details"]:
-        return deposit_internal_asset(context, t_dict=t_dict, trader_id=trader_id, pubKey=pubKey, asset_id=asset_id,
-                                      amount=amount, add_precision=add_precision)
+    if "builtinAsset" in asset["details"]:
+        return deposit_internal_asset(
+            context,
+            t_dict=t_dict,
+            trader_id=trader_id,
+            pubKey=pubKey,
+            asset_id=asset_id,
+            amount=amount,
+            add_precision=add_precision,
+        )
     else:
         assert not t_dict, "t_dict not supported for ERC20 assets. Please use deposit_assets() to parallelise."
-        return deposit_erc20_asset(trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount,
-                                   add_precision=add_precision)
+        return deposit_erc20_asset(
+            trader_id=trader_id, pubKey=pubKey, asset_id=asset_id, amount=amount, add_precision=add_precision
+        )
 
 
-def deposit_internal_asset(context,
-                           t_dict=None,
-                           trader_id=None,
-                           pubKey=None,
-                           asset_id=None,
-                           amount=None,
-                           add_precision=True,
-                           ):
+def deposit_internal_asset(
+    context,
+    t_dict=None,
+    trader_id=None,
+    pubKey=None,
+    asset_id=None,
+    amount=None,
+    add_precision=True,
+):
     pre_balance = accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id)
     if add_precision:
         expected_final_bal = scale_to_asset_decimal_places(asset=asset_id, amount=amount) + pre_balance
@@ -105,7 +118,7 @@ def deposit_internal_asset(context,
             assert faucet_mint(pkey, asset_id, amount, add_precision)
     else:
         if pubKey == None:
-            pubKey = context['pubkeys'][trader_id]
+            pubKey = context["pubkeys"][trader_id]
         response = faucet_mint(pubKey, asset_id, str(amount), add_precision)
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
@@ -114,7 +127,9 @@ def deposit_internal_asset(context,
                 trader_id = utils.inverse_trader_lookup(context, pubkey=pubKey)
             while accBal != expected_final_bal and now + 60 > time.time():
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
-            assert accBal == expected_final_bal, f"Unable to verify deposit of {amount}, actual {accBal} != expected scaled amount is {expected_final_bal}"
+            assert (
+                accBal == expected_final_bal
+            ), f"Unable to verify deposit of {amount}, actual {accBal} != expected scaled amount is {expected_final_bal}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
@@ -122,12 +137,13 @@ def deposit_internal_asset(context,
     return pubKey, asset_id, expected_final_bal
 
 
-def deposit_erc20_asset(trader_id=None,
-                        pubKey=None,
-                        asset_id=None,
-                        amount=None,
-                        add_precision=True,
-                        ):
+def deposit_erc20_asset(
+    trader_id=None,
+    pubKey=None,
+    asset_id=None,
+    amount=None,
+    add_precision=True,
+):
     assert not (trader_id and pubKey) and (trader_id or pubKey), "Please specify one of trader id and pubkey."
     if trader_id:
         pubKey = utils.trader_lookup(trader_id)
@@ -135,16 +151,12 @@ def deposit_erc20_asset(trader_id=None,
     assert "erc20" in asset["details"], f"This doesn't appear to be an erc20 asset: ID: {asset_id} Asset: {asset}"
     contract_address = asset["details"]["erc20"]["contractAddress"]
     from modules.govMod import governMod
+
     asset = governMod.ERC20Asset(vega_asset_id=asset_id, contract_address=contract_address)
     asset.deposit_asset(pubKey, amount, add_precision=add_precision)
 
 
-
-def deposit_to_treasury_account(
-        pubKey: str,
-        assetId: str,
-        amount: int
-):
+def deposit_to_treasury_account(pubKey: str, assetId: str, amount: int):
     """Deposit funds on a given asset's relevant treasury account
 
     Params:
@@ -155,7 +167,7 @@ def deposit_to_treasury_account(
         public key
         assetID
         expected final balance
-        """
+    """
     reward_acc_balance = rewardMod.get_api_asset_reward_pool(assetId)
     expected_final_bal = scale_to_asset_decimal_places(assetId, amount=reward_acc_balance + amount)
     logging.info(f"\nTREASURY account expected final balance :{expected_final_bal}")
@@ -165,7 +177,7 @@ def deposit_to_treasury_account(
         now = time.time()
         while accBal != expected_final_bal and now + 30 > time.time():
             accBal = rewardMod.get_api_asset_reward_pool(assetId)
-            logging.info(f'Account balance is {accBal}')
+            logging.info(f"Account balance is {accBal}")
             time.sleep(0.5)
         assert accBal == expected_final_bal, f"Deposit failed, {accBal} != {expected_final_bal}"
         logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
@@ -176,13 +188,13 @@ def deposit_to_treasury_account(
 
 
 def WithdrawAsset(
-        context,
-        trader=None,
-        assetId=None,
-        amount=None,
-        invalidWithdraw=None,
-        erc20_address="0xb8e34B54399348ea8bA32016E2882BD1b2356C87",
-        already_scaled=False
+    context,
+    trader=None,
+    assetId=None,
+    amount=None,
+    invalidWithdraw=None,
+    erc20_address="0xb8e34B54399348ea8bA32016E2882BD1b2356C87",
+    already_scaled=False,
 ):
     withdraw = cmd.WithdrawSubmission()
     if assetId:
@@ -193,26 +205,20 @@ def WithdrawAsset(
         else:
             withdraw.amount = str(scale_to_asset_decimal_places(assetId, amount))
     withdraw.ext.erc20.receiver_address = erc20_address
-    req = {
-        "withdrawSubmission": MessageToDict(
-            withdraw, including_default_value_fields=True
-        )
-    }
+    req = {"withdrawSubmission": MessageToDict(withdraw, including_default_value_fields=True)}
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
 
     if invalidWithdraw:
         return
 
     assert "txHash" in resp
-    tx_hash = resp['txHash']
+    tx_hash = resp["txHash"]
     logging.info(f"Withdraw transaction hash: {tx_hash}")
     assert accountsMod.GetPartyAccountBal(context, trader, "General", assetId) is not None
     return tx_hash
 
 
-def ExceptionWithdrawAsset(
-        context, trader=None, assetId=None, amount=None, errMsg=None
-):
+def ExceptionWithdrawAsset(context, trader=None, assetId=None, amount=None, errMsg=None):
     request = cmd.WithdrawSubmission()
     if assetId:
         request.asset = assetId
@@ -221,16 +227,13 @@ def ExceptionWithdrawAsset(
             request.amount = str(amount)
         except ValueError as e:
             return str(e)
-    req = {
-        "withdrawSubmission": MessageToDict(
-            request, including_default_value_fields=True
-        )
-    }
+    req = {"withdrawSubmission": MessageToDict(request, including_default_value_fields=True)}
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     try:
         return json.dumps(resp["errors"])
     except KeyError:
         return resp
+
 
 def list_assets():
     request = api.trd_v2.ListAssetsRequest()
@@ -240,6 +243,7 @@ def list_assets():
         return assets
     else:
         assert False, "Unable to list assets"
+
 
 def GetRandomBuiltInAssetId():
     assets = list_assets()
@@ -288,7 +292,7 @@ def scale_to_asset_decimal_places(asset=None, amount=None, override_asset_precis
     if override_asset_precision is None:
         asset_full = get_asset_by_id(asset=asset)
         assert asset_full is not None, f"could not find asset {asset} to be able to scale decimal places"
-        asset_precision = int(asset_full['details']['decimals'])
+        asset_precision = int(asset_full["details"]["decimals"])
     else:
         asset_precision = override_asset_precision
     precision_amount = amount * Decimal(10) ** Decimal(asset_precision)
@@ -300,12 +304,8 @@ def get_api_assets():
     return {"assets": list_assets()}
 
 
-def create_asset(context,
-                 state="Enacted",
-                 asset_name="AssetID",
-                 create_new=False,
-                 stakeholder_type_to_use=None,
-                 **kwargs
+def create_asset(
+    context, state="Enacted", asset_name="AssetID", create_new=False, stakeholder_type_to_use=None, **kwargs
 ):
     create_new = create_new and not USE_CACHE
     # logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
@@ -315,18 +315,18 @@ def create_asset(context,
             stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
         if len(stakeholders) == 0:
-            stakeholder_type = [(
-                stakeholder_type_to_use,
-                1,
-                int(governMod.token_threshold(type="Asset")),
-            )]
+            stakeholder_type = [
+                (
+                    stakeholder_type_to_use,
+                    1,
+                    int(governMod.token_threshold(type="Asset")),
+                )
+            ]
             logging.info("Create [Asset] - creating stakeholders")
             stakeholders = networkMod.stakeholders(
                 context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
             )
-        logging.info(
-            f"Create [Asset] - {stakeholder_type_to_use} stakeholders already available"
-        )
+        logging.info(f"Create [Asset] - {stakeholder_type_to_use} stakeholders already available")
         proposer = stakeholders[0][0]
         if not asset_name in context:
             logging.info("Create [Asset] - in progress")
@@ -363,17 +363,20 @@ def deposit_assets(context, partys, asset="AssetID"):
     if len(reqd_partys) > 0:
         pool_instance = utils.return_pool(workers=len(reqd_partys))
         logging.info(
-            f"Deposit [Asset] - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}")
-        deposit_worker_tasks = pool_instance.starmap(deposit_asset,
-                                                     [(context, None, tuple[0],
-                                                       context["pubkeys"][tuple[0]],
-                                                       context[asset],
-                                                       tuple[1]) for
-                                                      tuple in reqd_partys])
+            f"Deposit [Asset] - in progress processsing={[tuple for tuple in reqd_partys]} asset {context[asset]}"
+        )
+        deposit_worker_tasks = pool_instance.starmap(
+            deposit_asset,
+            [
+                (context, None, tuple[0], context["pubkeys"][tuple[0]], context[asset], tuple[1])
+                for tuple in reqd_partys
+            ],
+        )
         pool_instance.close()
         pool_instance.join()
     logging.info(f"Deposit [Asset] - {asset} complete {len(reqd_partys)} traders processed")
     return deposit_worker_tasks
+
 
 def deposit_assets_by_profile(deposit_profile_dict):
     """
@@ -386,15 +389,16 @@ def deposit_assets_by_profile(deposit_profile_dict):
 def create_unlisted_asset(name="Test Asset", sym="TEST", contract_address=None, decimals=18):
     as_withdraw_thresh = scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
-    erc20_asset = governMod.ERC20Asset(name=name,
-                                       sym=sym,
-                                       contract_address=contract_address,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=decimals,
-                                       )
+    erc20_asset = governMod.ERC20Asset(
+        name=name,
+        sym=sym,
+        contract_address=contract_address,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=decimals,
+    )
     # Create the token in ganache
     erc20_asset.deploy_contract()
 
-    logging.info(f'Created unlisted {erc20_asset=}')
+    logging.info(f"Created unlisted {erc20_asset=}")
     return erc20_asset

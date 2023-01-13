@@ -12,8 +12,7 @@ import logging
 api = get_api()
 
 
-
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def setup(context):
     astsMod.create_asset(context)
 
@@ -32,12 +31,11 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
     logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
-    astsMod.deposit_asset(
-        context=context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=200
-    )
+    astsMod.deposit_asset(context=context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=200)
     # Retrieve party accounts to asset one general account for the party for the asset has been created
     trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="General", asset=context["AssetID"])[
-        "accounts"]
+        "accounts"
+    ]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
 
     logging.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
@@ -56,6 +54,6 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
 
     # Once again retrieve party accounts to asset one general account for the party for the asset has been created
     trader_accounts = accountsMod.get_api_accounts(party_id=pubKey, type="General", asset=context["AssetID"])[
-        "accounts"]
+        "accounts"
+    ]
     assert len(trader_accounts) == 1, f"Expected 1 account for party, received {len(trader_accounts)} accounts"
-

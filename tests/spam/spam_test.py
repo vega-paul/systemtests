@@ -20,12 +20,11 @@ import base64
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
 
 
-
 @pytest.fixture()
 @timefunc
 def delegator_more_than_spam():
-    logging.info("%s %s setup-start %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-    more_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.delegation.min.tokens']) * 5
+    logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
+    more_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.delegation.min.tokens"]) * 5
     stakeholder_type = ("delegator_more_than_spam", 1, more_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
     try:
@@ -37,63 +36,74 @@ def delegator_more_than_spam():
             networkMod.undelegate_all_for_trader(responses[0][0])
         else:
             raise
-    settings.context['delegator_more_than_spam'] = responses[0]
-    logging.info("%s %s setup-end %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
+    settings.context["delegator_more_than_spam"] = responses[0]
+    logging.info("%s %s setup-end %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
 
 
 @pytest.fixture()
 @timefunc
 def proposer_less_than_spam():
-    logging.info("%s %s setup-start %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-    less_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1
+    logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
+    less_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1
     stakeholder_type = ("proposer_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
-    settings.context['proposer_less_than_spam'] = responses[0]
-    logging.info("%s %s setup-end %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
+    settings.context["proposer_less_than_spam"] = responses[0]
+    logging.info("%s %s setup-end %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
 
 
 @pytest.fixture()
 @timefunc
 def voter_less_than_spam():
-    logging.info("%s %s setup-start %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-    less_than_min_spam_tokens = int(settings.context[network_params]['spam.protection.voting.min.tokens']) - 1
+    logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
+    less_than_min_spam_tokens = int(settings.context[network_params]["spam.protection.voting.min.tokens"]) - 1
     stakeholder_type = ("voter_less_than_spam", 1, less_than_min_spam_tokens)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
-    settings.context['voter_less_than_spam'] = responses[0]
-    logging.info("%s %s setup-end %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-
-
+    settings.context["voter_less_than_spam"] = responses[0]
+    logging.info("%s %s setup-end %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
 
 
 @pytest.fixture()
 @timefunc
 def delegator_less_than_one_token():
-    logging.info("%s %s setup-start %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
-    less_than_one_token = (10 ** 18) - 1
+    logging.info("%s %s setup-start %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
+    less_than_one_token = (10**18) - 1
     stakeholder_type = ("delegator_less_than_one_token", 1, less_than_one_token)
     responses = networkMod.stakeholders(settings.context, stakeholder_type, force_new=False, deposit=False)
-    settings.context['delegator_less_than_one_token'] = responses[0]
-    logging.info("%s %s setup-end %s" % ('*' * 30, inspect.currentframe().f_code.co_name, '*' * 30))
+    settings.context["delegator_less_than_one_token"] = responses[0]
+    logging.info("%s %s setup-end %s" % ("*" * 30, inspect.currentframe().f_code.co_name, "*" * 30))
     return responses[0]
 
 
 @pytest.fixture(scope="module", autouse=True)
 @timefunc
 def setup_spam_proposer():
-    networkMod.stakeholders(settings.context, ('spam_proposer', 1, governMod.token_threshold(type='Asset')),
-                            deposit=True)
+    networkMod.stakeholders(
+        settings.context,
+        ("spam_proposer", 1, governMod.token_threshold(type="Asset")),
+        deposit=True,
+    )
 
-    utils.reset_epoch(settings.context, epoch_len='5s')
-    if not governMod.network_param_equals('spam.protection.proposal.min.tokens',
-                                         settings.context[network_params]['spam.protection.proposal.min.tokens']):
-        governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
-                               settings.context[network_params]['spam.protection.proposal.min.tokens'])
-    if not governMod.network_param_equals('spam.protection.voting.min.tokens',
-                                         settings.context[network_params]['spam.protection.voting.min.tokens']):
-        governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
-                               settings.context[network_params]['spam.protection.voting.min.tokens'])
+    utils.reset_epoch(settings.context, epoch_len="5s")
+    if not governMod.network_param_equals(
+        "spam.protection.proposal.min.tokens",
+        settings.context[network_params]["spam.protection.proposal.min.tokens"],
+    ):
+        governMod.param_change(
+            settings.context,
+            "spam.protection.proposal.min.tokens",
+            settings.context[network_params]["spam.protection.proposal.min.tokens"],
+        )
+    if not governMod.network_param_equals(
+        "spam.protection.voting.min.tokens",
+        settings.context[network_params]["spam.protection.voting.min.tokens"],
+    ):
+        governMod.param_change(
+            settings.context,
+            "spam.protection.voting.min.tokens",
+            settings.context[network_params]["spam.protection.voting.min.tokens"],
+        )
 
-    settings.context['spam_np_proposer'] = settings.context['spam_proposer'][0]
+    settings.context["spam_np_proposer"] = settings.context["spam_proposer"][0]
     settings.context = settings.context
 
 
@@ -113,23 +123,29 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     # PRE block spam check
     node_details = networkMod.get_node_details()
-    delegator = settings.context['delegator_more_than_spam'][0]
-    tokens_to_delegate = settings.context[network_params]['spam.protection.delegation.min.tokens']
-    max_delegations = int(settings.context[network_params]['spam.protection.max.delegations'])
-    node_id = node_details[0]['id']
+    delegator = settings.context["delegator_more_than_spam"][0]
+    tokens_to_delegate = settings.context[network_params]["spam.protection.delegation.min.tokens"]
+    max_delegations = int(settings.context[network_params]["spam.protection.max.delegations"])
+    node_id = node_details[0]["id"]
 
-    if not utils.reset_epoch(settings.context, epoch_len='30s'):
+    if not utils.reset_epoch(settings.context, epoch_len="30s"):
         utils.pause_until_new_epoch()  # start trx in new epoch
 
-    threads = [utils.ThreadWithResult(target=networkMod.Delegate_Submission,
-                                      args=(settings.context,
-                                            node_id,
-                                            delegator,
-                                            tokens_to_delegate,
-                                            None,
-                                            None,
-                                            False))  # Do not confirm del in parallel threads
-               for i in range(3)]
+    threads = [
+        utils.ThreadWithResult(
+            target=networkMod.Delegate_Submission,
+            args=(
+                settings.context,
+                node_id,
+                delegator,
+                tokens_to_delegate,
+                None,
+                None,
+                False,
+            ),
+        )  # Do not confirm del in parallel threads
+        for i in range(3)
+    ]
 
     start_epoch = networkMod.getEpochData().epoch.seq
 
@@ -138,15 +154,19 @@ def test_reject_max_delegation(delegator_more_than_spam):
     result_threads = [t.result for t in threads]
     # Wait once in the parent, for all three to be present.
     networkMod.wait_for_delegation(context, node_id, utils.trader_lookup(delegator), 3 * int(tokens_to_delegate))
-    block_heights = [tendermint.return_tm_details(result['txHash'])['height'] for result in result_threads]
+    block_heights = [tendermint.return_tm_details(result["txHash"])["height"] for result in result_threads]
     logging.info(f"Block data for threads {block_heights}")
 
     curr_epoch = networkMod.getEpochData().epoch.seq
     assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
-    response = networkMod.Delegate_Submission(settings.context, node_id,
-                                              delegator, tokens_to_delegate,
-                                              confirm_delegation=False)
-    assert 'txHash' not in response, f'Delegation trx in new block within same epoch has hash - this is unexpected'
+    response = networkMod.Delegate_Submission(
+        settings.context,
+        node_id,
+        delegator,
+        tokens_to_delegate,
+        confirm_delegation=False,
+    )
+    assert "txHash" not in response, f"Delegation trx in new block within same epoch has hash - this is unexpected"
     assert response == '{"error":"party has already submitted the maximum number of delegation requests per epoch"}'
 
 
@@ -160,15 +180,16 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
     node_details = networkMod.get_node_details()
 
     staking_bridge = network.StakingBridge()
-    tokens_staked = staking_bridge.stakingBridgeBalance(delegator_less_than_one_token[2],
-                                                        delegator_less_than_one_token[1])
-    node_id = node_details[0]['id']
+    tokens_staked = staking_bridge.stakingBridgeBalance(
+        delegator_less_than_one_token[2], delegator_less_than_one_token[1]
+    )
+    node_id = node_details[0]["id"]
     delegate_resp = networkMod.Delegate_Submission(
         context=settings.context,
         node_id=node_id,
         trader=delegator_less_than_one_token[0],
         amount=str(tokens_staked),
-        wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}'
+        wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}',
     )
 
 
@@ -179,10 +200,13 @@ def test_spam_proposal_under_min_votes(proposer_less_than_spam):
     """
     Making a proposal when having less than 100.000 vega (spam.protection.proposal.min.tokens) (0062-SPAM-003)
     """
-    low_stakeholder = settings.context['proposer_less_than_spam'][0]
+    low_stakeholder = settings.context["proposer_less_than_spam"][0]
     _asset = governMod.Asset()
     _asset.propose(proposer=low_stakeholder, wallet_exception_expected=True)
-    assert _asset.current_proposal.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    assert (
+        _asset.current_proposal.wallet_exception
+        == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    )
 
 
 @pytest.mark.full
@@ -192,50 +216,68 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
     """
     Reducing the value of network parameter spam.protection.proposal.min.tokens will reduce the number of parties rejected in the next epoch.(0062-SPAM-014)
     """
-    np_proposer = settings.context['spam_np_proposer'][0]
-    proposer_less_than_spam = settings.context['proposer_less_than_spam'][0]
-    if not governMod.network_param_equals('validators.epoch.length', '20s'):
-        param_response = governMod.param_change(settings.context, 'validators.epoch.length', '20s')
-        assert param_response.event["proposal"]["state"] == 'STATE_ENACTED'
+    np_proposer = settings.context["spam_np_proposer"][0]
+    proposer_less_than_spam = settings.context["proposer_less_than_spam"][0]
+    if not governMod.network_param_equals("validators.epoch.length", "20s"):
+        param_response = governMod.param_change(settings.context, "validators.epoch.length", "20s")
+        assert param_response.event["proposal"]["state"] == "STATE_ENACTED"
 
     utils.pause_until_new_epoch()  # epochs now at 20s
 
     _asset = governMod.Asset()
-    logging.info(f'Going to submit proposal with {proposer_less_than_spam}')
+    logging.info(f"Going to submit proposal with {proposer_less_than_spam}")
     nps = networkMod.GetNetworkParams()
-    paramVal = [x["value"] for x in nps["networkParameters"] if x["key"] == 'spam.protection.proposal.min.tokens']
+    paramVal = [x["value"] for x in nps["networkParameters"] if x["key"] == "spam.protection.proposal.min.tokens"]
     logging.info(f"balance of spam.protection.proposal.min.tokens {paramVal}")
     staking_bridge = network.StakingBridge()
-    eth_account = settings.context['proposer_less_than_spam'][2]
-    pub_wallet = settings.context['proposer_less_than_spam'][1]
+    eth_account = settings.context["proposer_less_than_spam"][2]
+    pub_wallet = settings.context["proposer_less_than_spam"][1]
     party_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
     logging.info(f"balance of party is {party_bal}")
-    _asset.propose(proposer=proposer_less_than_spam, state='Open',
-                   wallet_exception_expected=True)  # expected to fail spam
-    assert _asset.current_proposal.wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    _asset.propose(
+        proposer=proposer_less_than_spam, state="Open", wallet_exception_expected=True
+    )  # expected to fail spam
+    assert (
+        _asset.current_proposal.wallet_exception
+        == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+    )
 
     # adjust spam proposal and voting params to allow next proposal through spam in next epoch
 
-    proposal = governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
-                                      str(int(
-                                          settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
+    proposal = governMod.param_change(
+        settings.context,
+        "spam.protection.proposal.min.tokens",
+        str(int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1),
+    )
     assert proposal.enacted
-    proposal = governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
-                                      str(int(
-                                          settings.context[network_params]['spam.protection.proposal.min.tokens']) - 1))
+    proposal = governMod.param_change(
+        settings.context,
+        "spam.protection.voting.min.tokens",
+        str(int(settings.context[network_params]["spam.protection.proposal.min.tokens"]) - 1),
+    )
     assert proposal.enacted
     utils.pause_until_new_epoch()
 
     # proposer should be able to pass spam check and propose to Declined state in this epoch as
     # min token (proposal and voting)  was reduced previous epoch
     _asset = governMod.Asset()
-    _asset.propose(proposer=proposer_less_than_spam, state='Rejected', proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_TOKENS' in _asset.current_proposal.rejection_reason
-    utils.reset_epoch(settings.context, settings.context[network_params]['validators.epoch.length'])
-    governMod.param_change(settings.context, 'spam.protection.proposal.min.tokens',
-                           settings.context[network_params]['spam.protection.proposal.min.tokens'])
-    governMod.param_change(settings.context, 'spam.protection.voting.min.tokens',
-                           settings.context[network_params]['spam.protection.voting.min.tokens'])
+    _asset.propose(
+        proposer=proposer_less_than_spam,
+        state="Rejected",
+        proposal_exception_expected=True,
+    )
+    assert "PROPOSAL_ERROR_INSUFFICIENT_TOKENS" in _asset.current_proposal.rejection_reason
+    utils.reset_epoch(settings.context, settings.context[network_params]["validators.epoch.length"])
+    governMod.param_change(
+        settings.context,
+        "spam.protection.proposal.min.tokens",
+        settings.context[network_params]["spam.protection.proposal.min.tokens"],
+    )
+    governMod.param_change(
+        settings.context,
+        "spam.protection.voting.min.tokens",
+        settings.context[network_params]["spam.protection.voting.min.tokens"],
+    )
 
 
 @pytest.mark.spam
@@ -244,12 +286,12 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
     """
     Making more than 3 proposals in one epoch (spam.protection.max.proposals) (0062-SPAM-004)
     """
-    if not governMod.network_param_equals('spam.protection.max.proposals', '3'):
-        governMod.param_change(settings.context, 'spam.protection.max.proposals', '3', reset_param=True)
-    utils.reset_epoch(settings.context, '30s')
+    if not governMod.network_param_equals("spam.protection.max.proposals", "3"):
+        governMod.param_change(settings.context, "spam.protection.max.proposals", "3", reset_param=True)
+    utils.reset_epoch(settings.context, "30s")
 
-    max = networkMod.return_network_param('spam.protection.max.proposals')
-    proposer = settings.context['spam_np_proposer'][0]
+    max = networkMod.return_network_param("spam.protection.max.proposals")
+    proposer = settings.context["spam_np_proposer"][0]
     start_epoch = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     logging.info(f"Submitting {max} proposals in epoch {start_epoch}")
@@ -257,13 +299,16 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
     max = 3
     count = 1
     while count <= max:
-        proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open')
+        proposal_response = governMod.just_propose_market(settings.context, proposer, "Open")
         utils.pause_for_n_blocks(1)
-        count +=1
-    utils.pause_for_n_blocks(1) # ensure TRX expected to fail is in its own block
-    proposal_response = governMod.just_propose_market(settings.context, proposer, 'Open',
-                                                      wallet_exception_expected=True)
-    assert '{"error":"party has already submitted the maximum number of proposal requests per epoch"}' in proposal_response
+        count += 1
+    utils.pause_for_n_blocks(1)  # ensure TRX expected to fail is in its own block
+    proposal_response = governMod.just_propose_market(
+        settings.context, proposer, "Open", wallet_exception_expected=True
+    )
+    assert (
+        '{"error":"party has already submitted the maximum number of proposal requests per epoch"}' in proposal_response
+    )
 
 
 @pytest.mark.spam
@@ -273,15 +318,22 @@ def test_spam_inadequate_vote_tokens(voter_less_than_spam):
     Voting with less than 100 vega (spam.protection.voting.min.tokens) (0062-SPAM-005)
     """
     utils.pause_until_new_epoch()
-    proposer = settings.context['spam_np_proposer'][0]
-    voter = settings.context['voter_less_than_spam'][0]
+    proposer = settings.context["spam_np_proposer"][0]
+    voter = settings.context["voter_less_than_spam"][0]
     _asset = governMod.Asset()
     utils.pause_until_new_epoch()
     _asset.propose(proposer=proposer, no_vote=True)
     assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
-    _asset.current_proposal.vote(voter_profile=[voter], vote_profile=['Y'], confirm_vote=False,
-                                vote_wallet_exception={'0':True})
-    assert _asset.current_proposal.vote_wallet_exception == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
+    _asset.current_proposal.vote(
+        voter_profile=[voter],
+        vote_profile=["Y"],
+        confirm_vote=False,
+        vote_wallet_exception={"0": True},
+    )
+    assert (
+        _asset.current_proposal.vote_wallet_exception
+        == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
+    )
 
 
 @pytest.mark.spam
@@ -293,35 +345,45 @@ def test_spam_voting_exceeds_max_votes():
     Any rejection due to spam protection is reported to the user upon transaction submission detailing which criteria the key exceeded / not met (0062-SPAM-013)
     """
     settings.context = settings.context
-    if not governMod.network_param_equals('spam.protection.max.votes', '3'):
-        governMod.param_change(settings.context, 'spam.protection.max.votes', '3')
-    utils.reset_epoch(settings.context, '20s')
-    max_votes = networkMod.return_network_param('spam.protection.max.votes')
-    proposer = settings.context['spam_np_proposer'][0]
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(settings.context, "spam.protection.max.votes", "3")
+    utils.reset_epoch(settings.context, "20s")
+    max_votes = networkMod.return_network_param("spam.protection.max.votes")
+    proposer = settings.context["spam_np_proposer"][0]
     voter = proposer
     _asset = governMod.Asset(closeTimeOffSec=58, enactTimeOffSec=60)  # needs to exceed epoch
     ref = utils.stringRand(10)
     utils.pause_until_new_epoch()  # propose and submit votes all in one epoch
-    _asset.propose(proposer=proposer, no_vote=True, state='Open', ref=ref)
+    _asset.propose(proposer=proposer, no_vote=True, state="Open", ref=ref)
     assert _asset.current_proposal.id is not None and _asset.current_proposal.event is not None
     start_epoch = networkMod.getEpochData().epoch.seq
     start_block = networkMod.get_api_statistics().statistics.block_height
     logging.info(f"Submitting {max_votes} votes in epoch {start_epoch} block {start_block}")
 
     # governMod.GetProposalByRef(settings.context, ref)
-    vote_profile = [{'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
-                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
-                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'},
-                    {'id': _asset.current_proposal.id, 'voter': voter, 'vote_yn': 'Yes'}]
+    vote_profile = [
+        {"id": _asset.current_proposal.id, "voter": voter, "vote_yn": "Yes"},
+        {"id": _asset.current_proposal.id, "voter": voter, "vote_yn": "Yes"},
+        {"id": _asset.current_proposal.id, "voter": voter, "vote_yn": "Yes"},
+        {"id": _asset.current_proposal.id, "voter": voter, "vote_yn": "Yes"},
+    ]
 
     blocK_retry = 0
     max_retries = 3
-    while blocK_retry< max_retries:
+    while blocK_retry < max_retries:
         pool = utils.return_pool(workers=4)
-        results = [pool.apply_async(governMod.just_submit_vote, (settings.context, v['id'], v['voter'], v['vote_yn'])) for v in vote_profile]
+        results = [
+            pool.apply_async(
+                governMod.just_submit_vote,
+                (settings.context, v["id"], v["voter"], v["vote_yn"]),
+            )
+            for v in vote_profile
+        ]
         utils.wait_next_block(start_block=start_block)
         vote_results = [p.get() for p in results]
-        logging.info(f"Retry {blocK_retry} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}")
+        logging.info(
+            f"Retry {blocK_retry} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}"
+        )
         # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
 
         found_failure = False
@@ -330,12 +392,14 @@ def test_spam_voting_exceeds_max_votes():
         trx_hash_found = None
 
         for trx in vote_results:
-            tx_hash = trx['txHash']
-            trx_found = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
-                                          search_list=[tx_hash],
-                                          tmout=time.time() + 5,
-                                          prop=_asset.current_proposal.id,
-                                          rows_reqd=1)
+            tx_hash = trx["txHash"]
+            trx_found = utils.scan_events(
+                busEventTypeDict.get("Vote")["Name"],
+                search_list=[tx_hash],
+                tmout=time.time() + 5,
+                prop=_asset.current_proposal.id,
+                rows_reqd=1,
+            )
             if len(trx_found) == 0:
                 if not found_failure:
                     found_failure = True
@@ -343,13 +407,13 @@ def test_spam_voting_exceeds_max_votes():
                 else:
                     raise AssertionError(f"Found multiple missing votes from vote events")
             else:
-                block_found = json.loads(trx_found[0])['block']
+                block_found = json.loads(trx_found[0])["block"]
                 if blocK_retry == 0:
                     prev_block_found = block_found
                 if block_found != prev_block_found:
                     break
                 else:
-                    vote_not_spam_same_block += 1 #trx is in same block as previous
+                    vote_not_spam_same_block += 1  # trx is in same block as previous
         if vote_not_spam_same_block == 3:
             break
         else:
@@ -357,9 +421,6 @@ def test_spam_voting_exceeds_max_votes():
 
     assert vote_not_spam_same_block == 3, f"3 votes did not succeed in this epoch"
     assert found_failure, f"Spam vote not found in this epoch"
-
-
-
 
 
 @pytest.mark.spam
@@ -370,8 +431,7 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     Reusing the same PoW for several messages is detected and leads to a blocking of the account (0072-SPPW-002)
     """
     # Param Change
-    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
-                           valChange="2")
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock", valChange="2")
 
     spam_pow_transactions_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
     assert spam_pow_transactions_per_block == 2
@@ -385,8 +445,12 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     logging.info(f"Transaction ID is {tx_id}")
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                            hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash,
+        txID=tx_id,
+        difficulty=pow_difficulty,
+        hashFunction="sha3_24_rounds",
+    )
 
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
@@ -399,16 +463,24 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     # The first transaction should be added to a block and the next one shouldn't
     for i in range(0, 2):
         rand_number = str(random.randint(10, 99))
-        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
-                                                                                 block_height=block_height, chain_id=chain_id)
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+            proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+            block_height=block_height,
+            chain_id=chain_id,
+        )
 
         # Generate the signature for the input data
-        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
         r = wcli.signtx(base64_input_data, pub_key)
         hex_signature = json.loads(r.text)["hexSignature"]
 
-        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
-                                  nonce=nonce)
+        resp = Wallet.submit_transaction(
+            input_data=input_data,
+            signature=hex_signature,
+            pub_key=pub_key,
+            tx_id=tx_id,
+            nonce=nonce,
+        )
         logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
 
         utils.pause_for_n_blocks(n_blocks=3)
@@ -416,7 +488,9 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
         logging.info(f"Txn no {i} Txn block of transaction {str(resp.tx_hash)} is {txn_block}")
 
         if i == 0:
-            assert txn_block, f"Expected transaction with hash {str(resp.tx_hash)} to be added to block, but hasn't been."
+            assert (
+                txn_block
+            ), f"Expected transaction with hash {str(resp.tx_hash)} to be added to block, but hasn't been."
         else:
             assert txn_block is False
 
@@ -426,16 +500,24 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     # None of the transactions will be added to the block as the proof of work transaction id has already been used
     for i in range(0, 2):
         rand_number = str(random.randint(10, 99))
-        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
-                                                                                 block_height=block_height, chain_id=chain_id)
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+            proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+            block_height=block_height,
+            chain_id=chain_id,
+        )
 
         # Generate the signature for the input data
-        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
         r = wcli.signtx(base64_input_data, pub_key)
         hex_signature = json.loads(r.text)["hexSignature"]
 
-        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
-                                  nonce=nonce)
+        resp = Wallet.submit_transaction(
+            input_data=input_data,
+            signature=hex_signature,
+            pub_key=pub_key,
+            tx_id=tx_id,
+            nonce=nonce,
+        )
 
         logging.info(f"Second Round - Tran No {i} Resp code is {resp.code} Resp is {resp}")
 
@@ -447,15 +529,16 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     utils.pause_until_new_epoch()
 
     # Place an order to make sure the party is NOT banned from placing transactions.
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
-                                                           market=context["MarketID"],
-                                                           size=7,
-                                                           price=1000,
-                                                           side="Sell",
-                                                           trader=context["valid_proposer"][0][0],
-                                                           tforce="GTC",
-                                                           confirm_order=True
-                                                           )
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=context["valid_proposer"][0][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
 
 
 @pytest.mark.spam
@@ -467,8 +550,7 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     is detected and leads to a blocking of the account (0072-SPPW-005)
     """
     # Param Change
-    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock",
-                           valChange="2")
+    governMod.param_change(context=context, keyChange="spam.pow.numberOfTxPerBlock", valChange="2")
 
     spam_pow_transactions_per_block = int(networkMod.return_network_param("spam.pow.numberOfTxPerBlock"))
     assert spam_pow_transactions_per_block == 2
@@ -482,8 +564,13 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     logging.info(f"Transaction ID is {tx_id}")
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                                hashFunction="sha3_24_rounds", multiple_nonce=True)
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash,
+        txID=tx_id,
+        difficulty=pow_difficulty,
+        hashFunction="sha3_24_rounds",
+        multiple_nonce=True,
+    )
 
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
@@ -496,16 +583,24 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     # The first transaction should be added to a block and the next one shouldn't
     for i in range(0, 2):
         rand_number = str(random.randint(10, 99))
-        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
-                                                                          block_height=block_height, chain_id=chain_id)
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+            proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+            block_height=block_height,
+            chain_id=chain_id,
+        )
 
         # Generate the signature for the input data
-        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
         r = wcli.signtx(base64_input_data, pub_key)
         hex_signature = json.loads(r.text)["hexSignature"]
 
-        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
-                                  nonce=nonce[i])
+        resp = Wallet.submit_transaction(
+            input_data=input_data,
+            signature=hex_signature,
+            pub_key=pub_key,
+            tx_id=tx_id,
+            nonce=nonce[i],
+        )
         logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
 
         utils.pause_for_n_blocks(n_blocks=3)
@@ -513,7 +608,9 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
         logging.info(f"Txn no {i} Txn block of transaction {str(resp.tx_hash)} is {txn_block}")
 
         if i == 0:
-            assert txn_block, f"Expected transaction with hash {str(resp.tx_hash)} to be added to block, but hasn't been."
+            assert (
+                txn_block
+            ), f"Expected transaction with hash {str(resp.tx_hash)} to be added to block, but hasn't been."
         else:
             assert txn_block is False
 
@@ -525,16 +622,24 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
 
     for i in range(0, 2):
         rand_number = str(random.randint(10, 99))
-        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
-                                                                          block_height=block_height, chain_id=chain_id)
+        input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+            proposal_id=INVALID_TEST_PROPOSAL_ID + rand_number,
+            block_height=block_height,
+            chain_id=chain_id,
+        )
 
         # Generate the signature for the input data
-        base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+        base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
         r = wcli.signtx(base64_input_data, pub_key)
         hex_signature = json.loads(r.text)["hexSignature"]
 
-        resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id,
-                                  nonce=nonce[i])
+        resp = Wallet.submit_transaction(
+            input_data=input_data,
+            signature=hex_signature,
+            pub_key=pub_key,
+            tx_id=tx_id,
+            nonce=nonce[i],
+        )
 
         logging.info(f"Second Round - Tran No {i} Resp code is {resp.code} Resp is {resp}")
 
@@ -546,21 +651,25 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     utils.pause_until_new_epoch()
 
     # Place an order to make sure the party is NOT banned from placing transactions.
-    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(context,
-                                                           market=context["MarketID"],
-                                                           size=7,
-                                                           price=1000,
-                                                           side="Sell",
-                                                           trader=context["valid_proposer"][0][0],
-                                                           tforce="GTC",
-                                                           confirm_order=True
-                                                           )
+    ord_ref_buy, ord_id_buy = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=context["valid_proposer"][0][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
 
 
-@pytest.mark.parametrize("epoch_length, ban_duration, sleep_time", [
-    ('140s', 30, 2),
-    # ('1776s', 37, 2)
-])
+@pytest.mark.parametrize(
+    "epoch_length, ban_duration, sleep_time",
+    [
+        ("140s", 30, 2),
+        # ('1776s', 37, 2)
+    ],
+)
 @pytest.mark.spam
 @pytest.mark.full
 def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_time, setup_spam_proposer):
@@ -578,21 +687,41 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     # Wait for a new epoch to start the test, else the spam.protection.max.proposals will interfere with the tests
     utils.pause_until_new_epoch()
 
-    proposer = context['spam_np_proposer'][0]
-    logging.info(f'{proposer=}')
+    proposer = context["spam_np_proposer"][0]
+    logging.info(f"{proposer=}")
 
-    if not governMod.network_param_equals('spam.protection.max.proposals', '2'):
-        governMod.param_change(context, 'spam.protection.max.proposals', '2')
+    if not governMod.network_param_equals("spam.protection.max.proposals", "2"):
+        governMod.param_change(context, "spam.protection.max.proposals", "2")
 
     utils.reset_epoch(context, epoch_len=epoch_length)
 
     logging.info(f"Submitting multiple proposals in epoch...")
     market_profile = [
-        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '1_possible_spam'},
-        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '2_possible_spam'},
-        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '3_possible_spam'},
-        {"proposer": proposer, "state": "Open", "proposal_exception_expected": 'Spam', 'ref': '4_possible_spam'}]
-
+        {
+            "proposer": proposer,
+            "state": "Open",
+            "proposal_exception_expected": "Spam",
+            "ref": "1_possible_spam",
+        },
+        {
+            "proposer": proposer,
+            "state": "Open",
+            "proposal_exception_expected": "Spam",
+            "ref": "2_possible_spam",
+        },
+        {
+            "proposer": proposer,
+            "state": "Open",
+            "proposal_exception_expected": "Spam",
+            "ref": "3_possible_spam",
+        },
+        {
+            "proposer": proposer,
+            "state": "Open",
+            "proposal_exception_expected": "Spam",
+            "ref": "4_possible_spam",
+        },
+    ]
 
     retries = 10
     try_count = 1
@@ -645,19 +774,25 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
 
     while time.time() <= now + timeout:
 
-        proposal_response = governMod.just_propose_market(context, proposer, 'Open',
-                                                          wallet_exception_expected=True,
-                                                          proposal_exception_expected='Spam')
+        proposal_response = governMod.just_propose_market(
+            context,
+            proposer,
+            "Open",
+            wallet_exception_expected=True,
+            proposal_exception_expected="Spam",
+        )
 
-        if 'party is banned from submitting proposal until the earlier between' in proposal_response:
+        if "party is banned from submitting proposal until the earlier between" in proposal_response:
             continue
         else:
             break
 
-    logging.info(f'ban_duration - tolerance: {ban_duration - 3}')
-    logging.info(f'time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}')
-    logging.info(f'ban_duration + tolarance: {ban_duration + 3}')
-    assert ban_duration - 3 < time.time() - ban_timestamp < ban_duration + 3, f'Ban not according to ban duration plus/minus tolerance.'
+    logging.info(f"ban_duration - tolerance: {ban_duration - 3}")
+    logging.info(f"time.time() - ban_timestamp - 3: {time.time() - ban_timestamp}")
+    logging.info(f"ban_duration + tolarance: {ban_duration + 3}")
+    assert (
+        ban_duration - 3 < time.time() - ban_timestamp < ban_duration + 3
+    ), f"Ban not according to ban duration plus/minus tolerance."
 
 
 def scenario_achieved(pool_wallet_response):
@@ -673,10 +808,10 @@ def scenario_achieved(pool_wallet_response):
     while time.time() < now + 2:
         blocks = []
         for w in pool_wallet_response:
-            if 'txHash' in w:
-                tx_hash = w['txHash']
+            if "txHash" in w:
+                tx_hash = w["txHash"]
                 if tendermint.transaction_in_block(tx_hash):
-                    blocks.append(int(tendermint.return_tm_details(tx_hash)['height']))
+                    blocks.append(int(tendermint.return_tm_details(tx_hash)["height"]))
         if len(blocks) == 0:
             logging.info(f"Transactions not yet in block. Waiting.")
             time.sleep(0.2)
@@ -700,9 +835,8 @@ def scenario_achieved(pool_wallet_response):
             logging.info(f"Case achieved, 3 proposals in second block: {blocks}")
             return True
         # Any other cases, try again for a moment, it may become clearer.
-        logging.info(f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again.")
+        logging.info(
+            f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again."
+        )
         time.sleep(0.2)
     return False
-
-
-

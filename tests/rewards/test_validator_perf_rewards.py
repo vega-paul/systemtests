@@ -8,12 +8,15 @@ from modules.vegacapsule import network
 from modules.vegacapsule.network import Network
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def validator_performance_score_setup(context):
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange="3000000000000000000", reset_param=False)
-    governMod.param_change(context=context, keyChange="validators.epoch.length",
-                           valChange="30s", reset_param=False)
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange="3000000000000000000",
+        reset_param=False,
+    )
+    governMod.param_change(context=context, keyChange="validators.epoch.length", valChange="30s", reset_param=False)
     utils.pause_until_new_epoch()
 
 
@@ -46,13 +49,13 @@ def test_validator_performance_score(context):
         n_staked_total = int(n["stakedByOperator"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node with tokens more than minimumValidatorStake
         # For the last node , delegate tokens less than minimumValidatorStake
         if number_of_validators == len(node_details):
-            networkMod.self_delegate(context, n['id'], tokens_below_min_validator_stake)
+            networkMod.self_delegate(context, n["id"], tokens_below_min_validator_stake)
         else:
-            networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
+            networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power and performance scores of the nodes
@@ -94,9 +97,9 @@ def test_validator_performance_score_with_sufficient_self_delegation(context):
         n_staked_total = int(n["stakedByOperator"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n['id'], n_staked_total, already_scaled=True)
+            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
@@ -119,8 +122,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     """
 
     # Change network param
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake",
-                           valChange="0")
+    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange="0")
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
@@ -133,8 +135,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
     # Now that all the validators are up and running with the correct perf scores
     # Change network param
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number",
-                           valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
 
     node_details = networkMod.get_node_details()
     # Identify a validator and remove it from the network
@@ -147,7 +148,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     epoch_seq = networkMod.getEpochData().epoch.seq
 
     # Get the scores for the prev epoch - should be more than 0.9
-    epoch_details = networkMod.getEpochData(id=epoch_seq-1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq - 1, return_json=True)
     logging.info(f"Epoch details with perf score more than 0.9 {epoch_details}")
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == node_id_to_remove:
@@ -159,17 +160,17 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
     node_detail.stop()
 
     # Now calculate the amount of time we need to wait for the score to reach 0
-    epoch_length = (networkMod.return_network_param("validators.epoch.length"))
+    epoch_length = networkMod.return_network_param("validators.epoch.length")
     epoch_length = int(epoch_length[:-1])
     num_blocks = max(50, epoch_length * 0.01)
-    num_blocks_needed = (1/0.1) * num_blocks
-    epochs_needed = int(num_blocks_needed/epoch_length) + 2
+    num_blocks_needed = (1 / 0.1) * num_blocks
+    epochs_needed = int(num_blocks_needed / epoch_length) + 2
 
     # Now wait for the above number of calculated epoch , the perf score should be 0 as per spec
-    utils.pause_until_new_epoch(no_epochs=epochs_needed+1)
+    utils.pause_until_new_epoch(no_epochs=epochs_needed + 1)
     epoch_seq = networkMod.getEpochData().epoch.seq
 
-    epoch_details = networkMod.getEpochData(id=epoch_seq-1, return_json=True)
+    epoch_details = networkMod.getEpochData(id=epoch_seq - 1, return_json=True)
     logging.info(f"Epoch details with perf score 0.05 {epoch_details}")
     for validator in epoch_details["epoch"]["validators"]:
         if validator["id"] == node_id_to_remove:
@@ -179,6 +180,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
     node_detail.start()
     node_detail.wait_until_ready()
+
 
 @pytest.mark.validator_performance
 @pytest.mark.full
@@ -204,9 +206,9 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
         n_staked_total = int(n["stakedByOperator"])
         if n_staked_total > 0:
             # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n['id'], n_staked_total,  already_scaled=True)
+            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
         # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, n['id'], tokens_above_min_validator_stake)
+        networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch and then
     # check for the voting power of the nodes
@@ -220,8 +222,9 @@ def test_validator_performance_score_with_insufficient_self_delegation(context):
     # Now update the network param - reward.staking.delegation.minimumValidatorStake
     # so that the minimum self-stake to be more than is self-delegated.
     min_validator_stake = min_validator_stake * 10
-    governMod.param_change(context, keyChange='reward.staking.delegation.minimumValidatorStake',
-                           valChange=str(min_validator_stake))
+    governMod.param_change(
+        context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(min_validator_stake)
+    )
 
     # Now wait for an epoch to pass and then check the performance score of the validators
     utils.pause_until_new_epoch(no_epochs=2)
@@ -255,4 +258,3 @@ def wait_for_validator_performance_score_update(node=None, expected_value=None):
         time.sleep(0.2)
         continue
     assert False, f"Expected value not found, value found is {n_performance_score}"
-

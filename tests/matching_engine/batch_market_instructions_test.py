@@ -18,18 +18,16 @@ def marketId(context):
     return context["MarketID"]
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def continuous_setup(context):
     marketsTrading.traders(context, count=4, deposit=True, new_trader_set=True)
-    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     governMod.market(context, create_new=True)
 
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_basic_order_cancel_amend(
-        context, marketId
-):
+def test_batch_basic_order_cancel_amend(context, marketId):
     """
     0074-BTCH-001
     Given a market with a party having two orders, A and B, a batch transaction to cancel A,
@@ -37,23 +35,13 @@ def test_batch_basic_order_cancel_amend(
     a market with orders B' and C.
     """
     ordersMod.reset_market(context, market=marketId)
-    _, id_a = ordersMod.limit_order_submit(context,
-                                           market=marketId,
-                                           price=950,
-                                           side="Buy",
-                                           trader=context["traders"][3],
-                                           tforce="GTC",
-                                           confirm_order=True
-                                           )
+    _, id_a = ordersMod.limit_order_submit(
+        context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    )
 
-    _, id_b = ordersMod.limit_order_submit(context,
-                                           market=marketId,
-                                           price=940,
-                                           side="Buy",
-                                           trader=context["traders"][3],
-                                           tforce="GTC",
-                                           confirm_order=True
-                                           )
+    _, id_b = ordersMod.limit_order_submit(
+        context, market=marketId, price=940, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    )
 
     ord_ref = f"{uuid.uuid4()}"
     order_sub = ordersMod.create_order_request(
@@ -72,10 +60,10 @@ def test_batch_basic_order_cancel_amend(
 
     ordersMod.batch_transaction_submit(
         context,
-        trader=context['traders'][3],
+        trader=context["traders"][3],
         create_orders=[order_sub],
         cancel_orders=[cancel_order],
-        amend_orders=[amend_order]
+        amend_orders=[amend_order],
     )
 
     latest_order_a = ordersMod.get_latest_order_by_id(id_a)
@@ -88,9 +76,7 @@ def test_batch_basic_order_cancel_amend(
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_basic_order_multiple_amends(
-        context, marketId
-):
+def test_batch_basic_order_multiple_amends(context, marketId):
     """
     0074-BTCH-002
     Any batch transaction containing more than one amend to the same order ID
@@ -99,32 +85,18 @@ def test_batch_basic_order_multiple_amends(
     """
 
     ordersMod.reset_market(context, market=marketId)
-    _, id_a = ordersMod.limit_order_submit(context,
-                                           market=marketId,
-                                           price=950,
-                                           side="Buy",
-                                           trader=context["traders"][3],
-                                           tforce="GTC",
-                                           confirm_order=True
-                                           )
+    _, id_a = ordersMod.limit_order_submit(
+        context, market=marketId, price=950, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    )
 
-    _, id_b = ordersMod.limit_order_submit(context,
-                                           market=marketId,
-                                           price=940,
-                                           side="Buy",
-                                           trader=context["traders"][3],
-                                           tforce="GTC",
-                                           confirm_order=True
-                                           )
+    _, id_b = ordersMod.limit_order_submit(
+        context, market=marketId, price=940, side="Buy", trader=context["traders"][3], tforce="GTC", confirm_order=True
+    )
 
     amend_order = ordersMod.amend_order_request(market=marketId, orderId=id_b, price="900")
     amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=id_b, price="800")
 
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        amend_orders=[amend_order, amend_order_2]
-    )
+    ordersMod.batch_transaction_submit(context, trader=context["traders"][3], amend_orders=[amend_order, amend_order_2])
 
     latest_order_b = ordersMod.get_latest_order_by_id(id_b)
 
@@ -133,9 +105,7 @@ def test_batch_basic_order_multiple_amends(
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_error_doesnt_stop_later_calls(
-        context, marketId
-):
+def test_batch_error_doesnt_stop_later_calls(context, marketId):
     """
     0074-BTCH-003
     An error in any instruction should be logged and returned to
@@ -162,11 +132,7 @@ def test_batch_error_doesnt_stop_later_calls(
         ordType="Limit",
         ordRef=ord_ref2,
     )
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        create_orders=[order_sub, order_sub2]
-    )
+    ordersMod.batch_transaction_submit(context, trader=context["traders"][3], create_orders=[order_sub, order_sub2])
 
     latest_order_1 = ordersMod.Get_Order_ByRef(ord_ref)
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
@@ -175,50 +141,49 @@ def test_batch_error_doesnt_stop_later_calls(
     assert latest_order_1["reason"] == "ORDER_ERROR_MARGIN_CHECK_FAILED"
 
     assert latest_order_2["status"] == "STATUS_ACTIVE"
-    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
-                                           marketId=marketId,
-                                           OnlyFirstOrder=False,
-                                           search_list=['"size":"1000000000000"', 'margin check failed'])
+    failed_instruction = utils.scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        marketId=marketId,
+        OnlyFirstOrder=False,
+        search_list=['"size":"1000000000000"', "margin check failed"],
+    )
     assert len(failed_instruction) == 1
 
     amend_order = ordersMod.amend_order_request(market=marketId, orderId=latest_order_1["id"], price="1000000000000")
     amend_order_2 = ordersMod.amend_order_request(market=marketId, orderId=latest_order_2["id"], price="800")
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        amend_orders=[amend_order, amend_order_2]
-    )
+    ordersMod.batch_transaction_submit(context, trader=context["traders"][3], amend_orders=[amend_order, amend_order_2])
 
     ordersMod.wait_for_order_price_to_equal(ord_ref2, 800)
 
-    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
-                                           marketId=marketId,
-                                           OnlyFirstOrder=False,
-                                           search_list=['"price":"1000000000000"', '"amendments"'])
+    failed_instruction = utils.scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        marketId=marketId,
+        OnlyFirstOrder=False,
+        search_list=['"price":"1000000000000"', '"amendments"'],
+    )
     assert len(failed_instruction) == 1
 
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_1["id"])
     cancel_order_2 = ordersMod.cancel_order_request(market=marketId, orderId=latest_order_2["id"])
     ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        cancel_orders=[cancel_order, cancel_order_2]
+        context, trader=context["traders"][3], cancel_orders=[cancel_order, cancel_order_2]
     )
 
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
     ordersMod.wait_for_order_status(ord_ref2, "STATUS_CANCELLED")
 
-    failed_instruction = utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"],
-                                           marketId=marketId,
-                                           OnlyFirstOrder=False,
-                                           search_list=[latest_order_1["id"], '"cancellations"'])
+    failed_instruction = utils.scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        marketId=marketId,
+        OnlyFirstOrder=False,
+        search_list=[latest_order_1["id"], '"cancellations"'],
+    )
     assert len(failed_instruction) == 1
+
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_price_auction_enters_mid_batch(
-        context, marketId
-):
+def test_batch_price_auction_enters_mid_batch(context, marketId):
     """
     0074-BTCH-005, 0074-BTCH-006
     If an instruction causes the market to enter a Price Monitoring Auction the
@@ -228,55 +193,58 @@ def test_batch_price_auction_enters_mid_batch(
     _market = governMod.Market(
         context,
         context["valid_proposer"][0][0],
-        price_mon_triggers={"horizon": 1, "probability": '0.99', "auctionExtension": 10}
+        price_mon_triggers={"horizon": 1, "probability": "0.99", "auctionExtension": 10},
     )
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Enacted')
+    _market.propose(context["valid_proposer"][0][0], state="Enacted")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                               param="auctionStart",
-                                               exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
-    _, order_id = ordersMod.limit_order_submit(context,
-                                               market=market_id,
-                                               side="Buy",
-                                               price=30,
-                                               size=2,
-                                               trader=context['traders'][0],
-                                               tforce="GTC",
-                                               confirm_order=True
-                                               )
+    _, order_id = ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Buy",
+        price=30,
+        size=2,
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
 
-    ordersMod.limit_order_submit(context,
-                                 market=market_id,
-                                 side="Buy",
-                                 price=100,
-                                 trader=context['traders'][0],
-                                 tforce="GTC",
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Buy",
+        price=100,
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
 
-    ordersMod.limit_order_submit(context,
-                                 market=market_id,
-                                 side="Sell",
-                                 price=100,
-                                 trader=context['traders'][1],
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=market_id,
-                                 side="Sell",
-                                 price=102,
-                                 trader=context['traders'][1],
-                                 tforce="GTC",
-                                 confirm_order=True,
-                                 confirm_datanode=True,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Sell",
+        price=100,
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Sell",
+        price=102,
+        trader=context["traders"][1],
+        tforce="GTC",
+        confirm_order=True,
+        confirm_datanode=True,
+    )
 
     ord_ref = f"{uuid.uuid4()}"
     order_sub = ordersMod.create_order_request(
@@ -298,11 +266,7 @@ def test_batch_price_auction_enters_mid_batch(
     )
     marketsTrading.wait_for_market_state(market_id, "STATE_ACTIVE")
 
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        create_orders=[order_sub, order_sub2]
-    )
+    ordersMod.batch_transaction_submit(context, trader=context["traders"][3], create_orders=[order_sub, order_sub2])
     marketsTrading.wait_for_market_state(market_id, "STATE_SUSPENDED")
 
     order_state = ordersMod.Get_Order_ByRef(ord_ref2)
@@ -312,9 +276,7 @@ def test_batch_price_auction_enters_mid_batch(
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-def test_batch_price_cant_use_double_margin(
-        context, marketId
-):
+def test_batch_price_cant_use_double_margin(context, marketId):
     """
     0074-BTCH-006
     a batch consisting of two limit order placements C1 and C2
@@ -343,11 +305,7 @@ def test_batch_price_cant_use_double_margin(
         ordType="Limit",
         ordRef=ord_ref2,
     )
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        create_orders=[order_sub, order_sub2]
-    )
+    ordersMod.batch_transaction_submit(context, trader=context["traders"][3], create_orders=[order_sub, order_sub2])
 
     latest_order_1 = ordersMod.Get_Order_ByRef(ord_ref)
     latest_order_2 = ordersMod.Get_Order_ByRef(ord_ref2)
@@ -366,7 +324,7 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     A batch transaction with more instructions than network.spam_protection.max_batch_size should fail.
     """
     # force a small value for batch size
-    downsize_batch_max_instructions = NetworkParam(context, keyChange='spam.protection.max.batchSize', valChange='3')
+    downsize_batch_max_instructions = NetworkParam(context, keyChange="spam.protection.max.batchSize", valChange="3")
     downsize_batch_max_instructions.propose(proposer)
     ordersMod.reset_market(context, market=marketId)
 
@@ -409,9 +367,7 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     )
     # attempt sending batch and get the error back
     response = ordersMod.batch_transaction_submit(
-        context,
-        trader=context['traders'][3],
-        create_orders=[order_sub, order_sub2, order_sub3, order_sub4]
+        context, trader=context["traders"][3], create_orders=[order_sub, order_sub2, order_sub3, order_sub4]
     )
     assert "market batch instructions too big" in response
 
@@ -426,14 +382,9 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
     ordersMod.reset_market(context, market=marketId)
 
     # place an order to be cancelled later as batch instruction
-    ref1, id_1 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Buy",
-                                              price=940,
-                                              trader=context['traders'][3],
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
+    ref1, id_1 = ordersMod.limit_order_submit(
+        context, market=marketId, side="Buy", price=940, trader=context["traders"][3], tforce="GTC", confirm_order=True
+    )
     # prepare cancelation of order id_1
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
 
@@ -454,17 +405,17 @@ def test_order_of_executing_batch_instructions_is_respected(context, marketId):
 
     ordersMod.batch_transaction_submit(
         context,
-        trader=context['traders'][3],
+        trader=context["traders"][3],
         create_orders=[order2],
         cancel_orders=[cancel_order],
-        amend_orders=[amend_order]
+        amend_orders=[amend_order],
     )
 
     # make sure the second order got on the book
     sell_side_order = ordersMod.Get_Order_ByRef(ord_ref2)
     buy_side_order = ordersMod.Get_Order_ByRef(ref1)
-    assert sell_side_order["status"] == 'STATUS_ACTIVE'
-    assert buy_side_order["status"] == 'STATUS_CANCELLED'
+    assert sell_side_order["status"] == "STATUS_ACTIVE"
+    assert buy_side_order["status"] == "STATUS_CANCELLED"
 
 
 @pytest.mark.full
@@ -478,26 +429,16 @@ def test_margin_released_in_batch_instructions_is_available_immediately(context,
     # setup a trader with low balance
     trader = marketsTrading.traders(context, deposit=True, deposit_amount=100, new_trader_set=True)[0]
     # setup an order that would eat up most trader balance
-    ref1, id_1 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Sell",
-                                              price=20000,
-                                              trader=trader,
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
-    ordersMod.wait_for_order_status(ref1, 'STATUS_ACTIVE')
+    ref1, id_1 = ordersMod.limit_order_submit(
+        context, market=marketId, side="Sell", price=20000, trader=trader, tforce="GTC", confirm_order=True
+    )
+    ordersMod.wait_for_order_status(ref1, "STATUS_ACTIVE")
 
     # attempt an order that will be rejected because of low balance
-    ref2, id_2 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Sell",
-                                              price=20000000000,
-                                              trader=trader,
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
-    ordersMod.wait_for_order_status(ref2, 'STATUS_REJECTED')
+    ref2, id_2 = ordersMod.limit_order_submit(
+        context, market=marketId, side="Sell", price=20000000000, trader=trader, tforce="GTC", confirm_order=True
+    )
+    ordersMod.wait_for_order_status(ref2, "STATUS_REJECTED")
 
     # setup an order that can be placed only if the first is cancelled, due to low balance
     ord_ref = f"{uuid.uuid4()}"
@@ -512,12 +453,7 @@ def test_margin_released_in_batch_instructions_is_available_immediately(context,
     # setup cancellation of the initial order, to free some margin for the next one
     cancel_order = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
 
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=trader,
-        create_orders=[order_sub],
-        cancel_orders=[cancel_order]
-    )
+    ordersMod.batch_transaction_submit(context, trader=trader, create_orders=[order_sub], cancel_orders=[cancel_order])
     ordersMod.wait_for_order_status(ref1, "STATUS_CANCELLED")
     latest_order = ordersMod.Get_Order_ByRef(ord_ref)
     assert latest_order["status"] == "STATUS_ACTIVE"
@@ -536,8 +472,9 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
     #     cancel/amend something that will distress trader 1 (order1 should be canceled immediately)
     #     try to amend order1
     # check that order1 is canceled and no amendment happened
-    trader_to_distress = \
-    marketsTrading.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True)[0]
+    trader_to_distress = marketsTrading.traders(
+        context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True
+    )[0]
     trader1, trader2 = marketsTrading.traders(context, 2, deposit=True, new_trader_set=True)
 
     # Get the party balances before starting the test and assert
@@ -548,58 +485,46 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
     assert party_margin_acc_bal == 0
 
     # Place an order for the trader to be distressed - this one will be filled
-    ord_ref1, ord_id = ordersMod.limit_order_submit(context,
-                                                    market=marketId,
-                                                    size=2,
-                                                    price=105,
-                                                    side="Sell",
-                                                    trader=trader_to_distress,
-                                                    tforce="GTC"
-                                                    )
+    ord_ref1, ord_id = ordersMod.limit_order_submit(
+        context, market=marketId, size=2, price=105, side="Sell", trader=trader_to_distress, tforce="GTC"
+    )
     # Place another order for the trader to be distressed - this order will NOT be filled, but will be stopped when
     # the trader is distressed
-    ord_ref2, ord_id2 = ordersMod.limit_order_submit(context,
-                                                     market=marketId,
-                                                     size=1,
-                                                     price=5000,
-                                                     side="Sell",
-                                                     trader=trader_to_distress,
-                                                     tforce="GTC")
-    ordersMod.wait_for_order_status(ord_ref1, 'STATUS_FILLED')
-    ordersMod.wait_for_order_status(ord_ref2, 'STATUS_ACTIVE')
+    ord_ref2, ord_id2 = ordersMod.limit_order_submit(
+        context, market=marketId, size=1, price=5000, side="Sell", trader=trader_to_distress, tforce="GTC"
+    )
+    ordersMod.wait_for_order_status(ord_ref1, "STATUS_FILLED")
+    ordersMod.wait_for_order_status(ord_ref2, "STATUS_ACTIVE")
 
     # place several more orders which, after batch amends will trade and move the mark price, distressing first trader
-    ord_ref3, ord_id3 = ordersMod.limit_order_submit(context,
-                                                     market=marketId,
-                                                     size=200,
-                                                     price=4000,
-                                                     side="Sell",
-                                                     trader=trader1,
-                                                     tforce="GTC"
-                                                     )
+    ord_ref3, ord_id3 = ordersMod.limit_order_submit(
+        context, market=marketId, size=200, price=4000, side="Sell", trader=trader1, tforce="GTC"
+    )
 
-    ord_ref4, ord_id4 = ordersMod.limit_order_submit(context,
-                                                     market=marketId,
-                                                     size=200,
-                                                     price=40,
-                                                     # this will be amended to 4000 in batch to trigger distress
-                                                     side="Buy",
-                                                     trader=trader2,
-                                                     tforce="GTC"
-                                                     )
+    ord_ref4, ord_id4 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=200,
+        price=40,
+        # this will be amended to 4000 in batch to trigger distress
+        side="Buy",
+        trader=trader2,
+        tforce="GTC",
+    )
 
-    ord_ref5, ord_id5 = ordersMod.limit_order_submit(context,
-                                                     market=marketId,
-                                                     size=200,
-                                                     price=41,  # this will be amended to 4001 in batch
-                                                     side="Buy",
-                                                     trader=trader2,
-                                                     tforce="GTC"
-                                                     )
+    ord_ref5, ord_id5 = ordersMod.limit_order_submit(
+        context,
+        market=marketId,
+        size=200,
+        price=41,  # this will be amended to 4001 in batch
+        side="Buy",
+        trader=trader2,
+        tforce="GTC",
+    )
     # make sure all orders are successfully placed and active
-    ordersMod.wait_for_order_status(ord_ref3, 'STATUS_ACTIVE')
-    ordersMod.wait_for_order_status(ord_ref4, 'STATUS_ACTIVE')
-    ordersMod.wait_for_order_status(ord_ref5, 'STATUS_ACTIVE')
+    ordersMod.wait_for_order_status(ord_ref3, "STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(ord_ref4, "STATUS_ACTIVE")
+    ordersMod.wait_for_order_status(ord_ref5, "STATUS_ACTIVE")
 
     # batch prep
     # setup amendments for orders 4 and 5, that will trade and distress initial trader, cancelling order 2
@@ -616,14 +541,12 @@ def test_position_resolution_happens_immediately_if_trader_distressed_during_bat
         ordRef=new_ord_ref,
     )
     ordersMod.batch_transaction_submit(
-        context,
-        trader=trader2,
-        amend_orders=[amend_order4, amend_order5],
-        create_orders=[new_order])
+        context, trader=trader2, amend_orders=[amend_order4, amend_order5], create_orders=[new_order]
+    )
     # after the batch, order4 matches order 3 and fills
-    ordersMod.wait_for_order_status(ord_ref4, 'STATUS_FILLED')
+    ordersMod.wait_for_order_status(ord_ref4, "STATUS_FILLED")
     # the remaining order of the distressed trader will be stopped, despite having a matching order placed in batch
-    ordersMod.wait_for_order_status(ord_ref2, 'STATUS_STOPPED')
+    ordersMod.wait_for_order_status(ord_ref2, "STATUS_STOPPED")
 
 
 @pytest.mark.full
@@ -637,37 +560,25 @@ def test_order_for_same_type_batch_instructions_is_respected(context, marketId):
     ordersMod.reset_market(context, market=marketId)
     trader = marketsTrading.traders(context, count=1, deposit_amount=2000, new_trader_set=True)[0]
     # place an order conventionally labeled with ID 2 first
-    ref2, id_2 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Buy",
-                                              price=942,
-                                              trader=trader,
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
+    ref2, id_2 = ordersMod.limit_order_submit(
+        context, market=marketId, side="Buy", price=942, trader=trader, tforce="GTC", confirm_order=True
+    )
     # place an order conventionally labeled with ID 1 second
-    ref1, id_1 = ordersMod.limit_order_submit(context,
-                                              market=marketId,
-                                              side="Buy",
-                                              price=941,
-                                              trader=trader,
-                                              tforce="GTC",
-                                              confirm_order=True
-                                              )
+    ref1, id_1 = ordersMod.limit_order_submit(
+        context, market=marketId, side="Buy", price=941, trader=trader, tforce="GTC", confirm_order=True
+    )
     # prepare and send cancellation instructions in reverse order
     cancel_order1 = ordersMod.cancel_order_request(market=marketId, orderId=id_1)
     cancel_order2 = ordersMod.cancel_order_request(market=marketId, orderId=id_2)
 
-    ordersMod.batch_transaction_submit(
-        context,
-        trader=trader,
-        cancel_orders=[cancel_order1, cancel_order2])
+    ordersMod.batch_transaction_submit(context, trader=trader, cancel_orders=[cancel_order1, cancel_order2])
 
-    event_orders = utils.scan_events(busEventTypeDict.get("Order")["Name"], marketId=marketId, OnlyFirstOrder=False,
-                                     search_list=[id_1, id_2])
-    logging.info(f'EVENT ORDERS\n{event_orders}')
+    event_orders = utils.scan_events(
+        busEventTypeDict.get("Order")["Name"], marketId=marketId, OnlyFirstOrder=False, search_list=[id_1, id_2]
+    )
+    logging.info(f"EVENT ORDERS\n{event_orders}")
     activation_id1, activation_id2 = get_sequence_ids(event_orders, id_1, id_2)
-    cancelation_id1, cancelation_id2 = get_sequence_ids(event_orders, id_1, id_2, 'STATUS_CANCELLED')
+    cancelation_id1, cancelation_id2 = get_sequence_ids(event_orders, id_1, id_2, "STATUS_CANCELLED")
     assert activation_id2 < activation_id1  # because order2 was created first
     assert cancelation_id2 > cancelation_id1  # because order1 was cancelled first
 
@@ -679,7 +590,7 @@ def get_seq_number(scan_events_item: str) -> int:
     return int("".join(seq_numbers))
 
 
-def get_sequence_ids(stream_scan_result: list, order_id1: str, order_id2: str, status: str = 'STATUS_ACTIVE') -> Tuple:
+def get_sequence_ids(stream_scan_result: list, order_id1: str, order_id2: str, status: str = "STATUS_ACTIVE") -> Tuple:
     """
     Takes an output form the scan_events() function and returns sequence numbers for matching conditions
     """
@@ -689,6 +600,10 @@ def get_sequence_ids(stream_scan_result: list, order_id1: str, order_id2: str, s
             seq_for_ord_id_1 = get_seq_number(event)
         elif status in event and order_id2 in event:
             seq_for_ord_id_2 = get_seq_number(event)
-    assert seq_for_ord_id_1 > 0, f'No event with {status} found for order{order_id1}. Stream output:{stream_scan_result}'
-    assert seq_for_ord_id_2 > 0, f'No event with {status} found for order{order_id2}. Stream output:{stream_scan_result}'
+    assert (
+        seq_for_ord_id_1 > 0
+    ), f"No event with {status} found for order{order_id1}. Stream output:{stream_scan_result}"
+    assert (
+        seq_for_ord_id_2 > 0
+    ), f"No event with {status} found for order{order_id2}. Stream output:{stream_scan_result}"
     return seq_for_ord_id_1, seq_for_ord_id_2

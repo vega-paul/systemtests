@@ -28,15 +28,11 @@ txferTypeDict = {
     },
     "InfraFee_Txfer": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
-        "Name": vega_pb2.TransferType.Name(
-            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY
-        ),
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY),
     },
     "InfraDistribute_Txfer": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE,
-        "Name": vega_pb2.TransferType.Name(
-            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE
-        ),
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE),
     },
     "LiqFee_Txfer": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
@@ -83,7 +79,6 @@ def ReadTestCSVFile(csvf):
         return list(csv_reader)
 
 
-
 @pytest.fixture(scope="module")
 def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order):
     def _OrderPlacement(side, szPrc, trader, market, ordId=None, slippage=False):
@@ -92,7 +87,8 @@ def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order)
         price = int(szPr[1])
         if slippage:
             if not ordId:
-                oref, oid = ordersMod.limit_order_submit(context,
+                oref, oid = ordersMod.limit_order_submit(
+                    context,
                     market=market,
                     size=size,
                     price=price,
@@ -100,7 +96,8 @@ def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order)
                     trader=trader,
                     tforce="GTC",
                 )
-                ord_id = ordersMod.find_and_verify_order_event(context,
+                ord_id = ordersMod.find_and_verify_order_event(
+                    context,
                     market=market,
                     trader=trader,
                     ordRef=oref,
@@ -110,9 +107,10 @@ def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order)
                     ordtype="Limit",
                 )
                 return ord_id
-            ordersMod.amend_order(context,market=market, trader=trader, orderId=ordId, price=price)
+            ordersMod.amend_order(context, market=market, trader=trader, orderId=ordId, price=price)
         else:
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=market,
                 size=size,
                 price=price,
@@ -126,10 +124,7 @@ def OrderPlacement(limit_order_submit, find_and_verify_order_event, amend_order)
 
 
 @pytest.fixture(scope="module")
-def StartEventBusMonitor(
-    grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus
-):
-    
+def StartEventBusMonitor(grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus):
     async def _EventBusMonitor():
         evtBusTypeList = [
             coreConftest.busEventTypeDict.get("Txfer")["Val"],
@@ -138,21 +133,15 @@ def StartEventBusMonitor(
             coreConftest.busEventTypeDict.get("Account")["Val"],
             coreConftest.busEventTypeDict.get("MarginLevs")["Val"],
         ]
-        ebus = await utils.scan_events(
-            grpc_stub_trd_data, evtBusTypeList, tmout=15
-        )
+        ebus = await utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=15)
         return ebus
 
     return _EventBusMonitor
 
 
 @pytest.fixture(scope="module")
-def ValidateAccsTxfersViaEbus(
-    grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus
-):
-    def _EventBusMonitor(
-        ebus, trader="MonitoredTrader", marketId=None, assetId=None, expected=None
-    ):
+def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus):
+    def _EventBusMonitor(ebus, trader="MonitoredTrader", marketId=None, assetId=None, expected=None):
         allEvents = marketsTrading.EBusGetAllEvents(ebus)
         # print(allEvents)
 
@@ -165,20 +154,14 @@ def ValidateAccsTxfersViaEbus(
             accType="General",
             owner=corecontext["pubkeys"][trader],
         )
-        genAccBalsToCheck = [
-            {k: v} for k, v in expected.items() if "Gen" in k and expected[k] != ""
-        ]
+        genAccBalsToCheck = [{k: v} for k, v in expected.items() if "Gen" in k and expected[k] != ""]
         if genAccBalsToCheck and not gbalList:
-            assert False, "Expected but not found Gen. Acc. Bal of: {}".format(
-                genAccBalsToCheck
-            )
+            assert False, "Expected but not found Gen. Acc. Bal of: {}".format(genAccBalsToCheck)
         if genAccBalsToCheck:
             for i in range(len(genAccBalsToCheck)):
                 for hdr, val in genAccBalsToCheck[i].items():
                     if val:
-                        assert (
-                            int(val) in gbalList
-                        ), "Gen. Acc bal. not found: {}".format(val)
+                        assert int(val) in gbalList, "Gen. Acc bal. not found: {}".format(val)
         # Margin
         mbalList = GetAccBalListFromEBus(
             allEvents,
@@ -187,22 +170,14 @@ def ValidateAccsTxfersViaEbus(
             accType="Margin",
             owner=corecontext["pubkeys"][trader],
         )
-        mrgAccBalsToCheck = [
-            {k: v}
-            for k, v in expected.items()
-            if "MarginAcc" in k and expected[k] != ""
-        ]
+        mrgAccBalsToCheck = [{k: v} for k, v in expected.items() if "MarginAcc" in k and expected[k] != ""]
         if mrgAccBalsToCheck and not mbalList:
-            assert False, "Expected but not found Margin Acc. Bal of: {}".format(
-                mrgAccBalsToCheck
-            )
+            assert False, "Expected but not found Margin Acc. Bal of: {}".format(mrgAccBalsToCheck)
         if mrgAccBalsToCheck:
             for i in range(len(mrgAccBalsToCheck)):
                 for hdr, val in mrgAccBalsToCheck[i].items():
                     if val:
-                        assert (
-                            int(val) in mbalList
-                        ), "Margin Acc bal. not found: {}".format(val)
+                        assert int(val) in mbalList, "Margin Acc bal. not found: {}".format(val)
         # Txfers
 
         txfrList = marketsTrading.GetTxfrBalListFromEBus(
@@ -210,9 +185,7 @@ def ValidateAccsTxfersViaEbus(
             fromAcct=corecontext["pubkeys"][trader],
             toAcct=corecontext["pubkeys"][trader],
         )
-        txfrsToCheck = [
-            {k: v} for k, v in expected.items() if "Txfer" in k and expected[k] != ""
-        ]
+        txfrsToCheck = [{k: v} for k, v in expected.items() if "Txfer" in k and expected[k] != ""]
         if txfrsToCheck and not txfrList:
             assert False, "Expected but not found transfers of: {}".format(txfrsToCheck)
         if txfrsToCheck:
