@@ -9,59 +9,75 @@ from modules.utils import utils
 from settings import network_params
 
 
-@pytest.mark.skip(reason='To be covered in another test')
+@pytest.mark.skip(reason="To be covered in another test")
 def test_multiple_assets_infrastructure_fees(
-        context,
+    context,
 ):
     """
-        Tests that infrastructure fees are created and assigned for multiple markets/assets.
+    Tests that infrastructure fees are created and assigned for multiple markets/assets.
     """
 
     # Make sure we have rewards in the global pool
     rewardMod.setup_reward_pool(context)
-    np_threshold = governMod.token_threshold(type='NetworkParam')
-    staking_profile = [{"stake": np_threshold, "eth_account": 1},
-                       {"stake": np_threshold * 2, "eth_account": 2},
-                       {"stake": np_threshold * 3, "eth_account": 3},
-                       {"stake": np_threshold * 4, "eth_account": 4}
-                       ]
+    np_threshold = governMod.token_threshold(type="NetworkParam")
+    staking_profile = [
+        {"stake": np_threshold, "eth_account": 1},
+        {"stake": np_threshold * 2, "eth_account": 2},
+        {"stake": np_threshold * 3, "eth_account": 3},
+        {"stake": np_threshold * 4, "eth_account": 4},
+    ]
     responses = networkMod.setup_stakeholders(context, staking_profile)
     proposers = [r[0] for r in responses]
     # Update networkMod proposals that we care about
-    proposal_dict = [{"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
-                  "enactTimeOffset": 16},
-                 {"proposer": proposers[0], "keyChange": "market.fee.factors.infrastructureFee", "valChange": "0.5",
-                  "enactTimeOffset": 16}
-                 ]
+    proposal_dict = [
+        {
+            "proposer": proposers[0],
+            "keyChange": "reward.staking.delegation.payoutDelay",
+            "valChange": "1h",
+            "enactTimeOffset": 16,
+        },
+        {
+            "proposer": proposers[0],
+            "keyChange": "market.fee.factors.infrastructureFee",
+            "valChange": "0.5",
+            "enactTimeOffset": 16,
+        },
+    ]
     utils.submit_to_pool(context, governMod.param_change, proposal_dict)
 
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
-    delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': np_threshold},
-                          {'node': 1, 'trader': 1, 'vega_tokens': np_threshold}]
+    delegation_profile = [
+        {"node": 0, "trader": 0, "vega_tokens": np_threshold},
+        {"node": 1, "trader": 1, "vega_tokens": np_threshold},
+    ]
 
     networkMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
 
     # Do some trading in multiple assets/markets to earn fees.
-    logging.info('**Enacting Asset using VEGA staked wallets**')
+    logging.info("**Enacting Asset using VEGA staked wallets**")
     for i in range(5):
         assetname = f"My Asset {i}"
         logging.info(f"Creating new asset: {assetname}.")
         # Set up the stakeholders
         logging.info("Create asset - checking for stakeholders")
-        stakeholder_type = ("valid_proposer", 1, int(context[network_params]['governance.proposal.asset.minProposerBalance']))
-        available_stakeholders = networkMod.stakeholders(context, stakeholder_type,
-                                                        force_new=False)
+        stakeholder_type = (
+            "valid_proposer",
+            1,
+            int(context[network_params]["governance.proposal.asset.minProposerBalance"]),
+        )
+        available_stakeholders = networkMod.stakeholders(context, stakeholder_type, force_new=False)
         logging.info("Create asset - stakeholders now available")
         proposer = available_stakeholders[0][0]
         voter = proposer
-        asset = governMod.NewAsset(context,
-                                   proposer=proposer,
-                                   voter=voter,
-                                   name=assetname,
-                                   )
+        asset = governMod.NewAsset(
+            context,
+            proposer=proposer,
+            voter=voter,
+            name=assetname,
+        )
         assert asset
-        logging.info('Created Asset %s' % asset)
+        logging.info("Created Asset %s" % asset)
 
         liqProvDict = dict()
         liqProvDict["provider"] = context["valid_proposer"][0]
@@ -74,30 +90,23 @@ def test_multiple_assets_infrastructure_fees(
             [13, "bestOfferPrice", 1],
         ]
         logging.info(f"Context = {context}")
-        astsMod.deposit_asset(context,
-                              trader_id=proposer,
-                              pubKey=context["pubkeys"][proposer],
-                              asset_id=asset,
-                              amount=100000000)
-        market = governMod.propose_new_market(context,
-                                     proposer=proposer,
-                                     voter=voter,
-                                     assetId=asset, liqProv=liqProvDict)
+        astsMod.deposit_asset(
+            context, trader_id=proposer, pubKey=context["pubkeys"][proposer], asset_id=asset, amount=100000000
+        )
+        market = governMod.propose_new_market(
+            context, proposer=proposer, voter=voter, assetId=asset, liqProv=liqProvDict
+        )
         assert market
-        logging.info('Enacted Market %s' % market)
-        astsMod.deposit_asset(context,
-                              trader_id=proposer,
-                              pubKey=context["pubkeys"][proposer],
-                              asset_id=asset,
-                              amount=100000000)
-        astsMod.deposit_asset(context,
-                              trader_id=voter,
-                              pubKey=context["pubkeys"][voter],
-                              asset_id=asset,
-                              amount=100000000)
+        logging.info("Enacted Market %s" % market)
+        astsMod.deposit_asset(
+            context, trader_id=proposer, pubKey=context["pubkeys"][proposer], asset_id=asset, amount=100000000
+        )
+        astsMod.deposit_asset(
+            context, trader_id=voter, pubKey=context["pubkeys"][voter], asset_id=asset, amount=100000000
+        )
 
         # Do some trading on the market so that infrastructure fees are owed.
-        logging.info('submit_orders_to_add_price_liquidity')
+        logging.info("submit_orders_to_add_price_liquidity")
         ordersMod.submit_orders_to_add_price_liquidity(context, market, bestBid=50000, bestAsk=100100, openBook=True)
         ord_ref, ord_id = ordersMod.limit_order_submit(
             context,

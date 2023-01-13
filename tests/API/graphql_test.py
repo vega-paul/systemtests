@@ -103,8 +103,13 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             query = "query " + query
 
         # Skipping the Erc20Approval and AssetListBundle queries as they are run elsewhere
-        queries_to_exclude = ["Erc20Approval", "AssetListBundle", "ExplorerNodeVote", "ExplorerWithdrawal",
-                              "WithdrawalApproval"]
+        queries_to_exclude = [
+            "Erc20Approval",
+            "AssetListBundle",
+            "ExplorerNodeVote",
+            "ExplorerWithdrawal",
+            "WithdrawalApproval",
+        ]
         if run_query and any(x in query for x in queries_to_exclude):
             total_queries_skipped += 1
             run_query = False
@@ -121,10 +126,13 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
             if "subscription" in query:
                 apiMod.API.execute_graphql_subscription(subscription=query)
             else:
-                resp = apiMod.API.execute_graphql_query(query=query, input_params=input_params,
-                                                        restored_datanode=restored_datanode,
-                                                        client=client,
-                                                        restored_client=restored_client)
+                resp = apiMod.API.execute_graphql_query(
+                    query=query,
+                    input_params=input_params,
+                    restored_datanode=restored_datanode,
+                    client=client,
+                    restored_client=restored_client,
+                )
 
             if "Error - " not in resp:
                 # Query ran successfully and returned data
@@ -133,7 +141,7 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
                 # Query did not run - error returned - Investigate
                 logging.info(f"ERROR - Req is = {query}")
                 logging.info(f"ERROR - Response is {resp}")
-                failing_queries["FailingQuery-"+str(total_queries_run)] = query
+                failing_queries["FailingQuery-" + str(total_queries_run)] = query
                 failing_queries["FailingQueryResp-" + str(total_queries_run)] = resp
 
     logging.info(f"Total Number of Queries = {total_queries}")
@@ -148,8 +156,10 @@ def test_graphql_front_end_queries(context, input_params=None, restored_datanode
     if len(failing_queries) > 0:
         logging.info(f"Failing queries and responses are : {failing_queries}")
     if assert_queries:
-        assert total_queries_run == total_successful_queries, f"Totals don't match, queries run {total_queries_run}, " \
-                                                          f"queries successfully returning data {total_successful_queries}, Failing queries are {failing_queries}"
+        assert total_queries_run == total_successful_queries, (
+            f"Totals don't match, queries run {total_queries_run}, "
+            f"queries successfully returning data {total_successful_queries}, Failing queries are {failing_queries}"
+        )
 
 
 def test_gql_query_new():
@@ -182,9 +192,10 @@ def test_gql_query_new():
     )
 
     params = {
-                "interval": "INTERVAL_I1M", "since": "2022-04-13T14:34:23.111142Z",
-                "partyId": "fb0e607b75f65f58695a41d340fc2919933842e0f787f2ce9a06a4c81174408c"
-            }
+        "interval": "INTERVAL_I1M",
+        "since": "2022-04-13T14:34:23.111142Z",
+        "partyId": "fb0e607b75f65f58695a41d340fc2919933842e0f787f2ce9a06a4c81174408c",
+    }
 
     params = utils.get_graphql_input_param_values()
     query = gql(
@@ -228,7 +239,8 @@ def test_gql_subscription_new():
         fetch_schema_from_transport=True,
     )
 
-    query = gql('''
+    query = gql(
+        """
         subscription  {
               marketsData(marketIds: ["1841b2126eb06a75af603e841f2c75d20f30f321eb9f33427e652e377ce05d1a"]) {
                     marketId
@@ -236,11 +248,9 @@ def test_gql_subscription_new():
                     midPrice
               }
             }
-    ''')
+    """
+    )
 
     for result in client.subscribe(query):
         logging.info(f"Results from subscription is {result}")
         print(result)
-
-
-

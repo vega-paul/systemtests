@@ -4,6 +4,7 @@ import os
 import pathlib
 import subprocess
 import sys
+
 try:
     import settings
 except ModuleNotFoundError:
@@ -20,9 +21,7 @@ logging.getLogger().setLevel(logging.INFO)
 DV_SCRIPT = pathlib.Path(f"{settings.ROOT_DIR}/../devops-infra/scripts/dockerisedvega.sh")
 TEST_GENESIS = pathlib.Path(f"{settings.ROOT_DIR}/docker/zero-genesis.json")
 NEXT_EPOCH_GENESIS = "next_epoch_genesis.json"
-input_folder = pathlib.Path(
-    os.getenv('SYSTEM_TESTS_LNL_STATE', f"{settings.ROOT_DIR}/tests/LNL/system_state")
-)
+input_folder = pathlib.Path(os.getenv("SYSTEM_TESTS_LNL_STATE", f"{settings.ROOT_DIR}/tests/LNL/system_state"))
 
 
 def main():
@@ -32,28 +31,32 @@ def main():
     logging.info("Arranging checkpoint for assert test.")
     latest_checkpoint = lnlMod.get_latest_checkpoint()  # Comment out for re-runs
     # latest_checkpoint = get_latest_checkpoint(modify_last=True)  # Use this for re-runs
-    cp_file = create_resume_checkpoint(latest_checkpoint)  # Comment out for re-runs **if you don't want to refresh the time
+    cp_file = create_resume_checkpoint(
+        latest_checkpoint
+    )  # Comment out for re-runs **if you don't want to refresh the time
     # cp_file = get_latest_checkpoint(modify_last=True)  # Use this for re-runs **if you don't want to refresh the time.**
     dv_resume_start(cp_file, get_next_epoch_genesis())
     dv_bootstrap_wait()
 
+
 def dv_resume_stop():
     """Stops DV in a way that allows it to be resumed from checkpoint."""
-    dv([
-        "--resume",
-        "stop"
-    ])
+    dv(["--resume", "stop"])
+
 
 def dv_bootstrap_wait():
     """Stops DV in a way that allows it to be resumed from checkpoint."""
-    dv([
-        "--portbase",
-        "1000",
-        "bootstrap-wait",
-    ])
+    dv(
+        [
+            "--portbase",
+            "1000",
+            "bootstrap-wait",
+        ]
+    )
+
 
 def dv_resume_start(checkpoint_file=None, genesis=None):
-    args= [
+    args = [
         "--resume",
         "--validators",
         f"{settings.VALIDATORS}",
@@ -65,35 +68,42 @@ def dv_resume_start(checkpoint_file=None, genesis=None):
         f"{settings.VEGA_WALLET_IMAGE_TAG}",
         "--datanode-version",
         f"{settings.DATA_NODE_IMAGE_TAG}",
-        "start"
+        "start",
     ]
     if genesis:
-        args.extend([
-            "--genesis",
-            genesis,
-        ])
+        args.extend(
+            [
+                "--genesis",
+                genesis,
+            ]
+        )
     if checkpoint_file:
-        args.extend([
-            "--resume-checkpoint",
-            checkpoint_file,
-        ])
+        args.extend(
+            [
+                "--resume-checkpoint",
+                checkpoint_file,
+            ]
+        )
     dv(args)
+
 
 def get_next_epoch_genesis():
     with open(TEST_GENESIS) as test_genesis_file:
         test_genesis_json = json.load(test_genesis_file)
-    with open(NEXT_EPOCH_GENESIS, 'w') as next_epoch_genesis_file:
+    with open(NEXT_EPOCH_GENESIS, "w") as next_epoch_genesis_file:
         json.dump(test_genesis_json, next_epoch_genesis_file)
     return NEXT_EPOCH_GENESIS
+
 
 def create_resume_checkpoint(latest_checkpoint):
     lnlMod.convert_to_json(latest_checkpoint)
     update_epoch()
     return lnlMod.convert_json_to_checkpoint(latest_checkpoint)
 
+
 def update_epoch():
     logging.info("Updating epoch data to match new expiry time.")
-    with open(lnlMod.INTERMEDIATE_JSON, 'r') as json_file:
+    with open(lnlMod.INTERMEDIATE_JSON, "r") as json_file:
         cp_json = json.load(json_file)
     # Set expiry time to now.
     # Set start time to be 10 minutes ago.
@@ -103,28 +113,31 @@ def update_epoch():
     cp_json["epoch"]["expireTime"] = expire_time
     cp_json["epoch"]["startTime"] = start_time
     # Overwrite file
-    with open(lnlMod.INTERMEDIATE_JSON, 'w') as json_file:
+    with open(lnlMod.INTERMEDIATE_JSON, "w") as json_file:
         json.dump(cp_json, json_file)
     # Also overwrite the saved epoch data that was set up in the "create" step of the test.
     (input_folder / "epoch.txt").write_text(
-        cp_json["epoch"]["seq"] + "," + 
-        str(int(cp_json["epoch"]["startTime"]) / 1000000000) + "," + 
-        str(int(cp_json["epoch"]["expireTime"]) / 1000000000)
+        cp_json["epoch"]["seq"]
+        + ","
+        + str(int(cp_json["epoch"]["startTime"]) / 1000000000)
+        + ","
+        + str(int(cp_json["epoch"]["expireTime"]) / 1000000000)
     )
+
 
 def dv(args):
     dv_args = [
         DV_SCRIPT,
         "--prefix",
         "st-local",
-        ]
+    ]
     dv_args.extend(args)
     logging.info(dv_args)
     popen = subprocess.Popen(
         dv_args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        )
+    )
     output, err = popen.communicate()
     errno = popen.poll()
     logging.info(f"DV script output:\n{output}\nError:\n{err}")

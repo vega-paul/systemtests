@@ -1,6 +1,6 @@
-'''
+"""
 Test set for validator ranking scores
-'''
+"""
 import json
 import time
 import math
@@ -27,7 +27,7 @@ def test_validators_ranking_scores_general(context):
     """
 
     utils.pause_until_scanner_ready(busEventTypeDict.get("ValidatorRanking")["Name"])
-    
+
     # get all nodes
     node_ids = [n["id"] for n in networkMod.get_node_details()]
 
@@ -45,7 +45,7 @@ def test_validators_ranking_scores_general(context):
     # 0069-VCBS-026 Verify the ranking score is available through the epoch/validator/rankingScore API in the data-node
     epoch_data = get_epoch()
     for validator in epoch_data["validators"]:
-        assert validator.get('rankingScore', None) is not None
+        assert validator.get("rankingScore", None) is not None
 
     # check the scores make sense (see spec for details)
     incumbent_bonus = float(networkMod.return_network_param("network.validators.incumbentBonus"))
@@ -54,7 +54,9 @@ def test_validators_ranking_scores_general(context):
         stake_score = float(ranking["stakeScore"])
         ranking_score = float(ranking["rankingScore"])
         expected_ranking_score = perf_score * stake_score * (1 + incumbent_bonus)
-        assert math.isclose(ranking_score, expected_ranking_score), f"ranking-score: {ranking_score} incorrect given perf-score: {perf_score} expected: {expected_ranking_score} stake_score: {stake_score}, incumbent_bonus: {incumbent_bonus}"
+        assert math.isclose(
+            ranking_score, expected_ranking_score
+        ), f"ranking-score: {ranking_score} incorrect given perf-score: {perf_score} expected: {expected_ranking_score} stake_score: {stake_score}, incumbent_bonus: {incumbent_bonus}"
 
 
 @pytest.mark.full
@@ -78,27 +80,29 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
     utils.reset_epoch(context, "30s")
     node_details = networkMod.get_node_details()
     for node in node_details:
-        assert node["rankingScore"]["stakeScore"] == "0", f"expected a zero stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
-
-
+        assert (
+            node["rankingScore"]["stakeScore"] == "0"
+        ), f"expected a zero stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
 
     logging.info("(0069-VCBS-030) delegate an equal stake to all nodes")
     for node_detail in node_details:
-        networkMod.self_delegate(context, node_detail['id'], 1000)
+        networkMod.self_delegate(context, node_detail["id"], 1000)
 
     utils.pause_until_new_epoch()
 
     node_details = networkMod.get_node_details()
     for node in node_details:
-        expected_stake = 1/len(node_details)
+        expected_stake = 1 / len(node_details)
         stake_score = float(node["rankingScore"]["stakeScore"])
-        assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
+        assert math.isclose(
+            stake_score, expected_stake
+        ), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
 
-
-
-    logging.info("(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation")
+    logging.info(
+        "(0069-VCBS-030) undelegate from a node and check scores are proportional to the nodes with delegation"
+    )
     undelegated = node_details[0]["pubKey"]
-    networkMod.self_undelegate(context, node_details[0]['id'], 1000)
+    networkMod.self_undelegate(context, node_details[0]["id"], 1000)
 
     utils.pause_until_new_epoch()
 
@@ -109,18 +113,20 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
             assert node["rankingScore"]["stakeScore"] == "0"
             continue
 
-        expected_stake = 1/(len(node_details)-1)
+        expected_stake = 1 / (len(node_details) - 1)
         stake_score = float(node["rankingScore"]["stakeScore"])
-        assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
+        assert math.isclose(
+            stake_score, expected_stake
+        ), f"expected a {expected_stake} stake but got {stake_score} node_id: {node['id']}"
 
     logging.info("(0069-VCBS-031) delegate different amounts to all nodes")
     networkMod.all_nodes_undelegate()
     total_delegated = 0
     node_id_to_delegated = dict()
     for i, node_detail in enumerate(node_details):
-        amount = 1000 + (100 * (i+1)) # each node has 100 more than the previous
+        amount = 1000 + (100 * (i + 1))  # each node has 100 more than the previous
         node_id_to_delegated[node_detail["id"]] = amount
-        networkMod.self_delegate(context, node_detail['id'], amount)
+        networkMod.self_delegate(context, node_detail["id"], amount)
         total_delegated += amount
 
     utils.pause_until_new_epoch()
@@ -128,25 +134,22 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
     node_details = networkMod.get_node_details()
     for node_detail in node_details:
         delegated = node_id_to_delegated[node_detail["id"]]
-        expected_stake = delegated/total_delegated
+        expected_stake = delegated / total_delegated
         stake_score = float(node_detail["rankingScore"]["stakeScore"])
-        assert math.isclose(stake_score, expected_stake), f"expected a {expected_stake} stake but got {stake_score} node_id: {node_detail['id']}"
-
+        assert math.isclose(
+            stake_score, expected_stake
+        ), f"expected a {expected_stake} stake but got {stake_score} node_id: {node_detail['id']}"
 
 
 def get_ranking_event(node_id, epoch_seq, max_wait=10):
     """
     Find a ranking event for the given node_id for the given epoch_seq
     """
-    ranking_events = utils.scan_events(busEventTypeDict.get("ValidatorRanking")["Name"],
-                                            tmout=time.time() + max_wait,
-                                            node_id=node_id,
-                                            epoch_seq=str(epoch_seq),
-                                            )
-    assert len(ranking_events) == 1 # should only be one event per node per epoch
+    ranking_events = utils.scan_events(
+        busEventTypeDict.get("ValidatorRanking")["Name"],
+        tmout=time.time() + max_wait,
+        node_id=node_id,
+        epoch_seq=str(epoch_seq),
+    )
+    assert len(ranking_events) == 1  # should only be one event per node per epoch
     return json.loads(ranking_events[0])
-    
-
-    
-
-

@@ -16,26 +16,35 @@ def assert_node_status(pubkey, current, previous, voting_power=None):
         all_nodes = networkMod.get_node_details()
         node_details = next((item for item in all_nodes if item["pubKey"] == pubkey), None)
 
-        if node_details is not None and node_details["rankingScore"]["status"] == current and node_details["rankingScore"]["previousStatus"] == previous:
+        if (
+            node_details is not None
+            and node_details["rankingScore"]["status"] == current
+            and node_details["rankingScore"]["previousStatus"] == previous
+        ):
             return
 
         time.sleep(1)
 
     assert node_details, f"failed to find new node with pubkey {pubkey} in the datanode"
-    assert node_details["rankingScore"]["status"] == current, f"expected status of {current} got {node_details['rankingScore']['status']}"
-    assert node_details["rankingScore"]["previousStatus"] == f"expected previous status of {previous} got {node_details['rankingScore']['status']}"
+    assert (
+        node_details["rankingScore"]["status"] == current
+    ), f"expected status of {current} got {node_details['rankingScore']['status']}"
+    assert (
+        node_details["rankingScore"]["previousStatus"]
+        == f"expected previous status of {previous} got {node_details['rankingScore']['status']}"
+    )
     if voting_power is not None:
         node_details["rankingScore"]["votingPower"] == str(voting_power)
 
 
-def get_epoch(seq = 0):
+def get_epoch(seq=0):
     response = networkMod.getEpochData(id=seq)
-    return json.loads(MessageToJson(response, including_default_value_fields=True))['epoch']
+    return json.loads(MessageToJson(response, including_default_value_fields=True))["epoch"]
 
 
 def get_previous_epoch():
     current_seq = int(get_epoch()["seq"]) - 1
-    return get_epoch(seq = current_seq)
+    return get_epoch(seq=current_seq)
 
 
 def log_node_changes(from_epoch):
@@ -52,7 +61,6 @@ def log_node_changes(from_epoch):
     logging.info(f"node changes from {this_epoch['seq']} to {latest_epoch['seq']}")
     while True:
 
-
         tendermint = []
         ersatz = []
         pending = []
@@ -63,7 +71,7 @@ def log_node_changes(from_epoch):
 
             if node_id not in all_nodes_ever:
                 all_nodes_ever.append(node_id)
-            
+
             node_id_to_score[node_id] = n
 
             i = all_nodes_ever.index(node_id)
@@ -78,14 +86,13 @@ def log_node_changes(from_epoch):
         ersatz.sort()
         pending.sort()
 
-        logging.info(f"epoch {this_epoch['seq']}") 
+        logging.info(f"epoch {this_epoch['seq']}")
         logging.info(f"nodeset  {tendermint} {ersatz} {pending}")
 
-        next_seq = int(this_epoch["seq"]) +1
+        next_seq = int(this_epoch["seq"]) + 1
         if next_seq > int(latest_epoch["seq"]):
             break
         this_epoch = get_epoch(seq=next_seq)
-
 
     logging.info("NodeIDs to enumeration")
     for i, node_id in enumerate(all_nodes_ever):

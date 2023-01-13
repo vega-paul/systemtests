@@ -1,4 +1,3 @@
-
 import urllib.parse
 import grpc
 import logging
@@ -23,7 +22,6 @@ api = None
 
 
 class API:
-
     def __init__(self):
         assert api is None, "Please call apiMod.get_api() to get the current API instance, or create if necessary"
         self.core_channel = None
@@ -79,7 +77,8 @@ class API:
             grpc.channel_ready_future(self.data_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit(1)
 
     def open_v2_data_channel(self):
@@ -89,7 +88,8 @@ class API:
             grpc.channel_ready_future(self.data_channel_v2).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit(1)
 
     def open_core_channel(self):
@@ -99,7 +99,8 @@ class API:
             grpc.channel_ready_future(self.core_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to core node at: {get_base_url()['core_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to core node at: {get_base_url()['core_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit("Error connecting to server")
 
     def refresh_channels(self):
@@ -153,7 +154,8 @@ class API:
 
         if restored_datanode is not None:
             logging.info(
-                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+            )
             try:
                 result_restored_node = restored_client.execute(query, variable_values=input_params)
             except gqlExceptions.TransportQueryError as error:
@@ -164,17 +166,21 @@ class API:
             if result != result_restored_node:
                 logging.info(f"***** Data Before Cleanup *****")
                 logging.info(
-                    f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                    f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+                )
                 logging.info(f"Query = {input_query}")
                 logging.info(f"Source Data = {result}")
                 logging.info(f"Restor Data = {result_restored_node}")
                 logging.info(f"***** Data Before Cleanup End *****")
                 if "Error - " not in result and "Error - " not in result_restored_node:
                     logging.info(f"***** Calling Data Check Function *****")
-                    data_mismatch = check_datanode_data_mismatches(query=input_query, source_data=result,
-                                                                   restored_data=result_restored_node)
+                    data_mismatch = check_datanode_data_mismatches(
+                        query=input_query, source_data=result, restored_data=result_restored_node
+                    )
             else:
-                assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+                assert (
+                    result == result_restored_node
+                ), f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
 
             if data_mismatch:
                 logging.info(f"***** Data Mismatch *****")
@@ -182,7 +188,8 @@ class API:
                 logging.info(f"***** Data Match *****")
 
             logging.info(
-                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+            )
             logging.info(f"Query = {input_query}")
             logging.info(f"Source Data = {result}")
             logging.info(f"Restor Data = {result_restored_node}")
@@ -223,7 +230,7 @@ class API:
         bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{yaml_file}"
         req = requests.get(bindings_url)
         if req.status_code == 200:
-            with open(f"{yaml_loc}{yaml_file}", 'w') as bindings_to_write:
+            with open(f"{yaml_loc}{yaml_file}", "w") as bindings_to_write:
                 bindings_to_write.write(req.text)
             logging.info(f"Written new {bindings_url} locally for tests")
         else:
@@ -233,12 +240,13 @@ class API:
         self.fetch_latest_rest_bindings_file(yaml_loc, yaml_file)
         with open(yaml_loc + yaml_file) as file:
             rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-            logging.info(f'{rest_bindings=}')
+            logging.info(f"{rest_bindings=}")
         selectors = {}
         for item in rest_bindings.get("http").get("rules"):
             selectors[item.get("selector")] = item.get("get")
 
         return selectors
+
 
 def get_api():
     """Return a single instance of the API so that we can refresh channels from all modules at once."""
@@ -255,7 +263,7 @@ def get_graphql_queries_from_file():
     # A copy of that file is available in the below location
     # That file is read and then massaged to separate out the individual graphql queries
 
-    graphql_file = f'{ROOT_DIR}/tests/API/queries.graphql'
+    graphql_file = f"{ROOT_DIR}/tests/API/queries.graphql"
     graphql_queries = ""
     f = open(graphql_file, "r")
     for x in f:
@@ -275,20 +283,29 @@ def get_graphql_queries_from_file():
     graphql_queries = graphql_queries.replace("fragment", "query fragment")
     graphql_queries = " ".join(graphql_queries.split())
     # TODO: To be deleted once the front end query is updated
-    graphql_queries = graphql_queries.replace("assetSource amount nonce signatures targetAddress expiry creation",
-                                              "assetSource amount nonce signatures targetAddress creation")
-    graphql_queries = graphql_queries.replace("query ExplorerAsset($id: ID!) { asset(id: $id)",
-                                              "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)")
-    graphql_queries = graphql_queries.replace("query ExplorerMarket($id: ID!) { market(id: $id)",
-                                              "query ExplorerMarket($marketId: ID!) { market(id: $marketId)")
-    graphql_queries = graphql_queries.replace("query ExplorerNode($id: ID!) { node(id: $id)",
-                                              "query ExplorerNode($nodeId: ID!) { node(id: $nodeId)")
-    graphql_queries = graphql_queries.replace("query ExplorerNodeVote($id: ID!) { withdrawal(id: $id)",
-                                              "query ExplorerNodeVote($withdrawalId: ID!, $depositId: ID!) { withdrawal(id: $withdrawalId)")
-    graphql_queries = graphql_queries.replace("deposit(id: $id) ",
-                                              "deposit(id: $depositId) ")
-    graphql_queries = graphql_queries.replace("query ExplorerWithdrawal($id: ID!) { withdrawal(id: $id)",
-                                              "query ExplorerWithdrawalNew($withdrawalId: ID!) { withdrawal(id: $withdrawalId)")
+    graphql_queries = graphql_queries.replace(
+        "assetSource amount nonce signatures targetAddress expiry creation",
+        "assetSource amount nonce signatures targetAddress creation",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerAsset($id: ID!) { asset(id: $id)", "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)"
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerMarket($id: ID!) { market(id: $id)",
+        "query ExplorerMarket($marketId: ID!) { market(id: $marketId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerNode($id: ID!) { node(id: $id)", "query ExplorerNode($nodeId: ID!) { node(id: $nodeId)"
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerNodeVote($id: ID!) { withdrawal(id: $id)",
+        "query ExplorerNodeVote($withdrawalId: ID!, $depositId: ID!) { withdrawal(id: $withdrawalId)",
+    )
+    graphql_queries = graphql_queries.replace("deposit(id: $id) ", "deposit(id: $depositId) ")
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerWithdrawal($id: ID!) { withdrawal(id: $id)",
+        "query ExplorerWithdrawalNew($withdrawalId: ID!) { withdrawal(id: $withdrawalId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -344,9 +361,13 @@ def append_graphql_fragment_with_query(query=None):
 
 
 def get_graphlql_input_parameters(context=None):
-    input_params = {"partyId": context["valid_proposer"][0][1], "marketId": context["MarketID"],
-                    "assetId": context["AssetID"], "proposalId": context["MarketID"],
-                    "orderId": context["order_id"]}
+    input_params = {
+        "partyId": context["valid_proposer"][0][1],
+        "marketId": context["MarketID"],
+        "assetId": context["AssetID"],
+        "proposalId": context["MarketID"],
+        "orderId": context["order_id"],
+    }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
     return input_params
@@ -356,24 +377,24 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
     # List of some dummy values for graphql input parameters
     if input_param_values is None:
         input_param_values = {
-                                "partyId": "SomePartyID",
-                                "marketId": "SomeMarketID",
-                                "proposalId": "SomeProposalID",
-                                "assetId": "SomeAssetID",
-                                "withdrawalId": "SomeWDID",
-                                "depositId": "SomeDepositID",
-                                "CandleSince": "2022-04-13T14:34:23.111142Z",
-                                "interval": "INTERVAL_I1M",
-                                "since": "2022-04-13T14:34:23.111142Z",
-                                "key": "governance.proposal.asset.maxClose",
-                                "size": "1",
-                                "side": "SIDE_BUY",
-                                "timeInForce": "TIME_IN_FORCE_GTC",
-                                "type": "TYPE_LIMIT",
-                                "price": "100",
-                                "nodeId": "SomeNodeID",
-                                "orderId": "SomeOrderID",
-                                "proposalType": "TYPE_NEW_MARKET"
+            "partyId": "SomePartyID",
+            "marketId": "SomeMarketID",
+            "proposalId": "SomeProposalID",
+            "assetId": "SomeAssetID",
+            "withdrawalId": "SomeWDID",
+            "depositId": "SomeDepositID",
+            "CandleSince": "2022-04-13T14:34:23.111142Z",
+            "interval": "INTERVAL_I1M",
+            "since": "2022-04-13T14:34:23.111142Z",
+            "key": "governance.proposal.asset.maxClose",
+            "size": "1",
+            "side": "SIDE_BUY",
+            "timeInForce": "TIME_IN_FORCE_GTC",
+            "type": "TYPE_LIMIT",
+            "price": "100",
+            "nodeId": "SomeNodeID",
+            "orderId": "SomeOrderID",
+            "proposalType": "TYPE_NEW_MARKET",
         }
 
     if param_dict is not None:
@@ -406,8 +427,9 @@ def execute_graphql_queries(query_list=None, input_params=None, assert_data=True
             assert "Error" not in resp, f"Graphql query {graphql_query} not returning valid data, response is {resp}"
 
 
-def execute_and_compare_graphql_query_results(query=None, input_params=None, restored_datanode_client=None,
-                                              assert_data_match=False, assert_data_mismatch=False):
+def execute_and_compare_graphql_query_results(
+    query=None, input_params=None, restored_datanode_client=None, assert_data_match=False, assert_data_mismatch=False
+):
     golden_node_result = API.execute_graphql_query(query=query)
     restored_node_result = API.execute_graphql_query(query=query, client=restored_datanode_client)
     if assert_data_match:
@@ -442,7 +464,9 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
             return data_mismatch
 
     if "query Stats" in query or "query Statistics" in query:
-        assert abs(int(source_data["statistics"]["blockHeight"])-int(restored_data["statistics"]["blockHeight"])) < 5, "Datanode blockheights are far apart"
+        assert (
+            abs(int(source_data["statistics"]["blockHeight"]) - int(restored_data["statistics"]["blockHeight"])) < 5
+        ), "Datanode blockheights are far apart"
         # It is possible that the data in the datanodes are slightly behind each other
         # So remove the blockHeight and blockDuration elements from the results and compare the remaining data
         del source_data["statistics"]["blockHeight"]
@@ -613,4 +637,3 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
             return data_mismatch
 
     return data_mismatch
-

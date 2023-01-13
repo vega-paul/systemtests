@@ -24,12 +24,12 @@ api = apiMod.get_api()
 
 
 def CheckSubMarginLevels(
-        marglevs=None,
-        asset=None,
-        initMargin=None,
-        maintMargin=None,
-        searchLev=None,
-        collRelLev=None,
+    marglevs=None,
+    asset=None,
+    initMargin=None,
+    maintMargin=None,
+    searchLev=None,
+    collRelLev=None,
 ):
     initm = maintm = srchlev = collev = False
     for lev in marglevs:
@@ -71,22 +71,18 @@ def default_liq_profile(assetId=None, commitment=3905000, fee="0.3", already_sca
 
 
 def get_margin_levels(market, pubkey):
-    margin_lev_req = trd_v2.ListMarginLevelsRequest(
-        market_id=market,
-        party_id=pubkey)
-    resp = api.grpc_stub_trd_data_v2.ListMarginLevels(
-        margin_lev_req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
+    margin_lev_req = trd_v2.ListMarginLevelsRequest(market_id=market, party_id=pubkey)
+    resp = api.grpc_stub_trd_data_v2.ListMarginLevels(margin_lev_req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     return jsons
 
 
 def CheckMarginLevels(market, pubKey, asset, initMargin):  # not used anywhere
     jsons = get_margin_levels(market, pubKey)
     checked = False
-    for i in range(0, len(jsons['marginLevels'])):
-        if jsons['marginLevels'][i]['asset'] == asset:
-            assert jsons['marginLevels'][i]['initialMargin'] == initMargin
+    for i in range(0, len(jsons["marginLevels"])):
+        if jsons["marginLevels"][i]["asset"] == asset:
+            assert jsons["marginLevels"][i]["initialMargin"] == initMargin
             checked = True
     assert checked, "Margin levels not found"
 
@@ -109,9 +105,7 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):  # used in obsolete tests only
         request = trd_v2.ListLatestMarketDataResponse()
         response = api.grpc_stub_trd_data_v2.ListLatestMarketData(request)
         if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             # print(jsons)
             for i in range(0, len(jsons["marketsData"])):
                 if jsons["marketsData"][i]["market"] == marketId:
@@ -127,28 +121,24 @@ def WaitTradeByOrderId(order_id, wait=5):
     trade = None
     while time.time() <= now + wait:
         try:
-            trade = CheckTradeByOrderId(
-                get_context(), orderId=order_id
-            )
+            trade = CheckTradeByOrderId(get_context(), orderId=order_id)
             if trade:
                 break
         except AssertionError:
             pass
-        logging.info(
-            f"Waiting for trade for order: {order_id}. Waiting up to {time.time() - now} secs."
-        )
+        logging.info(f"Waiting for trade for order: {order_id}. Waiting up to {time.time() - now} secs.")
         time.sleep(0.2)
     assert trade, f"Did not find trade for order: {order_id}"
 
 
 def CheckTradeByOrderId(
-        context,
-        direction=None,
-        orderId=None,
-        buyer=None,
-        seller=None,
-        price=None,
-        size=None,
+    context,
+    direction=None,
+    orderId=None,
+    buyer=None,
+    seller=None,
+    price=None,
+    size=None,
 ):
     logging.info(f"Checking trades by order id: {orderId}")
     request = trd_v2.ListTradesRequest(order_id=orderId)
@@ -188,18 +178,18 @@ def CheckTradeByOrderId(
 
 
 def TradeStreamCheck(
-        context,
-        trade,
-        buyer=None,
-        seller=None,
-        price=None,
-        size=None,
-        bmkrFee=None,
-        binfraFee=None,
-        bliqFee=None,
-        smkrFee=None,
-        sinfraFee=None,
-        sliqFee=None,
+    context,
+    trade,
+    buyer=None,
+    seller=None,
+    price=None,
+    size=None,
+    bmkrFee=None,
+    binfraFee=None,
+    bliqFee=None,
+    smkrFee=None,
+    sinfraFee=None,
+    sliqFee=None,
 ):
     # print(trade)
     if buyer:
@@ -226,20 +216,20 @@ def TradeStreamCheck(
 
 
 def CheckTrade(
-        context,
-        tstrm=None,
-        bOrdId=None,
-        sOrdId=None,
-        buyer=None,
-        seller=None,
-        price=None,
-        size=None,
-        bmkrFee=None,
-        binfraFee=None,
-        bliqFee=None,
-        smkrFee=None,
-        sinfraFee=None,
-        sliqFee=None,
+    context,
+    tstrm=None,
+    bOrdId=None,
+    sOrdId=None,
+    buyer=None,
+    seller=None,
+    price=None,
+    size=None,
+    bmkrFee=None,
+    binfraFee=None,
+    bliqFee=None,
+    smkrFee=None,
+    sinfraFee=None,
+    sliqFee=None,
 ):
     """
     Checks for trade data on the stream.
@@ -284,16 +274,7 @@ def CheckTrade(
     return False
 
 
-def CheckFeesForTrade(
-        context,
-        direction=None,
-        order_id=None,
-        buyer=None,
-        seller=None,
-        price=None,
-        size=None,
-        wait=2
-):
+def CheckFeesForTrade(context, direction=None, order_id=None, buyer=None, seller=None, price=None, size=None, wait=2):
     """
     Checks for Fees on the Trade.
     """
@@ -359,10 +340,7 @@ def CheckTradesForParty(context, partyId, direction, nettradeType):  # used in o
     for i in range(0, len(jsons["trades"])):
         if jsons["trades"][i][direction] == "network":
             net_ords_cnt += 1
-            assert (
-                    jsons["trades"][i]["type"]
-                    == tradeTypeDict.get(nettradeType)["Name"]
-            )
+            assert jsons["trades"][i]["type"] == tradeTypeDict.get(nettradeType)["Name"]
     return net_ords_cnt
 
 
@@ -383,15 +361,15 @@ def get_positions(party, timeout=10):  # not used anywhere
 
 
 def wait_for_party_positions(
-        context,
-        trader,
-        openVolume=None,
-        unrealisedPNL=None,
-        realisedPNL=None,
-        averageEntryPrice=None,
-        timeout=30,
+    context,
+    trader,
+    openVolume=None,
+    unrealisedPNL=None,
+    realisedPNL=None,
+    averageEntryPrice=None,
+    timeout=30,
 ):
-    party = context['pubkeys'][trader]
+    party = context["pubkeys"][trader]
     logging.info(f"Verifying position data for {trader=} {party=}")
     logging.info(f"Position fields to check {openVolume=} {unrealisedPNL=} {realisedPNL=} {averageEntryPrice=}")
     verified = False
@@ -399,27 +377,28 @@ def wait_for_party_positions(
     while time.time() <= now + timeout:
 
         if openVolume is not None:
-            node_openVolume = GetPartyPosition(context, trader, 'openVolume')
+            node_openVolume = GetPartyPosition(context, trader, "openVolume")
             if str(node_openVolume) == str(openVolume):
                 verified = True
                 logging.info(f"Verified {openVolume=}")
         if unrealisedPNL is not None:
-            node_unrealisedPnl = GetPartyPosition(context, trader, 'unrealisedPnl')
+            node_unrealisedPnl = GetPartyPosition(context, trader, "unrealisedPnl")
             if str(node_unrealisedPnl) == str(unrealisedPNL):
                 verified = True
                 logging.info(f"Verified {unrealisedPNL=}")
         if realisedPNL is not None:
-            node_realisedPnl = GetPartyPosition(context, trader, 'realisedPnl')
+            node_realisedPnl = GetPartyPosition(context, trader, "realisedPnl")
             if str(node_realisedPnl) == str(realisedPNL):
                 verified = True
                 logging.info(f"Verified {realisedPNL=}")
         if averageEntryPrice is not None:
-            node_averageEntryPrice = GetPartyPosition(context, trader, 'averageEntryPrice')
+            node_averageEntryPrice = GetPartyPosition(context, trader, "averageEntryPrice")
             if str(node_averageEntryPrice) == str(averageEntryPrice):
                 verified = True
                 logging.info(f"Verified {averageEntryPrice=}")
 
-        if verified: break
+        if verified:
+            break
         time.sleep(0.5)
     if not verified:
         raise AssertionError(f"Unable to reconcile position data in allotted time")
@@ -433,13 +412,13 @@ def GetPartyPosition(context, trader, posFld=None):
     request = trd_v2.ListPositionsRequest(party_id=party)
     response = api.grpc_stub_trd_data_v2.ListPositions(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    positions = [edge for edge in jsons["positions"]['edges']]
+    positions = [edge for edge in jsons["positions"]["edges"]]
     if posFld is not None:
         try:
-            return positions[0]['node'][posFld]
+            return positions[0]["node"][posFld]
         except IndexError:
             return 0
-    return positions[0]['node']
+    return positions[0]["node"]
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tests
@@ -452,14 +431,9 @@ def CheckNetworkOrder(context, partyId=None, side=None):  # used in obsolete tes
         if jsons["orders"][i]["type"] == orderTypeDict.get("Network")["Name"]:
             net_ords_cnt += 1
             assert jsons["orders"][i]["side"] == sideDict.get(side)["Name"]
-            assert (
-                    jsons["orders"][i]["status"]
-                    == statusDict.get("Filled")["Name"]
-            ), "Network order not Filled"
+            assert jsons["orders"][i]["status"] == statusDict.get("Filled")["Name"], "Network order not Filled"
             assert jsons["orders"][i]["reference"].startswith("distressed")
-            assert (
-                    jsons["orders"][i]["timeInForce"] == tifDict.get("FOK")["Name"]
-            ), ("Network order" "not set to FOK")
+            assert jsons["orders"][i]["timeInForce"] == tifDict.get("FOK")["Name"], "Network order" "not set to FOK"
             assert jsons["orders"][i]["remaining"] == "0"
     return net_ords_cnt
 
@@ -472,10 +446,7 @@ def GetActiveNetworkOrder():  # used in obsolete tests
     # print(jsons)
     for i in range(0, len(jsons["orders"])):
         if jsons["orders"][i]["type"] == orderTypeDict.get("Network")["Name"]:
-            if (
-                    jsons["orders"][i]["status"]
-                    == statusDict.get("Active")["Name"]
-            ):
+            if jsons["orders"][i]["status"] == statusDict.get("Active")["Name"]:
                 return jsons["orders"][i]["id"]
     return None
 
@@ -488,9 +459,7 @@ def MarketDepthLoop(jsons, depth, direction):
             if jsons[direction][i]["price"] != depth[i].get("price"):
                 match = False
                 break
-            if jsons[direction][i]["numberOfOrders"] != depth[i].get(
-                    "numberOfOrders"
-            ):
+            if jsons[direction][i]["numberOfOrders"] != depth[i].get("numberOfOrders"):
                 match = False
                 break
             if jsons[direction][i]["volume"] != depth[i].get("volume"):
@@ -508,7 +477,8 @@ def get_market_depth(marketId, timeout=10, wait_for_last_trade=False):
             response = api.grpc_stub_trd_data_v2.GetLatestMarketDepth(request)
             if response:
                 jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-                if wait_for_last_trade and 'lastTrade' not in jsons: continue
+                if wait_for_last_trade and "lastTrade" not in jsons:
+                    continue
                 return jsons
         except grpc.RpcError as err:
             logging.info(f"Getting market depth has failed due to: {err}")
@@ -521,13 +491,13 @@ def wait_for_market_depth_shape(market_id, side, shape, wait=20):
     now = time.time()
     while now + wait > time.time():
         market_depth = get_market_depth(marketId=market_id)
-        logging.info(f'Market depth {market_depth}')
-        logging.info(f'While waiting for shape {shape}')
+        logging.info(f"Market depth {market_depth}")
+        logging.info(f"While waiting for shape {shape}")
         for item in market_depth.get(side):
             if shape == item:
-                logging.info(f'Found market depth shape for {side=} and {shape=}.')
+                logging.info(f"Found market depth shape for {side=} and {shape=}.")
                 return
-        logging.info(f'Market shape depth for {side=} and {shape=} not found. Waiting with current {wait=}.')
+        logging.info(f"Market shape depth for {side=} and {shape=} not found. Waiting with current {wait=}.")
         time.sleep(0.2)
     raise AssertionError(f"Did not find market depth for {side=} and {shape=}.")
 
@@ -540,26 +510,28 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None, timeout=10):  # us
     jsons = get_market_depth(marketId, timeout)
     assert jsons["marketId"] == marketId
     if buydepth:
-        assert MarketDepthLoop(jsons, buydepth, "buy"), \
-            f"Failed market depth check buy side. EXPECTED DEPTH:\n{buydepth}\nACTUAL DEPTH:\n{jsons['buy']}"
+        assert MarketDepthLoop(
+            jsons, buydepth, "buy"
+        ), f"Failed market depth check buy side. EXPECTED DEPTH:\n{buydepth}\nACTUAL DEPTH:\n{jsons['buy']}"
     else:
         assert jsons["buy"] == []
     if selldepth:
-        assert MarketDepthLoop(jsons, selldepth, "sell"), \
-            f"Failed market depth check sell side. EXPECTED DEPTH:\n{selldepth}\nACTUAL DEPTH:\n{jsons['sell']}"
+        assert MarketDepthLoop(
+            jsons, selldepth, "sell"
+        ), f"Failed market depth check sell side. EXPECTED DEPTH:\n{selldepth}\nACTUAL DEPTH:\n{jsons['sell']}"
     else:
         assert jsons["sell"] == []
     return
 
 
 def AssertPositions(
-        context,
-        stream=None,
-        partyId=None,
-        openVol=None,
-        avgEntryPrc=None,
-        realisedPnL=None,
-        unrealisedPnL=None,
+    context,
+    stream=None,
+    partyId=None,
+    openVol=None,
+    avgEntryPrc=None,
+    realisedPnL=None,
+    unrealisedPnL=None,
 ):
     for pos in stream:
         # print('Position is: ', pos)
@@ -612,22 +584,16 @@ def get_market_data(marketId=None, marketData=None):
         try:
             response = api.grpc_stub_trd_data_v2.GetLatestMarketData(request)
         except grpc.RpcError as err:
-            logging.info(
-                f"MarketDataByIDRequest response not ready yet {marketId} {err}"
-            )
+            logging.info(f"MarketDataByIDRequest response not ready yet {marketId} {err}")
             time.sleep(0.2)
             continue
         else:
             break
     assert response != "", f"Unable to retrieve market data {marketId}"
     if marketData is not None:
-        marketData = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )["marketData"][marketData]
+        marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"][marketData]
     else:
-        marketData = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )["marketData"]
+        marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"]
     return marketData
 
 
@@ -645,22 +611,20 @@ def GetOrdersByMarket(marketId):
         else:
             break
 
-    assert (
-            response is not None
-    ), f"Unable to retrieve GetOrdersByMarket response for market {marketId} is: {response}"
-    orders = json.loads(MessageToJson(response, including_default_value_fields=True))['orders']['edges']
-    return [order['node'] for order in orders]
+    assert response is not None, f"Unable to retrieve GetOrdersByMarket response for market {marketId} is: {response}"
+    orders = json.loads(MessageToJson(response, including_default_value_fields=True))["orders"]["edges"]
+    return [order["node"] for order in orders]
 
 
 def get_order_by_market_and_state(market_id, state) -> list:
-    """ Filter by market id and state
-        Gets a market id and state as strings and returns a list of filtered orders by state
-        Uses the GetOrdersByMarket as a source for orders
+    """Filter by market id and state
+    Gets a market id and state as strings and returns a list of filtered orders by state
+    Uses the GetOrdersByMarket as a source for orders
     """
     orders = GetOrdersByMarket(market_id)
 
     filter_by_state = list(state)
-    filtered_orders_list = list(filter(lambda d: d['side'] in filter_by_state, orders))
+    filtered_orders_list = list(filter(lambda d: d["side"] in filter_by_state, orders))
     return filtered_orders_list
 
 
@@ -669,17 +633,17 @@ def wait_for_oracle_spec_deactivation(market_id, including_settlement=False, tim
 
     while time.time() < now + timeout:
         oracles = networkMod.get_data_sources(market_id)
-        status_list = [oracle['status'] for oracle in oracles]
-        logging.info('Waiting for oracle deactivation...')
+        status_list = [oracle["status"] for oracle in oracles]
+        logging.info("Waiting for oracle deactivation...")
         if including_settlement:
-            if status_list.count('STATUS_DEACTIVATED') == 2:
-                logging.info(f'All oracle specs succesfully deactivated')
+            if status_list.count("STATUS_DEACTIVATED") == 2:
+                logging.info(f"All oracle specs succesfully deactivated")
                 return
             else:
                 time.sleep(1)
         else:
-            if status_list.count('STATUS_DEACTIVATED') == 1:
-                logging.info(f'Termination oracle spec succesfully deactivated')
+            if status_list.count("STATUS_DEACTIVATED") == 1:
+                logging.info(f"Termination oracle spec succesfully deactivated")
                 return
             else:
                 time.sleep(1)
@@ -701,23 +665,23 @@ def CheckMarketOrdersCount(market, expected_count, timeout=10):
 
 
 def CheckMarketData(
-        marketId=None,
-        markPrice=None,
-        bestBid=None,
-        bestOffer=None,
-        mid=None,
-        bestStaticBid=None,
-        bestStaticOffer=None,
-        midStatic=None,
-        bestBidVolume=None,
-        bestOfferVolume=None,
-        openInterest=None,
-        state=None,
-        sstake=None,
-        tstake=None,
-        mvalproxy=None,
-        status=None,
-        wait=0,
+    marketId=None,
+    markPrice=None,
+    bestBid=None,
+    bestOffer=None,
+    mid=None,
+    bestStaticBid=None,
+    bestStaticOffer=None,
+    midStatic=None,
+    bestBidVolume=None,
+    bestOfferVolume=None,
+    openInterest=None,
+    state=None,
+    sstake=None,
+    tstake=None,
+    mvalproxy=None,
+    status=None,
+    wait=0,
 ):
     assert marketId is not None, f"Cannot return market data without marketId"
     if wait != 0:
@@ -745,9 +709,7 @@ def CheckMarketData(
                     wait=0,
                 )
             except AssertionError:
-                logging.info(
-                    f"Market not ready yet. Waiting up to {until - time.time()} seconds."
-                )
+                logging.info(f"Market not ready yet. Waiting up to {until - time.time()} seconds.")
                 time.sleep(0.2)
         # Once we fall out the bottom of this loop, we'll run through the function as normal, meaning we'll fail
         # the final check if the market is still not OK.
@@ -788,20 +750,20 @@ def CheckMarketData(
 
 
 def CheckMrktDataStream(
-        stream=None,
-        marketId=None,
-        markPrice=None,
-        bbPrice=None,
-        bbVol=None,
-        boPrice=None,
-        boVol=None,
-        auctStart=None,
-        auctEnd=None,
-        indPrice=None,
-        indVol=None,
-        mrktStatus=None,
-        openInt=None,
-        auctDur=None,
+    stream=None,
+    marketId=None,
+    markPrice=None,
+    bbPrice=None,
+    bbVol=None,
+    boPrice=None,
+    boVol=None,
+    auctStart=None,
+    auctEnd=None,
+    indPrice=None,
+    indVol=None,
+    mrktStatus=None,
+    openInt=None,
+    auctDur=None,
 ):
     try:
         for md in stream:
@@ -810,9 +772,8 @@ def CheckMrktDataStream(
             for event in events:
                 numchecks = checks = 0
                 if (
-                        event.market_data.market == marketId
-                        and event.market_data.market_trading_mode
-                        == tradingModeDict.get(mrktStatus)["Val"]
+                    event.market_data.market == marketId
+                    and event.market_data.market_trading_mode == tradingModeDict.get(mrktStatus)["Val"]
                 ):
                     if markPrice:
                         checks += 1
@@ -856,14 +817,8 @@ def CheckMrktDataStream(
                             numchecks += 1
                     if auctDur:
                         assert (
-                                int(
-                                    (
-                                            event.market_data.auction_end
-                                            - event.market_data.auction_start
-                                    )
-                                    / 1000000000
-                                )
-                                == auctDur
+                            int((event.market_data.auction_end - event.market_data.auction_start) / 1000000000)
+                            == auctDur
                         )
                     if numchecks == checks:
                         return True
@@ -874,21 +829,23 @@ def CheckMrktDataStream(
     return None
 
 
-def market_depth_stream_equals(actual_depth: dict,
-                               expected_depth: dict) -> bool:
+def market_depth_stream_equals(actual_depth: dict, expected_depth: dict) -> bool:
     """Checks if two market depth snapshot datasets are equal
     Example dict shape:
     {'price': '144400000', 'numberOfOrders': '1', 'volume': '3000000'}"""
-    if (actual_depth.keys() == expected_depth.keys()
-            and actual_depth["price"] == expected_depth["price"]
-            and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
-            and actual_depth["volume"] == expected_depth["volume"]):
+    if (
+        actual_depth.keys() == expected_depth.keys()
+        and actual_depth["price"] == expected_depth["price"]
+        and actual_depth["numberOfOrders"] == expected_depth["numberOfOrders"]
+        and actual_depth["volume"] == expected_depth["volume"]
+    ):
         return True
     return False
 
 
-def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict = None,
-                                      is_update_stream=False) -> bool:
+def market_depth_stream_check_matches(
+    md_strm, bdepth: dict = None, sdepth: dict = None, is_update_stream=False
+) -> bool:
     """
     Searches the market depth stream for a particular piece of data on buy and/or sell side of the order book
     md_strm - GRPC stream object
@@ -899,7 +856,7 @@ def market_depth_stream_check_matches(md_strm, bdepth: dict = None, sdepth: dict
     slist = []
     blist = []
     stream_data = []
-    root_key = 'update' if is_update_stream else 'marketDepth'
+    root_key = "update" if is_update_stream else "marketDepth"
     try:
         for each_m_depth_l in md_strm:
             each_m_depth_list = json.loads(MessageToJson(each_m_depth_l))
@@ -955,12 +912,10 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
             return str(e)
         try:
             response = api.grpc_stub_trd_data_v2.ListLiquidityProvisions(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons["liquidityProvisions"]:
                 if expected_count:
-                    total_lps = len(jsons["liquidityProvisions"]['edges'][0]['node'])
+                    total_lps = len(jsons["liquidityProvisions"]["edges"][0]["node"])
                     if total_lps == expected_count:
                         return jsons
                     else:
@@ -971,10 +926,7 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
                             return jsons
                 return jsons
         except grpc.RpcError as e:
-            if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
+            if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                 exceptionHandler.get_status_metadata(e)
             else:
                 raise e
@@ -989,14 +941,12 @@ def GetFeeFactorForMarket(marketId=None):
     response = api.grpc_stub_trd_data_v2.ListMarkets(Empty())
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        for market_row in jsons["markets"]['edges']:
-            if marketId == market_row['node']["id"]:
-                market_node_row = market_row['node']
+        for market_row in jsons["markets"]["edges"]:
+            if marketId == market_row["node"]["id"]:
+                market_node_row = market_row["node"]
                 mfee = market_node_row["fees"]["factors"]["makerFee"]
                 lfee = market_node_row["fees"]["factors"]["liquidityFee"]
-                ifee = market_node_row["fees"]["factors"][
-                    "infrastructureFee"
-                ]  # noqa E501
+                ifee = market_node_row["fees"]["factors"]["infrastructureFee"]  # noqa E501
                 if mfee == "":
                     mfee = 0
                 if lfee == "":
@@ -1011,18 +961,14 @@ def GetFeeFactorForMarket(marketId=None):
 
 
 def GetAccBalListFromEBus(
-        eventsList=None,
-        marketId="!",
-        asset=None,
-        accType=None,
-        owner=None,
+    eventsList=None,
+    marketId="!",
+    asset=None,
+    accType=None,
+    owner=None,
 ):
     balList = []
-    accEvtsList = [
-        x
-        for x in eventsList
-        if x.type == events_pb2.BusEventType.BUS_EVENT_TYPE_ACCOUNT
-    ]
+    accEvtsList = [x for x in eventsList if x.type == events_pb2.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     if accEvtsList:
         for i in range(0, len(accEvtsList)):
             # print(accEvtsList[i])
@@ -1035,8 +981,8 @@ def GetAccBalListFromEBus(
                     # print(accTypeDict.get(accType))
                     # print(accEvtsList[i].account.type)
                 if (
-                        accEvtsList[i].account.asset == asset
-                        and accEvtsList[i].account.type == accTypeDict.get(accType)["Val"]
+                    accEvtsList[i].account.asset == asset
+                    and accEvtsList[i].account.type == accTypeDict.get(accType)["Val"]
                 ):
                     balList.append(accEvtsList[i].account.balance)
         if balList:
@@ -1049,40 +995,24 @@ def GetAccBalListFromEBus(
 
 def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcct=None):
     balList = []
-    txfrEvtsList = [
-        x for x in eventsList if x.type == busEventTypeDict.get("Txfer")["Val"]
-    ]
+    txfrEvtsList = [x for x in eventsList if x.type == busEventTypeDict.get("Txfer")["Val"]]
     if txfrEvtsList:
         for i in range(0, len(txfrEvtsList)):
             for j in range(len(txfrEvtsList[i].ledger_movements.ledger_movements)):
                 for m in range(
-                        0,
-                        len(txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries),
+                    0,
+                    len(txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries),
                 ):
                     if (
-                            fromAcct is not None
-                            and fromAcct
-                            in txfrEvtsList[i]
-                    [j]
-                            .Entries[m]
-                            .from_account
-                            or toAcct is not None
-                            and toAcct
-                            in txfrEvtsList[i]
-                            .ledger_movements.ledger_movements[j]
-                            .Entries[m]
-                            .to_account
+                        fromAcct is not None
+                        and fromAcct in txfrEvtsList[i][j].Entries[m].from_account
+                        or toAcct is not None
+                        and toAcct in txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries[m].to_account
                     ):
                         balList.append(
                             (
-                                txfrEvtsList[i]
-                                .ledger_movements.ledger_movements[j]
-                                .Entries[m]
-                                .reference,
-                                txfrEvtsList[i]
-                                .ledger_movements.ledger_movements[j]
-                                .Entries[m]
-                                .amount,
+                                txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries[m].reference,
+                                txfrEvtsList[i].ledger_movements.ledger_movements[j].Entries[m].amount,
                             )
                         )
         if balList:
@@ -1094,23 +1024,17 @@ def GetTxfrBalListFromEBus(eventsList=None, reference=None, fromAcct=None, toAcc
 
 
 def GetOrderslListFromEBus(
-        eventsList=None,
-        orderId=None,
+    eventsList=None,
+    orderId=None,
 ):
     ordList = []
-    ordEvtsList = [
-        x for x in eventsList if x.type == busEventTypeDict.get("Order")["Val"]
-    ]
+    ordEvtsList = [x for x in eventsList if x.type == busEventTypeDict.get("Order")["Val"]]
     if ordEvtsList:
         for i in range(len(ordEvtsList)):
             if ordEvtsList[i].order.id == orderId:
                 ordList.append(
                     (
-                        {
-                            "status": vega_pb2.Order.Status.Name(
-                                ordEvtsList[i].order.status
-                            )
-                        },
+                        {"status": vega_pb2.Order.Status.Name(ordEvtsList[i].order.status)},
                         {"version": ordEvtsList[i].order.version},
                     )
                 )
@@ -1118,9 +1042,9 @@ def GetOrderslListFromEBus(
 
 
 def GetMDatalListFromEBus(
-        eventsList=None,
-        marketId=None,
-        mdList=None,
+    eventsList=None,
+    marketId=None,
+    mdList=None,
 ):
     mdDict = {}
     if eventsList:
@@ -1147,9 +1071,7 @@ def EBusCheckAuctionExtension(evtstrm=None, marketId=None, reason=None):
                     continue
                 if event.auction.market_id == marketId:
                     if reason is None:
-                        assert (
-                                event.auction.extension_trigger not in unspec
-                        ), "unspecified trigger auction event"
+                        assert event.auction.extension_trigger not in unspec, "unspecified trigger auction event"
                     else:
                         trig = auctionTriggerDict[reason]["Val"]
                         assert event.auction.extension_trigger == trig
@@ -1166,10 +1088,7 @@ def EBusCheckAuctionEnd(evtstrm=None, marketId=None):
             subEvents = evts.events
             for event in subEvents:
                 print(event)
-                if (
-                        hasattr(event.auction, "leave")
-                        and event.auction.market_id == marketId
-                ):
+                if hasattr(event.auction, "leave") and event.auction.market_id == marketId:
                     if event.auction.leave:
                         return True
         assert False, "no auction leave event"
@@ -1178,18 +1097,16 @@ def EBusCheckAuctionEnd(evtstrm=None, marketId=None):
             return "Not received auction end for market: {}".format(marketId)
 
 
-def EBusMarketAccounts(
-        evtstrm=None, marketId=None, asset=None, accType=None, balance=None
-):
+def EBusMarketAccounts(evtstrm=None, marketId=None, asset=None, accType=None, balance=None):
     try:
         for evts in evtstrm:
             subEvents = evts.events
             for event in subEvents:
                 # print(event)
                 if (
-                        event.account.asset == asset
-                        and event.account.market_id == marketId
-                        and event.account.type == accTypeDict.get(accType)["Name"]
+                    event.account.asset == asset
+                    and event.account.market_id == marketId
+                    and event.account.type == accTypeDict.get(accType)["Name"]
                 ):
                     assert event.account.balance == balance
                     return True
@@ -1199,20 +1116,20 @@ def EBusMarketAccounts(
 
 
 def EBusTrades(
-        context,
-        evtstrm=None,
-        bOrdId=None,
-        sOrdId=None,
-        buyer=None,
-        seller=None,
-        bmkrFee=None,
-        binfraFee=None,
-        bliqFee=None,
-        smkrFee=None,
-        sinfraFee=None,
-        sliqFee=None,
-        price=None,
-        size=None,
+    context,
+    evtstrm=None,
+    bOrdId=None,
+    sOrdId=None,
+    buyer=None,
+    seller=None,
+    bmkrFee=None,
+    binfraFee=None,
+    bliqFee=None,
+    smkrFee=None,
+    sinfraFee=None,
+    sliqFee=None,
+    price=None,
+    size=None,
 ):
     try:
         for evts in evtstrm:
@@ -1270,9 +1187,7 @@ def EBusGetAllEvents(evtstrm=None, party=None):
     return eventsList
 
 
-def EBusGetMatchingEvents(
-        evtstrm=None, object=None, values=None, debug=False, towait=None
-):
+def EBusGetMatchingEvents(evtstrm=None, object=None, values=None, debug=False, towait=None):
     eventsList = []
     found_event = False
     for event in evtstrm:
@@ -1286,9 +1201,7 @@ def EBusGetMatchingEvents(
                     if debug:
                         logging.info("%s %s %s" % (k, v, jevent_object[k]))
                     if str(jevent_object[k]) != str(v):
-                        logging.info(
-                            f"mismatch event {str(jevent_object[k])} with {str(v)}"
-                        )
+                        logging.info(f"mismatch event {str(jevent_object[k])} with {str(v)}")
                         mismatch = True
                         break
         except AttributeError:
@@ -1317,17 +1230,9 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
         marketId=marketId,
     )
     resp = apiMod.GetNetworkParams()
-    scalFactVal = [
-        x["value"]
-        for x in resp["networkParameters"]
-        if x["key"] == "market.stake.target.scalingFactor"
-    ]
+    scalFactVal = [x["value"] for x in resp["networkParameters"] if x["key"] == "market.stake.target.scalingFactor"]
 
-    riskfactors = json.loads(
-        MessageToJson(
-            vega_pb2.RiskFactor(market=marketId), including_default_value_fields=True
-        )
-    )
+    riskfactors = json.loads(MessageToJson(vega_pb2.RiskFactor(market=marketId), including_default_value_fields=True))
 
     ts = math.ceil(
         max(
@@ -1353,16 +1258,15 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
             response = api.grpc_stub_trd_data_v2.ListTrades(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         except grpc.RpcError:
-            logging.info(
-                f"TradesByMarket response not ready yet {marketId}"
-            )
+            logging.info(f"TradesByMarket response not ready yet {marketId}")
             time.sleep(1)
             continue
         else:
             if expected:
-                if not jsons: continue
-            trades = jsons["trades"]['edges']
-            return [trade['node'] for trade in trades]
+                if not jsons:
+                    continue
+            trades = jsons["trades"]["edges"]
+            return [trade["node"] for trade in trades]
     raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
 
 
@@ -1371,31 +1275,35 @@ def check_buy_sell_fees(context, market, test_trade):
     A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
     (after the trade definitely happened) (0029-FEES-010)
     """
-    buyer_fees = test_trade['buyerFee']
-    seller_fees = test_trade['sellerFee']
+    buyer_fees = test_trade["buyerFee"]
+    seller_fees = test_trade["sellerFee"]
     logging.info(f"Fees on trade {test_trade['id']}: buyer = {buyer_fees}; seller = {seller_fees}")
 
-    trade_value = int(test_trade['price']) * int(test_trade['size'])
+    trade_value = int(test_trade["price"]) * int(test_trade["size"])
 
     # Check the passive/price maker does not pay fees
     all(int(value) == 0 for value in buyer_fees.values())
 
-    mfee = int(trade_value * context['fee_factors']['maker_fee'])
-    ifee = int(trade_value * context['fee_factors']['infrastructure_fee'])
+    mfee = int(trade_value * context["fee_factors"]["maker_fee"])
+    ifee = int(trade_value * context["fee_factors"]["infrastructure_fee"])
     lfee = int(trade_value * GetFeeFactorForMarket(market)[1])
 
-    diff_precision = context['precisions']['asset'] - (
-            context['precisions']['market'] + context['precisions']['position'])
+    diff_precision = context["precisions"]["asset"] - (
+        context["precisions"]["market"] + context["precisions"]["position"]
+    )
     adjust_mfee = apply_market_precision(price=mfee, override_market_precision=(diff_precision))
     adjust_ifee = apply_market_precision(price=ifee, override_market_precision=(diff_precision))
     adjust_lfee = apply_market_precision(price=lfee, override_market_precision=(diff_precision))
 
-    assert int(
-        seller_fees['makerFee']) == adjust_mfee, f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
-    assert int(seller_fees[
-                   'infrastructureFee']) == adjust_ifee, f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
-    assert int(seller_fees[
-                   'liquidityFee']) == adjust_lfee, f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
+    assert (
+        int(seller_fees["makerFee"]) == adjust_mfee
+    ), f"Maker fee - expected {adjust_mfee}, got {seller_fees['makerFee']}"
+    assert (
+        int(seller_fees["infrastructureFee"]) == adjust_ifee
+    ), f"Infrastructure fee - expected {adjust_ifee}, got {seller_fees['infrastructureFee']}"
+    assert (
+        int(seller_fees["liquidityFee"]) == adjust_lfee
+    ), f"Liquidity fee - expected {adjust_lfee}, got {seller_fees['liquidityFee']}"
 
 
 def calc_balance_diffs(assetId, trade, settlement_data=0):
@@ -1407,51 +1315,53 @@ def calc_balance_diffs(assetId, trade, settlement_data=0):
     settlement_data should be supplied scaled (market precision) if applicable to test
     """
     buyer_change = seller_change = 0
-    aggressor = trade['aggressor']
-    trade_price = int(trade['price'])
-    trade_size = int(trade['size'])
-    trade_buyer_fees = trade['buyerFee']
-    trade_seller_fees = trade['sellerFee']
+    aggressor = trade["aggressor"]
+    trade_price = int(trade["price"])
+    trade_size = int(trade["size"])
+    trade_buyer_fees = trade["buyerFee"]
+    trade_seller_fees = trade["sellerFee"]
     amount_to_scale = abs(trade_price - settlement_data) * trade_size
-    market_details = get_market(marketId=trade['marketId'])
-    market_precision = int(market_details['decimalPlaces'])
-    position_precision = int(market_details['positionDecimalPlaces'])
-    asset_precision = int(astsMod.get_asset_by_id(asset=assetId)['details']['decimals'])
+    market_details = get_market(marketId=trade["marketId"])
+    market_precision = int(market_details["decimalPlaces"])
+    position_precision = int(market_details["positionDecimalPlaces"])
+    asset_precision = int(astsMod.get_asset_by_id(asset=assetId)["details"]["decimals"])
     diff_precision = asset_precision - (market_precision + position_precision)
-    scaled_trade_value = astsMod.scale_to_asset_decimal_places(asset=assetId, amount=Decimal(amount_to_scale),
-                                                               override_asset_precision=diff_precision)
+    scaled_trade_value = astsMod.scale_to_asset_decimal_places(
+        asset=assetId, amount=Decimal(amount_to_scale), override_asset_precision=diff_precision
+    )
 
     if aggressor == "SIDE_SELL":
-        trade_maker_fee = int(trade_seller_fees['makerFee'])
-        trade_infra_fee = int(trade_seller_fees['infrastructureFee'])
-        trade_liq_fee = int(trade_seller_fees['liquidityFee'])
+        trade_maker_fee = int(trade_seller_fees["makerFee"])
+        trade_infra_fee = int(trade_seller_fees["infrastructureFee"])
+        trade_liq_fee = int(trade_seller_fees["liquidityFee"])
         buyer_change = Decimal((scaled_trade_value * -1) + trade_maker_fee + (trade_size * settlement_data))
         seller_change = Decimal(
-            scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_data))
+            scaled_trade_value - (trade_infra_fee + trade_liq_fee + trade_maker_fee) - (trade_size * settlement_data)
+        )
     else:
-        trade_maker_fee = int(trade_buyer_fees['makerFee'])
-        trade_infra_fee = int(trade_buyer_fees['infrastructureFee'])
-        trade_liq_fee = int(trade_buyer_fees['liquidityFee'])
+        trade_maker_fee = int(trade_buyer_fees["makerFee"])
+        trade_infra_fee = int(trade_buyer_fees["infrastructureFee"])
+        trade_liq_fee = int(trade_buyer_fees["liquidityFee"])
         buyer_change = Decimal(scaled_trade_value + trade_infra_fee + trade_liq_fee + trade_maker_fee) * -1
         seller_change = Decimal(scaled_trade_value + (trade_maker_fee))
     return buyer_change, seller_change
 
 
 def FindTradeInEventBus(
-        context,
-        trdsList,
-        bOrdId=None,
-        sOrdId=None,
-        buyer=None,
-        seller=None,
-        bmkrFee=None,
-        binfraFee=None,
-        bliqFee=None,
-        smkrFee=None,
-        sinfraFee=None,
-        sliqFee=None,
-        price=None,
-        size=None,
+    context,
+    trdsList,
+    bOrdId=None,
+    sOrdId=None,
+    buyer=None,
+    seller=None,
+    bmkrFee=None,
+    binfraFee=None,
+    bliqFee=None,
+    smkrFee=None,
+    sinfraFee=None,
+    sliqFee=None,
+    price=None,
+    size=None,
 ):
     for trade_str in trdsList:
         trade = json.loads(trade_str, object_hook=lambda d: SimpleNamespace(**d))
@@ -1459,6 +1369,24 @@ def FindTradeInEventBus(
         if tr.buyOrder == bOrdId:
             if context["pubkeys"][seller] == tr.seller:
                 if TradeStreamCheck(
+                    context,
+                    tr,
+                    buyer,
+                    seller,
+                    price,
+                    size,
+                    bmkrFee,
+                    binfraFee,
+                    bliqFee,
+                    smkrFee,
+                    sinfraFee,
+                    sliqFee,
+                ):
+                    return True
+        elif sOrdId:
+            if tr.sellOrder == sOrdId:
+                if context["pubkeys"][buyer] == tr.buyer:
+                    if TradeStreamCheck(
                         context,
                         tr,
                         buyer,
@@ -1471,24 +1399,6 @@ def FindTradeInEventBus(
                         smkrFee,
                         sinfraFee,
                         sliqFee,
-                ):
-                    return True
-        elif sOrdId:
-            if tr.sellOrder == sOrdId:
-                if context["pubkeys"][buyer] == tr.buyer:
-                    if TradeStreamCheck(
-                            context,
-                            tr,
-                            buyer,
-                            seller,
-                            price,
-                            size,
-                            bmkrFee,
-                            binfraFee,
-                            bliqFee,
-                            smkrFee,
-                            sinfraFee,
-                            sliqFee,
                     ):
                         return True
     if sOrdId:
@@ -1500,24 +1410,18 @@ def FindTradeInEventBus(
 
 def GetLPResponseData(lp):
     assert len(lp["liquidityProvisions"]) > 0, "No Liquidity Provision returned by API"
-    sellordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["sells"]]
-    ]
-    buyordIds = [
-        y["orderId"] for y in [x for x in lp["liquidityProvisions"]['edges'][0]['node']["buys"]]
-    ]
+    sellordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["sells"]]]
+    buyordIds = [y["orderId"] for y in [x for x in lp["liquidityProvisions"]["edges"][0]["node"]["buys"]]]
     return {
         "sells": sellordIds,
         "buys": buyordIds,
-        "status": lp["liquidityProvisions"]['edges'][0]['node']["status"],
+        "status": lp["liquidityProvisions"]["edges"][0]["node"]["status"],
     }
 
 
 def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
     state = None
-    logging.info(
-        f"Using MarketDataByIDRequest to get state reqd={reqd_state} {get_market_data(marketId=marketId)}"
-    )
+    logging.info(f"Using MarketDataByIDRequest to get state reqd={reqd_state} {get_market_data(marketId=marketId)}")
     now = time.time()
     c = 0
     while state != reqd_state and now + 10 > time.time():
@@ -1535,21 +1439,20 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
         return
 
     # handle market data state exception
-    logging.info(
-        f"[Market state mismatch] failed to reach {reqd_state=} dumping all data...."
-    )
+    logging.info(f"[Market state mismatch] failed to reach {reqd_state=} dumping all data....")
 
     market_details = get_market(marketId=marketId)
     market_details_trading_mode = market_details["tradingMode"]
     logging.info(f"get_market {market_details_trading_mode} {market_details}")
 
     # wait 10s to collect all marketdata events and check last row
-    md_events = utils.scan_events('BUS_EVENT_TYPE_MARKET_DATA', marketId=marketId)  # run full 10s
+    md_events = utils.scan_events("BUS_EVENT_TYPE_MARKET_DATA", marketId=marketId)  # run full 10s
     last_md_event = md_events.pop()
-    last_market_data_event_trading_mode_found = json.loads(last_md_event)['marketData']['marketTradingMode']
-    last_market_data_event_block_found = json.loads(last_md_event)['id']
+    last_market_data_event_trading_mode_found = json.loads(last_md_event)["marketData"]["marketTradingMode"]
+    last_market_data_event_block_found = json.loads(last_md_event)["id"]
     logging.info(
-        f"[Market state mismatch] market_data event->{last_market_data_event_block_found} {last_market_data_event_trading_mode_found=} {last_md_event}")
+        f"[Market state mismatch] market_data event->{last_market_data_event_block_found} {last_market_data_event_trading_mode_found=} {last_md_event}"
+    )
 
     logging.info(f"[Market state mismatch] These orders are still persistent on book")
     orders = GetOrdersByMarket(marketId)
@@ -1573,16 +1476,12 @@ def order_by_id(ord_Id, timeout=30):
         try:
             response = api.grpc_stub_trd_data_v2.GetOrder(request)
         except grpc.RpcError:
-            logging.info(
-                f"OrderByID response not ready yet, order ID: {ord_Id}"
-            )
+            logging.info(f"OrderByID response not ready yet, order ID: {ord_Id}")
             time.sleep(1)
             continue
         else:
             break
-    assert (
-            response is not None
-    ), f"Unable to retrieve OrderByMarketAndID response for order: {ord_Id}"
+    assert response is not None, f"Unable to retrieve OrderByMarketAndID response for order: {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
 
@@ -1595,7 +1494,7 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
     else:
         path_value = str(market_details[param])
 
-    logging.info(f'{market_id=} and {market_details=}')
+    logging.info(f"{market_id=} and {market_details=}")
     logging.info(f"Param value is currently: {path_value}")
 
     start = time.time()
@@ -1605,38 +1504,40 @@ def wait_for_market_details_update(market_id, param, exp_value, timeout=10):
             path_value = reduce(dict.get, param, market_details)
         else:
             path_value = param
-        if str(path_value) == str(exp_value): break
+        if str(path_value) == str(exp_value):
+            break
         logging.info(f"Market param {param} is currently: {path_value=}")
         time.sleep(0.2)
     assert str(path_value) == str(
-        exp_value), f"Unable to match market param '{path_value=} with expected value {exp_value}"
+        exp_value
+    ), f"Unable to match market param '{path_value=} with expected value {exp_value}"
 
 
 def wait_for_market_data_update(market_id, param, exp_value: str, timeout=10):
     market_data = get_market_data(market_id)
-    logging.info(f'Market with id: {market_id} and data: {market_data}')
+    logging.info(f"Market with id: {market_id} and data: {market_data}")
     logging.info(f"Market param {param} is currently: {market_data[param]}")
     start = time.time()
     while time.time() <= start + timeout and market_data[param] != exp_value:
         time.sleep(0.2)
         market_data = get_market_data(market_id)
-        if market_data[param] == exp_value: break
+        if market_data[param] == exp_value:
+            break
         logging.info(f"Market param {param} is currently: {market_data[param]}")
-    assert market_data[
-               param] == exp_value, f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
+    assert (
+        market_data[param] == exp_value
+    ), f"Unable to match market param '{market_data[param]}' with expected value {exp_value}"
 
 
 def get_orders_by_side(order_list, order_side):
     filter_value_side_list = [order_side]
-    orders_by_side = list(
-        filter(lambda d: d['side'] in filter_value_side_list, order_list))
+    orders_by_side = list(filter(lambda d: d["side"] in filter_value_side_list, order_list))
     return orders_by_side
 
 
 def get_orders_by_price(order_list, order_price):
     filter_value_price_list = [order_price]
-    orders_by_price = list(
-        filter(lambda d: d['price'] in filter_value_price_list, order_list))
+    orders_by_price = list(filter(lambda d: d["price"] in filter_value_price_list, order_list))
     return orders_by_price
 
 
@@ -1646,7 +1547,8 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
     market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
 
     logging.info(
-        f'Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}')
+        f"Market with id: {market_id} has the following {order_side} orders with price={order_price}: {market_orders_by_side_and_price}"
+    )
     logging.info(f"Market orders count by side and price is currently: {len(market_orders_by_side_and_price)}")
 
     start = time.time()
@@ -1656,12 +1558,15 @@ def wait_for_orders_count(market_id, exp_count, order_side=None, order_price=Non
         market_orders_by_side = get_orders_by_side(market_orders, order_side)
         market_orders_by_side_and_price = get_orders_by_price(market_orders_by_side, order_price)
 
-        if market_orders_by_side_and_price == exp_count: break
+        if market_orders_by_side_and_price == exp_count:
+            break
         logging.info(
-            f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}")
+            f"Market {order_side} and price {order_price} orders count is currently: {len(market_orders_by_side_and_price)}"
+        )
 
-    assert len(
-        market_orders_by_side_and_price) == exp_count, f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
+    assert (
+        len(market_orders_by_side_and_price) == exp_count
+    ), f"Unable to match orders by side={order_side} and price={order_price} count of '{len(market_orders_by_side_and_price)}' with expected value {exp_count}"
 
 
 def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=False):
@@ -1734,25 +1639,19 @@ def mdata_sub(marketId):  # not used anywhere
 
 
 def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):  # not used anywhere
-    accounts_sub_req = trd_v2.ObserveAccountsRequest(
-        market_id=market, party_id=pubKey, asset_id=asset
-    )
+    accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset_id=asset)
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
     return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=20)
 
 
 def marginlevs_sub(market, pubKey):  # not used anywhere
-    margins_sub_req = trd_v2.ObserveAccountsRequest(
-        market_id=market, party_id=pubKey
-    )
+    margins_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey)
 
     return api.grpc_stub_trd_data_v2.ObserveAccounts(margins_sub_req, timeout=15)
 
 
 def acc_sub(market, pubKey, asset, accttype):  # not used anywhere
-    accounts_sub_req = trd_v2.ObserveAccountsRequest(
-        market_id=market, party_id=pubKey, asset_id=asset
-    )
+    accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset_id=asset)
     accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
     return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=40)
 
@@ -1800,11 +1699,12 @@ def apply_market_precision(market=None, price=None, market_precision=None, overr
         if override_market_precision is None:
             if market_precision is None:
                 market_details = get_market(marketId=market)
-                if market_details is None: return price
-                market_precision = market_details['decimalPlaces']
+                if market_details is None:
+                    return price
+                market_precision = market_details["decimalPlaces"]
         else:
             market_precision = override_market_precision
-        precision_price = ('%.{0}f'.format(market_precision) % float(price)).replace('.', '')
+        precision_price = ("%.{0}f".format(market_precision) % float(price)).replace(".", "")
         return int(precision_price)
     else:
         return None
@@ -1815,10 +1715,11 @@ def apply_position_precision(market, size=None):
         if market is None:
             return size
         market_details = get_market(marketId=market)
-        if market_details is None: return size
-        position_precision = market_details['positionDecimalPlaces']
+        if market_details is None:
+            return size
+        position_precision = market_details["positionDecimalPlaces"]
         if int(position_precision) >= 0:
-            precision_size = ('%.{0}f'.format(position_precision) % float(size)).replace('.', '')
+            precision_size = ("%.{0}f".format(position_precision) % float(size)).replace(".", "")
         else:
             precision_size = float(size) / 10 ** abs(int(position_precision))
         return int(precision_size)
@@ -1831,30 +1732,27 @@ def wait_for_trade(marketId, ord1, ord2, wait_time=30):
     now = time.time()
     logging.info(f"Waiting for orders to produce trade....")
     while now + wait_time > time.time():
-        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                                  search_list=[ord1, ord2],
-                                  rows_reqd=1)
+        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[ord1, ord2], rows_reqd=1)
         if len(trade) > 0:
             secs = time.time() - now
             logging.info(f"Trade found in {secs}s")
             break
     if len(trade) == 0:
-        logging.info('dump all orders for analysis as was unable to find trade')
+        logging.info("dump all orders for analysis as was unable to find trade")
         orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
-    assert len(
-        trade) > 0, f"Core did not match orders {ord1} {ord2} in {wait_time}s- trade missing"
+    assert len(trade) > 0, f"Core did not match orders {ord1} {ord2} in {wait_time}s- trade missing"
     logging.info(f"Trade confirmed for {ord1} {ord2}")
 
 
 def return_price_bounds(marketId):
     md = get_market_data(marketId=marketId)
     logging.info(f"price mon bounds {md}")
-    assert 'priceMonitoringBounds' in md, f"Market has no 'priceMonitoringBounds' data?"
-    bounds = md['priceMonitoringBounds'][0]
-    maxValidPrice = bounds['maxValidPrice']
-    minValidPrice = bounds['minValidPrice']
+    assert "priceMonitoringBounds" in md, f"Market has no 'priceMonitoringBounds' data?"
+    bounds = md["priceMonitoringBounds"][0]
+    maxValidPrice = bounds["maxValidPrice"]
+    minValidPrice = bounds["minValidPrice"]
     return minValidPrice, maxValidPrice
 
 
@@ -1948,7 +1846,6 @@ def check_market_depth_response_elements(market_depth=None):
 
 
 class Position:
-
     def __init__(self, id, market_precision, position_precision):
         self.market_id = id
         self.open_volume: int = 0
@@ -1961,20 +1858,22 @@ class Position:
     ### Update the position for a given trade volume (signed, -ve is sold volume, +ve is bought) and price and print the record
     def update(self, traded_volume: int, traded_price: int) -> None:
 
-        traded_volume = traded_volume * (10 ** self.position_precision)
-        traded_price = traded_price * (10 ** self.market_precision)
+        traded_volume = traded_volume * (10**self.position_precision)
+        traded_price = traded_price * (10**self.market_precision)
 
         opened_volume, closed_volume = self.calculate_open_closed_volume(traded_volume)
         realised_pnl_delta = self.close(closed_volume, traded_price)
         self.open(opened_volume, traded_price)
         self.mtm(
-            mark_price=traded_price)  # note: in reality mark price will come from the market and may not be the price of the trade being processed
+            mark_price=traded_price
+        )  # note: in reality mark price will come from the market and may not be the price of the trade being processed
 
     ### Split the traded volume (signed, -ve is sold volume, +ve is bought) into position volume is closed (reduced absolute size) and opened (increases it)
     ### Note that if both opened and closed volume are non-zero, that means the position switched direction from long to short or vice versa.
     def calculate_open_closed_volume(self, traded_volume: int) -> Tuple[int, int]:
-        if self.open_volume != 0 and ((self.open_volume > 0) != (
-                traded_volume > 0)):  # If sign of open volume and traded volume differ then some volume has been closed
+        if self.open_volume != 0 and (
+            (self.open_volume > 0) != (traded_volume > 0)
+        ):  # If sign of open volume and traded volume differ then some volume has been closed
             closed_volume = self.open_volume if abs(traded_volume) > abs(self.open_volume) else -traded_volume
             return traded_volume + closed_volume, closed_volume
         return traded_volume, 0
@@ -1985,29 +1884,33 @@ class Position:
             return 0
         else:
             realised_pnl_delta = closed_volume * (
-                    self.product_value(traded_price) - self.product_value(self.average_entry_price))
+                self.product_value(traded_price) - self.product_value(self.average_entry_price)
+            )
             self.realised_pnl = self.realised_pnl + realised_pnl_delta
             self.open_volume -= closed_volume
             return realised_pnl_delta
 
     ### Process opened volume
     def open(self, opened_volume, traded_price):
-        self.average_entry_price = self.update_vwap(self.average_entry_price, self.open_volume, opened_volume,
-                                                    traded_price)
+        self.average_entry_price = self.update_vwap(
+            self.average_entry_price, self.open_volume, opened_volume, traded_price
+        )
         self.open_volume += opened_volume
 
     ### Mark the open position to market - update the unrealised PnL for a new mark price
     def mtm(self, mark_price: int) -> None:
-        self.unrealised_pnl = 0 if self.open_volume == 0 else self.open_volume * (
-                self.product_value(mark_price) - self.product_value(self.average_entry_price))
+        self.unrealised_pnl = (
+            0
+            if self.open_volume == 0
+            else self.open_volume * (self.product_value(mark_price) - self.product_value(self.average_entry_price))
+        )
 
     # Update a Volume Weighted Average Price without iterating over the input trades
     def update_vwap(self, vwap: float, volume: int, add_volume: int, add_price: int) -> int:
         if volume + add_volume == 0:
             return None
         else:
-            updated_vwap = (((0 if vwap == None else vwap) * volume) + (add_price * add_volume)) / (
-                    volume + add_volume)
+            updated_vwap = (((0 if vwap == None else vwap) * volume) + (add_price * add_volume)) / (volume + add_volume)
             return int(updated_vwap)
 
     # This would be the product.value() method on the product (for futures, value of one at price P == P)
@@ -2064,14 +1967,14 @@ def get_datanode_rest_api_market_data(market_id=None):
 
 
 def traders(
-        context,
-        count=1,
-        deposit=None,
-        update_balance=False,
-        asset_to_deposit="AssetID",
-        deposit_amount=100000000,
-        trader_type="traders",
-        new_trader_set=False,
+    context,
+    count=1,
+    deposit=None,
+    update_balance=False,
+    asset_to_deposit="AssetID",
+    deposit_amount=100000000,
+    trader_type="traders",
+    new_trader_set=False,
 ):
     if USE_CACHE:
         logging.warning(
@@ -2090,13 +1993,12 @@ def traders(
 
     if count <= len(context[trader_type]):
         if not update_balance:
-            logging.info(
-                f"Trader processing - returning {count} found {trader_type} list"
-            )
+            logging.info(f"Trader processing - returning {count} found {trader_type} list")
             return context[trader_type][:count]
         else:
             logging.info(
-                f"Trader processing - attempting trader balance top up {deposit_amount} for type {trader_type}")
+                f"Trader processing - attempting trader balance top up {deposit_amount} for type {trader_type}"
+            )
             deposit = True
     else:
         logging.info("Trader processing - didn't find enough traders. Adding more and topping up all traders.")
@@ -2110,9 +2012,7 @@ def traders(
     build_list = [(u, deposit_amount) for u in users_to_top_up]
     if deposit and asset_to_deposit:
         astsMod.deposit_assets(context, build_list, asset=asset_to_deposit)
-        logging.info(
-            f"Trader processing - {deposit_amount=} {context[asset_to_deposit]=} {users_to_top_up=}"
-        )
+        logging.info(f"Trader processing - {deposit_amount=} {context[asset_to_deposit]=} {users_to_top_up=}")
     else:
         logging.info(f"No deposit due to args: {(deposit, asset_to_deposit)}")
     logging.info(f"Trader processing - complete {build_list}")
@@ -2123,7 +2023,7 @@ def get_market_cumulative_trade_volume(market_id):
     market_cumulative_trade_volume = 0
     # Retrieve and store the market decimal places
     market_decimal_places = int(get_market(marketId=market_id)["decimalPlaces"])
-    market_scale_precision = 10 ** market_decimal_places
+    market_scale_precision = 10**market_decimal_places
     market_details = get_market(marketId=market_id)
     market_settlement_asset = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
     settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=market_settlement_asset)["details"]["quantum"])
@@ -2133,7 +2033,8 @@ def get_market_cumulative_trade_volume(market_id):
 
     for trade in market_trades:
         market_cumulative_trade_volume = market_cumulative_trade_volume + (
-                int(trade["size"]) / market_scale_precision * int(trade["price"]) / market_scale_precision)
+            int(trade["size"]) / market_scale_precision * int(trade["price"]) / market_scale_precision
+        )
 
     logging.info(f"Calculated market cumulative trade volume is {market_cumulative_trade_volume}")
     market_cumulative_trade_volume = market_cumulative_trade_volume * settlement_asset_quantum
@@ -2150,7 +2051,8 @@ def calculate_market_threshold_value(market_id):
     # Retrieve the rewards.marketCreationQuantumMultiple network param for calcs
     market_quantum_multiple = int(networkMod.return_network_param("rewards.marketCreationQuantumMultiple"))
     logging.info(
-        f"Market Creation Quantum multiple param rewards.marketCreationQuantumMultiple value is {market_quantum_multiple} ")
+        f"Market Creation Quantum multiple param rewards.marketCreationQuantumMultiple value is {market_quantum_multiple} "
+    )
     # Market threshold is the product of settlement quantum and network param rewards.marketCreationQuantumMultiple
     market_threshold = settlement_asset_quantum * market_quantum_multiple
     logging.info(f"Calculated market threshold for rewards payout is {market_threshold}")
@@ -2160,7 +2062,7 @@ def calculate_market_threshold_value(market_id):
 def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
     trades = []
     for o in orders:
-        order_id = ordersMod.Get_Order_ByRef(o[0])['id']
+        order_id = ordersMod.Get_Order_ByRef(o[0])["id"]
         request = trd_v2.ListTradesRequest(order_id=order_id)
         now = time.time()
         logging.info(f"Waiting for orders to produce trade....")
@@ -2169,14 +2071,14 @@ def get_trade_for_orders(orders: list, expected_orders=True, wait_time=5):
                 response = api.grpc_stub_trd_data_v2.ListTrades(request)
                 trade_json = json.loads(MessageToJson(response, including_default_value_fields=True))
                 if len(trade_json) > 0:
-                    trades.append(trade_json['trades']['edges'][0]['node'])
+                    trades.append(trade_json["trades"]["edges"][0]["node"])
                     break
             except:
                 continue
     if len(trades) == 0 and expected_orders is True:
         utils.find_tx_errors(orders)
         raise AssertionError(f"No trades found for orders {orders}")
-    trades = [i for n, i in enumerate(trades) if i not in trades[n + 1:]]
+    trades = [i for n, i in enumerate(trades) if i not in trades[n + 1 :]]
     return trades
 
 
@@ -2185,7 +2087,7 @@ def get_trade_values(market_id):
     Return totalled trade value amounts across all market trades
     """
     trades = GetTradesForMarket(market_id)
-    trade_value_total = sum([int(tr['price']) * int(tr['size']) for tr in trades])
+    trade_value_total = sum([int(tr["price"]) * int(tr["size"]) for tr in trades])
     return trade_value_total
 
 
@@ -2194,7 +2096,7 @@ def wait_for_mtm_timestamp_to_be(market, value, timeout=5):
     while time.time() <= now + timeout:
         try:
             market_data = get_market_data(market)
-            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10 ** 9)
+            mtm_timestamp = int(int(market_data["nextMarkToMarket"]) / 10**9)
             if mtm_timestamp == value:
                 return
         except:

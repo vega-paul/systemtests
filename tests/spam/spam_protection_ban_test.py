@@ -32,30 +32,35 @@ from tests.spam.spam_test import setup_spam_proposer
 api = get_api()
 
 
-@pytest.mark.parametrize("epoch_length, ban_duration, sleep_time", [
-    ('200s', 30, 2),
-])
+@pytest.mark.parametrize(
+    "epoch_length, ban_duration, sleep_time",
+    [
+        ("200s", 30, 2),
+    ],
+)
 @pytest.mark.spam
 @pytest.mark.network_infra
 @pytest.mark.pow
-def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(context, market, epoch_length, ban_duration, sleep_time):
+def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
+    context, market, epoch_length, ban_duration, sleep_time
+):
     """
     Linking too many transactions to the same block is detected and leads to a blocking of that account
     (if the increasing difficulty is turned off) (0072-SPPW-003)
     """
 
-
     # Create a trader to pump in the orders
-    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type='valid_proposer')
+    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type="valid_proposer")
 
     spam_pow_transaction_per_block = 2
-    governMod.param_change(context=settings.context, keyChange="spam.pow.numberOfTxPerBlock",
-                           valChange=spam_pow_transaction_per_block)
+    governMod.param_change(
+        context=settings.context, keyChange="spam.pow.numberOfTxPerBlock", valChange=spam_pow_transaction_per_block
+    )
 
     pow_difficulty_param_value = 0
-    governMod.param_change(context=settings.context, keyChange="spam.pow.increaseDifficulty",
-                           valChange=str(pow_difficulty_param_value))
-
+    governMod.param_change(
+        context=settings.context, keyChange="spam.pow.increaseDifficulty", valChange=str(pow_difficulty_param_value)
+    )
 
     retries = 2
     try_count = 1
@@ -65,31 +70,37 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(co
     ban_timestamp = time.time()
     while try_count <= retries and not success:
         ban_timestamp = time.time()
-        logging.info(f'Trying for the {try_count=} time.')
+        logging.info(f"Trying for the {try_count=} time.")
         pool = utils.return_pool(workers=4)
-        for _ in range (0,4):
+        for _ in range(0, 4):
             workers.append(pool.apply_async(func=submit_transaction_to_node))
         # result = [p.get() for p in workers]
         # logging.info(f'{result=}')
         for w in workers:
             tx_hashes = w.get()
-        logging.info(f'{tx_hashes=}')
+        logging.info(f"{tx_hashes=}")
 
         ebus_evnts = utils.scan_events(
             busEventTypeDict.get("TxErrEvent")["Name"],
             search_list=["Vote on Proposal - party is banned from sending transactions"],
             tmout=time.time() + 10,
         )
-        logging.info(f'Found event: {ebus_evnts=}')
+        logging.info(f"Found event: {ebus_evnts=}")
 
         if ebus_evnts != []:
             logging.info(
-                f"{json.loads(ebus_evnts[0]).get('txErrEvent').get('errMsg') == 'Vote on Proposal - party is banned from sending transactions'=}")
-            success = json.loads(ebus_evnts[0]).get('txErrEvent').get('errMsg') == 'Vote on Proposal - party is banned from sending transactions'
+                f"{json.loads(ebus_evnts[0]).get('txErrEvent').get('errMsg') == 'Vote on Proposal - party is banned from sending transactions'=}"
+            )
+            success = (
+                json.loads(ebus_evnts[0]).get("txErrEvent").get("errMsg")
+                == "Vote on Proposal - party is banned from sending transactions"
+            )
 
         if success:
             ban_timestamp = time.time()
-            logging.info(f'Success is: {success} and new ban time is: {datetime.utcfromtimestamp(ban_timestamp).strftime("%Y-%m-%dT%H:%M:%SZ")}')
+            logging.info(
+                f'Success is: {success} and new ban time is: {datetime.utcfromtimestamp(ban_timestamp).strftime("%Y-%m-%dT%H:%M:%SZ")}'
+            )
 
         try_count += 1
         # Wait for a couple of blocks to prevent overlap
@@ -98,16 +109,27 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(co
     assert success, f"Failed to achieve ban."
 
     # logging.info(f'entering poll_until_ban_expires: {poll_until_ban_expires=}')
-    poll_until_ban_expires(context=settings.context, ban_duration=ban_duration, epoch_length=epoch_length, ban_timestamp=ban_timestamp, proposer=settings.context["valid_proposer"][0][0])
+    poll_until_ban_expires(
+        context=settings.context,
+        ban_duration=ban_duration,
+        epoch_length=epoch_length,
+        ban_timestamp=ban_timestamp,
+        proposer=settings.context["valid_proposer"][0][0],
+    )
 
 
-@pytest.mark.parametrize("epoch_length, ban_duration, sleep_time", [
-    ('200s', 30, 2),
-])
+@pytest.mark.parametrize(
+    "epoch_length, ban_duration, sleep_time",
+    [
+        ("200s", 30, 2),
+    ],
+)
 @pytest.mark.spam
 @pytest.mark.pow
 @pytest.mark.network_infra
-def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(context, market, epoch_length, ban_duration, sleep_time):
+def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(
+    context, market, epoch_length, ban_duration, sleep_time
+):
     """
     Linking too many transactions with a low difficulty level to a block is detected and leads to blocking of the account
     (if increasing difficulty is turned on) (0072-SPPW-004)
@@ -115,16 +137,18 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
     order_range = 4
     retries = 5
     # Create a trader to pump in the orders
-    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type='spam_trader_1')
+    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type="spam_trader_1")
 
     # Update the required network params for the test
     spam_pow_transaction_per_block = 3
-    governMod.param_change(context=settings.context, keyChange="spam.pow.numberOfTxPerBlock",
-                           valChange=str(spam_pow_transaction_per_block))
+    governMod.param_change(
+        context=settings.context, keyChange="spam.pow.numberOfTxPerBlock", valChange=str(spam_pow_transaction_per_block)
+    )
 
     pow_difficulty_param_value = 1
-    governMod.param_change(context=settings.context, keyChange="spam.pow.increaseDifficulty",
-                           valChange=str(pow_difficulty_param_value))
+    governMod.param_change(
+        context=settings.context, keyChange="spam.pow.increaseDifficulty", valChange=str(pow_difficulty_param_value)
+    )
 
     # Retrieve and store key data that's required for the proof of work calculation
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
@@ -153,27 +177,38 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
             tx_id_list.append(tx_id)
             logging.info(f"Transaction ID is {tx_id}")
             # Perform proof of work calculations to get the nonce value
-            nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                                    hashFunction="sha3_24_rounds", exact_nonce=True)
+            nonce, hash_data = Wallet.proof_of_work(
+                blockHash=block_hash,
+                txID=tx_id,
+                difficulty=pow_difficulty,
+                hashFunction="sha3_24_rounds",
+                exact_nonce=True,
+            )
             nonce_list.append(nonce)
 
         transaction_hash = []
         order_reference = f"spam-order-{uuid.uuid4()}-"
         for i in range(order_range):
-            input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(context=settings.context,
-                                                                                     block_height=block_height,
-                                                                                     chain_id=chain_id,
-                                                                                     txn_type_to_prepare="ORDER",
-                                                                                     order_ref=order_reference+str(i))
+            input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+                context=settings.context,
+                block_height=block_height,
+                chain_id=chain_id,
+                txn_type_to_prepare="ORDER",
+                order_ref=order_reference + str(i),
+            )
 
             # Generate the signature for the input data
-            base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+            base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
             r = wcli.signtx(base64_input_data, pub_key)
             hex_signature = json.loads(r.text)["hexSignature"]
 
-            resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature,
-                                             pub_key=pub_key, tx_id=tx_id_list[i],
-                                             nonce=nonce_list[i])
+            resp = Wallet.submit_transaction(
+                input_data=input_data,
+                signature=hex_signature,
+                pub_key=pub_key,
+                tx_id=tx_id_list[i],
+                nonce=nonce_list[i],
+            )
             logging.info(f"Tran No {i} Resp code is {resp.code} Resp is {resp}")
             transaction_hash.append(str(resp.tx_hash))
 
@@ -182,7 +217,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
         # Iterate and count the number of valid orders that have made to the block
         valid_orders_count = 0
         for i in range(order_range):
-            order = ordersMod.Get_Order_ByRef(ref_id=order_reference+str(i), timeout=3, assert_response=False)
+            order = ordersMod.Get_Order_ByRef(ref_id=order_reference + str(i), timeout=3, assert_response=False)
             logging.info(f"Order details are {order}")
             if order != {}:
                 valid_orders_count += 1
@@ -194,16 +229,24 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(con
             continue
 
         # Assert if the total number of transactions is equal to the network param
-        logging.info(f'{valid_orders_count=}')
-        logging.info(f'{spam_pow_transaction_per_block=}')
-        assert valid_orders_count == spam_pow_transaction_per_block, f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
+        logging.info(f"{valid_orders_count=}")
+        logging.info(f"{spam_pow_transaction_per_block=}")
+        assert (
+            valid_orders_count == spam_pow_transaction_per_block
+        ), f"Expected {spam_pow_transaction_per_block} orders , received {valid_orders_count} orders"
         test_success = True
         break
 
     if not test_success:
         assert False, f"Test failure due to test unable to submit all orders in the same block"
 
-    poll_until_ban_expires(context=settings.context, ban_duration=ban_duration, epoch_length=epoch_length, ban_timestamp=ban_timestamp, proposer=settings.context["spam_trader_1"][0])
+    poll_until_ban_expires(
+        context=settings.context,
+        ban_duration=ban_duration,
+        epoch_length=epoch_length,
+        ban_timestamp=ban_timestamp,
+        proposer=settings.context["spam_trader_1"][0],
+    )
 
 
 def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, proposer):
@@ -226,43 +269,50 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
         # calculate elapsed time from when the ban started
         elapsed_since_ban = time.time() - ban_timestamp
         logging.info(
-            f'Waiting for ban at {formatted_ban_timestamp} period started at {formatted_now} of {ban_duration} sec - elapsed {elapsed_since_ban} - to expire at {formatted_expire_time}.')
+            f"Waiting for ban at {formatted_ban_timestamp} period started at {formatted_now} of {ban_duration} sec - elapsed {elapsed_since_ban} - to expire at {formatted_expire_time}."
+        )
 
-        wallet_exception = ordersMod.limit_order_submit(context,
-                                                        market=context["MarketID"],
-                                                        size=6,
-                                                        price=1000,
-                                                        side="Sell",
-                                                        trader=proposer,
-                                                        tforce="GTC",
-                                                        confirm_order=False,
-                                                        ord_ref='spam_final'
-                                                        )
-        logging.info(f'wallet exception is {wallet_exception=}')
+        wallet_exception = ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=6,
+            price=1000,
+            side="Sell",
+            trader=proposer,
+            tforce="GTC",
+            confirm_order=False,
+            ord_ref="spam_final",
+        )
+        logging.info(f"wallet exception is {wallet_exception=}")
         if wallet_exception != '{"error":"party is banned from sending transactions"}':
             exit_timestamp = time.time()
-            logging.info(f'Exited while at elapsed {elapsed_since_ban} - with expired ban at {formatted_expire_time}.')
+            logging.info(f"Exited while at elapsed {elapsed_since_ban} - with expired ban at {formatted_expire_time}.")
             break
         utils.wait_next_block()
 
     # log and assert that when exiting the banned loop minus when the ban started is just about the ban duration
     logging.info(
-        f'{ban_duration=} - 5 < exit_timestamp - ban_timestamp = {exit_timestamp - ban_timestamp} < {ban_duration=} + 5')
+        f"{ban_duration=} - 5 < exit_timestamp - ban_timestamp = {exit_timestamp - ban_timestamp} < {ban_duration=} + 5"
+    )
     logging.info(
-        f'{epoch_length=}, {ban_duration=}, ban_timestamp:{datetime.utcfromtimestamp(ban_timestamp).strftime(fmt)}, exit_timestamp:{datetime.utcfromtimestamp(exit_timestamp).strftime(fmt)}')
-    assert ban_duration - 5 < exit_timestamp - ban_timestamp < ban_duration + 5, f'Ban duration not according to formula: ban_duration - 5 < exit_timestamp - ban_timestamp < ban_duration + 5'
+        f"{epoch_length=}, {ban_duration=}, ban_timestamp:{datetime.utcfromtimestamp(ban_timestamp).strftime(fmt)}, exit_timestamp:{datetime.utcfromtimestamp(exit_timestamp).strftime(fmt)}"
+    )
+    assert (
+        ban_duration - 5 < exit_timestamp - ban_timestamp < ban_duration + 5
+    ), f"Ban duration not according to formula: ban_duration - 5 < exit_timestamp - ban_timestamp < ban_duration + 5"
 
     # Now that ban is over, check and ensure the party can successfully place transactions
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=7,
-                                 price=1000,
-                                 side="Sell",
-                                 trader=proposer,
-                                 tforce="GTC",
-                                 confirm_order=True,
-                                 ord_ref='order_after_ban'
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=7,
+        price=1000,
+        side="Sell",
+        trader=proposer,
+        tforce="GTC",
+        confirm_order=True,
+        ord_ref="order_after_ban",
+    )
 
 
 def scenario_achieved(pool_wallet_response):
@@ -278,10 +328,10 @@ def scenario_achieved(pool_wallet_response):
     while time.time() < now + 2:
         blocks = []
         for w in pool_wallet_response:
-            if 'txHash' in w:
-                tx_hash = w['txHash']
+            if "txHash" in w:
+                tx_hash = w["txHash"]
                 if tendermint.transaction_in_block(tx_hash):
-                    blocks.append(int(tendermint.return_tm_details(tx_hash)['height']))
+                    blocks.append(int(tendermint.return_tm_details(tx_hash)["height"]))
         if len(blocks) == 0:
             logging.info(f"Transactions not yet in block. Waiting.")
             time.sleep(0.2)
@@ -305,9 +355,12 @@ def scenario_achieved(pool_wallet_response):
             logging.info(f"Case achieved, 3 proposals in second block: {blocks}")
             return True
         # Any other cases, try again for a moment, it may become clearer.
-        logging.info(f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again.")
+        logging.info(
+            f"Not sure what happened yet, got these blocks {blocks} for the transactions. Sleep and try again."
+        )
         time.sleep(0.2)
     return False
+
 
 def submit_transaction_to_node():
     # Retrieve and store key data that's required for the proof of work calculation
@@ -319,7 +372,7 @@ def submit_transaction_to_node():
     transaction_type = "vote_submission"
     transaction = commands_protos.VoteSubmission(
         value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24"
+        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24",
     )
 
     transaction_info = {transaction_type: transaction}
@@ -328,8 +381,9 @@ def submit_transaction_to_node():
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                            hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
@@ -337,7 +391,7 @@ def submit_transaction_to_node():
     input_data = transaction_proto.InputData(
         nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -348,7 +402,7 @@ def submit_transaction_to_node():
     pub_key = settings.context["valid_proposer"][0][1]
 
     # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
@@ -369,16 +423,11 @@ def submit_transaction_to_node():
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Then submit the request - currently causes an INTERNAL-ERROR which I suspect is because
     # the junk signature won't verify. This is a bug, it should return a valid SubmitTransactionReponse

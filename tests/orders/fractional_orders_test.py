@@ -13,8 +13,7 @@ from modules.utils import utils
 import settings
 
 
-
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def fractional_asset(context):
     new_asset = astsMod.create_asset(context)
     return new_asset
@@ -22,13 +21,13 @@ def fractional_asset(context):
 
 @pytest.mark.full
 @pytest.mark.fractional_orders
-@pytest.mark.parametrize('size, price, market_decimals, position_decimals', [
-    (0.46, 500.00089, 5, 3),
-    (1.46119, 1000.010842, 6, 5),
-    (0.01, 1000.99, 5, 2),
-    (30, 500.00089, 5, -1)
-])
-def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractional_asset, size, market_decimals, position_decimals, price):
+@pytest.mark.parametrize(
+    "size, price, market_decimals, position_decimals",
+    [(0.46, 500.00089, 5, 3), (1.46119, 1000.010842, 6, 5), (0.01, 1000.99, 5, 2), (30, 500.00089, 5, -1)],
+)
+def test_fractional_order_size_is_calculated_with_pdp(
+    context, proposer, fractional_asset, size, market_decimals, position_decimals, price
+):
     """
     0052-FPOS-001 - All proposed markets will have a decimal places property available via the API ()
     0052-FPOS-002 - An order created on the client with a price of 1 results in an order being created with a price of 1 * 10^[Market.DecimalPlaces]
@@ -42,23 +41,31 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
 
     initial_buy, initial_sell = accountsMod.get_balances(traders, "General", asset=fractional_asset)
 
-    oracle = governMod.Oracle(context=context,
-                              public_key=proposer,
-                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                              settlement_condition="GtThan",
-                              settlement_value="0",
-                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                              termination_value="True"
-                              )
+    oracle = governMod.Oracle(
+        context=context,
+        public_key=proposer,
+        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+        settlement_condition="GtThan",
+        settlement_value="0",
+        termination_key_name="oracle.test.termination" + utils.stringRand(5),
+        termination_value="True",
+    )
     # propose market
-    _market = governMod.Market(context, proposer=proposer, assetId=fractional_asset, oracle=oracle, dec=market_decimals, pos_dec=position_decimals)
+    _market = governMod.Market(
+        context,
+        proposer=proposer,
+        assetId=fractional_asset,
+        oracle=oracle,
+        dec=market_decimals,
+        pos_dec=position_decimals,
+    )
     _market.propose(proposer)
 
     # get precisions for further reference
     market_data = marketsTrading.get_market(_market.id)
-    position_decimal_places = int(market_data['positionDecimalPlaces'])
-    market_decimal_places = int(market_data['decimalPlaces'])
-    asset_precision = int(astsMod.get_asset_by_id(context['AssetID'])['details']['decimals'])
+    position_decimal_places = int(market_data["positionDecimalPlaces"])
+    market_decimal_places = int(market_data["decimalPlaces"])
+    asset_precision = int(astsMod.get_asset_by_id(context["AssetID"])["details"]["decimals"])
 
     ask = price
     order1ref, order1id = ordersMod.limit_order_submit(
@@ -74,8 +81,8 @@ def test_fractional_order_size_is_calculated_with_pdp(context, proposer, fractio
     # 0052-FPOS-001
     # 0052-FPOS-002
     order = ordersMod.Get_Order_ByRef(order1ref)
-    assert int(order['price']) == ask * 10**market_decimal_places
-    assert int(order['size']) == size * 10**position_decimal_places
+    assert int(order["price"]) == ask * 10**market_decimal_places
+    assert int(order["size"]) == size * 10**position_decimal_places
 
     # check allocated margin for the active order
     accountsMod.wait_for_balances_greater([traders[0]], [0], type="Margin", asset=fractional_asset, market=_market.id)

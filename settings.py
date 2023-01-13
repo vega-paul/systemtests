@@ -42,8 +42,8 @@ VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
 # Need to know where vega binary lives to be able to use VEGACAPSULE.
 sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
-VEGACAPSULE_NET_ADDR = os.getenv('VEGACAPSULE_NET_ADDR', '')
-VEGA_POOL_ADDR = '0' * 64
+VEGACAPSULE_NET_ADDR = os.getenv("VEGACAPSULE_NET_ADDR", "")
+VEGA_POOL_ADDR = "0" * 64
 INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad913f93d47ac"
 INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d"
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
@@ -51,16 +51,14 @@ GLOBAL_REWARDS_ACCOUNT_NUMBER = "00000000000000000000000000000000000000000000000
 
 
 # Override solc_binary path before we attempt to import it in networkMod.
-solc_binary_path=f"{ROOT_DIR}/solc_binary"
+solc_binary_path = f"{ROOT_DIR}/solc_binary"
 if not os.path.exists(solc_binary_path):
     os.mkdir(solc_binary_path)
 os.environ["SOLCX_BINARY_PATH"] = solc_binary_path
 
 
-
 def check_network(net_host, port=3003):
-    s = socket.socket(socket.AF_INET,
-                      socket.SOCK_STREAM)
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.connect((net_host, int(port)))
         s.shutdown(2)
@@ -75,7 +73,7 @@ def get_wallet_service_grpc_hosts():
     """
     network_cfg = os.path.join(WALLET_SERVICE_HOME, "config.toml")
     logging.info(f"looking for wallet network config at {network_cfg}")
-    nodes = toml.load(network_cfg)['API']['GRPC']['Hosts']
+    nodes = toml.load(network_cfg)["API"]["GRPC"]["Hosts"]
     logging.info(f"wallet service is talking to hosts {nodes}")
     return nodes
 
@@ -83,23 +81,22 @@ def get_wallet_service_grpc_hosts():
 def get_base_urls():
     ports_definition = {}
     wallet_service_grpc_hosts = []
-    network_addr = '127.0.0.1'
-    ganache_addr = '127.0.0.1'
-    if (len(VEGACAPSULE_NET_ADDR) > 0):
+    network_addr = "127.0.0.1"
+    ganache_addr = "127.0.0.1"
+    if len(VEGACAPSULE_NET_ADDR) > 0:
         print(f"INFO: Using VEGACAPSULE_NET_ADDR: {VEGACAPSULE_NET_ADDR}")
         network_addr = VEGACAPSULE_NET_ADDR.strip()
         # Patch for WSL2. This is required because ganache is working in different
         # network than rest of the vega network because of docker.
-        ganache_addr = '127.0.0.1' if check_network('127.0.0.1', 8545) else network_addr
-    elif check_network('127.0.0.1'):
+        ganache_addr = "127.0.0.1" if check_network("127.0.0.1", 8545) else network_addr
+    elif check_network("127.0.0.1"):
         print("INFO: Detected network running on address 127.0.0.1")
-        network_addr = '127.0.0.1'
+        network_addr = "127.0.0.1"
         ganache_addr = network_addr
-    elif check_network('host.docker.internal'):
+    elif check_network("host.docker.internal"):
         print("INFO: Detected network running on address host.docker.internal")
-        network_addr = 'host.docker.internal'
+        network_addr = "host.docker.internal"
         ganache_addr = network_addr
-
 
     if MAINNET_TEST_CASE:
         # The mainnet port definition. To see more details read the documentation in the
@@ -135,15 +132,13 @@ def get_base_urls():
         ports_definition = {
             "data_grpc_node": 3000 + (offset * 10) + 7,
             "data_gql_node": 3000 + (offset * 10) + 8,
-            "data_rest_url":  3000 + (offset * 10) + 9,
+            "data_rest_url": 3000 + (offset * 10) + 9,
             "core_grpc_node": 3002,
             "core_rest_url": 3003,
             "tendermint_node": 26607,
             "walletserver": 1789,
             "faucetserver": 1790,
         }
-
-
 
     urls = {
         "data_grpc_node": f"{network_addr}:{ports_definition['data_grpc_node']}",
@@ -160,7 +155,7 @@ def get_base_urls():
         "smart_contracts": f"http://is-it-anywhere-used???",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
         "local_vegatools": f"{network_addr}:{ports_definition['data_grpc_node']}",
-        "clef":f"http://{ganache_addr}:8553",
+        "clef": f"http://{ganache_addr}:8553",
         "network_addr": network_addr,
         "wallet_service_grpc_hosts": wallet_service_grpc_hosts,
     }
@@ -196,19 +191,19 @@ def setup_base_urls():
 def good_wallet_pass():
     return get_base_url()["walletpass"]
 
+
 api_v2_url = "/api/v2"
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
 # Unless we're testing mainnet case, we should find addresses.json
 logging.warning(f"Checking for MAINNET_TEST_CASE: {os.getenv('MAINNET_TEST_CASE')}")
 if not MAINNET_TEST_CASE:
-    assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
+    assert (
+        ERC20_CONTRACT_ADDRESS_FILE.is_file()
+    ), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 
 # Validator Node constants
-VALIDATOR_CONSTANTS = {
-    "validator_node0_wallet": "nodewallet0",
-    "validator_node0_nodewallet_pass": "w4ll3t-p4ssphr4e3"
-}
+VALIDATOR_CONSTANTS = {"validator_node0_wallet": "nodewallet0", "validator_node0_nodewallet_pass": "w4ll3t-p4ssphr4e3"}
 
 
 def get_vegatools():
@@ -303,9 +298,7 @@ statusDict = {
     },
     "PartiallyFilled": {
         "Val": vega_pb2.Order.Status.STATUS_PARTIALLY_FILLED,
-        "Name": vega_pb2.Order.Status.Name(
-            vega_pb2.Order.Status.STATUS_PARTIALLY_FILLED
-        ),
+        "Name": vega_pb2.Order.Status.Name(vega_pb2.Order.Status.STATUS_PARTIALLY_FILLED),
     },
     "Parked": {
         "Val": vega_pb2.Order.Status.STATUS_PARKED,
@@ -354,45 +347,31 @@ peggOrdRef = {
 tifDict = {
     "Unspecified": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_UNSPECIFIED,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_UNSPECIFIED
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_UNSPECIFIED),
     },
     "GTC": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTC,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTC
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTC),
     },
     "GTT": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTT,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTT
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTT),
     },
     "IOC": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_IOC,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_IOC
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_IOC),
     },
     "FOK": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_FOK,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_FOK
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_FOK),
     },
     "GFA": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFA,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFA
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFA),
     },
     "GFN": {
         "Val": vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFN,
-        "Name": vega_pb2.Order.TimeInForce.Name(
-            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFN
-        ),
+        "Name": vega_pb2.Order.TimeInForce.Name(vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFN),
     },
 }
 
@@ -422,48 +401,34 @@ tradeTypeDict = {
     },
     "CloseOutGood": {
         "Val": vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_GOOD,
-        "Name": vega_pb2.Trade.Type.Name(
-            vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_GOOD
-        ),
+        "Name": vega_pb2.Trade.Type.Name(vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_GOOD),
     },
     "CloseOutBad": {
         "Val": vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_BAD,
-        "Name": vega_pb2.Trade.Type.Name(
-            vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_BAD
-        ),
+        "Name": vega_pb2.Trade.Type.Name(vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_BAD),
     },
 }
 
 tradingModeDict = {
     "Unspecified": {
         "Val": markets_pb2.Market.TradingMode.TRADING_MODE_UNSPECIFIED,
-        "Name": markets_pb2.Market.TradingMode.Name(
-            markets_pb2.Market.TradingMode.TRADING_MODE_UNSPECIFIED
-        ),
+        "Name": markets_pb2.Market.TradingMode.Name(markets_pb2.Market.TradingMode.TRADING_MODE_UNSPECIFIED),
     },
     "Continuous": {
         "Val": markets_pb2.Market.TradingMode.TRADING_MODE_CONTINUOUS,
-        "Name": markets_pb2.Market.TradingMode.Name(
-            markets_pb2.Market.TradingMode.TRADING_MODE_CONTINUOUS
-        ),
+        "Name": markets_pb2.Market.TradingMode.Name(markets_pb2.Market.TradingMode.TRADING_MODE_CONTINUOUS),
     },
     "BatchAuction": {
         "Val": markets_pb2.Market.TradingMode.TRADING_MODE_BATCH_AUCTION,
-        "Name": markets_pb2.Market.TradingMode.Name(
-            markets_pb2.Market.TradingMode.TRADING_MODE_BATCH_AUCTION
-        ),
+        "Name": markets_pb2.Market.TradingMode.Name(markets_pb2.Market.TradingMode.TRADING_MODE_BATCH_AUCTION),
     },
     "OpenAuction": {
         "Val": markets_pb2.Market.TradingMode.TRADING_MODE_OPENING_AUCTION,
-        "Name": markets_pb2.Market.TradingMode.Name(
-            markets_pb2.Market.TradingMode.TRADING_MODE_OPENING_AUCTION
-        ),
+        "Name": markets_pb2.Market.TradingMode.Name(markets_pb2.Market.TradingMode.TRADING_MODE_OPENING_AUCTION),
     },
     "MonitorAuction": {
         "Val": markets_pb2.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION,
-        "Name": markets_pb2.Market.TradingMode.Name(
-            markets_pb2.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION
-        ),
+        "Name": markets_pb2.Market.TradingMode.Name(markets_pb2.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION),
     },
 }
 
@@ -502,9 +467,7 @@ marketStateDict = {
     },
     "Terminated": {
         "Val": markets_pb2.Market.State.STATE_TRADING_TERMINATED,
-        "Name": markets_pb2.Market.State.Name(
-            markets_pb2.Market.State.STATE_TRADING_TERMINATED
-        ),
+        "Name": markets_pb2.Market.State.Name(markets_pb2.Market.State.STATE_TRADING_TERMINATED),
     },
     "Settled": {
         "Val": markets_pb2.Market.State.STATE_SETTLED,
@@ -538,9 +501,7 @@ auctionTriggerDict = {
 accTypeDict = {
     "Unspecified": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED,
-        "Name": vega_pb2.AccountType.Name(
-            vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED
-        ),
+        "Name": vega_pb2.AccountType.Name(vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED),
     },
     "Insurance": {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_INSURANCE,
@@ -619,21 +580,15 @@ txferTypeDict = {
     },
     "InfraPayFee": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
-        "Name": vega_pb2.TransferType.Name(
-            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY
-        ),
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY),
     },
     "InfraDistFee": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE,
-        "Name": vega_pb2.TransferType.Name(
-            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE
-        ),
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE),
     },
     "LiqDistFee": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE,
-        "Name": vega_pb2.TransferType.Name(
-            vega_pb2.TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE
-        ),
+        "Name": vega_pb2.TransferType.Name(vega_pb2.TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE),
     },
     "LiqPayFee": {
         "Val": vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
@@ -707,9 +662,7 @@ orderErrorDict = {
     },
     "InvalidExpiryDateTime": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_INVALID_EXPIRATION_DATETIME,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_INVALID_EXPIRATION_DATETIME
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_INVALID_EXPIRATION_DATETIME),
     },
     "SelfTrading": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_SELF_TRADING,
@@ -717,9 +670,7 @@ orderErrorDict = {
     },
     "InsufficientFeeFunds": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES),
     },
     "IncorrectMarketType": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_INCORRECT_MARKET_TYPE,
@@ -731,39 +682,27 @@ orderErrorDict = {
     },
     "GFNDuringAuction": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION),
     },
     "GFADuringContinuous": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_CANNOT_SEND_GFA_ORDER_DURING_CONTINUOUS_TRADING),
     },
     "NoAmendGFAorGFN": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN),
     },
     "IOCDuringAuction": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION),
     },
     "FOKDuringAuction": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION),
     },
     "InsufficientAssets": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE,
-        "Name": vega_pb2.OrderError.Name(
-            vega_pb2.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE
-        ),
+        "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE),
     },
     "MarketClosed": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_MARKET_CLOSED,
@@ -772,7 +711,7 @@ orderErrorDict = {
     "TooManyPeggedOrders": {
         "Val": vega_pb2.OrderError.ORDER_ERROR_TOO_MANY_PEGGED_ORDERS,
         "Name": vega_pb2.OrderError.Name(vega_pb2.ORDER_ERROR_TOO_MANY_PEGGED_ORDERS),
-    }
+    },
 }
 
 proposalErrDict = {
@@ -826,9 +765,7 @@ proposalErrDict = {
     },
     "MissingERC20Address": {
         "Val": gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
-        "Name": gov.ProposalError.Name(
-            gov.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS
-        ),
+        "Name": gov.ProposalError.Name(gov.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS),
     },
     "InvalidAsset": {
         "Val": gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
@@ -847,9 +784,7 @@ proposalErrDict = {
 busEventTypeDict = {
     "Unspecified": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_UNSPECIFIED
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_UNSPECIFIED),
     },
     "All": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ALL,
@@ -865,51 +800,35 @@ busEventTypeDict = {
     },
     "MarketCreated": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_MARKET_CREATED
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_MARKET_CREATED),
     },
     "MarketUpdated": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_UPDATED,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_MARKET_UPDATED
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_MARKET_UPDATED),
     },
     "MarketData": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_MARKET_DATA
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_MARKET_DATA),
     },
     "MarginLevs": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_MARGIN_LEVELS
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_MARGIN_LEVELS),
     },
     "OracleData": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORACLE_DATA,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_ORACLE_DATA
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORACLE_DATA),
     },
     "OracleSpec": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORACLE_SPEC,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_ORACLE_SPEC
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ORACLE_SPEC),
     },
     "PositionRes": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_POSITION_RESOLUTION
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_POSITION_RESOLUTION),
     },
     "PositionSettle": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_SETTLE_POSITION
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_SETTLE_POSITION),
     },
     "Proposal": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
@@ -937,9 +856,7 @@ busEventTypeDict = {
     },
     "Distressed": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_SETTLE_DISTRESSED
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_SETTLE_DISTRESSED),
     },
     "Trade": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRADE,
@@ -947,15 +864,11 @@ busEventTypeDict = {
     },
     "Transfer": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_TRANSFER,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_TRANSFER
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_TRANSFER),
     },
     "Txfer": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_LEDGER_MOVEMENTS,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_LEDGER_MOVEMENTS
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_LEDGER_MOVEMENTS),
     },
     "Order": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ORDER,
@@ -963,15 +876,11 @@ busEventTypeDict = {
     },
     "LiqProvision": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_LIQUIDITY_PROVISION),
     },
     "RiskFactor": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_RISK_FACTOR
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_RISK_FACTOR),
     },
     "Deposit": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
@@ -979,51 +888,35 @@ busEventTypeDict = {
     },
     "Withdrawal": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_WITHDRAWAL
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_WITHDRAWAL),
     },
     "NetworkParam": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_NETWORK_PARAMETER
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_NETWORK_PARAMETER),
     },
     "EpochUpdate": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_EPOCH_UPDATE,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_EPOCH_UPDATE
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_EPOCH_UPDATE),
     },
     "Staking": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_STAKE_LINKING,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_STAKE_LINKING
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_STAKE_LINKING),
     },
     "Delegation": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_DELEGATION_BALANCE,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_DELEGATION_BALANCE
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_DELEGATION_BALANCE),
     },
     "KeyRotation": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_KEY_ROTATION,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_KEY_ROTATION
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_KEY_ROTATION),
     },
     "EthereumKeyRotation": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION),
     },
     "Rewards": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
-        "Name": events_pb2.BusEventType.Name(
-            events_pb2.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT
-        ),
+        "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT),
     },
     "ERC20SignerEvent": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT,
@@ -1036,155 +929,109 @@ busEventTypeDict = {
     "ERC20SignerRemoveEvent": {
         "Val": events_pb2.BusEventType.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED,
         "Name": events_pb2.BusEventType.Name(events_pb2.BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED),
-    }
+    },
 }
 
 liqProvisionDict = {
     "Unspecified": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_UNSPECIFIED,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_UNSPECIFIED
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_UNSPECIFIED),
     },
     "Active": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_ACTIVE,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_ACTIVE
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_ACTIVE),
     },
     "Stopped": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_STOPPED,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_STOPPED
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_STOPPED),
     },
     "Cancelled": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_CANCELLED,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_CANCELLED
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_CANCELLED),
     },
     "Rejected": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_REJECTED,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_REJECTED
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_REJECTED),
     },
     "Undeployed": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED),
     },
     "Pending": {
         "Val": vega_pb2.LiquidityProvision.Status.STATUS_PENDING,
-        "Name": vega_pb2.LiquidityProvision.Status.Name(
-            vega_pb2.LiquidityProvision.Status.STATUS_PENDING
-        ),
+        "Name": vega_pb2.LiquidityProvision.Status.Name(vega_pb2.LiquidityProvision.Status.STATUS_PENDING),
     },
 }
 
 oraclePropKeyType = {
     "Unspecified": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_UNSPECIFIED,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_UNSPECIFIED
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_UNSPECIFIED),
     },
     "Empty": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_EMPTY,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_EMPTY
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_EMPTY),
     },
     "Integer": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_INTEGER,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_INTEGER
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_INTEGER),
     },
     "String": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_STRING,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_STRING
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_STRING),
     },
     "Boolean": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_BOOLEAN,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_BOOLEAN
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_BOOLEAN),
     },
     "Decimal": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_DECIMAL,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_DECIMAL
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_DECIMAL),
     },
     "Timestamp": {
         "Val": spec_pb2.PropertyKey.Type.TYPE_TIMESTAMP,
-        "Name": spec_pb2.PropertyKey.Type.Name(
-            spec_pb2.PropertyKey.Type.TYPE_TIMESTAMP
-        ),
+        "Name": spec_pb2.PropertyKey.Type.Name(spec_pb2.PropertyKey.Type.TYPE_TIMESTAMP),
     },
 }
 oracleCondOper = {
     "Unspecified": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_UNSPECIFIED,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_UNSPECIFIED
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_UNSPECIFIED),
     },
     "Equals": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_EQUALS,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_EQUALS
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_EQUALS),
     },
     "GtThan": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN),
     },
     "GtThanEqual": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL),
     },
     "LessThan": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_LESS_THAN,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_LESS_THAN
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_LESS_THAN),
     },
     "LessThanEqual": {
         "Val": spec_pb2.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL,
-        "Name": spec_pb2.Condition.Operator.Name(
-            spec_pb2.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL
-        ),
+        "Name": spec_pb2.Condition.Operator.Name(spec_pb2.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL),
     },
 }
 
 DataSourceSpecStatus = {
     "Unspecified": {
         "Val": data_source.DataSourceSpec.Status.STATUS_UNSPECIFIED,
-        "Name": data_source.DataSourceSpec.Status.Name(
-            data_source.DataSourceSpec.Status.STATUS_UNSPECIFIED
-        ),
+        "Name": data_source.DataSourceSpec.Status.Name(data_source.DataSourceSpec.Status.STATUS_UNSPECIFIED),
     },
     "Active": {
         "Val": data_source.DataSourceSpec.Status.STATUS_ACTIVE,
-        "Name": data_source.DataSourceSpec.Status.Name(
-            data_source.DataSourceSpec.Status.STATUS_ACTIVE
-        ),
+        "Name": data_source.DataSourceSpec.Status.Name(data_source.DataSourceSpec.Status.STATUS_ACTIVE),
     },
     "Deactivated": {
         "Val": data_source.DataSourceSpec.Status.STATUS_DEACTIVATED,
-        "Name": data_source.DataSourceSpec.Status.Name(
-            data_source.DataSourceSpec.Status.STATUS_DEACTIVATED
-        ),
+        "Name": data_source.DataSourceSpec.Status.Name(data_source.DataSourceSpec.Status.STATUS_DEACTIVATED),
     },
 }
 
@@ -1193,22 +1040,24 @@ vegaNodeSignatureKind = {
         "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED,
         "Name": validator_commands_pb2.NodeSignatureKind.Name(
             validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_ADDED
-        )
+        ),
     },
     "REMOVE_ERC20_SIGNER": {
         "Val": validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED,
         "Name": validator_commands_pb2.NodeSignatureKind.Name(
             validator_commands_pb2.NodeSignatureKind.NODE_SIGNATURE_KIND_ERC20_MULTISIG_SIGNER_REMOVED
-        )
+        ),
     },
 }
 
 
-network_params = 'app_state.network_parameters'
-test_level_param_changes = 'param_changes'
+network_params = "app_state.network_parameters"
+test_level_param_changes = "param_changes"
 
 
 context = None
+
+
 def get_context():
     return context
 

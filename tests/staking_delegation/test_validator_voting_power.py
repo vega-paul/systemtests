@@ -5,7 +5,8 @@ from modules.networkMod import networkMod
 from modules.networkMod.networkMod import get_network_param
 from modules.utils import utils
 
-epoch_len = '20s'
+epoch_len = "20s"
+
 
 @pytest.mark.votingpower
 @pytest.mark.network_infra
@@ -28,16 +29,15 @@ def test_validators_delegating_to_other_validators(context):
 
     # First get Node details
     node_details = networkMod.get_node_details()
-    first_node_id = node_details[0]['id']
+    first_node_id = node_details[0]["id"]
     node_count = len(node_details)
     pool = utils.return_pool(workers=node_count)
 
     for idx, node_detail in enumerate(node_details):
         if idx == 4:
-            pool.apply_async(networkMod.self_delegate, (context, node_detail['id'], 1000, False, None, first_node_id))
+            pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False, None, first_node_id))
         else:
-            pool.apply_async(networkMod.self_delegate,
-                                            (context, node_detail['id'], 1000, False))
+            pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False))
 
     pool.close()
     pool.join()
@@ -67,14 +67,14 @@ def test_validators_delegating_same_epoch(context):
     networkMod.all_nodes_remove_self_stake()
     utils.pause_until_new_epoch()
 
-    #self delegate and undelegate to all nodes same epoch
+    # self delegate and undelegate to all nodes same epoch
     networkMod.all_nodes_self_delegate(context, tokens=1000)
     networkMod.all_nodes_undelegate()
 
-    #wait for the next epoch
+    # wait for the next epoch
     utils.pause_until_new_epoch()
 
-    #Check that Tendermint weights whereby validators would have equal voting power of 10
+    # Check that Tendermint weights whereby validators would have equal voting power of 10
     node_details = networkMod.get_node_details()
     for n in node_details:
         n_tm_pub_key = n["tmPubKey"]
@@ -84,7 +84,8 @@ def test_validators_delegating_same_epoch(context):
         tm_voting_power = networkMod.get_api_voting_power(tm_pub_key=n_tm_pub_key)
 
         logging.info(
-            f"Voting power of Tendermint Key {n_tm_pub_key=} in Tendermint - {tm_voting_power=} API - {n_performance_score=} * {n_stake_score=} = {n_voting_power=} - ")
+            f"Voting power of Tendermint Key {n_tm_pub_key=} in Tendermint - {tm_voting_power=} API - {n_performance_score=} * {n_stake_score=} = {n_voting_power=} - "
+        )
 
         assert n_voting_power == 10
 
@@ -108,28 +109,27 @@ def test_last_validator_late_self_stake(context):
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
 
-    #wait for the next epoch
+    # wait for the next epoch
     utils.pause_until_new_epoch()
     node_details = networkMod.get_node_details()
     node_count = len(node_details)
     pool = utils.return_pool(workers=node_count)
 
-    #give the first `4` validators `1000` of self-stake each. Give the last validator `0`.
+    # give the first `4` validators `1000` of self-stake each. Give the last validator `0`.
     node_details = networkMod.get_node_details()
     for idx, node_detail in enumerate(node_details):
         if idx == len(node_details) - 1:
             continue
         else:
-            pool.apply_async(networkMod.self_delegate,
-                                            (context, node_detail['id'], 1000, False))
+            pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False))
     pool.close()
     pool.join()
 
-    #wait for the delegation to become active in the next epoch
+    # wait for the delegation to become active in the next epoch
     utils.pause_until_new_epoch()
     # Check and assert the voting power
     check_validator_tendermint_voting_power()
-    networkMod.self_delegate(context=context, node_id=node_details[-1]['id'], tokens_to_stake=500)
+    networkMod.self_delegate(context=context, node_id=node_details[-1]["id"], tokens_to_stake=500)
     utils.pause_until_new_epoch()
     check_validator_tendermint_voting_power()
 
@@ -157,11 +157,10 @@ def test_validator_with_stake_but_not_all_delegated(context):
     node_count = len(node_details)
     pool = utils.return_pool(workers=node_count)
 
-
-    #self delegate the first n nodes
+    # self delegate the first n nodes
 
     for idx, node_detail in enumerate(node_details):
-        pool.apply_async(networkMod.self_delegate,(context, node_detail['id'], 1000, False, 500))
+        pool.apply_async(networkMod.self_delegate, (context, node_detail["id"], 1000, False, 500))
 
     pool.close()
     pool.join()
@@ -191,16 +190,15 @@ def test_validator_delegated_without_self_stake_or_self_delegate(context):
 
     node_details = networkMod.get_node_details()
     # parties delegations to nodes
-    min_stake_for_delegations = int(context[settings.network_params]['spam.protection.delegation.min.tokens'])
-    stake_holder_profiles = [
-        ('delegator', 1, min_stake_for_delegations * i) for i in range(1,5)]
+    min_stake_for_delegations = int(context[settings.network_params]["spam.protection.delegation.min.tokens"])
+    stake_holder_profiles = [("delegator", 1, min_stake_for_delegations * i) for i in range(1, 5)]
     stakeholders = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
 
     node_count = len(node_details)
     pool = utils.return_pool(workers=node_count)
     for idx, d in enumerate(stakeholders):
         stake_holder, pub_wallet, eth_account, tokens = d
-        pool.apply_async(networkMod.Delegate_Submission, (context, node_details[idx]['id'], stake_holder, tokens))
+        pool.apply_async(networkMod.Delegate_Submission, (context, node_details[idx]["id"], stake_holder, tokens))
 
     pool.close()
     pool.join()
@@ -263,11 +261,9 @@ def test_validator_non_uniform_delegation(context):
 
     for node_idx, n in enumerate(node_details):
         if node_idx == 0:
-            async_result = pool.apply_async(networkMod.self_delegate,
-                                            (context, n['id'], 500, False))
+            async_result = pool.apply_async(networkMod.self_delegate, (context, n["id"], 500, False))
         else:
-            async_result = pool.apply_async(networkMod.self_delegate,
-                                            (context, n['id'], 1000, False))
+            async_result = pool.apply_async(networkMod.self_delegate, (context, n["id"], 1000, False))
 
     pool.close()
     pool.join()
@@ -302,14 +298,15 @@ def test_validator_voting_power_zero_delegation_for_one_node(context):
     # Iterate through the node details and perform delegations to nodes
     tokens_to_delegate = 1000
     for node_idx, n in enumerate(node_details):
-        networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
+        networkMod.undelegate_all_existing_parties(context, node_id=n["id"])
         if node_idx != 0:
-            pool.apply_async(networkMod.self_delegate, (context, n['id'], int(tokens_to_delegate), False))
+            pool.apply_async(networkMod.self_delegate, (context, n["id"], int(tokens_to_delegate), False))
 
     pool.close()
     pool.join()
     # Check and assert the voting power
     check_validator_tendermint_voting_power()
+
 
 @pytest.fixture
 def redelegate(context):
@@ -320,6 +317,7 @@ def redelegate(context):
     yield
     logging.info("restoring networks delegations")
     networkMod.all_nodes_self_delegate(context)
+
 
 @pytest.mark.votingpower
 @pytest.mark.network_infra
@@ -340,7 +338,7 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
     networkMod.all_nodes_undelegate()
     networkMod.all_nodes_remove_self_stake()
 
-    utils.reset_epoch(context, epoch_len='60s')
+    utils.reset_epoch(context, epoch_len="60s")
 
     # First get Node details
     node_details = networkMod.get_node_details()
@@ -348,8 +346,8 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
 
     # Iterate through the node details and un delegate all tokens from all nodes
     for n in node_details:
-        networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
-        pool.apply_async(networkMod.self_delegate, (context, n['id'], 2000, False))
+        networkMod.undelegate_all_existing_parties(context, node_id=n["id"])
+        pool.apply_async(networkMod.self_delegate, (context, n["id"], 2000, False))
     pool.close()
     pool.join()
 
@@ -358,17 +356,17 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
 
     utils.pause_until_new_epoch()
 
-    networkMod.undelegate_all_existing_parties(context, node_id=n['id'])
+    networkMod.undelegate_all_existing_parties(context, node_id=n["id"])
     networkMod.all_nodes_remove_self_stake()
 
     pool = utils.return_pool(workers=len(node_details))
     for n in node_details:
-        pool.apply_async(networkMod.self_undelegate, (context, n['id'], 2000, False))
+        pool.apply_async(networkMod.self_undelegate, (context, n["id"], 2000, False))
     pool.close()
     pool.join()
 
     utils.pause_until_new_epoch()
-    #Check that Tendermint weights whereby validators would have equal voting power of 10
+    # Check that Tendermint weights whereby validators would have equal voting power of 10
     node_details = networkMod.get_node_details()
     for n in node_details:
         n_tm_pub_key = n["tmPubKey"]
@@ -378,10 +376,9 @@ def test_validator_voting_power_zero_delegations_all_nodes(context, redelegate):
         tm_voting_power = networkMod.get_api_voting_power(tm_pub_key=n_tm_pub_key)
 
         logging.info(
-            f"Voting power of Tendermint Key {n_tm_pub_key=} in Tendermint - {tm_voting_power=} API - {n_performance_score=} * {n_stake_score=} = {n_voting_power=} - ")
+            f"Voting power of Tendermint Key {n_tm_pub_key=} in Tendermint - {tm_voting_power=} API - {n_performance_score=} * {n_stake_score=} = {n_voting_power=} - "
+        )
         assert n_voting_power == 10
-
-
 
 
 def check_validator_tendermint_voting_power():
@@ -411,8 +408,9 @@ def check_validator_tendermint_voting_power():
             relative_percent_diff = 0
 
         assert relative_percent_diff < 1, f"Relative voting power difference is {relative_percent_diff=}"
-        logging.info(f"Relative voting power pecent diff {relative_percent_diff} Node Voting Power {n_voting_power} calculated Voting Power {calc_node_voting_power}")
-
+        logging.info(
+            f"Relative voting power pecent diff {relative_percent_diff} Node Voting Power {n_voting_power} calculated Voting Power {calc_node_voting_power}"
+        )
 
 
 def calculate_validator_voting_power(node_details):
@@ -421,22 +419,31 @@ def calculate_validator_voting_power(node_details):
         stake_score = float(node_detail["rankingScore"]["stakeScore"])
         performance_score = float(node_detail["rankingScore"]["performanceScore"])
 
-        total_stake = sum(map(int,[node["stakedTotal"] for node in node_details]))
+        total_stake = sum(map(int, [node["stakedTotal"] for node in node_details]))
         # Retrieve and store the networkMod params for validator score calculation for rewards
         # Minimum number of Validators
         min_val = float(get_network_param("reward.staking.delegation.minValidators").network_parameter.value)
         # Competition Level
         comp_level = float(get_network_param("reward.staking.delegation.competitionLevel").network_parameter.value)
         # Optimal stake multiplier
-        optimal_stake_multiplier = float(get_network_param("reward.staking.delegation.optimalStakeMultiplier").network_parameter.value)
-        validator_score, total_validator_score = get_validator_score(node_details=node_details, node_id=node_detail.get("id"), totalStake=total_stake, minVal=min_val,
-                                                                     numVall=len(node_details), compLevel=comp_level, optimal_stake_multiplier=optimal_stake_multiplier)
+        optimal_stake_multiplier = float(
+            get_network_param("reward.staking.delegation.optimalStakeMultiplier").network_parameter.value
+        )
+        validator_score, total_validator_score = get_validator_score(
+            node_details=node_details,
+            node_id=node_detail.get("id"),
+            totalStake=total_stake,
+            minVal=min_val,
+            numVall=len(node_details),
+            compLevel=comp_level,
+            optimal_stake_multiplier=optimal_stake_multiplier,
+        )
         node_voting_power = int((validator_score * performance_score) * 10000)
         node_voting_powers.append(node_voting_power)
 
     # normalise by sum of scores
     if sum(node_voting_powers) > 0:
-        normalised_voting_power = [(float(i) / sum(node_voting_powers))*10000 for i in node_voting_powers]
+        normalised_voting_power = [(float(i) / sum(node_voting_powers)) * 10000 for i in node_voting_powers]
     else:
         normalised_voting_power = [10] * len(node_details)
     return normalised_voting_power

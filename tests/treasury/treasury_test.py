@@ -22,7 +22,7 @@ def test_treasury_topup_via_erc_20_transfer(context):
         token,
         wallet_public_key=VEGA_POOL_ADDR,
         test_eth_account=rewards_eth_wallet,
-        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens)
+        no_of_tokens_to_mint_override=token.erc20_token_formatter(fixed=tokens),
     )
     _, asset_id = networkMod.return_VEGA_asset_details()
     scaled_balance = astsMod.scale_to_asset_decimal_places(asset_id, tokens)
@@ -50,16 +50,9 @@ def test_treasury_topup_via_deposit_to_normal_asset(context):
     initial_rewards_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
-    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
-                                        assetId=new_asset,
-                                        amount=top_up)
+    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR, assetId=new_asset, amount=top_up)
     # 0055-TREA-003
     # 0055-TREA-006
     # 0055-TREA-007
     final_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert final_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
-
-
-
-
-

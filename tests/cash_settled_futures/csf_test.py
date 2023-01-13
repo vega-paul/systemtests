@@ -30,18 +30,18 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 from settings import busEventTypeDict
 
 
-
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def csf_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope='module')
-def csf_proposer(context,
-                 available_stakeholders,
-                 csf_asset,
-                 ):
+@pytest.fixture(scope="module")
+def csf_proposer(
+    context,
+    available_stakeholders,
+    csf_asset,
+):
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(csf_asset)]
@@ -49,13 +49,14 @@ def csf_proposer(context,
     return prop
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope="function")
 def csf_traders(context):
-    yield marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', new_trader_set=True,
-                            deposit_amount=2000)
+    yield marketsTrading.traders(
+        context, count=2, deposit=True, trader_type="traders", new_trader_set=True, deposit_amount=2000
+    )
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def csf_asset(context):
     new_asset = astsMod.create_asset(context)
     return new_asset
@@ -69,14 +70,15 @@ def market_oracle(context, csf_proposer, csf_asset):
         oracle
         market_id
     """
-    oracle = governMod.Oracle(context,
-                              csf_proposer,
-                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                              settlement_condition="GtThanEqual",
-                              settlement_value="950",
-                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                              termination_value="True"
-                              )
+    oracle = governMod.Oracle(
+        context,
+        csf_proposer,
+        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+        settlement_condition="GtThanEqual",
+        settlement_value="950",
+        termination_key_name="oracle.test.termination" + utils.stringRand(5),
+        termination_value="True",
+    )
 
     _market = governMod.Market(context, proposer=csf_proposer, assetId=csf_asset, oracle=oracle)
     _market.propose(csf_proposer, state="Enacted")
@@ -113,24 +115,17 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
         tforce="GTC",
     )
     order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        size=1,
-        price=ask,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=market_id, size=1, price=ask, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)
 
-    buy_margin_post_trade, sell_margin_post_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                 type="Margin",
-                                                                 market=market_id)
-    buy_general_post_trade, sell_general_post_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                   type="General")
+    buy_margin_post_trade, sell_margin_post_trade = get_balances(
+        csf_traders, asset=csf_asset, type="Margin", market=market_id
+    )
+    buy_general_post_trade, sell_general_post_trade = get_balances(csf_traders, asset=csf_asset, type="General")
 
     assert buy_general_post_trade == buy_general_pre_trade + scaled_maker_fee - buy_margin_post_trade
     assert sell_general_post_trade == sell_general_pre_trade - scaled_taker_fee - sell_margin_post_trade
@@ -146,35 +141,31 @@ def test_mark_to_market_settlement(market_oracle, csf_traders, context, csf_asse
         tforce="GTC",
     )
     order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        size=1,
-        price=ask,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=market_id, size=1, price=ask, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order2ref)
 
     # Check *some* margin has been taken
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=csf_asset, market=market_id)
 
-    buy_margin_post_trade2, sell_margin_post_trade2 = get_balances(csf_traders, asset=csf_asset,
-                                                                   type="Margin",
-                                                                   market=market_id)
-    buy_general_post_trade2, sell_general_post_trade2 = get_balances(traders, asset=csf_asset,
-                                                                     type="General")
+    buy_margin_post_trade2, sell_margin_post_trade2 = get_balances(
+        csf_traders, asset=csf_asset, type="Margin", market=market_id
+    )
+    buy_general_post_trade2, sell_general_post_trade2 = get_balances(traders, asset=csf_asset, type="General")
 
-    assert buy_general_post_trade2 == buy_general_post_trade + scaled_maker_fee + buy_margin_post_trade - buy_margin_post_trade2
-    assert sell_general_post_trade2 == sell_general_post_trade + sell_margin_post_trade - scaled_taker_fee - sell_margin_post_trade2
+    assert (
+        buy_general_post_trade2
+        == buy_general_post_trade + scaled_maker_fee + buy_margin_post_trade - buy_margin_post_trade2
+    )
+    assert (
+        sell_general_post_trade2
+        == sell_general_post_trade + sell_margin_post_trade - scaled_taker_fee - sell_margin_post_trade2
+    )
 
 
 @pytest.mark.full
 @pytest.mark.csf
-@pytest.mark.parametrize('settlement_sent', [
-    'before_termination',
-    'after_termination'
-])
+@pytest.mark.parametrize("settlement_sent", ["before_termination", "after_termination"])
 def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_traders, settlement_sent):
     """
     0016-PFUT-008 - If multiple settlement messages received AFTER trading termination, FIRST VALUE settles the market
@@ -184,8 +175,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
     """
     oracle, market_id = market_oracle
     traders = csf_traders
-    buy_general_pre_trade, sell_general_pre_trade = get_balances(csf_traders, asset=csf_asset,
-                                                                 type="General")
+    buy_general_pre_trade, sell_general_pre_trade = get_balances(csf_traders, asset=csf_asset, type="General")
     bid = ask = 1000
 
     order1 = ordersMod.limit_order_submit(
@@ -198,13 +188,7 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
         tforce="GTC",
     )
     order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        size=1,
-        price=ask,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=market_id, size=1, price=ask, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
@@ -238,23 +222,29 @@ def test_settlement_trigger_priority(context, csf_asset, market_oracle, csf_trad
 
     # 0016-PFUT-011
     scaled_settlement_data = astsMod.scale_to_asset_decimal_places(csf_asset, good_settle_value, 5)
-    settlement_data_broadcast = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
-                                                   marketId=market_id,
-                                                   tmout=time.time() + 5,
-                                                   search_list=[f"\"{scaled_settlement_data}\""])
-    new_mark_price = f"\"markPrice\":\"{scaled_settlement_data}\""
+    settlement_data_broadcast = utils.scan_events(
+        busEventTypeDict.get("MarketData")["Name"],
+        marketId=market_id,
+        tmout=time.time() + 5,
+        search_list=[f'"{scaled_settlement_data}"'],
+    )
+    new_mark_price = f'"markPrice":"{scaled_settlement_data}"'
     for event in settlement_data_broadcast:
         if new_mark_price in event:
             logging.info(f"\nEvent bus settlement price message found: {event}")
         else:
             assert False, f"\nEvent bus doesn't contain the settlement price. Event bus: {settlement_data_broadcast}"
 
-    buyer_balance_delta = astsMod.scale_to_asset_decimal_places(asset=csf_asset,
-                                                                amount=good_settle_value - ask + maker_fee)
-    seller_balance_delta = astsMod.scale_to_asset_decimal_places(asset=csf_asset,
-                                                                 amount=bid - good_settle_value - taker_fee)
-    check_account_balances(traders=csf_traders,
-                     start_balances=[buy_general_pre_trade, sell_general_pre_trade],
-                     diff=[buyer_balance_delta, seller_balance_delta],
-                     wait=30,
-                     asset=csf_asset)
+    buyer_balance_delta = astsMod.scale_to_asset_decimal_places(
+        asset=csf_asset, amount=good_settle_value - ask + maker_fee
+    )
+    seller_balance_delta = astsMod.scale_to_asset_decimal_places(
+        asset=csf_asset, amount=bid - good_settle_value - taker_fee
+    )
+    check_account_balances(
+        traders=csf_traders,
+        start_balances=[buy_general_pre_trade, sell_general_pre_trade],
+        diff=[buyer_balance_delta, seller_balance_delta],
+        wait=30,
+        asset=csf_asset,
+    )

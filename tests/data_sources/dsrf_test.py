@@ -30,23 +30,24 @@ from modules.orderMod.ordersMod import WaitOrderFilled
 context = None
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def dsrf_asset(context):
     new_asset = astsMod.create_asset(context)
     return new_asset
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def dsrf_available_stakeholders(context):
     stakeholder_type = "valid_proposer"
     return networkMod.stakeholders(context, stakeholder_type, force_new=False)
 
 
-@pytest.fixture(scope='module')
-def dsrf_proposer(context,
-                  dsrf_available_stakeholders,
-                  dsrf_asset,
-                  ):
+@pytest.fixture(scope="module")
+def dsrf_proposer(
+    context,
+    dsrf_available_stakeholders,
+    dsrf_asset,
+):
     prop = dsrf_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(dsrf_asset)]
@@ -54,24 +55,21 @@ def dsrf_proposer(context,
     return prop
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def liq_prov(dsrf_asset):
     return marketsTrading.default_liq_profile(dsrf_asset)
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope="function")
 def dsrf_traders(context):
-    return marketsTrading.traders(context, count=2, deposit=True, trader_type='traders', deposit_amount=2000,
-                                  new_trader_set=True)
+    return marketsTrading.traders(
+        context, count=2, deposit=True, trader_type="traders", deposit_amount=2000, new_trader_set=True
+    )
 
 
 @pytest.mark.full
 @pytest.mark.oracles
-def test_mixed_oracles(context,
-                       dsrf_proposer,
-                       liq_prov,
-                       dsrf_traders,
-                       dsrf_asset):
+def test_mixed_oracles(context, dsrf_proposer, liq_prov, dsrf_traders, dsrf_asset):
     """
     Create two different oracles (external and internal) and propose two markets with the same filters
     0047-DSRF-001 - make sure both oracles filter out invalid data
@@ -79,14 +77,15 @@ def test_mixed_oracles(context,
     """
     proposer = dsrf_proposer
     traders = dsrf_traders[:2]
-    oracle1 = governMod.Oracle(context=context,
-                               public_key=proposer,
-                               settlement_key_name="oracle.test.settlement",
-                               settlement_condition="GtThanEqual",
-                               settlement_value="130",
-                               termination_key_name="oracle.test.termination",
-                               termination_value="True"
-                               )
+    oracle1 = governMod.Oracle(
+        context=context,
+        public_key=proposer,
+        settlement_key_name="oracle.test.settlement",
+        settlement_condition="GtThanEqual",
+        settlement_value="130",
+        termination_key_name="oracle.test.termination",
+        termination_value="True",
+    )
 
     _market1 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle1)
     _market1.propose(proposer, state="Enacted")
@@ -105,13 +104,7 @@ def test_mixed_oracles(context,
         tforce="GTC",
     )
     order2ref, order2id = ordersMod.limit_order_submit(
-        context,
-        market=_market1.id,
-        size=1,
-        price=1000,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=_market1.id, size=1, price=1000, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order2ref)
 
@@ -119,13 +112,14 @@ def test_mixed_oracles(context,
     time_delta = 30  # just enough to place a couple of orders and create a trade
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle2 = governMod.OracleInternal(context=context,
-                                       public_key=proposer,
-                                       termination_condition="GtThanEqual",
-                                       termination_value=trading_stamp,
-                                       settlement_condition="GtThanEqual",
-                                       settlement_value="130"
-                                       )
+    oracle2 = governMod.OracleInternal(
+        context=context,
+        public_key=proposer,
+        termination_condition="GtThanEqual",
+        termination_value=trading_stamp,
+        settlement_condition="GtThanEqual",
+        settlement_value="130",
+    )
 
     _market2 = governMod.Market(context, proposer=proposer, assetId=dsrf_asset, liqProv=liq_prov, oracle=oracle2)
     _market2.propose(proposer)
@@ -144,13 +138,7 @@ def test_mixed_oracles(context,
         tforce="GTC",
     )
     order4ref, order4id = ordersMod.limit_order_submit(
-        context,
-        market=_market2.id,
-        size=1,
-        price=100,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC"
+        context, market=_market2.id, size=1, price=100, side="Sell", trader=traders[1], tforce="GTC"
     )
     WaitOrderFilled(order4ref)
 

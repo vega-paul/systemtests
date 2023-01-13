@@ -1,6 +1,6 @@
-'''
+"""
 Test set for a core node's snapshotting functionality
-'''
+"""
 import json
 import logging
 import time
@@ -59,7 +59,7 @@ def test_snapshot_restore(context, with_new_node):
     0077-SNAP-002
     0077-SNAP-003
     A node will have a maximum amount of snapshots file on the filesystem
-    
+
     0077-SNAP-004
     The state of a node that is started from a snapshot should be identical to a node that had reached the same block height via replay.
     Note: this one is hard to verify in test and we rely on the node maintaining consensus to give us this confidence.
@@ -71,7 +71,7 @@ def test_snapshot_restore(context, with_new_node):
     governMod.param_change(context, "snapshot.interval.length", snapshot_interval)
 
     # set the number of snapshots the new node will keep so we can check it later
-    snapshots_to_keep = 3 
+    snapshots_to_keep = 3
     vega_config = new_node.read_vega_config()
     vega_config["Snapshot"]["KeepRecent"] = snapshots_to_keep
     new_node.write_vega_config(vega_config)
@@ -103,7 +103,7 @@ def test_snapshot_restore(context, with_new_node):
 
     # keep the new node running until it has generated enough snapshots for us to check
     utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep)
-    
+
     # check that the node is still in consensus
     new_node.wait_until_ready()
 
@@ -127,8 +127,10 @@ def assert_snapshot_restore(restored_node):
     logging.info(f"Making request to: {url}")
     resp = requests.get(url).json()
     assert "error" in resp, f"node restored from snapshot knows about block 1, it must have replayed"
-    assert "height 1 is not available" in resp["error"]['data'], f"unexpected error when querying tendermint block: {resp['error']['data']}"
-    
+    assert (
+        "height 1 is not available" in resp["error"]["data"]
+    ), f"unexpected error when querying tendermint block: {resp['error']['data']}"
+
 
 def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_snapshots_kept):
     """
@@ -139,11 +141,14 @@ def assert_snapshots_kept(restored_node, expected_snapshot_interval, expected_sn
     """
     snapshot_data = vega_tools_snapshot(restored_node.get_vega_home())
     snapshot_data = snapshot_data.get("snapshots", None)
-    
-    for data in snapshot_data: logging.info(data)
+
+    for data in snapshot_data:
+        logging.info(data)
     assert snapshot_data, f"{restored_node.get_name()}: snapshot_data does not exist"
-    assert len(snapshot_data) == expected_snapshots_kept, f"{restored_node.get_name()}: expected {expected_snapshots_kept} snapshots, got {len(snapshot_data)}"
-    
+    assert (
+        len(snapshot_data) == expected_snapshots_kept
+    ), f"{restored_node.get_name()}: expected {expected_snapshots_kept} snapshots, got {len(snapshot_data)}"
+
     # check the block-height difference of snapshots is exactly expected_snapshot_interval
     for current, next in zip(snapshot_data, snapshot_data[1:]):
         diff = current["height"] - next["height"]
@@ -207,11 +212,11 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node):
 
     # start the node
     logging.info(f"starting {new_node.get_name()}")
-    new_node.start(snapshot='statesync')
+    new_node.start(snapshot="statesync")
     new_node.wait_until_ready()
 
     # keep the new node running until it has generated enough snapshots
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep+1)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * snapshots_to_keep + 1)
     new_node.wait_until_ready()
 
     # restart the network from checkpoint
@@ -231,14 +236,12 @@ def test_snapshots_are_created_post_checkpoint_restore(context, with_new_node):
 
     # check node continues to produce snapshots after restore
     new_snapshots_to_keep = 3
-    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * new_snapshots_to_keep+1)
+    utils.pause_for_n_blocks(n_blocks=int(snapshot_interval) * new_snapshots_to_keep + 1)
     new_node.wait_until_ready()
 
     # stop the node and check the snapshots it has produced
     new_node.stop()
     assert_snapshots_kept(new_node, snapshot_interval, new_snapshots_to_keep)
-
-
 
 
 @pytest.mark.full
@@ -253,7 +256,7 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_pr
 
     new_node = with_new_node
     logging.info(f"starting {new_node.get_name()}")
-    new_node.start(snapshot='statesync')
+    new_node.start(snapshot="statesync")
     new_node.wait_until_ready()
 
     # Create a market
@@ -261,38 +264,37 @@ def test_snapshot_amend_when_in_auction(context, with_new_node, proposer, liq_pr
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id, keep_orders=True)
     mkt = marketsTrading.get_market(marketId=market.id)
-    assert mkt['tradingMode'] == 'TRADING_MODE_CONTINUOUS', f"expected market to be in mode TRADING_MODE_CONTINUOUS got {mkt['tradingMode']}"
+    assert (
+        mkt["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+    ), f"expected market to be in mode TRADING_MODE_CONTINUOUS got {mkt['tradingMode']}"
 
     # submit an order, this will be the one that we'll amend once we're back in an auction
-    _, order_id = ordersMod.limit_order_submit(context,
-                                                       market.id,
-                                                       size=10,
-                                                       price=1000,
-                                                       side="Buy",
-                                                       trader=proposer,
-                                                       tforce="GTC",
-                                                       )
-    
-
-
+    _, order_id = ordersMod.limit_order_submit(
+        context,
+        market.id,
+        size=10,
+        price=1000,
+        side="Buy",
+        trader=proposer,
+        tforce="GTC",
+    )
 
     # cancel all orders and plunge the market back into an auction
-    ordersMod.cancel_traders_orders(context, context['liquidity_providers'])
-    marketsTrading.market_check(market.id, reqd_state='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.cancel_traders_orders(context, context["liquidity_providers"])
+    marketsTrading.market_check(market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION")
 
     # amend the limit order
     ordersMod.amend_order(context, market.id, proposer, order_id, sizeDelta=10000)
     mkt = marketsTrading.get_market(marketId=market.id)
-    
+
     # ensure we have a snapshot with this state and restart a node from it
     snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
-    utils.pause_for_n_blocks(snapshot_interval+2)
+    utils.pause_for_n_blocks(snapshot_interval + 2)
 
     # restart the node from the snapshot
     new_node.stop()
     new_node.start(snapshot="local")
     new_node.wait_until_ready()
-
 
 
 @pytest.mark.snapshot
@@ -313,7 +315,7 @@ def test_snapshots_all_nodes_produce(context):
         snapshots_kept = max(vega_config["Snapshot"]["KeepRecent"], snapshots_kept)
 
     # wait until we have a fresh set of snapshots at this interval
-    utils.pause_for_n_blocks(snapshot_interval*snapshots_kept)
+    utils.pause_for_n_blocks(snapshot_interval * snapshots_kept)
 
     # stop the network so that we can probe the snapshot db
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
@@ -327,8 +329,6 @@ def test_snapshots_all_nodes_produce(context):
         network.Network.start_network_from_checkpoint(checkpoint_file)
 
 
-
-
 @pytest.mark.snapshot
 @pytest.mark.network_infra
 def test_snapshot_performance_scores_restored(context, with_new_data_node):
@@ -339,11 +339,11 @@ def test_snapshot_performance_scores_restored(context, with_new_data_node):
     epoch_length = 45
 
     new_node = with_new_data_node
-    new_node.start(snapshot=None) 
-    
+    new_node.start(snapshot=None)
+
     # shorter snapshot interval so we get one that lands in the epoch
     governMod.param_change(context, "snapshot.interval.length", 10)
-    utils.reset_epoch(context, epoch_len=str(epoch_length)+'s')
+    utils.reset_epoch(context, epoch_len=str(epoch_length) + "s")
     epoch_seq = networkMod.get_api_epoch_data()["seq"]
 
     new_node.wait_until_ready()
@@ -351,7 +351,7 @@ def test_snapshot_performance_scores_restored(context, with_new_data_node):
 
     # we need to stop the node in a quarter into the epoch with the aim it will be fully stopped (takes time in capsule) by the middle of the epoch
     logging.info(f"waiting {epoch_length//4} seconds for a quarter into the epoch")
-    time.sleep(epoch_length//4)
+    time.sleep(epoch_length // 4)
     new_node.stop(keep_pre_generated=True)
 
     # wait out the rest of the epoch
@@ -359,10 +359,11 @@ def test_snapshot_performance_scores_restored(context, with_new_data_node):
     end_block = networkMod.get_api_statistics().statistics.block_height
 
     # check the last block the data-node saw was within the epoch and then find a snapshot in the middle of the epoch
-    last_block = int(vega_datanode_last_block(new_node.get_datanode_home())['last_block'])
-    assert int(last_block) > start_block and int(last_block) < int(end_block), f"expected last datanode block to be int ({start_block}, {end_block}) but was {last_block}"
+    last_block = int(vega_datanode_last_block(new_node.get_datanode_home())["last_block"])
+    assert int(last_block) > start_block and int(last_block) < int(
+        end_block
+    ), f"expected last datanode block to be int ({start_block}, {end_block}) but was {last_block}"
     mid_epoch_height = find_mid_snapshot(new_node, start_block, end_block)
-   
 
     # set options to start the vega node from the mid epoch snapshot
     vega_config = new_node.read_vega_config()
@@ -379,7 +380,7 @@ def test_snapshot_performance_scores_restored(context, with_new_data_node):
 
     # get expected scores from the original datanode
     epoch_data = networkMod.get_api_epoch_data(id=int(epoch_seq))
-    expected_scores = {v['id']: v for v in epoch_data["validators"]}
+    expected_scores = {v["id"]: v for v in epoch_data["validators"]}
 
     # get scores from the snapshot restored datanode and check they are the same
     conn = new_node.datanode_connection()
@@ -387,11 +388,12 @@ def test_snapshot_performance_scores_restored(context, with_new_data_node):
     response = conn.GetEpoch(req)
     epoch_data = MessageToDict(response.epoch, including_default_value_fields=True)
 
-    for v in epoch_data['validators']:
-        expected = expected_scores[v['id']]['rewardScore']
-        have = v['rewardScore']
-        assert expected == v['rewardScore'], f"performance score mismatch with restored datanode, expected {expected} got {have}"
-
+    for v in epoch_data["validators"]:
+        expected = expected_scores[v["id"]]["rewardScore"]
+        have = v["rewardScore"]
+        assert (
+            expected == v["rewardScore"]
+        ), f"performance score mismatch with restored datanode, expected {expected} got {have}"
 
 
 def find_mid_snapshot(new_node, start_block, end_block):
@@ -408,11 +410,13 @@ def find_mid_snapshot(new_node, start_block, end_block):
 
     mid_snapshot = None
 
-    for height in sorted([int(s['height']) for s in snapshot_data]):
+    for height in sorted([int(s["height"]) for s in snapshot_data]):
         mid_snapshot = height
         if mid_snapshot > mid_epoch:
             break
 
     assert mid_snapshot is not None, f"could not find a snapshot between {start_block} and {end_block}"
-    assert mid_snapshot < int(end_block) and mid_snapshot > int(start_block), f"{mid_snapshot} is not in ({start_block}, {end_block})"
+    assert mid_snapshot < int(end_block) and mid_snapshot > int(
+        start_block
+    ), f"{mid_snapshot} is not in ({start_block}, {end_block})"
     return mid_snapshot

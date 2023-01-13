@@ -23,7 +23,7 @@ if __name__ == "__main__":
     # Sadly pytest inspects this file at some point, and imports it in such a way that we would otherwise break all
     # tests by attempting to point them at stagnet.
     os.environ["SMART_CONTRACTS_ADDRESSES"] = str(pathlib.Path(f"{current_dir}/addresses.json"))
-    with open(f"{current_dir}/eth_pr_key.txt", 'r') as pr_key_file:
+    with open(f"{current_dir}/eth_pr_key.txt", "r") as pr_key_file:
         eth_pr_key = pr_key_file.read().strip()
 
 logging.getLogger().setLevel(logging.INFO)
@@ -86,12 +86,12 @@ def generate_extra_wallets(wallet_dict):
 
 def read_wallet_ids():
     if WALLETS_PATH.exists():
-        with open(WALLETS_PATH, 'r') as walletfile:
+        with open(WALLETS_PATH, "r") as walletfile:
             return json.load(walletfile)
 
 
 def save_wallet_ids(wallets):
-    with open(WALLETS_PATH, 'w') as walletfile:
+    with open(WALLETS_PATH, "w") as walletfile:
         json.dump(wallets, walletfile, indent=4)
 
 
@@ -119,9 +119,7 @@ def arrange_library_env():
 
 def stake_vega_to_wallets(wallet_dict):
     # Library modules want a context object.
-    context = {
-        "pubkeys": wallet_dict
-    }
+    context = {"pubkeys": wallet_dict}
     staked_keys = {}
     i = 0
     for id, pubkey in wallet_dict.items():
@@ -135,7 +133,7 @@ def stake_vega_to_wallets(wallet_dict):
         # logging.info(f"{id} has vega balance: {vega_bal}")
 
         try:
-            stake_vega_to_wallet(pubkey, 1 * 10 ** 18)
+            stake_vega_to_wallet(pubkey, 1 * 10**18)
         except:
             logging.info(f"Successfully staked keys: {staked_keys}")
             raise
@@ -147,9 +145,7 @@ def stake_vega_to_wallets(wallet_dict):
 
 def ensure_wallets_delegated(wallet_dict):
     # Library modules want a context object.
-    context = {
-        "pubkeys": wallet_dict
-    }
+    context = {"pubkeys": wallet_dict}
     # Split delegation between two nodes, just to make things more interesting.
     # Vary the delegations too
     all_nodes = networkMod.get_node_details()
@@ -157,56 +153,46 @@ def ensure_wallets_delegated(wallet_dict):
         if pubkey in []:  # Can provide a list of pubkeys to skip if desired.
             continue
         nodes = random.choices(all_nodes, k=2)  # Delegate between two nodes.
-        n1_tokens = random.randint(0, 10) * 10 ** 17
-        networkMod.Delegate_Submission(context,
-                                        nodes[0].get("id"),
-                                        id,
-                                        str(n1_tokens))
-        networkMod.Delegate_Submission(context,
-                                        nodes[1].get("id"),
-                                        id,
-                                        str((1 * 10 ** 18) - n1_tokens))
+        n1_tokens = random.randint(0, 10) * 10**17
+        networkMod.Delegate_Submission(context, nodes[0].get("id"), id, str(n1_tokens))
+        networkMod.Delegate_Submission(context, nodes[1].get("id"), id, str((1 * 10**18) - n1_tokens))
 
 
 def validators_self_delegate():
     # Library modules want a context object.
-    context = {
-        "pubkeys": validator_wallets
-    }
+    context = {"pubkeys": validator_wallets}
     all_nodes = networkMod.get_node_details()
     for id, pubkey in validator_wallets.items():
-        no_tokens = 3000 * 10 ** 18
+        no_tokens = 3000 * 10**18
         for node in all_nodes:
             if node.get("pubKey") == pubkey:
-                networkMod.Delegate_Submission(context,
-                                                node.get("id"),
-                                                id,
-                                                str(no_tokens))
+                networkMod.Delegate_Submission(context, node.get("id"), id, str(no_tokens))
 
 
-def approve_tokens(no_tokens=100 * 10 ** 18):
+def approve_tokens(no_tokens=100 * 10**18):
     """Approves the use of this many tokens by this eth account, for other functions on this contract.
     Necessary for the eth account to be approved to use at least as many tokens as we plan to stake."""
     erc20_bridge = network.ERC20Bridge()
     # Approve the use of the tokens
-    approval_receipt = network.Token().approve_transaction(erc20_bridge.address,
-                                                 no_tokens,
-                                                 eth_account,
-                                                 eth_pr_key,
-                                                 timeout=10 * 60,
-                                                 )
+    approval_receipt = network.Token().approve_transaction(
+        erc20_bridge.address,
+        no_tokens,
+        eth_account,
+        eth_pr_key,
+        timeout=10 * 60,
+    )
     logging.info(approval_receipt)
 
 
-def stake_vega_to_wallet(wallet_pubkey, no_tokens=1 * 10 ** 18):
-    logging.info('Stake VEGA %s tokens to staking bridge for wallet %s' % (no_tokens, wallet_pubkey))
+def stake_vega_to_wallet(wallet_pubkey, no_tokens=1 * 10**18):
+    logging.info("Stake VEGA %s tokens to staking bridge for wallet %s" % (no_tokens, wallet_pubkey))
     stake_receipt = network.StakingBridge().stakeAssetToStakingBridge(
-                                                          no_tokens,
-                                                          wallet_pubkey,
-                                                          eth_account,
-                                                          eth_pr_key,
-                                                          timeout=5 * 60,
-                                                          )
+        no_tokens,
+        wallet_pubkey,
+        eth_account,
+        eth_pr_key,
+        timeout=5 * 60,
+    )
     logging.info(stake_receipt)
 
 
@@ -215,31 +201,30 @@ def stake_to_validators(stake=3000):
 
     pubkeys = [node.get("pubKey") for node in all_nodes]
     logging.info(f"Approving tokens for validators")
-    approve_tokens(no_tokens=(stake * 10 ** 18) * len(all_nodes))
+    approve_tokens(no_tokens=(stake * 10**18) * len(all_nodes))
     for key in pubkeys:
-        stake_vega_to_wallet(key, stake * 10 ** 18)
+        stake_vega_to_wallet(key, stake * 10**18)
 
 
 def stake_to_transfer_wallet(stake=1):
-    pubkey = reward_transfer_wallet['stagnet_transfer_wallet2']
+    pubkey = reward_transfer_wallet["stagnet_transfer_wallet2"]
     logging.info(f"Approving tokens for validators")
-    approve_tokens(no_tokens=stake * 10 ** 18)
-    stake_vega_to_wallet(pubkey, stake * 10 ** 18)
+    approve_tokens(no_tokens=stake * 10**18)
+    stake_vega_to_wallet(pubkey, stake * 10**18)
 
 
 def set_recurring_vega_transfer():
-    context = {
-        "pubkeys": reward_transfer_wallet
-    }
+    context = {"pubkeys": reward_transfer_wallet}
     transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
     vega_asset_id = return_stagnet_erc20_asset_id()[1]
-    transfer_amount = 2 * 10 ** 18
+    transfer_amount = 2 * 10**18
     transfers = transferMod.Transfers(
-                                     transfer_from_account="stagnet_transfer_wallet2",
-                                     transfer_to_account=transfer_to_account,
-                                     transfer_asset=vega_asset_id,
-                                     transfer_to_account_type="Reward",
-                                     transfer_amount=str(transfer_amount))
+        transfer_from_account="stagnet_transfer_wallet2",
+        transfer_to_account=transfer_to_account,
+        transfer_asset=vega_asset_id,
+        transfer_to_account_type="Reward",
+        transfer_amount=str(transfer_amount),
+    )
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq
@@ -248,9 +233,7 @@ def set_recurring_vega_transfer():
 
 def check_rewards(wallet_dict):
     # Library modules want a context object.
-    context = {
-        "pubkeys": wallet_dict
-    }
+    context = {"pubkeys": wallet_dict}
     results = []
     epoch = networkMod.getEpochData().epoch.seq - 1  # Check last epoch. Current one won't have rewards yet.
     for id, pubkey in wallet_dict.items():
@@ -258,7 +241,7 @@ def check_rewards(wallet_dict):
         found = 0
         if rd is not None:
             for epoch_reward in rd:
-                if int(epoch_reward.get('epoch')) == epoch:
+                if int(epoch_reward.get("epoch")) == epoch:
                     logging.info(epoch_reward)
                     found += 1
             if found != 2:
@@ -271,19 +254,18 @@ def check_rewards(wallet_dict):
 
 
 def cancel_transfer(id):
-    context = {
-        "pubkeys": reward_transfer_wallet
-    }
+    context = {"pubkeys": reward_transfer_wallet}
     # Cancel is currently an instance method. Create a dummy object to make the call.
     transfer_to_account = GLOBAL_REWARDS_ACCOUNT_NUMBER
     vega_asset_id = return_stagnet_erc20_asset_id()[1]
-    transfer_amount = 2 * 10 ** 18
+    transfer_amount = 2 * 10**18
     t = transferMod.Transfers(
-                             transfer_from_account="stagnet_transfer_wallet2",
-                             transfer_to_account=transfer_to_account,
-                             transfer_asset=vega_asset_id,
-                             transfer_to_account_type="Reward",
-                             transfer_amount=str(transfer_amount))
+        transfer_from_account="stagnet_transfer_wallet2",
+        transfer_to_account=transfer_to_account,
+        transfer_asset=vega_asset_id,
+        transfer_to_account_type="Reward",
+        transfer_amount=str(transfer_amount),
+    )
     t.transfer_cancel(transfer_id=id)
 
 

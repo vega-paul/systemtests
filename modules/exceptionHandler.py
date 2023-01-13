@@ -6,11 +6,7 @@ def is_status_detail(x):
     """
     Return True if a metadata is a grpc-status-details
     """
-    if (
-        hasattr(x, "key")
-        and (hasattr(x, "value"))
-        and x.key.startswith("grpc-status-details")
-    ):
+    if hasattr(x, "key") and (hasattr(x, "value")) and x.key.startswith("grpc-status-details"):
         return True
     return False
 
