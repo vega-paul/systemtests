@@ -767,7 +767,7 @@ def datanode_decentralised_history_fetch_history_segments(node_home, history_seg
     Fetch History Segments into the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "fetch", history_segment, str(block_count), "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "fetch", history_segment, str(block_count), "--home", node_home]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
