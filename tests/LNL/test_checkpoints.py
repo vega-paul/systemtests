@@ -120,7 +120,7 @@ def check_network_params(network_params):
         live_params
     ), "Some networkMod parameters appear to be set twice on the networkMod."
 
-    # We also need to know which checkpoint parameters will have been overriden by genesis:
+    # We also need to know which checkpoint parameters will have been overridden by genesis:
     overrides = mnnt_genesis.override_params
 
     allowed_lost_params = {
@@ -150,6 +150,7 @@ def check_network_params(network_params):
         "network.markPriceUpdateMaximumFrequency",
         "validator.performance.scaling.factor",  # https://github.com/vegaprotocol/vega/commit/113a3ed62baf92efae92a60de81e3c9d9a9c34b3
         "market.liquidity.stakeToCcyVolume",  # https://github.com/vegaprotocol/vega/issues/7232
+        "spam.protection.minimumWithdrawalQuantumMultiple",  # https://github.com/vegaprotocol/vega/pull/7301
     ]
 
     # With that done, we can compare, and keep a list of the different params
