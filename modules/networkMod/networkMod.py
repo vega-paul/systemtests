@@ -645,6 +645,15 @@ def get_parties_stake(partyId=None):
     return {"currentStakeAvailable": response.current_stake_available, "stakeLinkings": linkings}
 
 
+def get_all_stake_linkings_from_core():
+    """Returns all stake linkings from the core state API."""
+    request = api.crs.ListPartiesStakeRequest()
+    response = api.grpc_stub_trd_corestate.ListPartiesStake(request)
+
+    linkings = [MessageToDict(response)]
+    return linkings
+
+
 def get_api_parties():
     try:
         request = api.trd_v2.ListPartiesRequest()
