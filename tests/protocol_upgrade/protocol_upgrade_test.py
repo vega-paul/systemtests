@@ -1181,3 +1181,80 @@ def check_snapshot_at_block_height(height):
     assert (
         "to_height:" + str(height) in history_segments
     ), f"expected datanode snapshot at height {height}, but only took snapshots at {history_segments}"
+
+
+@pytest.mark.network_infra
+def test_data_exists_after_protocol_upgrade(proposer, market, traders, trader):
+    """
+    0075-PLUP-038 An open market with active orders which is available prior to upgrade, is still available, active, and can be traded on, post-upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    order_profile_dict = [
+        {
+            "market": market,
+            "side": "Buy",
+            "price": "900",
+            "trader": trader,
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    market_after = marketsTrading.get_market(marketId=market)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+    active_orders = 0
+    for order in orders:
+        status = ordersMod.Get_Order_ByRef(order[0])["status"]
+        assert status in ["STATUS_FILLED", "STATUS_ACTIVE"]
+        if status == "STATUS_ACTIVE":
+            active_orders +=1
+    assert active_orders == 2, "Orders on market no longer active."
+    # Now attempt some more orders.
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
