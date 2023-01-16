@@ -1,12 +1,14 @@
 import json
+import time
 import logging
 import pytest
+import dateutil.parser
 
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
-from modules.utils import utils
+from modules.utils import tendermint, utils
 from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 import settings
 
@@ -939,6 +941,11 @@ def test_opening_auction_opens(context):
     """
     0026-AUCT-009
     A market which has been validated, is past it's enactment time and has sufficient traders/liquidity
+
+    Note: 0028-GOVE-025 requires testing two things:
+    1) that if we are passed enactment and without sufficient liquidity, then we stay in an opening auction
+    2) that if we have sufficient liquidity but are before enactmentm=, then we stay in opening auction
+    Here we test part 1.
     """
 
     _market = governMod.Market(context, context["valid_proposer"][0][0])
@@ -1010,24 +1017,35 @@ def test_opening_auction_opens(context):
 def test_opening_auction_opens_after_enactment(context):
     """
     0026-AUCT-009
-    A market which has been validated, has sufficient orders/liquidity but is not eyst past it's enactment time does
+    A market which has been validated, has sufficient orders/liquidity but is not yet past it's enactment time does
     not open.
+
+    0028-GOVE-025
+    A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
+    date/time is reached and until sufficient liquidity commitment has been made for the market. Sufficient means that
+    it meets all the criteria set in liquidity monitoring.
+
+    Note: 0028-GOVE-025 requires testing two things:
+    1) that if we are passed enactment and without sufficient liquidity, then we stay in an opening auction
+    2) that if we have sufficient liquidity but are before enactmentm=, then we stay in opening auction
+    Here we test part 2.
     """
-    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
+
+    enactTimeOffset = 45
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset)
     _market.propose(context["valid_proposer"][0][0], state="Passed")
 
     expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
-
     marketsTrading.wait_for_market_data_update(
         market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
     )
 
     logging.info(f"Market Created is {market_id}")
 
-    (trader1, trader2, trader3) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
     check_auction_events_for_opening_auction(context)
@@ -1035,40 +1053,52 @@ def test_opening_auction_opens_after_enactment(context):
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
     check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    # check the proposal isn't enacted yet, because if it is it happened too quickly
+    state = governMod.GetProposalByID(market_id)["data"]["proposal"]["state"]
+    assert state == "STATE_PASSED", f"proposal became enacted too soon"
+
+    # wait for the market to become enacted, then check it enters continuous trading
+    # and check that they happened on the same block
+    prop_event = utils.scan_events(
+        settings.busEventTypeDict.get("Proposal")["Name"],
+        ref=_market.ref,
+        state="STATE_ENACTED",
+        prop=_market.id,
+        rows_reqd=1,
+        tmout=time.time() + enactTimeOffset + 5,
     )
 
-    ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        tforce="GTC",
+    # wait for trading mode to change
+    market_event = utils.scan_events(
+        settings.busEventTypeDict.get("MarketData")["Name"],
+        search_list=["TRADING_MODE_CONTINUOUS"],
+        marketId=_market.id,
+        rows_reqd=1,
     )
 
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    logging.info(f"prop_event: {prop_event}, market_event: {market_event}")
+    assert len(prop_event) == 1
+    assert len(market_event) == 1
 
-    ordersMod.limit_order_submit(
-        context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        trader=trader2,
-        tforce="GTC",
-    )
+    enacted_block = json.loads(prop_event[0])["id"].split("-")[0]
+    update_block = json.loads(market_event[0])["id"].split("-")[0]
 
-    ordersMod.limit_order_submit(
-        context, market=market_id, side="Sell", price=1200, trader=trader1, tforce="GTC", confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    # check the blocks they happen in is within 1 sec
+    enacted_time = tendermint.block_details(enacted_block)["block"]["header"]["time"]
+    update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
+    diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
+    assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
 
 
 @pytest.mark.full
