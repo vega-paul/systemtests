@@ -9,6 +9,7 @@ from modules.utils import utils
 from modules.govMod import governMod
 from modules.vegacapsule import network
 from settings import *
+from modules.vegacapsule.network import Network
 
 
 from .validator_utils import get_previous_epoch
@@ -114,6 +115,8 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.75"
     )
+    _, ez, _ = utils.wait_for_node_types(4, 1, 0)
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ez[0]["id"]))
     utils.wait_for_node_types(3, 2, 0)
 
     logging.info("0069-VCBS-006 All ersatz validators have stake score of 0.5")

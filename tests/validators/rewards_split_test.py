@@ -65,6 +65,8 @@ def test_ersatz_reward_split(context, require_five_nodes):
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.75"
     )
     utils.pause_until_new_epoch()
+    tendermint, ersatz, _ = utils.wait_for_node_types(4, 1, 0)
+    networkMod.remove_node_from_multisig_contract(Network.get_node(ersatz[0]["id"]))
     tendermint, ersatz, _ = utils.wait_for_node_types(3, 2, 0)
 
     for node in ersatz:
