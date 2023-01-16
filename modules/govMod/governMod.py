@@ -179,7 +179,6 @@ class Proposal:
             return self.wallet_exception
 
         enactment_time = self.proposal_submit_time + self.enactTimeOffset
-        logging.info(f"submit time: {self.proposal_submit_time} enactment offset {self.enactTimeOffset}")
         vote_closure_time = self.proposal_submit_time + self.closeTimeOffset
         # return the first proposal event for the reference - this return multiple events and may not be state expected
         # for asset proposals we received STATE_WAITING_FOR_NODE_VOTE event so need to ensure we search for starting state
@@ -390,7 +389,6 @@ class Proposal:
                 logging.info(f"Test has been configured to not reset param {self.keyChange}")
 
     def apply_proposal_offsets(self):
-        logging.info(f"applying proposal time offsets {self.enactTimeOffset}")
         timegm = calendar.timegm(time.gmtime())
         if type(self).__name__ == "FreeFormProposal":
             if self.enactTimeOffset is not None:  # supports negative tests
@@ -398,12 +396,10 @@ class Proposal:
             else:
                 self.enactTimeOffset = self.closeTimeOffset  # supports datanode scan timeout
         else:
-            logging.info(f"really applying proposal time offsets {self.enactTimeOffset}")
             self.submission.terms.enactment_timestamp = timegm + self.enactTimeOffset
         self.submission.terms.closing_timestamp = timegm + self.closeTimeOffset
         if self._needs_validation_timestamp:
             self.submission.terms.validation_timestamp = timegm + self.valTimeOffset
-        logging.info(f"after proposal time offsets {self.enactTimeOffset} {timegm} {self.submission.terms.enactment_timestamp}")
 
     def check_wallet_exception(self, wallet_exception_expected, caller="Proposal"):
         """
