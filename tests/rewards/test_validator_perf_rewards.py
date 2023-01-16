@@ -135,6 +135,7 @@ def test_validator_performance_score_with_removed_validator(context, require_fiv
 
     # Now that all the validators are up and running with the correct perf scores
     # Change network param
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
 
     node_details = networkMod.get_node_details()

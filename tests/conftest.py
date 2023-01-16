@@ -297,10 +297,12 @@ def with_dropped_node(context, require_five_nodes):
     """
 
     # change tendermint.number to 4, and forcibly drop a node, then restore to 5 so a slot is available for it to come back
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     dropped_node, dropped_node_pk = drop_node(context)
     networkMod.remove_node_from_multisig_contract(dropped_node)
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
 
     yield dropped_node, dropped_node_pk
 

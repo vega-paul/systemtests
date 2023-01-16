@@ -995,6 +995,37 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
+def reset_dependent_parameters(context, param_key):
+    """
+    Reset dependent network parameters in an order which will prevent and error i.e
+    if np1 must be > np2 but and a test has change np1 10 -> 5 and np2 7 -> 2, if we
+    try to reset np2 first it will fail because 7 > 5.
+    """
+
+    # these are pairs of network parameters whoe values are dependent on other. They are such that the first in the pair
+    # must have a bigger value then the second, and there for must be reset first if resetting increases their value
+    dependent_parameters = [("network.validators.tendermint.number", "network.validators.multisig.numberOfSigners")]
+
+    for param_pair in dependent_parameters:
+        if param_pair[0] not in context[param_key]:
+            continue
+        if param_pair[1] not in context[param_key]:
+            continue
+
+        old_value = context[param_key][param_pair[0]]
+        current_value = networkMod.return_network_param(param_pair[0])
+
+        do_first_first = int(old_value) > int(current_value)
+
+        if do_first_first:
+            governMod.param_change(context, param_pair[0], old_value)
+
+        governMod.param_change(context, param_pair[1], context[param_key][param_pair[1]])
+
+        if not do_first_first:
+            governMod.param_change(context, param_pair[0], old_value)
+
+
 @timefunc
 def reset_network_params(context, param_key=test_level_param_changes, clear_context=True):
     """
@@ -1007,8 +1038,11 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
         # if epoch reset needed - do this first
         if "validators.epoch.length" in context[param_key]:
             reset_epoch(context, context[param_key][epoch_param])
+
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
+
+        reset_dependent_parameters(context, param_key)
 
         already_reset_epoch = False
         for key, val in context[param_key].items():

@@ -1055,6 +1055,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
 
     # 3) A change the network topology
     # change network parameters such that 5 TM -> 4 TM, 1 EZ a the next epoch
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     utils.wait_for_node_types(5, 0, 0)  # just check no change happens immeditately
 

@@ -233,6 +233,7 @@ def test_pending_not_promoted(context, require_five_nodes, new_node_generator):
     networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
 
     # change network parameter so we have 3 TM and 2 Erstaz
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.8"

@@ -596,6 +596,7 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
 
     # Now that all nodes get reward payments, change networkMod param so that
     # one of the nodes is demoted and there is a spare key on the multisig contract
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
 
     utils.pause_until_new_epoch(no_epochs=1)
@@ -719,6 +720,7 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
         )
 
     # Now that all nodes get reward payments, change networkMod param to 4
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     # governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners",
     #                        valChange="4")
