@@ -18,7 +18,7 @@ To start a Jenkins pipeline, follow the instruction:
 - A powerful machine to run the 14 nodes of vega network
 - Working setup of system tests (see [system-tests `readme.md`](../../README.md))
 - The `devopsscripts` repository compiled(see further chapter)
-- SSH access to the mainnet non-validator(e.g. `api.vega.xyz` or `mainnet-observer.ops.vega.xyz`)
+- SSH access to the mainnet non-validator(e.g. `api0.vega.xyz`, `api1.mainnet.vega.xyz`, `api2.mainnet.vega.xyz` or `api.mainnet.vega.xyz`)
 
 ### Getting prerequisites
 
@@ -53,13 +53,15 @@ devopsscripts --help
 
 The mainnet `non-validator` is required to collect the checkpoint from it. For now, just verify you have a SSH access to one of the non-validator:
 
-- `api.vega.xyz`
-- `mainnet-observer.ops.vega.xyz`
+- `api0.mainnet.vega.xyz`
+- `api1.mainnet.vega.xyz`
+- `api2.mainnet.vega.xyz`
+- `api3.mainnet.vega.xyz`
 
 To verify you have access you can execute the following command:
 
 ```bash
-ssh <USER>@api.vega.xyz
+ssh <USER>@api0.mainnet.vega.xyz
 ```
 
 If you do not have access you can add your public key here: https://github.com/vegaprotocol/ansible/blob/master/roles/accounts/defaults/main.yaml and ask @ops for review and merge.
@@ -70,7 +72,7 @@ If you do not have access you can add your public key here: https://github.com/v
 #### 1. Start the nomad server
 
 ```bash
-cd .../workspace/system-tests
+cd .../workspace/system-tests/scripts
 
 # custom config file is important otherwise you hit the default nomad limits and you can start about 10
 vegacapsule nomad --nomad-config-path ./vegacapsule/nomad_config.hcl 
@@ -79,9 +81,11 @@ vegacapsule nomad --nomad-config-path ./vegacapsule/nomad_config.hcl
 #### 2. Generate (not bootstrap) the network configuration
 
 ```bash
-cd .../workspace/system-tests
+cd .../workspace/system-tests/scripts
 
-vegacapsule network generate --config-path ./vegacapsule/capsule_config_mainnet.hcl
+export VEGACAPSULE_CONFIG_FILENAME=<WORKSPACE>/system-tests/vegacapsule/capsule_config_mainnet.hcl
+
+make vegacapsule-generate-network
 ```
 
 #### 3. Use the `devopsscripts` helper
@@ -93,8 +97,8 @@ Let's first see the procedure and then explain parameters
 mkdir .../workspace/lnl-workdir; # create temporary workdir where temp files are created
 
 devopsscripts lnl prepare-network \
-    --checkpoint-server-checkpoint-dir /home/vega/vega_volume/vega/state/node/checkpoints \
-    --checkpoint-server-host mainnet-observer.ops.vega.xyz \
+    --checkpoint-server-checkpoint-dir  /home/vega/vega_home/state/node/checkpointss \
+    --checkpoint-server-host api2.mainnet.vega.xyz \
     --checkpoint-server-key-file ~/.ssh/id_rsa \
     --checkpoint-server-user <USER> \
     --genesis-uri file://system-tests/vegacapsule/net_configs/mainnet/genesis.json \
@@ -109,8 +113,8 @@ devopsscripts lnl prepare-network \
 
 ```bash
 devopsscripts lnl prepare-network \
-    --checkpoint-server-checkpoint-dir /home/vega/vega_volume/vega/state/node/checkpoints \ # folder on the server where we can find the `.cp` files
-    --checkpoint-server-host mainnet-observer.ops.vega.xyz \ # the mainnet non-validator host
+    --checkpoint-server-checkpoint-dir /home/vega/vega_home/state/node/checkpoints \ # folder on the server where we can find the `.cp` files
+    --checkpoint-server-host api2.mainnet.vega.xyz \ # the mainnet non-validator host
     --checkpoint-server-key-file ~/.ssh/id_rsa \ # the ssh key to access the mainnet non-validator 
     --checkpoint-server-user <USER> \ # your user name on the mainnet non-validator server 
     --genesis-uri file://system-tests/vegacapsule/net_configs/mainnet/genesis.json \ # the genesis URI. Must start with `file://` or `http://` or `https://`
@@ -141,7 +145,7 @@ Updating genesis
 
 
 ================= Running the `Get Checkpoint` stage =================
-Connecting to the server: mainnet-observer.ops.vega.xyz
+Connecting to the server: api0.mainnet.vega.xyz
 ... connected
 Searching server for a latest checkpoint
 ... checkpoint found
@@ -201,13 +205,43 @@ Loading the lnl-workdir/20221021074904-3747329-0c809837e18f59954ccb531eec1dd4a28
 ### 4. Start the network
 
 ```bash
-cd .../workspace/system-tests
+cd .../workspace/system-tests/scripts
 
-vegacapsule network start
+make vegacapsule-start-network-only
+```
+
+### 5. Copy checkpoints required by `lnl system-tests`
+
+#### a. wait until first checkpoint is produced
+
+```bash
+CHECKPOINT_PATH=$(devopsscripts vegacapsule wait-for-checkpoint --checkpoints 1 --timeout 10m --print-last-checkpoint-path-only --search-from-beginning --vegacapsule-path vegacapsule --network-home-path .../workspace/networkdata/testnet --no-secrets)
+```
+
+#### b. convert checkpoint from the network into JSON
+
+``` bash
+vegatools checkpoint --file "$CHECKPOINT_PATH" --out .../workspace/system-tests/tests/LNL/after_checkpoint_load.json
+```
+
+
+#### c. copy the original mainnet checkpoint
+
+```bash
+cp /tmp/checkpoint.json .../workspace/system-tests/tests/LNL/checkpoint-resume.json
 ```
 
 ### 5. Run your tests
 
+```bash
+cd .../workspace/system-tests/scripts
+
+export VEGACAPSULE_CONFIG_FILENAME=<WORKSPACE>/system-tests/vegacapsule/capsule_config_mainnet.hcl
+export TEST_FUNCTION=test_checkpoint_loaded
+export TEST_DIRECTORY=tests/LNL
+export MAINNET_TEST_CASE=true
+
+make tests
 ```
-poetry run pytest -v -rs --instafail -k test_checkpoint_loaded -m '' tests/LNL
-```
+
+
