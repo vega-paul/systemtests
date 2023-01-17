@@ -1,6 +1,6 @@
-'''
+"""
 Test set for announcing nodes
-'''
+"""
 import logging
 
 import pytest
@@ -31,10 +31,10 @@ def test_non_validator_announces():
         pytest.skip("skipping test, requires at least one non-validator node")
 
     epoch_seq = networkMod.getEpochData().epoch.seq
-    ret, _, stderr = announce_node(nodes[0], int(epoch_seq+100))
+    ret, _, stderr = announce_node(nodes[0], int(epoch_seq + 100))
     assert ret != 0, f"expected annouce node to fail"
 
-    # I'm not the biggest fan of comparing string output like this, but there is no other 
+    # I'm not the biggest fan of comparing string output like this, but there is no other
     # way to be sure that *this* was the error and not some other unrelated issue
     assert "node is not a validator" in stderr, f"unexpected stderr {stderr}"
 
@@ -78,19 +78,20 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
     new_node = node_generator()
 
     logging.info("0069-VCBS-045 announcing a new node gets a validator update event")
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     utils.wait_for_node_types(5, 0, 1)
-    
+
     logging.info("0069-VCBS-034 assert that the new node appears in the data-node API")
     utils.wait_for_node_types(5, 0, 1)
-    assert_node_status(new_node['pubKey'], 'VALIDATOR_NODE_STATUS_PENDING', 'VALIDATOR_NODE_STATUS_PENDING')
+    assert_node_status(new_node["pubKey"], "VALIDATOR_NODE_STATUS_PENDING", "VALIDATOR_NODE_STATUS_PENDING")
 
     # self delegate to get the positive performance score and wait for some heartbeats to be sent
-    networkMod.self_delegate(context, new_node['id'], 1)
+    networkMod.self_delegate(context, new_node["id"], 1)
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 1, 0)
 
     logging.info("0069-VCBS-036 demote a TM node due to lack of slots")
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     utils.pause_until_new_epoch()
     utils.wait_for_node_types(4, 2, 0)
@@ -98,25 +99,30 @@ def test_validator_promotion_demotion(context, require_five_nodes, new_node_gene
     logging.info("0069-VCBS-010 0069-VCBS-015 0069-VCBS-014  Verify scores as as expected")
     epoch_data = get_epoch(seq=int(get_epoch()["seq"]) - 1)
     for validator in epoch_data["validators"]:
-        stake_score = validator['rewardScore']['rawValidatorScore']
-        perf_score = validator['rewardScore']['performanceScore']
-        multisig_score = validator['rewardScore']['multisigScore']
-        validator_score = validator['rewardScore']['validatorScore']
+        stake_score = validator["rewardScore"]["rawValidatorScore"]
+        perf_score = validator["rewardScore"]["performanceScore"]
+        multisig_score = validator["rewardScore"]["multisigScore"]
+        validator_score = validator["rewardScore"]["validatorScore"]
         expected_score = float(stake_score) * float(perf_score) * float(multisig_score)
-        assert math.isclose(float(validator_score), expected_score), f"expected a {expected_score} stake but got {validator_score} node_id: {validator['id']}"
+        assert math.isclose(
+            float(validator_score), expected_score
+        ), f"expected a {expected_score} stake but got {validator_score} node_id: {validator['id']}"
 
-        if validator['rewardScore']['validatorStatus'] == 'VALIDATOR_NODE_STATUS_ERSATZ':
-            assert multisig_score == '1', f"expected multisig score of 1 for ersatz validator, got { validator['rewardScore']['multisigScore']}"
-
+        if validator["rewardScore"]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ":
+            assert (
+                multisig_score == "1"
+            ), f"expected multisig score of 1 for ersatz validator, got { validator['rewardScore']['multisigScore']}"
 
     logging.info("0069-VCBS-037 demote a ersatz node due to lack of slots")
-    governMod.param_change(context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.3")
+    governMod.param_change(
+        context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0.3"
+    )
     utils.pause_until_new_epoch()
     _, ersatz, pending = utils.wait_for_node_types(4, 1, 1)
 
     ersatz_ranking_score = float(ersatz[0]["rankingScore"]["rankingScore"])
     pending_ranking_score = float(pending[0]["rankingScore"]["rankingScore"])
-    # check that the ersatz score is >= to pending 
+    # check that the ersatz score is >= to pending
     if not math.isclose(ersatz_ranking_score, pending_ranking_score):
         assert ersatz[0]["rankingScore"]["rankingScore"] > pending[0]["rankingScore"]["rankingScore"]
 
@@ -133,11 +139,11 @@ def test_validator_announce_and_kicked(require_five_nodes, new_node_generator):
 
     # add new node and announce it
     new_node = node_generator()
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     utils.wait_for_node_types(5, 0, 1)
-    
+
     # now wait for it to be kicked out
-    utils.wait_for_node_removal(new_node['id'])
+    utils.wait_for_node_removal(new_node["id"])
 
 
 @pytest.mark.duplicate_validators
@@ -154,14 +160,18 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     new_node = node_generator()
 
     # first announce when we've not got enough stake and check we fail due to spam
-    governMod.param_change(context=context, keyChange="reward.staking.delegation.minimumValidatorStake", valChange=str(Token().erc20_token_formatter(1)))
+    governMod.param_change(
+        context=context,
+        keyChange="reward.staking.delegation.minimumValidatorStake",
+        valChange=str(Token().erc20_token_formatter(1)),
+    )
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
     code, _, stderr = announce_node(new_node["network_node"], from_epoch)
     assert code != 0, f"expected CLI call `vega announce_node` to fail"
     assert stderr.startswith("party has insufficient associated governance tokens in their staking account")
 
     # now announce properly
-    new_node['id'] = utils.announce_node_to_pending(new_node["network_node"], new_node['pubKey'], new_node['index'])
+    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     utils.wait_for_node_types(5, 0, 1)
 
     # can only announce once per epoch, so make sure we enter a new one
@@ -171,15 +181,11 @@ def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_nod
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 2
     code, output, _ = announce_node(new_node["network_node"], from_epoch)
     assert code == 0, f"expected CLI call `vega announce_node` to work, got code {code}"
-    txHash = json.loads(output)['txHash']
+    txHash = json.loads(output)["txHash"]
 
     # Error event should be generated
     tx_error_event = utils.find_tx_error_event_by_hash(txHash=txHash)
     assert tx_error_event != "", f"expected a txerror event but found nothing"
-    assert "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event, \
-        f"Expected error event not found, instead found {tx_error_event}"
-
-
-
-
-
+    assert (
+        "Register new Node - a vega node is already registered with the blockchain node" in tx_error_event
+    ), f"Expected error event not found, instead found {tx_error_event}"

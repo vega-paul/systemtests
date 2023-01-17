@@ -7,6 +7,7 @@ from tests import conftest
 from graphql_client import GraphQLClient
 from settings import get_base_url
 
+
 class RestClient(object):
     def __init__(self, url: str):
         self.token = ""
@@ -28,9 +29,7 @@ class RestClient(object):
 def rest_sign_submit_tnx(wallet_sign_tx):
     def _rest_sign_submit_tnx(trader, blob):
         # Sign the tx
-        resp = wallet_sign_tx(
-            trader, good_pass, blob, context["pubkeys"][trader]
-        )
+        resp = wallet_sign_tx(trader, good_pass, blob, context["pubkeys"][trader])
         rc = RestClient(get_base_url()["rest_url"])
         response = rc.submit_tnx(resp["tx"], resp["sig"])
         assert response.json().get("success")
@@ -41,12 +40,12 @@ def rest_sign_submit_tnx(wallet_sign_tx):
 @pytest.fixture(scope="module")
 def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
     def _prepare_sub_new_market_prop(ref, pubKey, assetId, cmtAmnt, fee, sells, buys):
-        closingTs = (
-                pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 10)
-        ).strftime("%Y-%m-%dT%H:%M:%SZ")
-        enactTs = (
-                pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 20)
-        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        closingTs = (pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 10)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
+        enactTs = (pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 20)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
         mutation = """
         mutation {
           prepareProposal(
@@ -129,9 +128,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
             ref,
         )
         print(send_mut)
-        r = requests.post(
-            get_base_url()["data_gql_node"], json={"query": send_mut}
-        )
+        r = requests.post(get_base_url()["data_gql_node"], json={"query": send_mut})
         j = r.json()
         if "errors" in j:
             raise Exception(j["errors"])
@@ -176,9 +173,7 @@ def get_proposal_by_ref():
            }
            """
         send_qry = query % ref
-        r = requests.post(
-            get_base_url()["data_gql_node"], json={"query": send_qry}
-        )
+        r = requests.post(get_base_url()["data_gql_node"], json={"query": send_qry})
         return r
 
     return _get_proposal_by_ref
@@ -197,9 +192,7 @@ def prepare_submit_vote(rest_sign_submit_tnx):
         }
             """
         send_mut = mutation % (voteval, pubKey, prop_id)
-        r = requests.post(
-            get_base_url()["data_gql_node"], json={"query": send_mut}
-        )
+        r = requests.post(get_base_url()["data_gql_node"], json={"query": send_mut})
         rest_sign_submit_tnx(trader, r.json()["data"].get("prepareVote").get("blob"))
 
     return _prepare_vote
@@ -294,13 +287,7 @@ def prepare_submit_wallet_bal(trader, party_id):
                       }
             }
             """
-    send_payload = query % (
-        party_id,
-    )
-    r = requests.post(
-        get_base_url()["data_gql_node"], json={"query": send_payload}
-    )
+    send_payload = query % (party_id,)
+    r = requests.post(get_base_url()["data_gql_node"], json={"query": send_payload})
     print(r.content)
     return r.content
-
-

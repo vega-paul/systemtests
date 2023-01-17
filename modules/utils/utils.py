@@ -1,5 +1,6 @@
 import inspect
 import sys
+
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 from typing import List
@@ -64,7 +65,7 @@ def wait_for_new_snapshot():
     Wait until the network has taken a new snapshot and return its the block height
     """
     last_snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
-    timeout = time.time() + int(networkMod.return_network_param('snapshot.interval.length')) + 5
+    timeout = time.time() + int(networkMod.return_network_param("snapshot.interval.length")) + 5
     logging.info(f"waiting for next snapshot, last_snapshot: {last_snapshot}")
     while time.time() < timeout:
         snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
@@ -75,13 +76,12 @@ def wait_for_new_snapshot():
     snapshot = max([int(s["blockHeight"]) for s in networkMod.get_api_core_snapshots()])
     assert snapshot > last_snapshot, f"next snapshot never happened, last_snapshot was at {last_snapshot}"
     logging.info(f"next snapshot found and taken at: {snapshot}")
-    return snapshot 
+    return snapshot
+
 
 def wait_for_epoch(target_epoch, max_wait=30):
     epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
-    epoch_expiry = (
-            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
-    )  # billionths of a second
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000  # billionths of a second
     target_epoch = int(target_epoch)
     cur_epoch = int(epoch_data.epoch.seq)
     no_epochs = target_epoch - cur_epoch
@@ -109,20 +109,17 @@ def wait_for_epoch(target_epoch, max_wait=30):
             # Reset wait time, we're at least making progress.
             wait_time = max(epoch_expiry, now) + max_wait
             logging.info(
-                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}"
+            )
         time.sleep(0.2)
 
     new_epoch = int(epoch_data.epoch.seq)
-    assert (
-            new_epoch == target_epoch
-    ), f"Did not reach epoch {target_epoch}."
+    assert new_epoch == target_epoch, f"Did not reach epoch {target_epoch}."
 
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
-    epoch_expiry = (
-            float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
-    )  # billionths of a second
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
     # Have to wait at least 30 seconds after expected epoch expiry, or now, whichever is latest.
     # It is possible for data node to report an earlier epoch during checkpoint restart, and report
@@ -145,12 +142,13 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             # Reset wait time, we're at least making progress.
             wait_time = max(epoch_expiry, now) + max_wait
             logging.info(
-                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}")
+                f"Reached new epoch {new_epoch}. Waiting up to: {int(wait_time - time.time())} seconds for target epoch: {target_epoch}"
+            )
         time.sleep(0.2)
 
     new_epoch = int(epoch_data.epoch.seq)
     assert (
-            new_epoch == target_epoch
+        new_epoch == target_epoch
     ), f"Did not reach epoch CHECK FOR CONSENSUS PANIC!!!!!!!!!!!!!!!!!!!!!{target_epoch}."
 
 
@@ -169,7 +167,9 @@ def pause_for_n_blocks(n_blocks=None, target_block=None):
             time.sleep(1)
             stats = networkMod.get_api_statistics()
 
-        assert stats.statistics.block_height >= block_height, f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
+        assert (
+            stats.statistics.block_height >= block_height
+        ), f"did not reach block-height {block_height} got to {stats.statistics.block_height}"
     else:
         if target_block is not None:
             curr_block = int(networkMod.get_api_statistics().statistics.block_height)
@@ -226,7 +226,8 @@ def worker_init(q, context):
     except BaseException as e:
         worker_init_exception = e
         logging.exception(
-            f"Error initialising worker thread. Python would normally attempt to auto-retry if we raise exception, so just logging. Tasks will likely fail.")
+            f"Error initialising worker thread. Python would normally attempt to auto-retry if we raise exception, so just logging. Tasks will likely fail."
+        )
     finally:
         worker_init_lock.release()
 
@@ -249,9 +250,7 @@ def logger_init(context):
     queue_listener = QueueListener(logging_queue, respect_handler_level=False)
     queue_listener.start()
     non_queue_handlers = [
-        h
-        for h in logger.handlers
-        if h not in queue_listener.handlers and type(h) is not QueueHandler
+        h for h in logger.handlers if h not in queue_listener.handlers and type(h) is not QueueHandler
     ]
     for handler in non_queue_handlers:
         handler.setLevel(logging.INFO)
@@ -263,8 +262,7 @@ def logger_init(context):
     return logging_queue
 
 
-def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
-                          wrap_exception=False):
+def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None, wrap_exception=False):
     try:
         worker_init_lock.acquire()
         logger = logging.getLogger()
@@ -286,7 +284,6 @@ def wrapped_worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=No
 
 
 class ReplacementPool(Pool):
-
     def __init__(self, *args, **kwargs):
         logging.info(f"Using Replacement pool.")
         # Using this pool, storing the result, and *then* returning it allows us to see error information
@@ -296,9 +293,9 @@ class ReplacementPool(Pool):
         return result
 
     @staticmethod
-    def _repopulate_pool_static(ctx, Process, processes, pool, inqueue,
-                                outqueue, initializer, initargs,
-                                maxtasksperchild, wrap_exception):
+    def _repopulate_pool_static(
+        ctx, Process, processes, pool, inqueue, outqueue, initializer, initargs, maxtasksperchild, wrap_exception
+    ):
         """Bring the number of pool processes up to the specified number,
         for use after reaping workers which have exited.
         """
@@ -315,22 +312,35 @@ class ReplacementPool(Pool):
         finally:
             worker_init_lock.release()
         for i in range(processes - len(pool)):
-            w = Process(ctx, target=multiprocessing.pool.worker,
-                        args=(inqueue, outqueue,
-                              initializer,
-                              initargs, maxtasksperchild,
-                              wrap_exception))
-            w.name = w.name.replace('Process', 'PoolWorker')
+            w = Process(
+                ctx,
+                target=multiprocessing.pool.worker,
+                args=(inqueue, outqueue, initializer, initargs, maxtasksperchild, wrap_exception),
+            )
+            w.name = w.name.replace("Process", "PoolWorker")
             w.daemon = True
             w.start()
             pool.append(w)
-            multiprocessing.pool.util.debug('added worker')
+            multiprocessing.pool.util.debug("added worker")
 
     @classmethod
-    def _handle_workers(cls, cache, taskqueue, ctx, Process, processes,
-                        pool, inqueue, outqueue, initializer, initargs,
-                        maxtasksperchild, wrap_exception, sentinels,
-                        change_notifier):
+    def _handle_workers(
+        cls,
+        cache,
+        taskqueue,
+        ctx,
+        Process,
+        processes,
+        pool,
+        inqueue,
+        outqueue,
+        initializer,
+        initargs,
+        maxtasksperchild,
+        wrap_exception,
+        sentinels,
+        change_notifier,
+    ):
         try:
             worker_init_lock.acquire()
             logger = logging.getLogger()
@@ -347,16 +357,25 @@ class ReplacementPool(Pool):
         # Keep maintaining workers until the cache gets drained, unless the pool
         # is terminated.
         while thread._state == multiprocessing.pool.RUN or (cache and thread._state != multiprocessing.pool.TERMINATE):
-            cls._maintain_pool(ctx, Process, processes, pool, inqueue,
-                               outqueue, initializer, initargs,
-                               maxtasksperchild, wrap_exception)
+            cls._maintain_pool(
+                ctx,
+                Process,
+                processes,
+                pool,
+                inqueue,
+                outqueue,
+                initializer,
+                initargs,
+                maxtasksperchild,
+                wrap_exception,
+            )
 
             current_sentinels = [*cls._get_worker_sentinels(pool), *sentinels]
 
             cls._wait_for_updates(current_sentinels, change_notifier)
         # send sentinel to stop workers
         taskqueue.put(None)
-        multiprocessing.pool.threading.util.debug('worker handler exiting')
+        multiprocessing.pool.threading.util.debug("worker handler exiting")
 
     def join(self):
         """
@@ -364,7 +383,7 @@ class ReplacementPool(Pool):
         completed, but by iterating and yielding allows our cross-thread logging executor time to bubble up to the
         surface and enable debugging.
         """
-        multiprocessing.pool.util.debug('joining pool')
+        multiprocessing.pool.util.debug("joining pool")
         if self._state == multiprocessing.pool.RUN:
             raise ValueError("Pool is still running")
         elif self._state not in (multiprocessing.pool.CLOSE, multiprocessing.pool.TERMINATE):
@@ -397,7 +416,7 @@ class ReplacementPool(Pool):
             if worker.exitcode is not None:
                 # worker exited
                 logging.info("One of the workers exited with an error!")
-                multiprocessing.pool.util.debug('cleaning up worker %d' % i)
+                multiprocessing.pool.util.debug("cleaning up worker %d" % i)
                 worker.join()
                 cleaned = True
                 del pool[i]
@@ -405,9 +424,8 @@ class ReplacementPool(Pool):
 
 
 def _replacement_context_pool(self, processes=None, initializer=None, initargs=(), maxtasksperchild=None):
-    '''Returns a process pool object'''
-    return ReplacementPool(processes, initializer, initargs, maxtasksperchild,
-                           context=self.get_context())
+    """Returns a process pool object"""
+    return ReplacementPool(processes, initializer, initargs, maxtasksperchild, context=self.get_context())
 
 
 multiprocessing.context.SpawnContext.Pool = _replacement_context_pool
@@ -420,26 +438,20 @@ def return_pool(workers=None):
     context = multiprocessing.get_context("spawn")
     logging_queue = logger_init(context)
     multiprocessing.pool.worker = wrapped_worker
-    pool = context.Pool(
-        workers, worker_init, [logging_queue, get_context()]
-    )
+    pool = context.Pool(workers, worker_init, [logging_queue, get_context()])
     no_of_workers_allocated = pool._processes
     if no_of_workers_allocated < workers:
-        logging.info(f"Worker pool has less workers {no_of_workers_allocated} than required {workers} - worker concurrency and subsequency results are compromised!")
+        logging.info(
+            f"Worker pool has less workers {no_of_workers_allocated} than required {workers} - worker concurrency and subsequency results are compromised!"
+        )
     return pool
 
 
 def AddSubVegaTime(secs):
     if secs > 0:
-        return (
-                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
-                + int(secs) * 1000000000
-        )
+        return int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(secs) * 1000000000
     elif secs < 0:
-        newTime = (
-                int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp)
-                - abs(int(secs)) * 1000000000
-        )
+        newTime = int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) - abs(int(secs)) * 1000000000
         # print(newTime)
         return newTime
     else:
@@ -455,22 +467,22 @@ def is_json(myjson):
 
 
 def scan_events(
-        evts,
-        marketId=None,
-        trader=None,
-        tmout=None,
-        pubkey=None,
-        ref=None,
-        prop=None,
-        state=None,
-        search_list=None,
-        OnlyFirstOrder=True,
-        extra=None,
-        node_id=None,
-        epoch_seq=None,
-        rows_reqd=None,
-        version=None,
-        tx_hash=None
+    evts,
+    marketId=None,
+    trader=None,
+    tmout=None,
+    pubkey=None,
+    ref=None,
+    prop=None,
+    state=None,
+    search_list=None,
+    OnlyFirstOrder=True,
+    extra=None,
+    node_id=None,
+    epoch_seq=None,
+    rows_reqd=None,
+    version=None,
+    tx_hash=None,
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -484,7 +496,7 @@ def scan_events(
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
     # cap timeout if needed for open proposals
-    if state and 'STATE_OPEN' in state and (tmout - time.time()) > 30:
+    if state and "STATE_OPEN" in state and (tmout - time.time()) > 30:
         logging.info("Event bus search timeout capped")
         tmout = time.time() + 30
 
@@ -528,21 +540,18 @@ def scan_events(
                         if "VOTE" in event_type:
                             if row_check(row, prop):
                                 if len(search_list) > 0:
-                                    if search_list[0] != 'and':
-                                        if not any(
-                                                [
-                                                    search_string in row
-                                                    for search_string in search_list
-                                                ]):
+                                    if search_list[0] != "and":
+                                        if not any([search_string in row for search_string in search_list]):
                                             continue
 
                                     else:
                                         # skip 'and' in pos 0
                                         if not all(
-                                                [
-                                                    search_list[search_index] in row
-                                                    for search_index in range(1, len(search_list))
-                                                ]):
+                                            [
+                                                search_list[search_index] in row
+                                                for search_index in range(1, len(search_list))
+                                            ]
+                                        ):
                                             continue
                                 add_row = True
 
@@ -556,52 +565,36 @@ def scan_events(
                         if "ORDER" in event_type:
                             version_string = f'"version":"{version}'
                             if (
-                                    row_check(row, state)
-                                    and row_check(row, ref)
-                                    and row_check(row, trader)
-                                    and row_check(row, marketId)
+                                row_check(row, state)
+                                and row_check(row, ref)
+                                and row_check(row, trader)
+                                and row_check(row, marketId)
                             ):
                                 if not version or row_check(row, version_string):
                                     if len(search_list) > 0 and not any(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
+                                        [search_string in row for search_string in search_list]
                                     ):
                                         continue
                                     add_row = True
-                                    if (
-                                            OnlyFirstOrder
-                                    ):  # only interested in one order to lets return
+                                    if OnlyFirstOrder:  # only interested in one order to lets return
                                         lets_return = True
                                     # If we've otherwise now found the right number of events
-                                    elif (
-                                            rows_reqd and len(events_selected) >= rows_reqd
-                                    ):
+                                    elif rows_reqd and len(events_selected) >= rows_reqd:
                                         lets_return = True
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
                                 if len(search_list) > 0 and not any(
-                                        [
-                                            search_string in row
-                                            for search_string in search_list
-                                        ]
+                                    [search_string in row for search_string in search_list]
                                 ):
                                     continue
                                 else:
                                     add_row = True
 
-                        if any(
-                                substring in event_type
-                                for substring in ["DEPOSIT", "WITHDRAWAL"]
-                        ):
+                        if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                             if row_check(row, pubkey) and row_check(row, state):
                                 if len(search_list) > 0 and not any(
-                                        [
-                                            search_string in row
-                                            for search_string in search_list
-                                        ]
+                                    [search_string in row for search_string in search_list]
                                 ):
                                     continue
                                 add_row = True
@@ -617,12 +610,7 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
                             if row_check(row, marketId):
                                 if len(search_list) > 0:
-                                    if not any(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if not any([search_string in row for search_string in search_list]):
                                         continue
                                     else:
                                         add_row = True
@@ -646,10 +634,7 @@ def scan_events(
 
                         if event_type == "BUS_EVENT_TYPE_LEDGER_MOVEMENTS":
                             if len(search_list) > 0 and not all(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                [search_string in row for search_string in search_list]
                             ):
                                 continue
                             add_row = True
@@ -661,20 +646,14 @@ def scan_events(
 
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_UPDATE":
                             if len(search_list) > 0 and not all(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                [search_string in row for search_string in search_list]
                             ):
                                 continue
                             add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_EVENT":
                             if len(search_list) > 0 and not all(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                [search_string in row for search_string in search_list]
                             ):
                                 continue
                             add_row = True
@@ -691,10 +670,7 @@ def scan_events(
 
                         if "TRANSFER" in event_type:
                             if len(search_list) > 0 and not all(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                [search_string in row for search_string in search_list]
                             ):
                                 # This was not a relevant entry.
                                 continue
@@ -707,45 +683,31 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_ACCOUNT":
                             if row_check(row, marketId) and row_check(row, tx_hash):
                                 if len(search_list) > 0:
-                                    if all(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if all([search_string in row for search_string in search_list]):
                                         add_row = True
                                     else:
                                         continue
                                 else:
                                     add_row = True
 
-                        if event_type in ['BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT',
-                                          "BUS_EVENT_TYPE_KEY_ROTATION"]:
+                        if event_type in ["BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT", "BUS_EVENT_TYPE_KEY_ROTATION"]:
                             if row_check(row, epoch_seq):
                                 if len(search_list) > 0:
-                                    if all(
-                                            [
-                                                str(search_string) in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if all([str(search_string) in row for search_string in search_list]):
                                         add_row = True
                                     else:
                                         continue
                                 else:
                                     add_row = True
 
-                        if event_type in ['BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION',
-                                          'BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED',
-                                          'BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED']:
+                        if event_type in [
+                            "BUS_EVENT_TYPE_ETHEREUM_KEY_ROTATION",
+                            "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_REMOVED",
+                            "BUS_EVENT_TYPE_ERC20_MULTI_SIG_SIGNER_ADDED",
+                        ]:
                             if row_check(row, tx_hash):
                                 if len(search_list) > 0:
-                                    if all(
-                                            [
-                                                str(search_string) in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if all([str(search_string) in row for search_string in search_list]):
                                         add_row = True
                                     else:
                                         continue
@@ -753,20 +715,13 @@ def scan_events(
                                     add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
-                            if row_check(row, marketId) and row_check(
-                                    row, search_list[0]
-                            ):
+                            if row_check(row, marketId) and row_check(row, search_list[0]):
                                 add_row = True
                                 # lets_return = True
                         if event_type == "BUS_EVENT_TYPE_MARKET_UPDATED":
                             if row_check(row, marketId):
                                 if len(search_list) > 0:
-                                    if not any(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if not any([search_string in row for search_string in search_list]):
                                         continue
                                     else:
                                         add_row = True
@@ -776,12 +731,7 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_ORACLE_DATA":
                             if row_check(row, pubkey):
                                 if len(search_list) > 0:
-                                    if not any(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if not any([search_string in row for search_string in search_list]):
                                         continue
                                     else:
                                         add_row = True
@@ -790,12 +740,7 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_ORACLE_SPEC":
                             if row_check(row, pubkey):
                                 if len(search_list) > 0:
-                                    if not any(
-                                            [
-                                                search_string in row
-                                                for search_string in search_list
-                                            ]
-                                    ):
+                                    if not any([search_string in row for search_string in search_list]):
                                         continue
                                     else:
                                         add_row = True
@@ -808,10 +753,7 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_PROTOCOL_UPGRADE_PROPOSAL":
                             # If we supplied search list and don't match it, skip this row.
                             if len(search_list) != 0 and not all(
-                                    [
-                                        search_string in row
-                                        for search_string in search_list
-                                    ]
+                                [search_string in row for search_string in search_list]
                             ):
                                 continue
                             # Or if we don't mach the tx_hash
@@ -823,9 +765,7 @@ def scan_events(
                         events_selected.append(row)
                         rows_collected += 1
                         if rows_reqd is not None and rows_collected == rows_reqd:
-                            logging.info(
-                                f"{event_type} scan - reached maximum required event rows {rows_reqd}"
-                            )
+                            logging.info(f"{event_type} scan - reached maximum required event rows {rows_reqd}")
                             lets_return = True
                         if lets_return:
                             logging.debug(f"Found event - short circuit event scanner")
@@ -834,9 +774,7 @@ def scan_events(
                 time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan
-            logging.info(
-                f"{event_type} scan - completed - found {len(events_selected)} event(s) in {elapsed_scan}secs"
-            )
+            logging.info(f"{event_type} scan - completed - found {len(events_selected)} event(s) in {elapsed_scan}secs")
             logging.debug("{event_type} scan - events collected %s" % [event for event in events_selected])
 
     stream = events_selected
@@ -887,13 +825,17 @@ def wait_for_node_types(n_tendermint, n_ersatz, n_pending, do_assert=True):
         if n_tendermint == len(found_tendermint) and n_ersatz == len(found_ersatz) and n_pending == len(found_pending):
             logging.info("node types as expected")
             return found_tendermint, found_ersatz, found_pending
-        logging.info(f"current node sets (tm, ez, pending) {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}")
+        logging.info(
+            f"current node sets (tm, ez, pending) {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
+        )
         time.sleep(1)
 
     if not do_assert:
         return found_tendermint, found_ersatz, found_pending
 
-    assert False, f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
+    assert (
+        False
+    ), f"expected (tm, ez, pending) {n_tendermint} {n_ersatz} {n_pending} found {len(found_tendermint)} {len(found_ersatz)} {len(found_pending)}"
 
 
 def wait_for_node_removal(node_id, max_epoch_wait=15):
@@ -915,8 +857,9 @@ def wait_for_node_removal(node_id, max_epoch_wait=15):
         if not found:
             return  # its gone, good
 
-        assert int(epoch["seq"]) < int(
-            now) + max_epoch_wait, f"expected {node_id} to be removed from network due to inactivity, but it was not"
+        assert (
+            int(epoch["seq"]) < int(now) + max_epoch_wait
+        ), f"expected {node_id} to be removed from network due to inactivity, but it was not"
         pause_until_new_epoch()
 
 
@@ -942,11 +885,9 @@ def wait_until_epoch_length_updated(epoch_length):
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     assert (
-            time.time() - now < timeout
+        time.time() - now < timeout
     ), f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
-    logging.info(
-        f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}"
-    )
+    logging.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
 
 
 def reset_epoch(context, epoch_len="5s"):
@@ -954,9 +895,9 @@ def reset_epoch(context, epoch_len="5s"):
     Ensures the epoch length is set to the value specified. Returns True if a change was made, and False if the value
     was already set.
     """
-    if not networkMod.get_network_param("validators.epoch.length" ).network_parameter.value == str(epoch_len):
+    if not networkMod.get_network_param("validators.epoch.length").network_parameter.value == str(epoch_len):
         logging.info(f"Resetting epoch length for tests")
-        proposer = context['valid_proposer'][0][0] if "valid_proposer" in context else None
+        proposer = context["valid_proposer"][0][0] if "valid_proposer" in context else None
         governMod.param_change(
             context,
             proposer=proposer,
@@ -999,8 +940,11 @@ def inverse_asset_lookup(context, assetId):
 def staked_vega_eth_account_lookup(stakeholder):
     """Returns the eth account used to stake vega to an account."""
     # stakeholder lists in the context object are stored as tuples of wallet_id, pubkey, eth key.
-    stakeholder_lists = [value for key, value in get_context().items() if isinstance(value, list) and
-                         len(value) > 0 and len(value[0]) == 3]
+    stakeholder_lists = [
+        value
+        for key, value in get_context().items()
+        if isinstance(value, list) and len(value) > 0 and len(value[0]) == 3
+    ]
     for st_list in stakeholder_lists:
         for tp in st_list:
             if tp[0] == stakeholder:
@@ -1051,6 +995,37 @@ def find_tx_errors(search_string):
     return ebus_evnts
 
 
+def reset_dependent_parameters(context, param_key):
+    """
+    Reset dependent network parameters in an order which will prevent and error i.e
+    if np1 must be > np2 but and a test has change np1 10 -> 5 and np2 7 -> 2, if we
+    try to reset np2 first it will fail because 7 > 5.
+    """
+
+    # these are pairs of network parameters whoe values are dependent on other. They are such that the first in the pair
+    # must have a bigger value then the second, and there for must be reset first if resetting increases their value
+    dependent_parameters = [("network.validators.tendermint.number", "network.validators.multisig.numberOfSigners")]
+
+    for param_pair in dependent_parameters:
+        if param_pair[0] not in context[param_key]:
+            continue
+        if param_pair[1] not in context[param_key]:
+            continue
+
+        old_value = context[param_key][param_pair[0]]
+        current_value = networkMod.return_network_param(param_pair[0])
+
+        do_first_first = int(old_value) > int(current_value)
+
+        if do_first_first:
+            governMod.param_change(context, param_pair[0], old_value)
+
+        governMod.param_change(context, param_pair[1], context[param_key][param_pair[1]])
+
+        if not do_first_first:
+            governMod.param_change(context, param_pair[0], old_value)
+
+
 @timefunc
 def reset_network_params(context, param_key=test_level_param_changes, clear_context=True):
     """
@@ -1058,13 +1033,16 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
     """
     if param_key in context:
         if type(context[param_key]) != dict:
-            raise AssertionError(f'context param for checking is not a dict {context[param_key]}')
-        epoch_param = 'validators.epoch.length'
+            raise AssertionError(f"context param for checking is not a dict {context[param_key]}")
+        epoch_param = "validators.epoch.length"
         # if epoch reset needed - do this first
-        if 'validators.epoch.length' in context[param_key]:
+        if "validators.epoch.length" in context[param_key]:
             reset_epoch(context, context[param_key][epoch_param])
+
         epoch = networkMod.getEpochData().epoch.seq
         logging.info(f"Network Param reset - starting ({epoch=}")
+
+        reset_dependent_parameters(context, param_key)
 
         already_reset_epoch = False
         for key, val in context[param_key].items():
@@ -1103,7 +1081,7 @@ def wait_next_block(no_of_blocks=1, start_block=None):
 def wait_for_block_height(target_height):
     height = networkMod.get_api_statistics().statistics.block_height
     assert type(target_height) == int, f"Height  must be an integer"
-    timeout = (target_height - height + 10)
+    timeout = target_height - height + 10
     logging.info(f"Target block height is {target_height}. Current is: {height}. Waiting max {timeout} seconds.")
     now = time.time()
     while height < target_height and time.time() < now + timeout:
@@ -1119,14 +1097,16 @@ def wait_for_signer_event(eth_address, event_type, nonce, max_wait=90):
     eth_address = get_w3().toChecksumAddress(eth_address)
     logging.info(f"looking for event type {event_type} for address {eth_address}")
 
-    signer_events = scan_events(busEventTypeDict.get("ERC20SignerEvent")["Name"],
-                                            tmout=time.time() + max_wait,
-                                            search_list=[
-                                                eth_address,
-                                                event_type,
-                                                nonce,
-                                            ], rows_reqd=1
-                                            )
+    signer_events = scan_events(
+        busEventTypeDict.get("ERC20SignerEvent")["Name"],
+        tmout=time.time() + max_wait,
+        search_list=[
+            eth_address,
+            event_type,
+            nonce,
+        ],
+        rows_reqd=1,
+    )
     signer_events = [json.loads(e) for e in signer_events]
     for e in signer_events:
         logging.info(e)
@@ -1139,12 +1119,14 @@ def wait_for_validator_update(vega_pubkey, from_epoch, assert_results=True):
     There should only ever be one per epoch.
     """
     logging.info(f"looking for validator update for {vega_pubkey} in epoch {from_epoch}")
-    update_events = scan_events(busEventTypeDict.get("ValidatorUpdate")["Name"],
-                                tmout=time.time() + 20,
-                                search_list=[
-                                                vega_pubkey,
-                                                str(from_epoch),
-                                            ], rows_reqd=1
+    update_events = scan_events(
+        busEventTypeDict.get("ValidatorUpdate")["Name"],
+        tmout=time.time() + 20,
+        search_list=[
+            vega_pubkey,
+            str(from_epoch),
+        ],
+        rows_reqd=1,
     )
     logging.info(f"found {len(update_events)} update events")
     update_events = [json.loads(e) for e in update_events]
@@ -1158,18 +1140,20 @@ def wait_for_validator_update(vega_pubkey, from_epoch, assert_results=True):
 def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
     logging.info(f"announcing node with pubkey {pubkey} into the validator set")
 
-    tokens = networkMod.return_network_param('reward.staking.delegation.minimumValidatorStake')
+    tokens = networkMod.return_network_param("reward.staking.delegation.minimumValidatorStake")
     if tokens != "0":
-        networkMod.set_stake_holder(get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True)
+        networkMod.set_stake_holder(
+            get_context(), int(tokens), eth_account=index, pub_wallet=pubkey, already_scaled=True
+        )
     network_node.wait_until_ready()
 
     from_epoch = int(networkMod.getEpochData().epoch.seq) + 1
     announce_node(network_node, from_epoch)
     validator_update = wait_for_validator_update(pubkey, from_epoch, assert_results=assert_results)
     logging.info(f"found update event: {validator_update}")
-    node_id = validator_update['validatorUpdate']['nodeId']
+    node_id = validator_update["validatorUpdate"]["nodeId"]
 
-    while int(networkMod.get_api_epoch_data()['seq']) < int(from_epoch):
+    while int(networkMod.get_api_epoch_data()["seq"]) < int(from_epoch):
         pause_until_new_epoch()
 
     networkMod.get_node_details(node=node_id)
@@ -1179,7 +1163,9 @@ def announce_node_to_pending(network_node, pubkey, index, assert_results=True):
 def announce_nodes_to_pending(node_list: list):
     threads = []
     for new_node in node_list:
-        thread = threading.Thread(target=announce_node_to_pending, args=(new_node["network_node"], new_node["pubKey"], new_node["index"]))
+        thread = threading.Thread(
+            target=announce_node_to_pending, args=(new_node["network_node"], new_node["pubKey"], new_node["index"])
+        )
         threads.append(thread)
         thread.start()
 
@@ -1187,9 +1173,9 @@ def announce_nodes_to_pending(node_list: list):
         t.join()
 
 
-def submit_transfers(transfers: List[Transfers],
-                     reward_market_lists: List[List[str]]):
+def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[str]]):
     import concurrent.futures
+
     with concurrent.futures.ThreadPoolExecutor() as executor:
         for transfer, market_list in zip(transfers, reward_market_lists):
             executor.submit(transfer.transfer_to_reward_account, market_list)
@@ -1199,8 +1185,8 @@ def submit_to_pool(context, func, profile_dict, a_sync=False, duplicate=1, send_
     profile_dict = profile_dict * duplicate
     logging.info(f"Start - {profile_dict}")
     _now = time.time()
-    if kwargs.get('pool', None) is not None:
-        _pool_instance = kwargs.get('pool')
+    if kwargs.get("pool", None) is not None:
+        _pool_instance = kwargs.get("pool")
     else:
         _pool_instance = return_pool(workers=len(profile_dict))
     if a_sync:
@@ -1226,11 +1212,11 @@ def kwarg_map(f, kwargs, send_context=True):
 
 
 class ThreadWithResult(threading.Thread):
-
     def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
 
-        super(ThreadWithResult, self).__init__(group=group, target=target, name=name, daemon=daemon, args=args,
-                                               kwargs=kwargs)
+        super(ThreadWithResult, self).__init__(
+            group=group, target=target, name=name, daemon=daemon, args=args, kwargs=kwargs
+        )
         self.result = None
         self.exception = None
 
@@ -1260,7 +1246,7 @@ def create_generic_wallet():
     logging.info("Creating test wallet for all traders")
     recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
     wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
-    r = wcli.importMnemonic("test_wallets_for_all", get_base_url()['walletpass'], recovery_phrase)
+    r = wcli.importMnemonic("test_wallets_for_all", get_base_url()["walletpass"], recovery_phrase)
     assert r.status_code == 200
 
 
@@ -1268,22 +1254,22 @@ def new_trader():
     # generatr randome traderId
     wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
     ruser = stringRand(10)
-    pubkey = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[{'name':ruser}])
+    pubkey = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[{"name": ruser}])
     return ruser, pubkey
 
 
 def trader_from_pubkey(pubkey):
     wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
-    keys = wcli.listkeys()['keys']
+    keys = wcli.listkeys()["keys"]
     for k in keys:
-        if k['key'] == pubkey:
-            return k['name']
+        if k["key"] == pubkey:
+            return k["name"]
 
 
 @timefunc
 def find_wallet(party):
     logging.info(f"Search local wallets for party {party}")
-    cmd_wallets_list = list_wallet_keys()['wallets']
+    cmd_wallets_list = list_wallet_keys()["wallets"]
     results = []
     pool = return_pool()
     for wallet in cmd_wallets_list:
@@ -1299,15 +1285,16 @@ def check_wallet(wallet, party):
     r = wcli.login(wallet, good_wallet_pass())
     if r.status_code == 200:
         try:
-            wallet_pubkey = json.loads(wcli.listkeys().text)['keys'][0]['pub']
-            if wallet_pubkey == party: return wallet
+            wallet_pubkey = json.loads(wcli.listkeys().text)["keys"][0]["pub"]
+            if wallet_pubkey == party:
+                return wallet
         except Exception:
             return None
     return None
 
 
 def get_new_transaction_identifier():
-    return bytes(hex(random.getrandbits(256))[2:], 'utf-8')
+    return bytes(hex(random.getrandbits(256))[2:], "utf-8")
 
 
 def fetch_latest_fe_graphql_queries_file():
@@ -1330,8 +1317,7 @@ def fetch_latest_fe_graphql_queries_file():
         if artifact["name"] != "queries" or (artifact["name"] == "queries" and artifact["expired"]):
             continue
 
-        artifact_updated_at = datetime.datetime.strptime(
-            artifact["updated_at"], "%Y-%m-%dT%H:%M:%SZ")
+        artifact_updated_at = datetime.datetime.strptime(artifact["updated_at"], "%Y-%m-%dT%H:%M:%SZ")
 
         if artifact_updated_at > last_updated:
             last_updated = artifact_updated_at
@@ -1341,7 +1327,7 @@ def fetch_latest_fe_graphql_queries_file():
         raise Exception(f"Failed to find latest queries file from {artifacts_url}")
 
     # Get the root path of the repo
-    git_root = git.Repo('.', search_parent_directories=True).working_tree_dir
+    git_root = git.Repo(".", search_parent_directories=True).working_tree_dir
 
     # and construct the paths we are going to need
     queries_file_path = f"{git_root}/tests/API"
@@ -1360,14 +1346,13 @@ def fetch_latest_fe_graphql_queries_file():
     headers["Accept"] = "application/vnd.github+json"
     token = os.environ["GITHUB_API_TOKEN"]
     headers["Authorization"] = "Bearer {}".format(token)
-    receive = api.get_rest(rest_base_url=download_url,
-                       urls=[], headers=headers)
+    receive = api.get_rest(rest_base_url=download_url, urls=[], headers=headers)
 
-    with open(zip_file_path, 'wb') as f:
+    with open(zip_file_path, "wb") as f:
         f.write(receive.content)
 
     # Unzip the artifact
-    with zipfile.ZipFile(zip_file_path, 'r') as zip_ref:
+    with zipfile.ZipFile(zip_file_path, "r") as zip_ref:
         zip_ref.extractall(queries_file_path)
 
     # Remove the zip file and clean up after ourselves
@@ -1398,7 +1383,7 @@ def check_can_read_from_stream(event_stream):
 
 
 def get_database_connection(db_name=None):
-    conn = psycopg2.connect(database=db_name, user='vega', password='vega', host='127.0.0.1', port='5532')
+    conn = psycopg2.connect(database=db_name, user="vega", password="vega", host="127.0.0.1", port="5532")
     return conn
 
 
@@ -1414,11 +1399,13 @@ def execute_db_query(db_connection=None, query=None):
 
 def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_index=None):
     # First set up the database connections
-    golden_db_connection = get_database_connection(db_name="vega"+str(golden_dn_index))
-    restored_db_connection = get_database_connection(db_name="vega"+str(restored_dn_index))
+    golden_db_connection = get_database_connection(db_name="vega" + str(golden_dn_index))
+    restored_db_connection = get_database_connection(db_name="vega" + str(restored_dn_index))
     # Now get the list of all the db tables in the database
-    query = "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' " \
-            "and table_type = 'BASE TABLE' and table_name != 'goose_db_version' order by table_name"
+    query = (
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' "
+        "and table_type = 'BASE TABLE' and table_name != 'goose_db_version' order by table_name"
+    )
 
     # Retrieve it from the source database
     db_result = execute_db_query(db_connection=golden_db_connection, query=query)
@@ -1444,15 +1431,34 @@ def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_inde
             golden_db_table_hash = execute_db_query(db_connection=golden_db_connection, query=query)
             restored_db_table_hash = execute_db_query(db_connection=restored_db_connection, query=query)
 
-            history_tables = ["blocks", "balances", "ledger", "orders", "trades", "market_data", "delegations", "deposits",
-                              "withdrawals", "margin_levels", "checkpoints", "positions", "liquidity_provisions"]
+            history_tables = [
+                "blocks",
+                "balances",
+                "ledger",
+                "orders",
+                "trades",
+                "market_data",
+                "delegations",
+                "deposits",
+                "withdrawals",
+                "margin_levels",
+                "checkpoints",
+                "positions",
+                "liquidity_provisions",
+            ]
             if table[0] in history_tables:
-                logging.info(f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+                logging.info(
+                    f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                )
             else:
                 if golden_db_row_count != restored_db_row_count or golden_db_table_hash != restored_db_table_hash:
-                    logging.info(f"DB-MISMATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+                    logging.info(
+                        f"DB-MISMATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                    )
                 else:
-                    logging.info(f"DB-MATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}")
+                    logging.info(
+                        f"DB-MATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                    )
 
             # golden_db_connection.close()
             # restored_db_connection.close()

@@ -1,4 +1,3 @@
-
 import pytest
 import time
 from modules.walletMod import walletsMod
@@ -19,9 +18,7 @@ for n in range(5):
 
 
 @pytest.fixture(scope="module", autouse=True)
-def setup_BuiltIn_Asset_AuctionMarkets(
-context
-):
+def setup_BuiltIn_Asset_AuctionMarkets(context):
     # tradersDict = {}
     # for trader in traders[:3]:
     #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
@@ -110,14 +107,13 @@ context
     return
 
 
-def test_TriggerBreachNonPersistentOrder(
-context
-):
+def test_TriggerBreachNonPersistentOrder(context):
     """
     Both triggers have been hit and auction is extended.
     """
 
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -125,7 +121,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=1,
@@ -135,7 +132,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -143,16 +141,15 @@ context
         trader=context["traders"][0],
         tforce="FOK",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][1], orderId=ordId)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][1], orderId=ordId)
     time.sleep(4)
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    auct_ebus = utils.scan_events(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=15
-    )
-    ordersMod.limit_order_submit(context,
+    auct_ebus = utils.scan_events(grpc_stub_trd_data, auct_evtBusTypeList, tmout=15)
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -160,7 +157,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -173,42 +171,32 @@ context
     a = [x for x in allevts if is_auction_event_for_enacted_market(context, x)]
     assert len(a) > 0
     assert marketsTrading.WaitMarkPriceUpdate(context["MarketID"], 100291) is True
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["pubkeys"][traders[0]]
-    )
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["pubkeys"][traders[0]])
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["pubkeys"][traders[1]]
-    )
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["pubkeys"][traders[1]])
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["pubkeys"][traders[0]]
-    )
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["pubkeys"][traders[0]])
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["pubkeys"][traders[1]]
-    )
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["pubkeys"][traders[1]])
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
 
 
 def is_auction_event_for_enacted_market(context, x):
     return (
-            hasattr(x, "auction")
-            and x.auction.market_id == context["MarketID"]
-            and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
+        hasattr(x, "auction")
+        and x.auction.market_id == context["MarketID"]
+        and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
     )
 
 
-
-def test_NoAuctionOutOfBounds(
-        context
-):
+def test_NoAuctionOutOfBounds(context):
     """
     Prices for submitted orders are out of bounds so
     no price monitoring auctions.
     """
 
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -216,7 +204,8 @@ def test_NoAuctionOutOfBounds(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -228,16 +217,14 @@ def test_NoAuctionOutOfBounds(
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
 
 
-
-def test_TriggerWithMarketOrder(
-context
-):
+def test_TriggerWithMarketOrder(context):
     """
     Auction is extended as the new trigger has been hit
     using Market Order where both triggers are breached.
     """
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -245,7 +232,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ref = ordersMod.limit_order_submit(context,
+    ref = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -255,7 +243,8 @@ context
     )
     # ensure the orders are on stream, and are crossed
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=1,
@@ -269,7 +258,8 @@ context
         is not None
     )
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=2,
         side="Buy",
@@ -277,7 +267,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -287,7 +278,8 @@ context
     )
 
     # triggered a price monitoring auction
-    ref = ordersMod.market_order_submit(context,
+    ref = ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=3,
         side="Sell",
@@ -295,7 +287,8 @@ context
         tforce="FOK",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=3,
@@ -310,15 +303,14 @@ context
 
 
 @pytest.mark.skip(reason="replaced with integration test")
-def test_TriggerWithLowerBounds(
-        context
-):
+def test_TriggerWithLowerBounds(context):
     """
     Auction is triggered
     using lower price monitoring bound.
     """
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -326,7 +318,8 @@ def test_TriggerWithLowerBounds(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -338,7 +331,8 @@ def test_TriggerWithLowerBounds(
     # why would we expect to see a market in continuous trading mode?
     # CheckMarketData(marketId=context["MarketID"], state="Continuous")
     assert marketsTrading.WaitMarkPriceUpdate(context["MarketID"], 100150) is True
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -346,7 +340,8 @@ def test_TriggerWithLowerBounds(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -375,15 +370,14 @@ def test_TriggerWithLowerBounds(
 
 
 @pytest.mark.skip(reason="replaced with integration test")
-def test_TriggerWithGTT(
-        context
-):
+def test_TriggerWithGTT(context):
     """
     Auction is extended as the new trigger has been hit
     using GTT Order.
     """
     # these orders are a bit pointless...
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Sell",
@@ -391,7 +385,8 @@ def test_TriggerWithGTT(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -408,7 +403,8 @@ def test_TriggerWithGTT(
     )
 
     # GTT order out of price range
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=2,
         side="Sell",
@@ -417,7 +413,8 @@ def test_TriggerWithGTT(
         expireInSecs=6,
         tforce="GTT",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         side="Sell",
@@ -426,7 +423,8 @@ def test_TriggerWithGTT(
         tforce="GTC",
     )
     # ensure a trade happens
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         side="Buy",
@@ -448,13 +446,12 @@ def test_TriggerWithGTT(
 
 
 @pytest.mark.skip(reason="replaced with integration test")
-def test_TriggerWithAmendOrder(
-        context
-):
+def test_TriggerWithAmendOrder(context):
     """
     Auction is triggered by amending an order's price.
     """
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=3,
         side="Sell",
@@ -462,7 +459,8 @@ def test_TriggerWithAmendOrder(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         side="Buy",
@@ -470,7 +468,8 @@ def test_TriggerWithAmendOrder(
         trader=context["traders"][3],
         tforce="GTC",
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][3],
         size=5,
@@ -485,15 +484,14 @@ def test_TriggerWithAmendOrder(
         conftest.busEventTypeDict.get("Auction")["Val"],
     ]
     auct_ebus = utils.scan_events(grpc_stub_trd_data, auct_evtBusTypeList)
-    ebus_ord = utils.scan_events(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=17
-    )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][3], orderId=ordId, price=100100
+    ebus_ord = utils.scan_events(grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=17)
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][3], orderId=ordId, price=100100
     )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][3],
             size=5,
@@ -536,21 +534,16 @@ def test_TriggerWithAmendOrder(
     ),
     indirect=True,
 )
-
-def test_TriggerCloseOut(
-context, order_param
-):
+def test_TriggerCloseOut(context, order_param):
     """
     Auction is triggered and distressed trader needs to be closed out
     once the auction ends.
     """
     # 100000
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
+    pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=800000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=800000)
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
 
     evtBusTypeList = [
@@ -558,7 +551,8 @@ context, order_param
         conftest.busEventTypeDict.get("Order")["Val"],
     ]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         side="Sell",
@@ -567,7 +561,8 @@ context, order_param
         tforce="GTC",
     )
     # CheckMarketData(marketId=context["MarketID"], state="MonitorAuction")
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         side="Buy",
@@ -584,8 +579,8 @@ context, order_param
         x
         for x in allevts
         if hasattr(x, "auction")
-           and x.auction.market_id == context["MarketID"]
-           and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
+        and x.auction.market_id == context["MarketID"]
+        and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
     ]
     assert len(a) > 0, "Price Mon auction not started..."
     evtBusTypeList = [
@@ -593,10 +588,9 @@ context, order_param
         conftest.busEventTypeDict.get("Order")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ebus_auct = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, tmout=25
-    )
-    ordersMod.limit_order_submit(context,
+    ebus_auct = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         side="Buy",
@@ -604,7 +598,8 @@ context, order_param
         trader=context["traders"][3],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         side="Sell",
@@ -613,10 +608,9 @@ context, order_param
         tforce="GTC",
     )
     # CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    ebus = utils.scan_events(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=20
-    )
-    ordersMod.limit_order_submit(context,
+    ebus = utils.scan_events(grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=20)
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=50,
         side="Buy",
@@ -632,7 +626,8 @@ context, order_param
     #      and x.auction.trigger == conftest.auctionTriggerDict.get(
     #     "Price")["Val"]]
     # assert len(a) > 0
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=70,
         side="Buy",
@@ -641,7 +636,8 @@ context, order_param
         tforce="GFA",
     )
     for i in range(1):
-        ordersMod.pegged_order_submit(context,
+        ordersMod.pegged_order_submit(
+            context,
             market=context["MarketID"],
             size=order_param[0],
             side=order_param[1],
@@ -651,7 +647,8 @@ context, order_param
             pegOffset=order_param[5],
             expireInSecs=expireAt,
         )
-        ordersMod.pegged_order_submit(context,
+        ordersMod.pegged_order_submit(
+            context,
             market=context["MarketID"],
             size=order_param[7],
             side=order_param[8],
@@ -661,7 +658,8 @@ context, order_param
             pegOffset=order_param[12],
             expireInSecs=expireAt,
         )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=80,
         side="Sell",
@@ -669,7 +667,8 @@ context, order_param
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=81,
         side="Buy",
@@ -677,7 +676,8 @@ context, order_param
         trader=context["traders"][3],
         tforce="GFA",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=86,
         side="Buy",
@@ -685,7 +685,8 @@ context, order_param
         trader=context["traders"][3],
         tforce="GTC",
     )
-    ordersMod.pegged_order_submit(context,
+    ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=100,
         side="Buy",
@@ -695,7 +696,8 @@ context, order_param
         pegOffset=-5000,
         expireInSecs=expireAt,
     )
-    ordersMod.pegged_order_submit(context,
+    ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=95,
         side="Sell",
@@ -717,29 +719,21 @@ context, order_param
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 2650) in txfrList
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], 2350) in txfrList
     assert (
-        marketsTrading.CheckTradesForParty(context,
-            partyId=ruser, direction="buyer", nettradeType="CloseOutBad"
-        )
-        == 1
+        marketsTrading.CheckTradesForParty(context, partyId=ruser, direction="buyer", nettradeType="CloseOutBad") == 1
     )
-    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "General", 0)
-    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "Margin", 0)
-    marketsTrading.wait_for_party_positions(context,
-        ruser, openVolume=0, unrealisedPNL=0, realisedPNL=0, averageEntryPrice=0
+    accountsMod.CheckTraderAcctBal(context, ruser, context["AssetID"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser, context["AssetID"], "Margin", 0)
+    marketsTrading.wait_for_party_positions(
+        context, ruser, openVolume=0, unrealisedPNL=0, realisedPNL=0, averageEntryPrice=0
     )
     marketsTrading.AssertMarkPrice(context["MarketID"], "106000")
     assert (
-        marketsTrading.CheckTradesForParty(context,
-            partyId=traders[3], direction="seller", nettradeType="CloseOutGood"
-        )
+        marketsTrading.CheckTradesForParty(context, partyId=traders[3], direction="seller", nettradeType="CloseOutGood")
         == 1
     )
 
 
-
-def test_RemainPriceMonNoBestAsk(
-        context
-):
+def test_RemainPriceMonNoBestAsk(context):
     """
     Remain in the Price Mon auction as no best Ask.
     """
@@ -749,7 +743,8 @@ def test_RemainPriceMonNoBestAsk(
         auct_evtBusTypeList,
     )
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="Continuous")
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=25,
         price=107900,
@@ -761,7 +756,8 @@ def test_RemainPriceMonNoBestAsk(
     marketsTrading.CheckMarketData(marketId=context["MarketID"], state="MonitorAuction")
     # wait for the auction to get extended
     marketsTrading.EBusCheckAuctionExtension(auct_ebus, marketId=context["MarketID"])
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=107800,
@@ -769,7 +765,8 @@ def test_RemainPriceMonNoBestAsk(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=25,
         price=107600,

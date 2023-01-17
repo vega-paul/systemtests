@@ -11,11 +11,12 @@ from data_node.api.v2 import trading_data_pb2 as trd_v2
 
 api = apiMod.get_api()
 
+
 def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=None):
     account_filter = trd_v2.AccountFilter()
 
     if asset_id != None:
-        account_filter.asset_id=asset_id
+        account_filter.asset_id = asset_id
     if party_id != None:
         account_filter.party_ids.append(party_id)
     if market_id != None:
@@ -37,10 +38,9 @@ def list_accounts(asset_id=None, party_id=None, market_id=None, account_type=Non
     accounts = [edge.node for edge in response.accounts.edges]
     return accounts
 
+
 def accounts_subscribe_req(market, pubKey, asset, type="General"):
-    accounts_sub_req = trd_v2.ObserveAccountsRequest(
-        market_id=market, party_id=pubKey, asset=asset
-    )
+    accounts_sub_req = trd_v2.ObserveAccountsRequest(market_id=market, party_id=pubKey, asset=asset)
     accounts_sub_req.type = accTypeDict.get(type)["Val"]
 
     return api.grpc_stub_trd_data_v2.ObserveAccounts(accounts_sub_req, timeout=12)
@@ -50,8 +50,7 @@ def transfers_subscribe_req():
     return api.grpc_stub_trd_data_v2.ObserveTransferResponses(Empty(), timeout=5)
 
 
-def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
-    ):
+def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None):
 
     for tsub in tstrm:
         txfers = tsub.response.Transfers
@@ -62,10 +61,7 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
                 balances = tsub.response.balances
                 for balance in balances:
                     if balance.account.asset == asset:
-                        if (
-                                balance.account.type
-                                == accTypeDict.get(accType)["Val"]
-                        ):
+                        if balance.account.type == accTypeDict.get(accType)["Val"]:
                             assert balance.balance == bal
                             return True
         return None
@@ -77,10 +73,7 @@ def GetAccBalance(context, market, trader, asset, type="General"):
     accs = accounts_subscribe_req(market, context["pubkeys"][trader], asset, type)
     try:
         for acc in accs:
-            if (
-                    acc.account.asset == asset
-                    and acc.account.type == type
-            ):
+            if acc.account.asset == asset and acc.account.type == type:
                 return acc.account.balance
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
@@ -88,12 +81,7 @@ def GetAccBalance(context, market, trader, asset, type="General"):
         raise
 
 
-def get_balances(traders:list,
-                 type="General",
-                 asset=None,
-                 market=None,
-                 pubkeys:list=None
-                 ):
+def get_balances(traders: list, type="General", asset=None, market=None, pubkeys: list = None):
     """Retrieves the asset balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work.
 
@@ -106,7 +94,9 @@ def get_balances(traders:list,
         assert len(asset) == 64 and isinstance(asset, str), f"asset value: {asset}"
     for trader in traders:
         assert len(trader) == 10 and isinstance(trader, str), f"trader value: {trader}"
-        trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader], asset=asset, market=market, type=type)
+        trader_accounts = get_api_accounts(
+            party_id=get_context()["pubkeys"][trader], asset=asset, market=market, type=type
+        )
         try:
             accounts = trader_accounts["accounts"]
             logging.info(f"Found trader accounts: {accounts}")
@@ -127,9 +117,9 @@ def get_balances(traders:list,
 
 def get_cumulative_balance(trader, asset, types=None, markets=None):
     """Returns the total balance for the trader/asset combo, across the supplied account types and markets, or all
-     account type/markets if not supplied."""
+    account type/markets if not supplied."""
     logging.info(f"Returning cumulative balance for trader {trader}, asset {asset}, types {types}, markets {markets}")
-    trader_accounts = get_api_accounts(party_id=get_context()['pubkeys'][trader], asset=asset)["accounts"]
+    trader_accounts = get_api_accounts(party_id=get_context()["pubkeys"][trader], asset=asset)["accounts"]
     cumulative_balance = 0
     for account in trader_accounts:
         if (types is None or account["type"] in types) and (markets is None or account["market"] in markets):
@@ -138,13 +128,14 @@ def get_cumulative_balance(trader, asset, types=None, markets=None):
     return cumulative_balance
 
 
-def wait_for_balances_greater(traders,
-                              comparison_balances,
-                              type="General",
-                              asset=None,
-                              market=None,
-                              wait=5,
-                              ):
+def wait_for_balances_greater(
+    traders,
+    comparison_balances,
+    type="General",
+    asset=None,
+    market=None,
+    wait=5,
+):
     assert len(traders) == len(comparison_balances)
     now = time.time()
     balances = None
@@ -156,7 +147,10 @@ def wait_for_balances_greater(traders,
             logging.info(f"Balance results: {balances}")
             return
         time.sleep(0.2)
-    raise AssertionError(f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}")
+    raise AssertionError(
+        f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}"
+    )
+
 
 def wait_for_balance_not(balance, trader, type="General", asset=None, market=None, wait=5):
     now = time.time()
@@ -177,9 +171,10 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
     """Checks that the second balances have been modified by the list of diffs."""
     new_balances = get_balances(traders, asset=asset, type=type, market=market)
     if diff is None:
-        diff = [0]*len(start_balances)
-    assert len(start_balances) == len(new_balances) == len(diff), f"Expect same length for {start_balances}," \
-                                                                  f" {new_balances} and {diff}"
+        diff = [0] * len(start_balances)
+    assert len(start_balances) == len(new_balances) == len(diff), (
+        f"Expect same length for {start_balances}," f" {new_balances} and {diff}"
+    )
     balance_decimal = [Decimal(bal) for bal in start_balances]
     diff_decimal = [Decimal(dif) for dif in diff]
     expected_balances = [b + d for b, d in zip(balance_decimal, diff_decimal)]
@@ -201,10 +196,7 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
     try:
         for acc in stream:
             # print(acc)
-            if (
-                    acc.account.asset == asset
-                    and acc.account.type == accTypeDict.get(acctype)["Val"]
-            ):
+            if acc.account.asset == asset and acc.account.type == accTypeDict.get(acctype)["Val"]:
                 if int(acc.account.balance) == int(bal):
                     # print("Balance matches for acc: ", acc)
                     return True
@@ -213,8 +205,11 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             return None
 
-def wait_for_market_acc_balance(marketId:str, acctype:str, asset:str, operator:str='==', balance:int=0, max_wait=10):
-    assert operator in ['==','<','>','!=']
+
+def wait_for_market_acc_balance(
+    marketId: str, acctype: str, asset: str, operator: str = "==", balance: int = 0, max_wait=10
+):
+    assert operator in ["==", "<", ">", "!="]
     checked = False
     start = time.time()
     while time.time() - start <= max_wait:
@@ -222,14 +217,18 @@ def wait_for_market_acc_balance(marketId:str, acctype:str, asset:str, operator:s
         assert len(accounts) <= 1, f"multiple accounts found for {asset}/{marketId}/{acctype}"
         if len(accounts) == 1:
             node_balance = int(accounts[0].balance)
-            if operator == '==':
-                if node_balance == balance: return node_balance
-            if operator == '<':
-                if node_balance < balance: return node_balance
-            if operator == '>':
-                if node_balance > balance: return node_balance
-            if operator == '!=':
-                if node_balance != balance: return node_balance
+            if operator == "==":
+                if node_balance == balance:
+                    return node_balance
+            if operator == "<":
+                if node_balance < balance:
+                    return node_balance
+            if operator == ">":
+                if node_balance > balance:
+                    return node_balance
+            if operator == "!=":
+                if node_balance != balance:
+                    return node_balance
         time.sleep(0.2)
 
     assert checked, f"Failed to find {marketId=} {acctype=} {operator=} {balance=}"
@@ -240,6 +239,7 @@ def GetMarketAcctBal(marketId, acctype, asset):
     assert len(accounts) <= 1, f"multiple accounts found for {asset}/{marketId}/{acctype}"
     assert len(accounts) != 0, f"no account found for {asset}/{marketId}/{acctype}"
     return int(accounts[0].balance)
+
 
 def get_market_accounts(market_id=None, acct_type=None, asset_id=None):
     accounts = list_accounts(asset_id, None, market_id, acct_type)
@@ -294,7 +294,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     accbal = int((GetPartyAccountBal(context, party, accType, assetId)))
     now = time.time()
     while now + timeout >= time.time():
-        accbal = (GetPartyAccountBal(context, party, accType, assetId))
+        accbal = GetPartyAccountBal(context, party, accType, assetId)
         if accbal == expbal:
             found_bal = True
             break
@@ -306,6 +306,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
         raise Exception(f"Expected balance was unverified for {accType=} acc bal: {accbal=}, Exp: {expbal=}")
     logging.info(f"Party/asset balance found actual balance to be {accbal} for {party} {assetId}")
 
+
 def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
         # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
@@ -316,7 +317,7 @@ def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=Fa
         vegatime = networkMod.get_vega_time() / 1000000000
         logging.info(vegatime)
         logging.info(epoch_start)
-        logging.info(vegatime-epoch_start)
+        logging.info(vegatime - epoch_start)
         # Account balances take some time (blocks) to update rewards after an epoch.
         while vegatime - epoch_start < 2 and time.time() - now < 5:
             assert epoch_expiry - epoch_start >= 2.5, "Danger of infinite loop."

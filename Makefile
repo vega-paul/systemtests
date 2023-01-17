@@ -12,11 +12,15 @@ default:
 
 .PHONY: black
 black:
-	@black .
+	@black --line-length 120 --target-version py38 .
 
 .PHONY: blackcheck
 blackcheck:
-	@black --check .
+	@black --line-length 120 --target-version py38 --check .
+
+.PHONY: isort
+isort:
+	@isort --multi-line 3 --profile black --python-version 38 tests stagnet_test modules scripts
 
 .PHONY: buf-build
 buf-build:
@@ -40,4 +44,4 @@ clean:
 
 .PHONY: flake8
 flake8:
-	@flake8
+	@flake8 --exclude vegaapiclient

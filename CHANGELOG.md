@@ -27,6 +27,7 @@
 - [1259](https://github.com/vegaprotocol/system-tests/pull/1259) - Tests for batch market instructions
 - [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test.
 - [1299](https://github.com/vegaprotocol/system-tests/pull/1299) - Additional tests for proposals
+- [563](https://github.com/vegaprotocol/system-tests/issues/563) - Test that collateral movement generates ledger events `0005-COLL-001`
 - [1243](https://github.com/vegaprotocol/system-tests/pull/1243) - Tests for rewards
 - [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
@@ -123,6 +124,7 @@
 - [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
 - [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
+- [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -192,5 +194,6 @@
 - [1602](https://github.com/vegaprotocol/system-tests/pull/1602) - Fix for failing spam test `test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off`.
 - [1621](https://github.com/vegaprotocol/system-tests/pull/1621) - Tests for `0054-NETP-006`
 - [1634](https://github.com/vegaprotocol/system-tests/pull/1634) - Tests for `0054-NETP-005`
+- [1634](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
 - [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
 

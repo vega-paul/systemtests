@@ -15,7 +15,7 @@ from modules.govMod.governMod import NetworkParam
 
 
 @timefunc
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def proposals_setup(context):
     """
     When calculating the participation rate of an auction,
@@ -24,50 +24,49 @@ def proposals_setup(context):
     0028-GOVE-018
     """
 
-    marketsTrading.traders(context, 2, trader_type='np_traders', deposit=True)
-    governMod.market(context, prefix='market_np_proposals')
-    vote_token = governMod.token_threshold(type='Market')
-    stake_holder_profiles = [
-        ('threshold_proposer', 1, vote_token)]
+    marketsTrading.traders(context, 2, trader_type="np_traders", deposit=True)
+    governMod.market(context, prefix="market_np_proposals")
+    vote_token = governMod.token_threshold(type="Market")
+    stake_holder_profiles = [("threshold_proposer", 1, vote_token)]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+
 
 @pytest.mark.full_fail
 @pytest.mark.networkparam_changes
-def test_UpdateNetParam_InfraFee(
-context
-):
+def test_UpdateNetParam_InfraFee(context):
     """
     Update of the Network Parameter Infrastructure Fees.
     Update is voted with a single Yes vote and Enacted.
     """
     logging.info("Step1. Submit proposal for the update of the Network Parameter")
-    proposer = context['threshold_proposer_traders'][0]
+    proposer = context["threshold_proposer_traders"][0]
 
-    proposal = NetworkParam(context, keyChange='market.fee.factors.infrastructureFee', valChange='0.0011')
+    proposal = NetworkParam(context, keyChange="market.fee.factors.infrastructureFee", valChange="0.0011")
     outcome = proposal.propose(proposer)
     utils.pause_until_new_epoch()
 
-    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
-        context['market_np_proposals']
-    )
-    liqFeeAccBal  = accountsMod.get_marketAcctBal(
-        marketId=context['market_np_proposals'],
+    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(context["market_np_proposals"])
+    liqFeeAccBal = accountsMod.get_marketAcctBal(
+        marketId=context["market_np_proposals"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
 
-    fee_factors = {'maker_fee': context[network_params]['market.fee.factors.makerFee'],
-                   'infrastructure_fee': context[network_params]['market.fee.factors.infrastructureFee'],
-                   'liquidity_fee': context[network_params]['market_.liquidity.maximumLiquidityFeeFactorLevel']}
+    fee_factors = {
+        "maker_fee": context[network_params]["market.fee.factors.makerFee"],
+        "infrastructure_fee": context[network_params]["market.fee.factors.infrastructureFee"],
+        "liquidity_fee": context[network_params]["market_.liquidity.maximumLiquidityFeeFactorLevel"],
+    }
 
     smkrFee = math.ceil(float(_Mfee * 950 * 5))
     sinfraFee = math.ceil(float(_Ifee * 950 * 5))
     sliqFee = math.ceil(float(_Lfee * 950 * 5))
     infrBalBeg = accountsMod.GetInfraAccountBal(context["AssetID"])
 
-    ref, passive_id = ordersMod.limit_order_submit(context,
-        market=context['market_np_proposals'],
+    ref, passive_id = ordersMod.limit_order_submit(
+        context,
+        market=context["market_np_proposals"],
         size=5,
         price=950,
         side="Buy",
@@ -75,8 +74,9 @@ context
         tforce="GTC",
     )
 
-    ref, aggressive_id = ordersMod.limit_order_submit(context,
-        market=context['market_np_proposals'],
+    ref, aggressive_id = ordersMod.limit_order_submit(
+        context,
+        market=context["market_np_proposals"],
         size=5,
         price=950,
         side="Sell",
@@ -84,28 +84,25 @@ context
         tforce="GTC",
     )
 
-    tstrm = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                              search_list=[passive_id, aggressive_id])
+    tstrm = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[passive_id, aggressive_id])
 
     assert (
-            marketsTrading.CheckTrade(
-                context,
-                tstrm,
-                sOrdId=aggressive_id,
-                buyer=context["np_traders"][0],
-                seller=context["np_traders"][1],
-                price=950,
-                size=5,
-                smkrFee=smkrFee,
-                sinfraFee=sinfraFee,
-                sliqFee=sliqFee,
-            )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=aggressive_id,
+            buyer=context["np_traders"][0],
+            seller=context["np_traders"][1],
+            price=950,
+            size=5,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert (
-            infrBal == sinfraFee + infrBalBeg
-    ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
+    assert infrBal == sinfraFee + infrBalBeg, "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
     # currliqbal  = accountsMod.get_marketAcctBal(
     #     marketId=context['market_np_proposals'],
     #     acctype="Liquidity",
@@ -116,26 +113,27 @@ context
     # ), "LiqfeeAcc Bal. expected: {} Got: {}".format(
     #     (liqFeeAccBal + sliqFee), currliqbal
     # )
-    proposal = NetworkParam(context, keyChange='market.fee.factors.infrastructureFee', valChange=context[network_params]['market.fee.factors.infrastructureFee'])
+    proposal = NetworkParam(
+        context,
+        keyChange="market.fee.factors.infrastructureFee",
+        valChange=context[network_params]["market.fee.factors.infrastructureFee"],
+    )
     outcome = proposal.propose(proposer)
     utils.pause_until_new_epoch()
 
 
-
-def test_UpdateNetParam_ScalingFactor(
-context
-):
+def test_UpdateNetParam_ScalingFactor(context):
     """
     Update of the Network Parameter ScalingFactors.
     Update is voted with a single Yes vote and Enacted.
     """
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="market.margin.scalingFactors",
-        valChange='{"search_level": 1.5, "initial_margin": 1.7, '
-                  '"collateral_release": 2}',
+        valChange='{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
     logging.info("Step2. Check that networkMod param has been updated")
     governMod.check_network_param(
@@ -143,12 +141,12 @@ context
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
     utils.pause_until_new_epoch()
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="market.margin.scalingFactors",
-        valChange='{"search_level": 1.1, "initial_margin": 1.2, '
-                  '"collateral_release": 1.4}',
+        valChange='{"search_level": 1.1, "initial_margin": 1.2, ' '"collateral_release": 1.4}',
     )
     governMod.check_network_param(
         "market.margin.scalingFactors",
@@ -156,12 +154,10 @@ context
     )
 
 
-
-def test_UpdateNetParam_TimeBasedParam(
-context
-):
+def test_UpdateNetParam_TimeBasedParam(context):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -170,7 +166,8 @@ context
     logging.info("Step2. Check that networkMod param has been updated")
     governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -179,10 +176,10 @@ context
     governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
-
 def test_UpdateNetParam_NoVote(context):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         voteVal="N",
@@ -194,10 +191,7 @@ def test_UpdateNetParam_NoVote(context):
     governMod.check_network_param("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
-
-def test_UpdateNetParam_2Simultaneous(
-context
-):
+def test_UpdateNetParam_2Simultaneous(context):
     """
     Opens multiple proposals to update the same networkMod param.
     Both proposals have been voted with the Yes vote.
@@ -227,29 +221,24 @@ context
         key="governance.proposal.updateNetParam.requiredMajority",
         val="0.55",
     )
-    prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm+10)
-    prop_id2 = governMod.GetNewMarketIdFromPropStream(context, ref=ref2, state="Open", tmout=tm+10)
-    assert governMod.SubmitVoteForProposal(
-        None, trader=context["np_traders"][1], propID=prop_id, voteYN="Y"
-    )
-    assert governMod.SubmitVoteForProposal(
-        None, trader=context["np_traders"][1], propID=prop_id2, voteYN="Y"
-    )
+    prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 10)
+    prop_id2 = governMod.GetNewMarketIdFromPropStream(context, ref=ref2, state="Open", tmout=tm + 10)
+    assert governMod.SubmitVoteForProposal(None, trader=context["np_traders"][1], propID=prop_id, voteYN="Y")
+    assert governMod.SubmitVoteForProposal(None, trader=context["np_traders"][1], propID=prop_id2, voteYN="Y")
     utils.pause_until_new_epoch()
     logging.info("Step2. Check that networkMod param has not been updated")
     governMod.check_network_param("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2823")
-def test_UpdateMaxAuctionDuration(
-context
-):
+def test_UpdateMaxAuctionDuration(context):
     """
     Max Opening Auction duration networkMod param is updated
     during an Opening Auction
     """
     tm = calendar.timegm(time.gmtime())
-    prop_id = governMod.NewMarket(context,
+    prop_id = governMod.NewMarket(
+        context,
         proposer=ref,
         voter=traders[1],
         enactTimeOffset=22,
@@ -261,7 +250,8 @@ context
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=prop_id,
             size=5,
             price=2000,
@@ -269,7 +259,8 @@ context
             trader=context["np_traders"][0],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=prop_id,
             size=5,
             price=2000,
@@ -277,7 +268,8 @@ context
             trader=context["np_traders"][1],
             tforce="GFA",
         )
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="market.auction.maximumDuration",
@@ -289,8 +281,13 @@ context
     governMod.Exception_NewMarket_Proposal(
         context,
         trader=context["np_traders"][0],
-        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
-            'must be a RFC3339 date']}},
+        errDict={
+            "errors": {
+                "proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity": [
+                    "must be a RFC3339 date"
+                ]
+            }
+        },
         ref=utils.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
@@ -307,13 +304,14 @@ context
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
-        dec=5
+        dec=5,
     )
-    prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm+500000)
+    prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 500000)
     # assert marketsTrading.EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     auct_evts = marketsTrading.EBusGetAllEvents(ebus)
     # print(auct_evts)
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="market.auction.maximumDuration",
@@ -325,26 +323,24 @@ context
         (x.auction.start, x.auction.end)
         for x in auct_evts
         if hasattr(x, "auction")
-           and x.auction.market_id == prop_id
-           and x.auction.trigger == conftest.auctionTriggerDict.get("Opening")["Val"]
+        and x.auction.market_id == prop_id
+        and x.auction.trigger == conftest.auctionTriggerDict.get("Opening")["Val"]
     ]
     assert int((auctList[0][1] - auctList[0][0]) / 1000000000) < 25
     marketsTrading.CheckMarketData(marketId=prop_id, state="Continuous")
 
 
-
-def test_UpdateEpochDuration(
-context
-):
+def test_UpdateEpochDuration(context):
     """
     Epoc length networkMod param is updated
     Check on chain events
     """
     # epoch should be defaulting to 1m on zero-genesis.json
-    governMod.check_network_param('validators.epoch.length', '5s')
+    governMod.check_network_param("validators.epoch.length", "5s")
     current_block = apiMod.get_api_statistics().statistics.block_height
     valChange = "10s"
-    prop_id = governMod.param_change(context,
+    prop_id = governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="validators.epoch.length",
@@ -353,10 +349,7 @@ context
     governMod.check_network_param("validators.epoch.length", "10s")
     utils.pause_until_new_epoch()
     e_list = utils.events_bus_sub(busEventTypeDict.get("EpochUpdate")["Name"])
-    event = utils.events_bus_sub(e_list,
-                                  rows_reqd=1,
-                                  extra = current_block
-                                  )
+    event = utils.events_bus_sub(e_list, rows_reqd=1, extra=current_block)
 
     assert len(event) == 1, f"Unable to get epoch row from events"
     epoch_obj = json.loads(event, object_hook=lambda d: SimpleNamespace(**d))
@@ -366,7 +359,8 @@ context
         assert event.epoch_event.expire_time <= event.epoch_event.end_time
 
     # Set back to standard 1m
-    governMod.param_change(context,
+    governMod.param_change(
+        context,
         proposer=context["np_traders"][0],
         voter=context["np_traders"][1],
         keyChange="validators.epoch.length",

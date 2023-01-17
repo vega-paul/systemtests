@@ -44,11 +44,9 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketData):
     def _setup_Wallet(traders):
         for trader in traders:
-            pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+            pubKey = walletsMod.wallet_create_auth(trader, good_pass)
             context["pubkeys"][trader] = pubKey
-            astsMod.deposit_asset(context,
-                                  trader_id=trader, pubKey=pubKey, asset_id=pytest.VUSD_ID, amount=10000000
-                                  )
+            astsMod.deposit_asset(context, trader_id=trader, pubKey=pubKey, asset_id=pytest.VUSD_ID, amount=10000000)
             conftest.orders[trader] = []
             print(trader, " - ", pubKey)
 
@@ -60,15 +58,14 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
 
 
 @pytest.fixture(scope="module")
-def submitVerifyLimitOrder(
-    limit_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order
-):
+def submitVerifyLimitOrder(limit_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order):
     def _subVerLimOrd(order_batch):
         for i in range(len(order_batch)):
             expSec = None
             if order_batch[i][4] == "GTT":
                 expSec = 120
-            ord_ref, ord_id = ordersMod.limit_order_submit(context,
+            ord_ref, ord_id = ordersMod.limit_order_submit(
+                context,
                 market=MarketID,
                 size=order_batch[i][0],
                 price=order_batch[i][1],
@@ -77,7 +74,8 @@ def submitVerifyLimitOrder(
                 tforce=order_batch[i][4],
                 expireInSecs=expSec,
             )
-            ord_id = ordersMod.find_and_verify_order_event(context,
+            ord_id = ordersMod.find_and_verify_order_event(
+                context,
                 market=MarketID,
                 trader=order_batch[i][3],
                 size=order_batch[i][0],
@@ -88,7 +86,8 @@ def submitVerifyLimitOrder(
                 ordtype="Limit",
             )
             order = ordersMod.get_order_by_id(ord_id)
-            ordersMod.Verify_Order(context,
+            ordersMod.Verify_Order(
+                context,
                 order,
                 id=ord_id,
                 marketId=MarketID,
@@ -108,19 +107,19 @@ def submitVerifyLimitOrder(
 
 
 @pytest.fixture(scope="module")
-def submitVerifyMarketOrder(
-    market_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order
-):
+def submitVerifyMarketOrder(market_order_submit, find_and_verify_order_event, get_order_by_id, Verify_Order):
     def _subVerMrktOrd(order_batch):
         for i in range(len(order_batch)):
-            ord_ref, ord_id = ordersMod.market_order_submit(context,
+            ord_ref, ord_id = ordersMod.market_order_submit(
+                context,
                 market=MarketID,
                 size=order_batch[i][0],
                 side=order_batch[i][1],
                 trader=order_batch[i][2],
                 tforce=order_batch[i][3],
             )
-            ord_id = ordersMod.find_and_verify_order_event(context,
+            ord_id = ordersMod.find_and_verify_order_event(
+                context,
                 market=MarketID,
                 trader=order_batch[i][2],
                 size=order_batch[i][0],
@@ -129,7 +128,8 @@ def submitVerifyMarketOrder(
                 ordtype="Market",
             )
             order = ordersMod.get_order_by_id(ord_id)
-            ordersMod.Verify_Order(context,
+            ordersMod.Verify_Order(
+                context,
                 order,
                 id=ord_id,
                 marketId=MarketID,
@@ -286,7 +286,8 @@ def test_Amendments(
     setup_Wallets(traders=traders_batch_7)
     order_batch = orders_batch_7
     for i in range(len(order_batch)):
-        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+            context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -294,7 +295,8 @@ def test_Amendments(
             trader=order_batch[i][3],
             tforce=order_batch[i][4],
         )
-        ord_id = ordersMod.find_and_verify_order_event(context,
+        ord_id = ordersMod.find_and_verify_order_event(
+            context,
             market=MarketID,
             trader=order_batch[i][3],
             size=order_batch[i][0],
@@ -304,7 +306,8 @@ def test_Amendments(
             tforce=order_batch[i][4],
             ordtype="Limit",
         )
-        ordersMod.amend_order(context,
+        ordersMod.amend_order(
+            context,
             market=MarketID,
             trader=order_batch[i][3],
             orderId=ord_id,
@@ -312,7 +315,8 @@ def test_Amendments(
         )
         time.sleep(5)
         order = ordersMod.get_order_by_id(ord_id)
-        ordersMod.Verify_Order(context,
+        ordersMod.Verify_Order(
+            context,
             order,
             id=ord_id,
             marketId=MarketID,
@@ -352,7 +356,8 @@ def test_Cancellations(
     setup_Wallets(traders=traders_batch_8)
     order_batch = orders_batch_8
     for i in range(len(order_batch)):
-        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+            context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -361,7 +366,8 @@ def test_Cancellations(
             tforce=order_batch[i][4],
             expireInSecs=120,
         )
-        ordId = ordersMod.find_and_verify_order_event(context,
+        ordId = ordersMod.find_and_verify_order_event(
+            context,
             market=MarketID,
             trader=order_batch[i][3],
             size=order_batch[i][0],
@@ -372,9 +378,8 @@ def test_Cancellations(
             ordtype="Limit",
         )
         time.sleep(2)
-        ordersMod.cancel_order(context,market=MarketID, trader=order_batch[i][3], orderId=ordId)
+        ordersMod.cancel_order(context, market=MarketID, trader=order_batch[i][3], orderId=ordId)
         time.sleep(3)
-
 
 
 async def test_EnactBuiltInAsset(
@@ -388,7 +393,7 @@ async def test_EnactBuiltInAsset(
     FindProposalVoteOnStream,
 ):
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=100)
     ref = utils.stringRand(15)
@@ -412,11 +417,8 @@ async def test_EnactBuiltInAsset(
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor, party_votes_sub, context["pubkeys"][ruser], grpc_stub_trd_data
     )
-    assert SubmitVoteForProposal(
-        None, trader=ruser, propID=prop_id, voteYN="Y"
-    )
+    assert SubmitVoteForProposal(None, trader=ruser, propID=prop_id, voteYN="Y")
     assert FindProposalVoteOnStream(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
-
 
 
 async def test_NewMarketProposal_Enacted(
@@ -434,7 +436,7 @@ async def test_NewMarketProposal_Enacted(
     Proposal is Enacted
     """
     ruser = utils.stringRand(10)
-    pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
     astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     ref = utils.stringRand(15)
@@ -463,11 +465,6 @@ async def test_NewMarketProposal_Enacted(
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor, party_votes_sub, context["pubkeys"][ruser], grpc_stub_trd_data
     )
-    assert SubmitVoteForProposal(
-        None, trader=ruser, propID=prop_id, voteYN="Y"
-    )
-    assert (
-        FindProposalVoteOnStream(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
-        is True
-    )
+    assert SubmitVoteForProposal(None, trader=ruser, propID=prop_id, voteYN="Y")
+    assert FindProposalVoteOnStream(vstrm, trader=ruser, propID=prop_id, voteYN="Y") is True
     assert CheckFinalProposalState(ref=ref, state="Enacted", partyId=ruser) is not None
