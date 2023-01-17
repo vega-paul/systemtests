@@ -670,19 +670,19 @@ def sync_with_genesis(node_id):
 def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
     # create a temporary json file used to build the checkpoint
     json_file = pathlib.Path(f"{ROOT_DIR}/checkpoints/checkpoint-update.json")
-    with open(json_file, 'w') as new_file:
+    with open(json_file, "w") as new_file:
         new_file.write(json.dumps(json_dict))
     checkpoint_filename = checkpoint_binary_file.split("/")[-1]
     output_filename = pathlib.Path(f"{ROOT_DIR}/checkpoints", checkpoint_filename)
     output = vegatools(
-     [
-         "checkpoint",
-         "-o",
-         output_filename,
-         "-f",
-         json_file,
-         "-g",
-     ]
+        [
+            "checkpoint",
+            "-o",
+            output_filename,
+            "-f",
+            json_file,
+            "-g",
+        ]
     )
     newhash = output.split("checkpoint is ")[-1].strip("\\n'")
     filename = pathlib.Path(checkpoint_filename).name

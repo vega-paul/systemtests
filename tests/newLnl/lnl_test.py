@@ -1284,10 +1284,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
 
 @pytest.mark.lnlepochs
-@pytest.mark.parametrize('epoch_len', [
-    pytest.param(10, id='next_epoch'),
-    pytest.param(50, id='same_epoch')
-])
+@pytest.mark.parametrize("epoch_len", [pytest.param(10, id="next_epoch"), pytest.param(50, id="same_epoch")])
 def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     """
     Recurring rewards transfers are not happening again, if restart from checkpoint is in the same epoch,
@@ -1296,8 +1293,8 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     # Set a long epoch length to be updated at checkpoint restart
     utils.reset_epoch(context, "60s")
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    transfer_amount = 1 * 10 ** 18
-    transfer_cost = 1001 * 10 ** 15  # 0.001 fee on top of trade.
+    transfer_amount = 1 * 10**18
+    transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
 
     # Set up a user which can fund the transfer.
     traders = marketsTrading.traders(context, count=2, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None)
@@ -1320,19 +1317,23 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     current_epoch = networkMod.getEpochData().epoch.seq
     t.transfer_recurring(transfer_start_epoch=current_epoch)
     # Wait for at least one transfer to be paid.
-    accountsMod.check_account_balances([traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=60)
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=60
+    )
 
     # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
     checkpoint_binary = network.Network.stop_network_ready_for_checkpoint_restore()
     json_converted_checkpoint = lnlMod.convert_to_json(checkpoint_binary)
     now = int(time.time())
-    updated_expire_time = str((now + epoch_len) * 10 ** 9)
+    updated_expire_time = str((now + epoch_len) * 10**9)
     json_converted_checkpoint["epoch"]["expireTime"] = updated_expire_time
 
-    new_cp_file = lnlMod.convert_json_to_checkpoint_new(checkpoint_binary_file=checkpoint_binary, json_dict=json_converted_checkpoint)
+    new_cp_file = lnlMod.convert_json_to_checkpoint_new(
+        checkpoint_binary_file=checkpoint_binary, json_dict=json_converted_checkpoint
+    )
     network.Network.restart_network_from_checkpoint(new_cp_file)
 
-    cp_restart_epoch = int(json_converted_checkpoint['epoch']['seq'])
+    cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
     current_epoch = networkMod.getEpochData().epoch.seq
 
     # make sure we're in the correct epoch
@@ -1341,23 +1342,18 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     else:
         assert current_epoch == cp_restart_epoch
         # Confirm no more transfers are happening.
-        transferMod.get_transfer_requests_for_party(trader0_pubkey,
-                                                    is_from=True,
-                                                    expected_no_of_transfers=1)
+        transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
         utils.pause_until_new_epoch()
 
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
-    accountsMod.check_account_balances([traders[0]],
-                                       start_balances=[balance],
-                                       diff=[-transfer_cost * 2],
-                                       asset=vega_asset_id,
-                                       wait=epoch_len)
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=epoch_len
+    )
     # Check the state one last time to be really sure.
-    transferMod.get_transfer_requests_for_party(trader0_pubkey,
-                                                is_from=True,
-                                                expected_no_of_transfers=2,
-                                                expected_status="STATUS_PENDING")
+    transferMod.get_transfer_requests_for_party(
+        trader0_pubkey, is_from=True, expected_no_of_transfers=2, expected_status="STATUS_PENDING"
+    )
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(json_converted_checkpoint, delegators)
     t.transfer_cancel()
