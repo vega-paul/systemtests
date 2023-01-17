@@ -669,15 +669,11 @@ def sync_with_genesis(node_id):
 
 def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
     # create a temporary json file used to build the checkpoint
-    with open(pathlib.Path(f"{ROOT_DIR}/checkpoint/checkpoint-update.json"), 'w') as new_file:
+    json_file = pathlib.Path(f"{ROOT_DIR}/checkpoints/checkpoint-update.json")
+    with open(json_file, 'w') as new_file:
         new_file.write(json.dumps(json_dict))
-
-    json_file = pathlib.Path(f"{ROOT_DIR}/checkpoint/checkpoint-update.json")
-    logging.info("Generating new checkpoint binary")
     checkpoint_filename = checkpoint_binary_file.split("/")[-1]
-    logging.info(f"Generated new checkpoint binary is: {checkpoint_filename}")
-
-    output_filename = pathlib.Path(f"{ROOT_DIR}/system-tests/checkpoint", checkpoint_filename)
+    output_filename = pathlib.Path(f"{ROOT_DIR}/checkpoints", checkpoint_filename)
     output = vegatools(
      [
          "checkpoint",
@@ -688,12 +684,11 @@ def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
          "-g",
      ]
     )
-    logging.info(output)
-    newhash = output.split("Hash for checkpoint is ")[-1].strip("\\n'")
+    newhash = output.split("checkpoint is ")[-1].strip("\\n'")
     filename = pathlib.Path(checkpoint_filename).name
-    logging.info(filename)
     filename = "2099" + filename[4:]
     filename = "-".join(filename.split("-")[:2] + [newhash]) + ".cp"
+    os.makedirs(RESUME_CP_DIR, exist_ok=True)
     filename = pathlib.Path(RESUME_CP_DIR, filename)
     os.rename(output_filename, filename)
     return filename
