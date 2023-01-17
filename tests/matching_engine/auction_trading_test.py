@@ -938,9 +938,14 @@ def test_opening_auction_opens(context):
     0026-AUCT-009
     A market which has been validated, is past it's enactment time and has sufficient traders/liquidity
 
+    0028-GOVE-025
+    A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
+    date/time is reached and until sufficient liquidity commitment has been made for the market. Sufficient means that
+    it meets all the criteria set in liquidity monitoring.
+
     Note: 0028-GOVE-025 requires testing two things:
     1) that if we are past enactment and without sufficient liquidity, then we stay in an opening auction
-    2) that if we have sufficient liquidity but are before enactmentm=, then we stay in opening auction
+    2) that if we have sufficient liquidity but are before enactment, then we stay in opening auction
     Here we test part 1.
     """
 
@@ -992,8 +997,8 @@ def test_opening_auction_opens_after_enactment(context):
     it meets all the criteria set in liquidity monitoring.
 
     Note: 0028-GOVE-025 requires testing two things:
-    1) that if we are passed enactment and without sufficient liquidity, then we stay in an opening auction
-    2) that if we have sufficient liquidity but are before enactmentm=, then we stay in opening auction
+    1) that if we are past enactment and without sufficient liquidity, then we stay in an opening auction
+    2) that if we have sufficient liquidity but are before enactment, then we stay in opening auction
     Here we test part 2.
     """
 
