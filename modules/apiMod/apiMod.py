@@ -433,7 +433,13 @@ def execute_and_compare_graphql_query_results(
     golden_node_result = API.execute_graphql_query(query=query)
     restored_node_result = API.execute_graphql_query(query=query, client=restored_datanode_client)
     if assert_data_match:
-        assert golden_node_result == restored_node_result
+        # The order of the data might be different , so check existence each record in restored result from source
+        query_conn = query.split(" {")[1]
+        for data in golden_node_result[query_conn]["edges"]:
+            if data in restored_node_result[query_conn]["edges"]:
+                logging.info(f"Data {data} - match found in source data result")
+            else:
+                assert False, f"Expected data {data} - NOT found in source result {golden_node_result}"
 
     if assert_data_mismatch:
         assert golden_node_result != restored_node_result
