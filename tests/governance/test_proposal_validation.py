@@ -1463,7 +1463,9 @@ def test_reject_market_proposals_with_float_values_for_precision_decimals_or_neg
         pytest.param(0.5, 1, 0, 0, 100.01, id="sigma_too_high"),
     ],
 )
-def test_reject_market_proposals_with_invalid_risk_param_values(context, proposer, lambda_val, tau, mu, r, sigma):
+def test_reject_market_proposals_with_invalid_risk_param_values(
+    context, proposer, riskfactor_market, lambda_val, tau, mu, r, sigma
+):
     """
     0018-RSKM-009
     Lognormal risk model has defined ranges of valid parameters and market proposals and market update proposals are
@@ -1482,3 +1484,32 @@ def test_reject_market_proposals_with_invalid_risk_param_values(context, propose
             context, proposer=proposer, rmod_ravp=lambda_val, rmod_tau=tau, rmodp_mu=mu, rmodp_r=r, rmodp_sgm=sigma
         )
         market.propose(proposer)
+
+
+@pytest.mark.full
+@pytest.mark.parametrize(
+    "lambda_val, tau, mu, r, sigma",
+    [
+        pytest.param(0.002, 0.00011407711613050422, 0, 0.016, 1.5, id="lambda_val"),
+        pytest.param(0.001, 0.00111407711613050422, 0, 0.016, 1.5, id="tau"),
+        pytest.param(0.001, 0.00011407711613050422, 1e-6 - 1e-7, 0.016, 1.5, id="mu"),
+        pytest.param(0.001, 0.00011407711613050422, 0, 0.020, 1.5, id="r"),
+        pytest.param(0.001, 0.00011407711613050422, 0, 0.016, 1.2, id="sigma"),
+    ],
+)
+def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, tau, mu, r, sigma):
+    """
+    Risk factors are agreed upon by consensus. (0018-RSKM-004)
+    """
+    # create a new market with the default risk profile
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+
+    upgrade_market = governMod.UpdateMarket(
+        context, market.id, proposer, rmod_ravp=lambda_val, rmod_tau=tau, rmodp_mu=mu, rmodp_sgm=sigma
+    )
+    upgrade_market.propose(proposer)
+
+    # if consensus is achieved and proposal passes, look for the risk factor update in event bus
+    risk_events_after_market_update = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"], market.id)
+    assert len(risk_events_after_market_update) == 2  # first one is from market creation param value
