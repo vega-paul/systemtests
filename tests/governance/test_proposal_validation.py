@@ -1504,7 +1504,7 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     # create a new market with the default risk profile
     market = governMod.Market(context, proposer)
     market.propose(proposer)
-
+    # now we upgrade each param to see a new risk factor event
     upgrade_market = governMod.UpdateMarket(
         context, market.id, proposer, rmod_ravp=lambda_val, rmod_tau=tau, rmodp_mu=mu, rmodp_sgm=sigma
     )
