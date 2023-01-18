@@ -1223,19 +1223,15 @@ def order_profile_dict(market, traders):
 
 
 @pytest.mark.network_infra
-def test_data_exists_after_protocol_upgrade(proposer, market, traders, trader, order_profile_dict):
+def test_markets_exist_after_protocol_upgrade(proposer, market, traders, trader, order_profile_dict):
     """
     0075-PLUP-038 An open market with active orders which is available prior to upgrade, is still available, active, and can be traded on, post-upgrade.
-    0075-PLUP-039 Stake available prior to upgrade is still available post upgrade.
     """
     tag = FUTURE_VERSION_TAG
 
     # PLUP-038 - Markets and orders
     # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-
-    # PLUP-039 - Stake linkings
-    linkings_before = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
 
     # Ask VC to prep the directories for upgrade
     network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
@@ -1270,22 +1266,12 @@ def test_data_exists_after_protocol_upgrade(proposer, market, traders, trader, o
     # Now attempt some more orders.
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    # Check stake linkings
-    # PLUP-039 - Stake linkings
-    linkings_after = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
-    assert len(linkings_before) == len(
-        linkings_after
-    ), f"Stake linking mismatch: {linkings_before} not equal to {linkings_after}"
-    for p_link_before in linkings_before:
-        party = p_link_before["party"]
-        p_link_after = [l for l in linkings_after if l["party"] == party][0]
-        assert not lnlMod.json_compare(p_link_before, p_link_after)
-
 
 @pytest.mark.network_infra
 def test_active_and_pending_delegations_persist(context):
     """
-
+    0075-PLUP-039 Stake available prior to upgrade is still available post upgrade.
+    0075-PLUP-040 Active and pending delegations made prior to upgrade are still active post upgrade.
     """
     tag = FUTURE_VERSION_TAG
 
@@ -1327,6 +1313,9 @@ def test_active_and_pending_delegations_persist(context):
     deles_before = networkMod.get_api_delegations()["delegations"]
     assert len(deles_before) == len(deles_before_pending) + 1
 
+    # PLUP-039 - Stake linkings
+    linkings_before = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
+
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     check_proposal_in_datanode(
@@ -1346,3 +1335,14 @@ def test_active_and_pending_delegations_persist(context):
     # expected epoch
     deles_after = networkMod.get_api_delegations(epoch_seq=str(int(epoch)+1))["delegations"]
     assert not lnlMod.json_compare(deles_before, deles_after), "Missing delegations after upgrade."
+
+    # Check stake linkings
+    # PLUP-039 - Stake linkings
+    linkings_after = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
+    assert len(linkings_before) == len(
+        linkings_after
+    ), f"Stake linking mismatch: {linkings_before} not equal to {linkings_after}"
+    for p_link_before in linkings_before:
+        party = p_link_before["party"]
+        p_link_after = [l for l in linkings_after if l["party"] == party][0]
+        assert not lnlMod.json_compare(p_link_before, p_link_after)
