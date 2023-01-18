@@ -1024,7 +1024,6 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     # And some users which have stake delegated, so that they can earn rewards.
     delegators = networkMod.delegate_stake_for_default_proposers()
 
-
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
 
@@ -1299,15 +1298,20 @@ def test_active_and_pending_delegations_persist(context):
     # delegate for the third one, so that we have a pending delegation change.
     epoch = networkMod.get_api_epoch_data()["seq"]
     deles_before_pending = networkMod.get_api_delegations()["delegations"]
-    networkMod.Delegate_Submission(context,
-                                   trader=proposers[2],
-                                   node_id=nodes[0].get_node_id(),
-                                   amount=min_stake_for_proposals,
-                                   confirm_delegation=False
-                                   )
-    networkMod.wait_for_delegation(context,
-                                   pubkey=utils.trader_lookup(proposers[2]),
-                                   node_id=nodes[0].get_node_id(), amount=min_stake_for_proposals, epoch_seq=str(int(epoch)+1))
+    networkMod.Delegate_Submission(
+        context,
+        trader=proposers[2],
+        node_id=nodes[0].get_node_id(),
+        amount=min_stake_for_proposals,
+        confirm_delegation=False,
+    )
+    networkMod.wait_for_delegation(
+        context,
+        pubkey=utils.trader_lookup(proposers[2]),
+        node_id=nodes[0].get_node_id(),
+        amount=min_stake_for_proposals,
+        epoch_seq=str(int(epoch) + 1),
+    )
 
     # Retrieve all delegations so that we can compare later, to satisfy PLUP-40.
     deles_before = networkMod.get_api_delegations()["delegations"]
@@ -1333,7 +1337,7 @@ def test_active_and_pending_delegations_persist(context):
     )
     # Explicitly request for the next epoch in case more time passed, to make sure it applied correctly on the
     # expected epoch
-    deles_after = networkMod.get_api_delegations(epoch_seq=str(int(epoch)+1))["delegations"]
+    deles_after = networkMod.get_api_delegations(epoch_seq=str(int(epoch) + 1))["delegations"]
     assert not lnlMod.json_compare(deles_before, deles_after), "Missing delegations after upgrade."
 
     # Check stake linkings
