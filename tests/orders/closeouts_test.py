@@ -78,5 +78,6 @@ def test_Insurance_pool_behaviour_on_market_settlement(context, proposer, asset)
         f"insuranace Pool balance after market terminated: {insurance_balance}"
     )
     logging.info(f"treasury balance after market terminated: {final_balance}")
-    assert Decimal(final_balance) == Decimal(insurance_balance) / 2,
-    f"Insurance pool is not getting shared equally between all markets with the same settlement asset + the on-chain treasury for the asset"
+    assert (
+        Decimal(final_balance) == Decimal(insurance_balance) / 2
+    ), f"Insurance pool is not getting shared equally between all markets with the same settlement asset + the on-chain treasury for the asset"
