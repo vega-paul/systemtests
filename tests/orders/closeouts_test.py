@@ -58,12 +58,8 @@ def test_Insurance_pool_behaviour_on_market_settlement(context, proposer, asset)
     ordersMod.reset_market(context, market1.id)
 
     # create another market and fund the insurance pool
-    market_id, insurance_balance = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset, oracle
-    )
-    logging.info(
-        f"insuranace Pool balance before market terminated: {insurance_balance}"
-    )
+    market_id, insurance_balance = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset, oracle)
+    logging.info(f"insuranace Pool balance before market terminated: {insurance_balance}")
     final_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"treasury balance before market terminatedf: {final_balance}")
 
@@ -74,9 +70,7 @@ def test_Insurance_pool_behaviour_on_market_settlement(context, proposer, asset)
     marketsTrading.wait_for_market_settled(market_id)
     final_balance = rewardMod.get_api_asset_reward_pool(asset)
 
-    logging.info(
-        f"insuranace Pool balance after market terminated: {insurance_balance}"
-    )
+    logging.info(f"insuranace Pool balance after market terminated: {insurance_balance}")
     logging.info(f"treasury balance after market terminated: {final_balance}")
     assert (
         Decimal(final_balance) == Decimal(insurance_balance) / 2
