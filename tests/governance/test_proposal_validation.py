@@ -1487,6 +1487,7 @@ def test_reject_market_proposals_with_invalid_risk_param_values(
 
 
 @pytest.mark.full
+@pytest.mark.riskparamupd
 @pytest.mark.parametrize(
     "lambda_val, tau, mu, r, sigma",
     [
