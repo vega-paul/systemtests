@@ -1576,7 +1576,7 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
     state = None
     if "state" in market:
         state = market["state"]
-    logging.info(f"State is currently: {state}")
+    logging.info(f"State is currently: {state} {market_id}")
     c = 0
     start = time.time()
     while time.time() <= start + timeout:
@@ -1584,13 +1584,13 @@ def wait_for_market_state(market_id, expected_state, timeout=10, wait_timeout=Fa
         if "state" in market:
             state = market["state"]
             if state == expected_state:
-                logging.info(f"Reached expected state: {state}")
+                logging.info(f"Reached expected state: {state} {market_id}")
                 if not wait_timeout:
                     break
         time.sleep(0.2)
         c += 1
         if c % 5 == 0:
-            logging.info(f"State is currently: {state}")
+            logging.info(f"State is currently: {state}  {market_id}")
     assert state == expected_state
 
 
