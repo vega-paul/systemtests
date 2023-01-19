@@ -1305,7 +1305,9 @@ def fetch_latest_fe_graphql_queries_file():
     # Get a list of the artifacts available
     response = api.geturl(artifacts_url)
     if response.status_code != 200:
-        raise Exception(f"Failed to fetch latest fe_graphql_queries.json file from {artifacts_url}")
+        raise Exception(
+            f"Failed to fetch latest fe_graphql_queries.json file from {artifacts_url}. Response: {response}"
+        )
 
     artifacts = response.json()["artifacts"]
     download_url = ""
@@ -1324,7 +1326,7 @@ def fetch_latest_fe_graphql_queries_file():
             download_url = artifact["archive_download_url"]
 
     if download_url == "":
-        raise Exception(f"Failed to find latest queries file from {artifacts_url}")
+        raise Exception(f"Failed to find latest queries file from {artifacts_url}. Found: {artifacts} in {response}")
 
     # Get the root path of the repo
     git_root = git.Repo(".", search_parent_directories=True).working_tree_dir
