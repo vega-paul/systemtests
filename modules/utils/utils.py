@@ -1305,7 +1305,9 @@ def fetch_latest_fe_graphql_queries_file():
     # Get a list of the artifacts available
     response = api.geturl(artifacts_url)
     if response.status_code != 200:
-        raise Exception(f"Failed to fetch latest fe_graphql_queries.json file from {artifacts_url}")
+        raise Exception(
+            f"Failed to fetch latest fe_graphql_queries.json file from {artifacts_url}. Response: {response}"
+        )
 
     artifacts = response.json()["artifacts"]
     download_url = ""
