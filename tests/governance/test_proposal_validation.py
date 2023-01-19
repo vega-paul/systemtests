@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Tuple
 
 from modules.assetsMod import astsMod
 import pytest
@@ -1463,9 +1464,7 @@ def test_reject_market_proposals_with_float_values_for_precision_decimals_or_neg
         pytest.param(0.5, 1, 0, 0, 100.01, id="sigma_too_high"),
     ],
 )
-def test_reject_market_proposals_with_invalid_risk_param_values(
-    context, proposer, lambda_val, tau, mu, r, sigma
-):
+def test_reject_market_proposals_with_invalid_risk_param_values(context, proposer, lambda_val, tau, mu, r, sigma):
     """
     0018-RSKM-009
     Lognormal risk model has defined ranges of valid parameters and market proposals and market update proposals are
@@ -1486,6 +1485,15 @@ def test_reject_market_proposals_with_invalid_risk_param_values(
         market.propose(proposer)
 
 
+def retrieve_risk_factors(event: str) -> Tuple[float, float]:
+    """
+    Pass in a matching string record from a RiskFactor event and return the risk factor values
+    """
+    risk_factor_short = float(event.split('"short":"')[1].split('","')[0])
+    risk_factor_long = float(event.split('long":"')[1].split('"},"')[0])
+    return risk_factor_short, risk_factor_long
+
+
 @pytest.mark.full
 @pytest.mark.riskparamupd
 @pytest.mark.parametrize(
@@ -1501,6 +1509,8 @@ def test_reject_market_proposals_with_invalid_risk_param_values(
 def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, tau, mu, r, sigma):
     """
     Risk factors are agreed upon by consensus. (0018-RSKM-004)
+
+    Note: if risk factors update is agreed, a record takes place, hence making this observable in the event bus
     """
     # create a new market with the default risk profile
     market1 = governMod.Market(context, proposer)
@@ -1511,6 +1521,13 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     )
     upgrade_market.propose(proposer)
 
-    # if consensus is achieved and proposal passes, look for the risk factor update in event bus
-    risk_events_after_market_update = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"], market1.id)
-    assert len(risk_events_after_market_update) == 2  # first one is from market creation param value
+    # if consensus is achieved and proposal passes, look for the risk factor updates in event bus
+    risk_events = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"], market1.id)
+    assert len(risk_events) == 2  # first one is from market creation param value, second from market update
+
+    # risk factors react to changes on risk param values
+    event_1, event_2 = risk_events[0], risk_events[1]
+    short_before_upd, long_before_upd = retrieve_risk_factors(event_1)
+    short_after_upd, long_after_upd = retrieve_risk_factors(event_2)
+    assert short_before_upd != short_after_upd
+    assert long_before_upd != long_after_upd
