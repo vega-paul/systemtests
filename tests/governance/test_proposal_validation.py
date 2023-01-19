@@ -1512,7 +1512,7 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     Note: if risk factors update is agreed, a record takes place, hence making this observable in the event bus
     """
     # create a new market with the default risk profile
-    market1 = governMod.Market(context, proposer)
+    market1 = governMod.Market(context, proposer, ins_name="Risk factor market", ins_code="riskfactor")
     market1.propose(proposer)
     # now we upgrade each param to see a new risk factor event
     upgrade_market = governMod.UpdateMarket(
