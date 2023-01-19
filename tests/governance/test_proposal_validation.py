@@ -1497,16 +1497,15 @@ def retrieve_risk_factors(event: str) -> Tuple[float, float]:
 @pytest.mark.full
 @pytest.mark.riskparamupd
 @pytest.mark.parametrize(
-    "lambda_val, tau, mu, r, sigma",
+    "lambda_val, tau, mu, sigma",
     [
-        pytest.param(0.002, 0.00011407711613050422, 0, 0.016, 1.5, id="lambda_val"),
-        pytest.param(0.001, 0.00111407711613050422, 0, 0.016, 1.5, id="tau"),
-        pytest.param(0.001, 0.00011407711613050422, 1e-6 - 1e-7, 0.016, 1.5, id="mu"),
-        # pytest.param(0.001, 0.00011407711613050422, 0, -0.9, 1.5, id="r"), todo: talk to Jiajia about expected r value
-        pytest.param(0.001, 0.00011407711613050422, 0, 0.016, 1.2, id="sigma"),
+        pytest.param(0.002, 0.00011407711613050422, 0, 1.5, id="lambda_val"),
+        pytest.param(0.001, 0.00111407711613050422, 0, 1.5, id="tau"),
+        pytest.param(0.001, 0.00011407711613050422, 1e-6 - 1e-7, 1.5, id="mu"),
+        pytest.param(0.001, 0.00011407711613050422, 0, 1.2, id="sigma"),
     ],
 )
-def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, tau, mu, r, sigma):
+def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, tau, mu, sigma):
     """
     Risk factors are agreed upon by consensus. (0018-RSKM-004)
 
