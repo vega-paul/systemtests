@@ -80,20 +80,25 @@ def define_price_monitoring_trigger(triggers: list | dict):
 
 def define_liquidity_monitoring_params(triggers: dict = None):
     """Trigger dictionary or list of trigger dictionaries containing: timeWindow, scalingFactor, triggeringRatio"""
-    if triggers is not None:
-        if all(
-            key in triggers.keys() for key in ["time_window", "scaling_factor", "triggering_ratio", "auction_extension"]
-        ) and all(value is not None for value in triggers.values()):
-            ts_params = mrkt.TargetStakeParameters(
-                time_window=int(triggers["time_window"]), scaling_factor=int(triggers["scaling_factor"])
-            )
-            lmParams = mrkt.LiquidityMonitoringParameters(
-                target_stake_parameters=ts_params,
-                triggering_ratio=str(triggers["triggering_ratio"]),
-                auction_extension=int(triggers["auction_extension"]),
-            )
-        else:
-            raise AssertionError(f"liquidity_monitoring_params not constructed corectly {triggers=}")
+    if all(x in triggers for x in ["time_window", "scaling_factor"]):
+        ts_params = mrkt.TargetStakeParameters(
+            time_window=int(triggers["time_window"]), scaling_factor=int(triggers["scaling_factor"])
+        )
+    else:
+        ts_params = mrkt.TargetStakeParameters()
+
+    # dont supply triggering_ratio if class default used - core shoudl use NP
+    if "triggering_ratio" in triggers and len(str(triggers["triggering_ratio"])) > 0:
+        lmParams = mrkt.LiquidityMonitoringParameters(
+            target_stake_parameters=ts_params,
+            triggering_ratio=str(triggers["triggering_ratio"]),
+            auction_extension=int(triggers["auction_extension"]),
+        )
+    else:
+        # triggering_ratio is only optional param - comes from NP if not supplied
+        lmParams = mrkt.LiquidityMonitoringParameters(
+            target_stake_parameters=ts_params, auction_extension=int(triggers["auction_extension"])
+        )
     return lmParams
 
 
@@ -663,36 +668,34 @@ class UpdateMarket(Proposal):
         if liq_mon_triggers:
             self.lmParams = define_liquidity_monitoring_params(liq_mon_triggers)
         else:
-            # extract current triggers and check for overwrite from update
+            # extract current triggers and check for overwrite from update only if user adjusted one of them
+            price_liq_params = {}
             if time_window is not None:
                 self.time_window = time_window
             else:
                 self.time_window = curr_market_details["liquidityMonitoringParameters"]["targetStakeParameters"][
                     "timeWindow"
                 ]
+            price_liq_params["time_window"] = self.time_window
             if scaling_factor is not None:
                 self.scaling_factor = scaling_factor
             else:
                 self.scaling_factor = curr_market_details["liquidityMonitoringParameters"]["targetStakeParameters"][
                     "scalingFactor"
                 ]
+            price_liq_params["scaling_factor"] = self.scaling_factor
             if triggering_ratio is not None:
                 self.triggering_ratio = triggering_ratio
             else:
                 self.triggering_ratio = curr_market_details["liquidityMonitoringParameters"]["triggeringRatio"]
+            price_liq_params["triggering_ratio"] = self.triggering_ratio
+            # supply nothing if not requested to change as this field is optional
             if auction_extension is not None:
-                self.time_window = auction_extension
+                self.auction_extension = auction_extension
             else:
                 self.auction_extension = curr_market_details["liquidityMonitoringParameters"]["auctionExtension"]
-
-            self.lmParams = define_liquidity_monitoring_params(
-                {
-                    "triggering_ratio": self.triggering_ratio,
-                    "scaling_factor": self.scaling_factor,
-                    "time_window": self.time_window,
-                    "auction_extension": self.auction_extension,
-                }
-            )
+            price_liq_params["auction_extension"] = self.auction_extension
+            self.lmParams = define_liquidity_monitoring_params(price_liq_params)
 
         if ins_quote is not None:
             self.ins_quote = ins_quote
@@ -914,7 +917,7 @@ class Market(Proposal):
         enactTimeOffset=12,
         time_window=10,  # core default
         scaling_factor=5,  # core default
-        triggering_ratio=0,  # core default
+        triggering_ratio="",  # core default
         auction_extension=1,  # core default
         lp_price_range=1.0,
     ):
