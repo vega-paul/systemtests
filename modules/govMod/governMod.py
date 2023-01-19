@@ -78,13 +78,22 @@ def define_price_monitoring_trigger(triggers: list | dict):
     return pmParams
 
 
-def define_liquidity_monitoring_params(time_window, scaling_factor, triggering_ratio, auction_extension):
-    if time_window == 0 and scaling_factor == 0.0 and triggering_ratio == 0.0 and auction_extension == 0:
-        return None
-    ts_params = mrkt.TargetStakeParameters(time_window=time_window, scaling_factor=scaling_factor)
-    lmParams = mrkt.LiquidityMonitoringParameters(
-        target_stake_parameters=ts_params, triggering_ratio=triggering_ratio, auction_extension=auction_extension
-    )
+def define_liquidity_monitoring_params(triggers: dict = None):
+    """Trigger dictionary or list of trigger dictionaries containing: timeWindow, scalingFactor, triggeringRatio"""
+    if triggers is not None:
+        if all(
+            key in triggers.keys() for key in ["time_window", "scaling_factor", "triggering_ratio", "auction_extension"]
+        ) and all(value is not None for value in triggers.values()):
+            ts_params = mrkt.TargetStakeParameters(
+                time_window=int(triggers["time_window"]), scaling_factor=int(triggers["scaling_factor"])
+            )
+            lmParams = mrkt.LiquidityMonitoringParameters(
+                target_stake_parameters=ts_params,
+                triggering_ratio=str(triggers["triggering_ratio"]),
+                auction_extension=int(triggers["auction_extension"]),
+            )
+        else:
+            raise AssertionError(f"liquidity_monitoring_params not constructed corectly {triggers=}")
     return lmParams
 
 
@@ -573,6 +582,7 @@ class UpdateMarket(Proposal):
         rmodp_mu=None,
         rmod_tau=None,
         price_mon_triggers: dict | list = None,
+        liq_mon_triggers: dict = None,
         oracle_settlement_key_name=None,
         oracle_settlement_condition=None,
         oracle_settlement_value=None,
@@ -582,10 +592,10 @@ class UpdateMarket(Proposal):
         oracle_termination_key_type=None,
         product="Future",
         ins_quote="USD",
-        time_window=0,
-        scaling_factor=0,
-        triggering_ratio=0,
-        auction_extension=0,
+        time_window=None,  # core default
+        scaling_factor=None,  # core default
+        triggering_ratio=None,  # core default
+        auction_extension=None,  # core default
         ins_code="CRYPTO:VEGA CORE SYS TEST",
         closeTimeOffset=12,
         enactTimeOffset=13,
@@ -648,6 +658,40 @@ class UpdateMarket(Proposal):
         else:
             self.pmParams = define_price_monitoring_trigger(
                 {"horizon": None, "probability": None, "auctionExtension": None}
+            )
+
+        if liq_mon_triggers:
+            self.lmParams = define_liquidity_monitoring_params(liq_mon_triggers)
+        else:
+            # extract current triggers and check for overwrite from update
+            if time_window is not None:
+                self.time_window = time_window
+            else:
+                self.time_window = curr_market_details["liquidityMonitoringParameters"]["targetStakeParameters"][
+                    "timeWindow"
+                ]
+            if scaling_factor is not None:
+                self.scaling_factor = scaling_factor
+            else:
+                self.scaling_factor = curr_market_details["liquidityMonitoringParameters"]["targetStakeParameters"][
+                    "scalingFactor"
+                ]
+            if triggering_ratio is not None:
+                self.triggering_ratio = triggering_ratio
+            else:
+                self.triggering_ratio = curr_market_details["liquidityMonitoringParameters"]["triggeringRatio"]
+            if auction_extension is not None:
+                self.time_window = auction_extension
+            else:
+                self.auction_extension = curr_market_details["liquidityMonitoringParameters"]["auctionExtension"]
+
+            self.lmParams = define_liquidity_monitoring_params(
+                {
+                    "triggering_ratio": self.triggering_ratio,
+                    "scaling_factor": self.scaling_factor,
+                    "time_window": self.time_window,
+                    "auction_extension": self.auction_extension,
+                }
             )
 
         if ins_quote is not None:
@@ -773,9 +817,6 @@ class UpdateMarket(Proposal):
 
         self.ins_code = ins_code
         self.product = product
-        self.lmParams = define_liquidity_monitoring_params(
-            time_window, scaling_factor, triggering_ratio, auction_extension
-        )
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
@@ -857,6 +898,7 @@ class Market(Proposal):
         rmodp_sgm=1.5,
         rmodp_mu=0,
         price_mon_triggers=None,
+        liq_mon_triggers=None,
         maturity=None,
         liqProv=None,
         oracle=None,
@@ -870,10 +912,10 @@ class Market(Proposal):
         rmod_tau=0.00011407711613050422,
         closeTimeOffset=10,
         enactTimeOffset=12,
-        time_window=0,
-        scaling_factor=0,
-        triggering_ratio=0,
-        auction_extension=0,
+        time_window=10,  # core default
+        scaling_factor=5,  # core default
+        triggering_ratio=0,  # core default
+        auction_extension=1,  # core default
         lp_price_range=1.0,
     ):
         super().__init__()
@@ -889,6 +931,7 @@ class Market(Proposal):
         self.rmodp_sgm = rmodp_sgm
         self.rmodp_mu = rmodp_mu
         self.price_monitoring_triggers = price_mon_triggers
+        self.liq_monitoring_triggers = liq_mon_triggers
         self.maturity = maturity
         self.oracle = oracle
         if self.oracle is None:
@@ -923,16 +966,23 @@ class Market(Proposal):
 
         self.cmt_amnt = self.liqProv.get("commitment")
         self.lpfee = self.liqProv.get("fee")
-        self.lp_sells = self.liqProv.get("shape")
         self.lp_buys = self.liqProv.get("bshape")
+        self.lp_sells = self.liqProv.get("shape")
         if self.maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
             t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
             self.maturity = datetime.datetime.strftime(t, fmt)
         self.pmParams = define_price_monitoring_trigger(self.price_monitoring_triggers)
-        self.lmParams = define_liquidity_monitoring_params(
-            time_window, scaling_factor, triggering_ratio, auction_extension
-        )
+
+        if self.liq_monitoring_triggers is None:
+            self.liq_monitoring_triggers = {
+                "triggering_ratio": triggering_ratio,
+                "scaling_factor": scaling_factor,
+                "time_window": time_window,
+                "auction_extension": auction_extension,
+            }
+
+        self.lmParams = define_liquidity_monitoring_params(self.liq_monitoring_triggers)
         self.tags = []
         self.tags.extend(["asset_class:fx/crypto", "product:futures"])
         if self.product == "Future":
