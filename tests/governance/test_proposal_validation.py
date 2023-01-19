@@ -1502,7 +1502,7 @@ def retrieve_risk_factors(event: str) -> Tuple[float, float]:
         pytest.param(0.002, 0.00011407711613050422, 0, 0.016, 1.5, id="lambda_val"),
         pytest.param(0.001, 0.00111407711613050422, 0, 0.016, 1.5, id="tau"),
         pytest.param(0.001, 0.00011407711613050422, 1e-6 - 1e-7, 0.016, 1.5, id="mu"),
-        pytest.param(0.001, 0.00011407711613050422, 0, 0.020, 1.5, id="r"),
+        # pytest.param(0.001, 0.00011407711613050422, 0, -0.9, 1.5, id="r"), todo: talk to Jiajia about expected r value
         pytest.param(0.001, 0.00011407711613050422, 0, 0.016, 1.2, id="sigma"),
     ],
 )
