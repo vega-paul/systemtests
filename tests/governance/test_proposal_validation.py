@@ -1503,14 +1503,14 @@ def test_risk_factor_update_agreed_by_consensus(context, proposer, lambda_val, t
     Risk factors are agreed upon by consensus. (0018-RSKM-004)
     """
     # create a new market with the default risk profile
-    market = governMod.Market(context, proposer)
-    market.propose(proposer)
+    market1 = governMod.Market(context, proposer)
+    market1.propose(proposer)
     # now we upgrade each param to see a new risk factor event
     upgrade_market = governMod.UpdateMarket(
-        context, market.id, proposer, rmod_ravp=lambda_val, rmod_tau=tau, rmodp_mu=mu, rmodp_sgm=sigma
+        context, market1.id, proposer, rmod_ravp=lambda_val, rmod_tau=tau, rmodp_mu=mu, rmodp_sgm=sigma
     )
     upgrade_market.propose(proposer)
 
     # if consensus is achieved and proposal passes, look for the risk factor update in event bus
-    risk_events_after_market_update = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"], market.id)
+    risk_events_after_market_update = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"], market1.id)
     assert len(risk_events_after_market_update) == 2  # first one is from market creation param value
