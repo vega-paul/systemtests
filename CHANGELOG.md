@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1700](https://github.com/vegaprotocol/system-tests/pull/1700) - Coverage for governance RSKM 008
 - [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066
 - [1570](https://github.com/vegaprotocol/system-tests/pull/1570) - Coverage for liq monitoring 009 010
 - [1673](https://github.com/vegaprotocol/system-tests/pull/1673) - Add MIT licence file

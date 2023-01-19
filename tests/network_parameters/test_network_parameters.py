@@ -975,7 +975,7 @@ def run_change_network_param_test(context, param):
     return (return_rejection_reason, return_error_code)
 
 
-@pytest.mark.network_infra
+@pytest.mark.full
 @pytest.mark.network_params
 def test_target_stake_triggering_ratio_update(context, proposer):
     """
@@ -1001,9 +1001,9 @@ def test_target_stake_triggering_ratio_update(context, proposer):
     market1_upd.propose(proposer)
     market1_upd_data = marketsTrading.get_market(market1.id)
 
-    assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.0
-    assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
-    assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == 0.5
+    assert market1_data["liquidityMonitoringParameters"]["triggeringRatio"] == "0"
+    assert market2_data["liquidityMonitoringParameters"]["triggeringRatio"] == "0.5"
+    assert market1_upd_data["liquidityMonitoringParameters"]["triggeringRatio"] == "0.5"
 
 
 @pytest.mark.network_infra
@@ -1016,15 +1016,16 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
 
     # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
     """
+    # governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0")
     # setup a new market and retrieve a couple of context traders
     tr1, tr2 = traders[:2]
 
     market = governMod.Market(context, proposer)
     market.propose(proposer)
-    ordersMod.reset_market(context, market.id, keep_orders=True)
+    ordersMod.reset_market(context, market.id)
 
     # update network param to a safe value that will keep market continuous after trade
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0.02")
+    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="1")
     # create some open interest to potentially trigger a liquidity auction
     order_profile_dict = [
         {"market": market.id, "size": 51_000, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},
@@ -1038,6 +1039,12 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
     marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE")
 
     # update net param to re-evaluate the calculation for target stake and go into auction
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="1")
+    # defaults are "liquidityMonitoringParameters":{"targetStakeParameters":{"timeWindow":"10","scalingFactor":5},"triggeringRatio":"0","auctionExtension":"1"}
+    liq_mon_triggers = {"triggering_ratio": 0.2, "scaling_factor": 5, "time_window": "10", "auction_extension": "1"}
+    umarket = governMod.UpdateMarket(context, marketId=market.id, proposer=proposer, liq_mon_triggers=liq_mon_triggers)
+
+    umarket.propose(proposer)
+
+    # governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="1")
 
     marketsTrading.wait_for_market_state(market.id, "STATE_SUSPENDED")
