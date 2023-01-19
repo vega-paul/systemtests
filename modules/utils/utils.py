@@ -1326,7 +1326,7 @@ def fetch_latest_fe_graphql_queries_file():
             download_url = artifact["archive_download_url"]
 
     if download_url == "":
-        raise Exception(f"Failed to find latest queries file from {artifacts_url}")
+        raise Exception(f"Failed to find latest queries file from {artifacts_url}. Found: {artifacts} in {response}")
 
     # Get the root path of the repo
     git_root = git.Repo(".", search_parent_directories=True).working_tree_dir
