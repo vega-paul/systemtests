@@ -1464,7 +1464,7 @@ def test_reject_market_proposals_with_float_values_for_precision_decimals_or_neg
     ],
 )
 def test_reject_market_proposals_with_invalid_risk_param_values(
-    context, proposer, riskfactor_market, lambda_val, tau, mu, r, sigma
+    context, proposer, lambda_val, tau, mu, r, sigma
 ):
     """
     0018-RSKM-009
