@@ -1297,7 +1297,9 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
 
     # Set up a user which can fund the transfer.
-    traders = marketsTrading.traders(context, count=2, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None)
+    traders = marketsTrading.traders(
+        context, count=2, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None, new_trader_set=True
+    )
     trader0_pubkey = context["pubkeys"][traders[0]]
 
     # And some users which have stake delegated, so that they can earn rewards.
@@ -1306,7 +1308,6 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
-    # utils.pause_until_new_epoch()
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
@@ -1314,6 +1315,8 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),
     )
+    utils.pause_until_new_epoch()
+
     current_epoch = networkMod.getEpochData().epoch.seq
     t.transfer_recurring(transfer_start_epoch=current_epoch)
     # Wait for at least one transfer to be paid.
