@@ -5,7 +5,7 @@ network "vega-mainnet" {
   ethereum {
     chain_id   = "1"
     network_id = "1"
-    endpoint   = "https://mainnet.infura.io/v3/68383ed758074388a0a3785821e13d90"
+    endpoint   = "https://mainnet.infura.io/v3/63f0f9cb9e6d4c67aeb84d3a2134e719"
   }
 
   faucet "faucet-1" {
