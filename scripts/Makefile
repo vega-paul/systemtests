@@ -242,6 +242,7 @@ cleanup: check
 	@pkill -9 tendermint || echo "No tendermint orphan is running"
 	@pkill -9 vegawallet || echo "No vegawallet orphan is running"
 	@pkill -9 faucet || echo "No faucet orphan is running"
+	@pkill -9 toxiproxy || echo "No toxiproxy orphan is running"
 	@docker ps --filter name=ganache --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
 	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No postgress orphan is running"
 	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"

@@ -45,7 +45,7 @@ EOT
         POSTGRES_DB="vega"
       }
       static_port {
-        value = 5432
+        value = 5532
         to = 5432
       }
       resources {

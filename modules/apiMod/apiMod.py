@@ -415,10 +415,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
 def execute_graphql_queries(query_list=None, input_params=None, assert_data=True):
     input_param_values = get_graphql_input_param_values(param_dict=input_params)
     # Retrieve the latest frontend graphql queries
-    try:
-        utils.fetch_latest_fe_graphql_queries_file()
-    except Exception:
-        assert False, "Failed to fetch latest graphql queries file"
+    utils.fetch_latest_fe_graphql_queries_file()
 
     for query_name in query_list:
         graphql_query = get_graphql_query_by_name(query_name=query_name)

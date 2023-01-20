@@ -124,7 +124,7 @@ def test_reissue_withdrawal_bundle_after_threshold_increase(context, proposer, g
     """
     Issue a valid withdrawal bubndle. Increase spam.protection.minimumWitdrawalQuantumMultiple to a value that that would
     no longer allow the creation of the bundle. Ask for the bundle to be re-issued and verify that it's not rejected.
-    (0062-SPAM-025)
+    062-COSMICELEVATOR-001
     """
     depositor = marketsTrading.traders(context, trader_type="depositor", deposit=True)[0]
     depositor_pk = context["pubkeys"][depositor]

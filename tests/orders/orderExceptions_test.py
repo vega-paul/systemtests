@@ -1375,7 +1375,7 @@ def test_OpenAuction_InvalidGTTOrders(context):
 @pytest.mark.full
 def test_SubmitInvalidPreparePeggedOrders(context, order_param):
     """
-    0037-OPEG-001, 0037-OPEG-002, 0037-OPEG-015
+    0037-OPEG-001, 0037-OPEG-002, 0037-OPEG-015, 0037-OPEG-018
     Submits different types of Pegged orders that
     cannot be accepted.
     """
