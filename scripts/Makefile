@@ -36,8 +36,6 @@ GID=$(shell id -g)
 
 SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/tests/LNL/system_state"
 
-# always compile for docker containers
-export GOOS=linux
 export GOARCH=$(shell go env GOARCH)
 
 # Input arguments
@@ -171,13 +169,20 @@ build-vega-core-upgrade-version:
 	@cd "${VEGA_DIR}" && GOOS="linux" go build -o ./vega-v99.99.0+dev-linux ./cmd/vega
 	@echo "Resetting vega version.go"
 	@cd "${VEGA_DIR}" && mv version/version.go.bk version/version.go
-	@echo "Building vega core upgrade version: Start"
+	@echo "Building vega core upgrade version: End"
 
 .PHONY: build-visor
 build-visor:
 	@echo "Build visor: Start"
 	@cd "${VEGA_DIR}" && GOOS="" go build -o ./visor-${GOARCH} ./cmd/visor
 	@echo "Build visor core: End"
+
+.PHONY: build-toxiproxy
+build-toxiproxy:
+	@echo "Build toxiproxy: Start"
+	@cd "${TESTS_DIR}" && GOBIN="${TESTS_DIR}" go install github.com/Shopify/toxiproxy/v2/cmd/server@v2.5.0 && mv server toxiproxy
+	@cp "${SYSTEM_TEST_DIR}"/toxiproxy.json "${TESTS_DIR}"
+	@echo "Build toxiproxy: End"
 
 .PHONE: rebuild
 rebuild: check \
@@ -186,6 +191,7 @@ rebuild: check \
 		 build-vega-core \
 		 build-vega-core-upgrade-version \
 		 build-visor \
+		 build-toxiproxy \
 		 build-vega-tools \
 		 build-test-proto \
 		 poetry-install
@@ -236,6 +242,7 @@ cleanup: check
 	@pkill -9 tendermint || echo "No tendermint orphan is running"
 	@pkill -9 vegawallet || echo "No vegawallet orphan is running"
 	@pkill -9 faucet || echo "No faucet orphan is running"
+	@pkill -9 toxiproxy || echo "No toxiproxy orphan is running"
 	@docker ps --filter name=ganache --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No ganache orphan is running"
 	@docker ps --filter name=postgres --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No postgress orphan is running"
 	@docker ps --filter name=clef --filter status=running -aq | xargs docker kill > /dev/null 2>&1 || echo "No clef orphan is running"
@@ -352,5 +359,4 @@ vegacapsule-build-data-node: build-data-node
 vegacapsule-build-vega-wallet: build-vega-wallet
 vegacapsule-build-vegacapsule: build-vegacapsule
 vegacapsule-build-visor: build-visor
-vegacapsule-build: build
 prepare: check

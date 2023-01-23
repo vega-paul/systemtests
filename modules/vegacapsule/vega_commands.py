@@ -12,15 +12,12 @@ from modules.utils import utils
 
 def vega_tools_snapshot(node_home):
     """
-    Calls vega tools snapshot to list all the available snapshots and their block-heights that the given node has 
+    Calls vega tools snapshot to list all the available snapshots and their block-heights that the given node has
     on disk
     """
     command = [VEGA_BIN, "tools", "snapshot", "--home", node_home, "--output=json"]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     logging.info(output.stdout)
     logging.info(output.stderr)
     assert output.returncode == 0
@@ -33,10 +30,7 @@ def vega_datanode_last_block(node_home):
     """
     command = [VEGA_BIN, "datanode", "last-block", "--home", node_home, "--output=json"]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     logging.info(output.stdout)
     logging.info(output.stderr)
     assert output.returncode == 0
@@ -54,14 +48,23 @@ def vega_bridge_erc20_burn_nonce(node_home, nonce, submitter, private_key, clef_
     private_key = eth_wallet_address
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "burn_nonce", "--home", node_home, "--nonce", nonce, "--submitter",
-                submitter, "--passphrase-file", node_wallet_pass]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "burn_nonce",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--submitter",
+        submitter,
+        "--passphrase-file",
+        node_wallet_pass,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
@@ -76,22 +79,33 @@ def vega_bridge_erc20_set_withdraw_delay(node_home, withdrawal_delay, nonce, bri
     private_key = eth_wallet_address
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "set_withdraw_delay", "--home", node_home, "--delay",
-                withdrawal_delay, "--nonce", nonce, "--bridge-address",
-                bridge_address, "--passphrase-file", node_wallet_pass]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "set_withdraw_delay",
+        "--home",
+        node_home,
+        "--delay",
+        withdrawal_delay,
+        "--nonce",
+        nonce,
+        "--bridge-address",
+        bridge_address,
+        "--passphrase-file",
+        node_wallet_pass,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
 
 
-def vega_bridge_erc20_list_asset(node_home, token_address, vega_asset_id, bridge_address, nonce, lifetime_limit,
-                                 threshold):
+def vega_bridge_erc20_list_asset(
+    node_home, token_address, vega_asset_id, bridge_address, nonce, lifetime_limit, threshold
+):
     """
     This function returns the hash of the trx bundle to list a new asset on the bridge
     token_address = asset token address
@@ -102,19 +116,30 @@ def vega_bridge_erc20_list_asset(node_home, token_address, vega_asset_id, bridge
     threshold = scaled integer of new threshold for asset
     """
     wallet_passphrase = node_home + "/" + "node-vega-wallet-pass.txt"
-    command = [VEGA_BIN, "bridge", "erc20", "list_asset", "--home", node_home,
-               "--passphrase-file", wallet_passphrase,
-               "--token-address", token_address,
-               "--vega-asset-id", vega_asset_id,
-               "--bridge-address", bridge_address,
-               "--nonce", nonce,
-               "--lifetime-limit", lifetime_limit,
-               "--withdraw-threshold", threshold]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "list_asset",
+        "--home",
+        node_home,
+        "--passphrase-file",
+        wallet_passphrase,
+        "--token-address",
+        token_address,
+        "--vega-asset-id",
+        vega_asset_id,
+        "--bridge-address",
+        bridge_address,
+        "--nonce",
+        nonce,
+        "--lifetime-limit",
+        lifetime_limit,
+        "--withdraw-threshold",
+        threshold,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
 
@@ -130,18 +155,25 @@ def vega_bridge_erc20_remove_asset(node_home, token_address, nonce, bridge_addre
     nonce = Vega-assigned single-use number that provides replay attack protection
     """
     wallet_passphrase = node_wallet_pass
-    command = [VEGA_BIN, "bridge", "erc20", "remove_asset",
-                "--home", node_home,
-                "--passphrase-file", wallet_passphrase,
-                "--nonce", nonce,
-                "--bridge-address", bridge_address,
-                "--token-address", token_address]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "remove_asset",
+        "--home",
+        node_home,
+        "--passphrase-file",
+        wallet_passphrase,
+        "--nonce",
+        nonce,
+        "--bridge-address",
+        bridge_address,
+        "--token-address",
+        token_address,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
@@ -156,15 +188,23 @@ def vega_bridge_erc20_set_global_stop(node_home, nonce, bridge_address, node_wal
     private_key = eth_wallet_address
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "global_stop", "--home", node_home, "--nonce", nonce,
-                "--bridge-address",
-                bridge_address, "--passphrase-file", node_wallet_pass]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "global_stop",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--bridge-address",
+        bridge_address,
+        "--passphrase-file",
+        node_wallet_pass,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
@@ -178,22 +218,31 @@ def vega_bridge_erc20_set_global_resume(node_home, nonce, bridge_address, node_w
     private_key = eth_wallet_address
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "global_resume", "--home", node_home, "--nonce", nonce,
-                "--bridge-address",
-                bridge_address, "--passphrase-file", node_wallet_pass]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "global_resume",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--bridge-address",
+        bridge_address,
+        "--passphrase-file",
+        node_wallet_pass,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
 
 
-def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit, threshold, nonce, bridge_address,
-                                       node_wallet_pass):
+def vega_bridge_erc20_set_asset_limits(
+    node_home, token_address, lifetime_limit, threshold, nonce, bridge_address, node_wallet_pass
+):
     """
     This function returns the hash of the trx bundle to set the lifetime maximum deposit for a given asset
 
@@ -203,16 +252,29 @@ def vega_bridge_erc20_set_asset_limits(node_home, token_address, lifetime_limit,
     private_key = eth_wallet_address
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "set_asset_limits", "--withdraw-threshold",
-                threshold, "--deposit-lifetime-maximum", lifetime_limit, "--home", node_home, "--nonce", nonce,
-                "--bridge-address",bridge_address, "--token-address", token_address,
-                "--passphrase-file", node_wallet_pass]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "set_asset_limits",
+        "--withdraw-threshold",
+        threshold,
+        "--deposit-lifetime-maximum",
+        lifetime_limit,
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--bridge-address",
+        bridge_address,
+        "--token-address",
+        token_address,
+        "--passphrase-file",
+        node_wallet_pass,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     return trx_sig
@@ -226,12 +288,21 @@ def get_node_wallet_master_key(node_details=None):
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
-    command = [VEGA_BIN, "wallet", "info", "-w", wallet_name, "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase]
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "describe",
+        "-w",
+        wallet_name,
+        "--home",
+        node_home,
+        "create",
+        "--output",
+        "json",
+        "--passphrase-file",
+        wallet_passphrase,
+    ]
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error retrieving master key for the node {output.stderr}"
     master_key = json.loads(output.stdout)
@@ -246,13 +317,23 @@ def list_node_wallet_keys(node_details=None):
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
-    command = [VEGA_BIN, "wallet", "key", "list", "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "key",
+        "list",
+        "--home",
+        node_home,
+        "create",
+        "--output",
+        "json",
+        "--passphrase-file",
+        wallet_passphrase,
+        "--wallet",
+        wallet_name,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error retrieving key for the wallet in node {output.stderr}"
     wallet_keys = json.loads(output.stdout)
@@ -263,19 +344,22 @@ def list_wallet_keys(node_details=None):
     """
     Return list of all pub keys for the wallet
     """
-    wallet_passphrase = get_base_url()['walletpass']
+    wallet_passphrase = get_base_url()["walletpass"]
 
-    command = [f"{NETWORK_HOME_PATH}/../vegawallet",  "list", "--home", f"{NETWORK_HOME_PATH}/wallet", "--output", "json"]
+    command = [
+        f"{NETWORK_HOME_PATH}/../vegawallet",
+        "list",
+        "--home",
+        f"{NETWORK_HOME_PATH}/wallet",
+        "--output",
+        "json",
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error retrieving keys for the wallet {output.stderr}"
     wallet_keys = json.loads(output.stdout)
     return wallet_keys
-
 
 
 def generate_node_wallet_key(node_details=None):
@@ -286,13 +370,23 @@ def generate_node_wallet_key(node_details=None):
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
-    command = [VEGA_BIN, "wallet", "key", "generate", "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "key",
+        "generate",
+        "--home",
+        node_home,
+        "create",
+        "--output",
+        "json",
+        "--passphrase-file",
+        wallet_passphrase,
+        "--wallet",
+        wallet_name,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error generating new key for the node {output.stderr}"
     new_wallet_key = json.loads(output.stdout)
@@ -312,14 +406,27 @@ def isolate_node_wallet_key(node_details=None, pubkey=None):
     with open(isolated_passphrase_file, "w") as pfile:
         pfile.write(utils.stringRand(10))
 
-    command = [VEGA_BIN, "wallet", "key", "isolate", "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name, "-k", pubkey,
-               "--isolated-wallet-passphrase-file", isolated_passphrase_file]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "key",
+        "isolate",
+        "--home",
+        node_home,
+        "create",
+        "--output",
+        "json",
+        "--passphrase-file",
+        wallet_passphrase,
+        "--wallet",
+        wallet_name,
+        "-k",
+        pubkey,
+        "--isolated-wallet-passphrase-file",
+        isolated_passphrase_file,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error isolating ne pub key for the node {output.stderr}"
     isolated_wallet = json.loads(output.stdout)
@@ -336,14 +443,27 @@ def import_node_wallet(node_details=None, wallet_path=None, wallet_passphrase=No
     if wallet_passphrase is None:
         wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
 
-    command = [VEGA_BIN, "nodewallet", "import", "--home", node_home, "-p", nodewallet_passphrase, "create",
-               "--output", "json", "--wallet-passphrase-file", wallet_passphrase, "--wallet-path", wallet_path, "-c",
-               "vega", "--force"]
+    command = [
+        VEGA_BIN,
+        "nodewallet",
+        "import",
+        "--home",
+        node_home,
+        "-p",
+        nodewallet_passphrase,
+        "create",
+        "--output",
+        "json",
+        "--wallet-passphrase-file",
+        wallet_passphrase,
+        "--wallet-path",
+        wallet_path,
+        "-c",
+        "vega",
+        "--force",
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error importing wallet for the node {output.stderr}"
     imported_wallet = json.loads(output.stdout)
@@ -357,20 +477,32 @@ def import_ethereum_node_wallet(node_details=None, ethereum_key=None):
     nodewallet_passphrase = node_details.get_vega_passphrase_file()
     node_home = node_details.get_vega_home()
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
-    clef_address = get_base_url()['clef']
-    command = [VEGA_BIN, "nodewallet", "--home", node_home, "--passphrase-file", nodewallet_passphrase, "import", "-c", "ethereum",
-               "--ethereum-clef-address", clef_address, "--ethereum-clef-account", ethereum_key, "--force", "--output", "json"]
+    clef_address = get_base_url()["clef"]
+    command = [
+        VEGA_BIN,
+        "nodewallet",
+        "--home",
+        node_home,
+        "--passphrase-file",
+        nodewallet_passphrase,
+        "import",
+        "-c",
+        "ethereum",
+        "--ethereum-clef-address",
+        clef_address,
+        "--ethereum-clef-account",
+        ethereum_key,
+        "--force",
+        "--output",
+        "json",
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error importing wallet for the node {output.stderr}"
     imported_wallet = json.loads(output.stdout)
     return imported_wallet
-
 
 
 def generate_ethereum_node_wallet(network_node):
@@ -384,19 +516,23 @@ def generate_ethereum_node_wallet(network_node):
     # wallet_name = "created-wallet"
 
     command = [
-        VEGA_BIN, 
-        "nodewallet", "generate", 
-        "--home", node_home, 
-        "--chain", "ethereum",
-        "--passphrase-file", nodewallet_passphrase,
-        "--wallet-passphrase-file", nodewallet_eth_passphrase,
-        "--output", "json", 
-        "--force"]
+        VEGA_BIN,
+        "nodewallet",
+        "generate",
+        "--home",
+        node_home,
+        "--chain",
+        "ethereum",
+        "--passphrase-file",
+        nodewallet_passphrase,
+        "--wallet-passphrase-file",
+        nodewallet_eth_passphrase,
+        "--output",
+        "json",
+        "--force",
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error generate new ethereum wallet for the node {output.stderr}"
     generated_wallet = json.loads(output.stdout)
@@ -412,10 +548,7 @@ def reload_node_wallet(node_details=None, chain="ethereum"):
     command = [VEGA_BIN, "nodewallet", "reload", "--home", node_home, "-c", chain, "--output", "json"]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     logging.info(output.stdout)
     logging.info(output.stderr)
     assert output.stderr == "", f"Error reloading wallet for the node {output.stderr}"
@@ -423,7 +556,9 @@ def reload_node_wallet(node_details=None, chain="ethereum"):
     return wallet_keys
 
 
-def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, target_height=None, tx_height=None, chain_id=None):
+def rotate_node_wallet_key(
+    node_details=None, old_pubkey=None, new_pubkey=None, target_height=None, tx_height=None, chain_id=None
+):
     """
     Create and submit a key rotation transaction for the node
     """
@@ -431,16 +566,33 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
     wallet_passphrase = node_home + "/" + "vega-wallet-pass.txt"
     wallet_name = "created-wallet"
 
-    command = [VEGA_BIN, "wallet", "key", "rotate", "--home", node_home, "create", "--output", "json",
-               "--passphrase-file", wallet_passphrase, "--wallet", wallet_name,
-               "--current-pubkey", old_pubkey, "--new-pubkey", new_pubkey,
-               "--target-height", str(target_height), "--tx-height", str(tx_height),
-               "--chain-id", chain_id]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "key",
+        "rotate",
+        "--home",
+        node_home,
+        "create",
+        "--output",
+        "json",
+        "--passphrase-file",
+        wallet_passphrase,
+        "--wallet",
+        wallet_name,
+        "--current-pubkey",
+        old_pubkey,
+        "--new-pubkey",
+        new_pubkey,
+        "--target-height",
+        str(target_height),
+        "--tx-height",
+        str(tx_height),
+        "--chain-id",
+        chain_id,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     key_rotation_txn = json.loads(output.stdout)
     key_rotation_txn = key_rotation_txn["encodedTransaction"]
@@ -448,47 +600,53 @@ def rotate_node_wallet_key(node_details=None, old_pubkey=None, new_pubkey=None, 
     # Submit the Transaction
     node_address = get_base_url()["core_grpc_node"]
 
-    command = [VEGA_BIN, "wallet", "raw_transaction", "send",
-               "--node-address", node_address, key_rotation_txn]
+    command = [VEGA_BIN, "wallet", "raw_transaction", "send", "--node-address", node_address, key_rotation_txn]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error submitting key rotation transaction for the node {output.stderr}"
 
 
 def announce_node(node, from_epoch):
-   """
-   Call the vega binary with the details of `node` to annouce itself to become a new validator
-   from the given epoch
-   """
+    """
+    Call the vega binary with the details of `node` to annouce itself to become a new validator
+    from the given epoch
+    """
 
-   # if we're inside the container we need the address of the outside so change the config
-   cfg = node.read_vega_config()
-   network_addr = get_base_url()["network_addr"]
-   port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
-   cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
-   cfg["API"]["IP"] = network_addr
-   node.write_vega_config(cfg)
+    # if we're inside the container we need the address of the outside so change the config
+    cfg = node.read_vega_config()
+    network_addr = get_base_url()["network_addr"]
+    port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
+    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://" + network_addr + ":" + port
+    cfg["API"]["IP"] = network_addr
+    node.write_vega_config(cfg)
 
-   command = [ VEGA_BIN, "announce_node", 
-      "--home", node.get_vega_home(),
-      "--passphrase-file", node.get_vega_passphrase_file(),
-      "--output", "json",
-      "--info-url", node.get_name() + ".com",
-      "--name", node.get_name(),
-      "--country", "atlantis",
-      "--avatar-url", "avatar." + node.get_name() + ".com",
-      "--from-epoch", str(from_epoch),
-   ]
+    command = [
+        VEGA_BIN,
+        "announce_node",
+        "--home",
+        node.get_vega_home(),
+        "--passphrase-file",
+        node.get_vega_passphrase_file(),
+        "--output",
+        "json",
+        "--info-url",
+        node.get_name() + ".com",
+        "--name",
+        node.get_name(),
+        "--country",
+        "atlantis",
+        "--avatar-url",
+        "avatar." + node.get_name() + ".com",
+        "--from-epoch",
+        str(from_epoch),
+    ]
 
-   logging.info(" ".join(command))
-   output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
-   logging.info(output.stdout)
-   logging.info(output.stderr)
-   return output.returncode, output.stdout, output.stderr
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    return output.returncode, output.stdout, output.stderr
 
 
 def rotate_eth_key(node, old_address, target_block, submitter):
@@ -500,21 +658,29 @@ def rotate_eth_key(node, old_address, target_block, submitter):
     cfg = node.read_vega_config()
     network_addr = get_base_url()["network_addr"]
     port = cfg["Blockchain"]["Tendermint"]["RPCAddr"].split(":")[2]
-    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://"+network_addr+":"+port
+    cfg["Blockchain"]["Tendermint"]["RPCAddr"] = "tcp://" + network_addr + ":" + port
     cfg["API"]["IP"] = network_addr
     node.write_vega_config(cfg)
 
-    command = [ VEGA_BIN, "rotate_eth_key", 
-        "--home", node.get_vega_home(),
-        "--passphrase-file", node.get_vega_passphrase_file(),
-        "--output", "json",
-        "--target-block", str(target_block),
-        "--rotate-from", old_address,
-        "--submitter-address", submitter,
+    command = [
+        VEGA_BIN,
+        "rotate_eth_key",
+        "--home",
+        node.get_vega_home(),
+        "--passphrase-file",
+        node.get_vega_passphrase_file(),
+        "--output",
+        "json",
+        "--target-block",
+        str(target_block),
+        "--rotate-from",
+        old_address,
+        "--submitter-address",
+        submitter,
     ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     logging.info(output.stdout)
     logging.info(output.stderr)
     assert output.returncode == 0
@@ -527,17 +693,25 @@ def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, nod
     Return the signatures required to remove old_signer from the multisig contract when submitted by submitter
     """
 
-    command = [VEGA_BIN, "bridge", "erc20", "remove_signer", "--home", node_home, 
-            "--nonce", nonce,
-            "--passphrase-file", node_wallet_pass, 
-            "--old-signer", old_signer,
-            "--submitter", submitter ]
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "remove_signer",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--passphrase-file",
+        node_wallet_pass,
+        "--old-signer",
+        old_signer,
+        "--submitter",
+        submitter,
+    ]
 
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     logging.info(f"trx_sig: {trx_sig}")
@@ -548,17 +722,25 @@ def vega_bridge_erc20_add_signer(node_home, new_signer, submitter, nonce, node_w
     """
     Return the signatures required to add new_signer from the multisig contract when submitted by submitter
     """
-    
-    command = [VEGA_BIN, "bridge", "erc20", "add_signer", "--home", node_home, 
-            "--nonce", nonce,
-            "--passphrase-file", node_wallet_pass, 
-            "--new-signer", new_signer,
-            "--submitter", submitter ]
+
+    command = [
+        VEGA_BIN,
+        "bridge",
+        "erc20",
+        "add_signer",
+        "--home",
+        node_home,
+        "--nonce",
+        nonce,
+        "--passphrase-file",
+        node_wallet_pass,
+        "--new-signer",
+        new_signer,
+        "--submitter",
+        submitter,
+    ]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving sig for trx {output.stderr}"
     trx_sig = output.stdout
     logging.info(f"trx_sig: {trx_sig}")
@@ -570,16 +752,13 @@ def datanode_decentralised_history_list_history_segments(node_home):
     Return History Segments available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "show", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     if "datanode must be running for this command to work" not in output.stderr:
         assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
     history_segments = output.stdout
-    logging.info(f"History Segments: {history_segments}")
+    logging.info(f"History Segments for node {node_home}: {history_segments}")
     return history_segments
 
 
@@ -588,14 +767,9 @@ def datanode_decentralised_history_fetch_history_segments(node_home, history_seg
     Fetch History Segments into the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "fetch",
-               history_segment, str(block_count),
-               "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "fetch", history_segment, str(block_count), "--home", node_home]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     assert output.stderr == "", f"Error retrieving history segment for node {output.stderr}"
     history_segments = output.stdout
     logging.info(f"History Segments for node {node_home}: {history_segments}")
@@ -607,15 +781,11 @@ def datanode_decentralised_history_list_active_peers(node_home):
     Return active peers available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "dehistory", "list-active-peers", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "list-active-peers", "--home", node_home]
     logging.info(" ".join(command))
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8')
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
 
     assert output.stderr == "", f"Error retrieving active peers for node {output.stderr}"
     active_peers_for_node = output.stdout
     logging.info(f"Active Peers for datanode {node_home}: {active_peers_for_node}")
     return active_peers_for_node
-

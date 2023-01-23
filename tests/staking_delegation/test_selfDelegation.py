@@ -28,6 +28,7 @@ def test_b_node_undelegate(context):
     """
     tokens = 1
     node_details = networkMod.get_node_details()
-    updated_stakedByOperator, start_stake, str_tokens, remaining_node_stake = networkMod.self_undelegate(context, node_details[0]['id'], tokens)
+    updated_stakedByOperator, start_stake, str_tokens, remaining_node_stake = networkMod.self_undelegate(
+        context, node_details[0]["id"], tokens
+    )
     assert int(start_stake) - int(str_tokens) == int(remaining_node_stake)
-

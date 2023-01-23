@@ -40,18 +40,11 @@ for n in range(5):
 global transferStrm
 
 for n in range(12):
-    traders.append(
-        "".join(
-            random.choice(string.ascii_uppercase + string.digits)
-            for _ in range(10)
-        )
-    )
+    traders.append("".join(random.choice(string.ascii_uppercase + string.digits) for _ in range(10)))
 
 
 @pytest.fixture(scope="module", autouse=True)
-def setup_AccountsMarketAsset(
-        context
-):
+def setup_AccountsMarketAsset(context):
     global transferStrm
     tradersDict = {}
     for trader in traders:
@@ -68,9 +61,9 @@ def setup_AccountsMarketAsset(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=90000000
+    )
     astsMod.astsMod.deposit_asset(context, context, trader_id=ruser, pubKey=pubKey, asset_id="VOTE", amount=1000)
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
@@ -84,65 +77,65 @@ def setup_AccountsMarketAsset(
     ]
 
     # Enacted Market
-    context["MarketID"] = governMod.propose_new_market(context,
-                                                      proposer=ruser,
-                                                      voter=traders[2],
-                                                      assetId=context["AssetID"],
-                                                      liqProv=liqProvDict,
-                                                      )
+    context["MarketID"] = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        liqProv=liqProvDict,
+    )
     ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
     # Enacted Market 1
-    context["MrktID_1_Enacted"] = governMod.propose_new_market(context,
-                                                      proposer=ruser,
-                                                      voter=traders[2],
-                                                      assetId=context["AssetID"],
-                                                      liqProv=liqProvDict,
-                                                      )
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(
-        context["MarketID"]
+    context["MrktID_1_Enacted"] = governMod.propose_new_market(
+        context,
+        proposer=ruser,
+        voter=traders[2],
+        assetId=context["AssetID"],
+        liqProv=liqProvDict,
     )
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(context["MarketID"])
     ordersMod.submit_orders_to_add_price_liquidity(context, context["MrktID_1_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_wallet_pass())
     context["pubkeys"][users[0]] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=users[0], pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=users[0], pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+    )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[1], good_wallet_pass())
     context["pubkeys"][users[1]] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=users[1], pubKey=pubKey, asset_id=context["AssetID"], amount=500000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=users[1], pubKey=pubKey, asset_id=context["AssetID"], amount=500000
+    )
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[2], good_wallet_pass())
     context["pubkeys"][users[2]] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=users[2], pubKey=pubKey, asset_id=context["AssetID"], amount=100
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=users[2], pubKey=pubKey, asset_id=context["AssetID"], amount=100
+    )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[4], good_wallet_pass())
     context["pubkeys"][users[4]] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=users[4], pubKey=pubKey, asset_id=context["AssetID"], amount=100
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=users[4], pubKey=pubKey, asset_id=context["AssetID"], amount=100
+    )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[3], good_wallet_pass())
     context["pubkeys"][users[3]] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=users[3],
-                                  pubKey=pubKey,
-                                  asset_id=context["AssetID"],
-                                  amount=100000000,
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context,
+        context,
+        trader_id=users[3],
+        pubKey=pubKey,
+        asset_id=context["AssetID"],
+        amount=100000000,
+    )
     transferStrm = conftest.transfers_subscribe_req()
     yield
     assert marketsTrading.GetActiveNetworkOrder() is None
 
 
-def test_CheckFeesAggressiveSell(
-        context
-):
+def test_CheckFeesAggressiveSell(context):
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
@@ -160,23 +153,25 @@ def test_CheckFeesAggressiveSell(
     logging.info("Step0. Calculate expected fees for the market/order")
 
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=6,
-                                 price=110000,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTC",
-                                 )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   size=6,
-                                                   price=110000,
-                                                   side="Sell",
-                                                   trader=context["traders"][1],
-                                                   tforce="GTC",
-                                                   confirm_order=True
-                                                   )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=6,
+        price=110000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=6,
+        price=110000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+        confirm_order=True,
+    )
     assert id is not None
 
     evtBusTypeList = [
@@ -185,14 +180,10 @@ def test_CheckFeesAggressiveSell(
         conftest.busEventTypeDict.get("MarketData")["Val"],
         conftest.busEventTypeDict.get("Account")["Val"],
     ]
-    ebus = utils.scan_events(evtBusTypeList,
-                                tmout=time.time() + 10,
-                                marketId=context["MarketID"])
+    ebus = utils.scan_events(evtBusTypeList, tmout=time.time() + 10, marketId=context["MarketID"])
 
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allEvents, fromAcct=context["pubkeys"][traders[1]]
-    )
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allEvents, fromAcct=context["pubkeys"][traders[1]])
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
     logging.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
@@ -201,33 +192,30 @@ def test_CheckFeesAggressiveSell(
         toAcct=context["pubkeys"][traders[0]],
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
-    assert marketsTrading.FindTradeInEventBus(context,
-                                              allEvents,
-                                              sOrdId=ord_id,
-                                              buyer=traders[0],
-                                              seller=traders[1],
-                                              price=110000,
-                                              size=6,
-                                              smkrFee=smkrFee,
-                                              sinfraFee=sinfraFee,
-                                              sliqFee=sliqFee,
-                                              )
+    assert marketsTrading.FindTradeInEventBus(
+        context,
+        allEvents,
+        sOrdId=ord_id,
+        buyer=traders[0],
+        seller=traders[1],
+        price=110000,
+        size=6,
+        smkrFee=smkrFee,
+        sinfraFee=sinfraFee,
+        sliqFee=sliqFee,
+    )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance=liqFeeAccBal)
@@ -236,17 +224,13 @@ def test_CheckFeesAggressiveSell(
     assert 110000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
 
 
-def test_CheckFeesAggressiveBuy(
-        context
-):
+def test_CheckFeesAggressiveBuy(context):
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
     infraFeeAccBal = GetInfraAccountBal(context["AssetID"])
     # oi = marketsTrading.get_market_data(context["MarketID"], 'openInterest')
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
-        context["MarketID"]
-    )
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(context["MarketID"])
     logging.info("Step0. Calculate expected fees for the market/order")
     bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
@@ -258,31 +242,29 @@ def test_CheckFeesAggressiveBuy(
     ]
     ebus = conftest.scan_events(grpc_stub_trd_data, evtBusTypeList, context, tmout=15)
 
-    logging.info(
-        "Step1. Place Limit Sell order 6@75000 on the " "newly Enacted market"
+    logging.info("Step1. Place Limit Sell order 6@75000 on the " "newly Enacted market")
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=6,
+        price=75000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
     )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=6,
-                                           price=75000,
-                                           side="Sell",
-                                           trader=context["traders"][1],
-                                           tforce="GTC",
-                                           )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          size=6,
-                                          price=75000,
-                                          status="Active",
-                                          ordRef=ord_ref,
-                                          tforce="GTC",
-                                          ordtype="Limit",
-                                          )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        size=6,
+        price=75000,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
     assert ord_id is not None
-    logging.info(
-        "Step2. Place Limit Buy order 6@75000 on the " "newly Enacted market"
-    )
+    logging.info("Step2. Place Limit Buy order 6@75000 on the " "newly Enacted market")
     limit_order_submit(
         market=context["MarketID"],
         size=6,
@@ -321,11 +303,9 @@ def test_CheckFeesAggressiveBuy(
     infraFeeAccBal += binfraFee
     logging.info("Step6. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     logging.info("Step7. Check Liquidity acc bal updated")
-    CheckMarketAcctBal(
+    wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -349,9 +329,7 @@ def test_CheckFeesAggressiveBuy(
     CheckMarketData(marketId=context["MarketID"], markPrice=75000, openInterest=16)
 
 
-def test_FillGTC_ToGTC(
-        context
-):
+def test_FillGTC_ToGTC(context):
     """
     GTC order is matched with another GTC order.
     """
@@ -366,64 +344,61 @@ def test_FillGTC_ToGTC(
     smkrFee = math.ceil(float(pytest.Mfee * 1000 * 9))
     sinfraFee = math.ceil(float(pytest.Ifee * 1000 * 9))
     sliqFee = math.ceil(float(pytest.Lfee * 1000 * 9))
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][traders[0]])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][traders[0]])
 
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
 
-    ord_ref, id = ordersMod.limit_order_submit(context,
-                                               market=context["MarketID"],
-                                               size=9,
-                                               price=1000,
-                                               side="Buy",
-                                               trader=context["traders"][0],
-                                               tforce="GTC",
-                                               confirm_order=True
-                                               )
+    ord_ref, id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=9,
+        price=1000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   size=9,
-                                                   price=1000,
-                                                   side="Sell",
-                                                   trader=context["traders"][1],
-                                                   tforce="GTC",
-                                                   confirm_order=True
-                                                   )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=9,
+        price=1000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+        confirm_order=True,
+    )
     assert ord_id is not None
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm,
-                                      sOrdId=ord_id,
-                                      buyer=traders[0],
-                                      seller=traders[1],
-                                      price=1000,
-                                      size=9,
-                                      smkrFee=smkrFee,
-                                      sinfraFee=sinfraFee,
-                                      sliqFee=sliqFee,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=ord_id,
+            buyer=traders[0],
+            seller=traders[1],
+            price=1000,
+            size=9,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
     new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 9, "OpenInterest mismatch"
     assert 1000 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -432,9 +407,7 @@ def test_FillGTC_ToGTC(
     #                 openInterest=34)
 
 
-def test_FillGTT_ToGTT(
-        context
-):
+def test_FillGTT_ToGTT(context):
     """
     GTT order is matched with another GTT order
     """
@@ -449,73 +422,69 @@ def test_FillGTT_ToGTT(
     smkrFee = math.ceil(float(pytest.Mfee * 1200 * 30))
     sinfraFee = math.ceil(float(pytest.Ifee * 1200 * 30))
     sliqFee = math.ceil(float(pytest.Lfee * 1200 * 30))
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][traders[0]])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][traders[0]])
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, tmout=5
+    ebus_ord = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=5)
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=30,
+        price=1200,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
     )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=30,
-                                 price=1200,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=30,
-                                           price=1200,
-                                           side="Sell",
-                                           trader=context["traders"][1],
-                                           tforce="GTT",
-                                           expireInSecs=120,
-                                           )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=30,
+        price=1200,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          ordRef=ord_ref,
-                                          size=30,
-                                          status="Filled",
-                                          tforce="GTT",
-                                          ordtype="Limit",
-                                          ebusOrdList=ordEvts,
-                                          )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=30,
+        status="Filled",
+        tforce="GTT",
+        ordtype="Limit",
+        ebusOrdList=ordEvts,
+    )
     assert ord_id is not None
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm,
-                                      sOrdId=ord_id,
-                                      buyer=traders[0],
-                                      seller=traders[1],
-                                      price=1200,
-                                      size=30,
-                                      smkrFee=smkrFee,
-                                      sinfraFee=sinfraFee,
-                                      sliqFee=sliqFee,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=ord_id,
+            buyer=traders[0],
+            seller=traders[1],
+            price=1200,
+            size=30,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -527,9 +496,7 @@ def test_FillGTT_ToGTT(
     #                 openInterest=84)
 
 
-def test_TradeGTC_ToIOC(
-        context
-):
+def test_TradeGTC_ToIOC(context):
     """
     GTC order is matched with another IOC order
     """
@@ -543,65 +510,63 @@ def test_TradeGTC_ToIOC(
     smkrFee = math.floor(float(pytest.Mfee * 1400 * 20))
     sinfraFee = math.floor(float(pytest.Ifee * 1400 * 20))
     sliqFee = math.floor(float(pytest.Lfee * 1400 * 20))
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][traders[0]])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][traders[0]])
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=20,
-                                 price=1400,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTC",
-                                 )
-    ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
-                                            size=20,
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="IOC",
-                                            )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          ordRef=ord_ref,
-                                          size=20,
-                                          status="Filled",
-                                          tforce="IOC",
-                                          ordtype="Market",
-                                          )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=20,
+        price=1400,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_ref, ord_id = ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=20,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="IOC",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=20,
+        status="Filled",
+        tforce="IOC",
+        ordtype="Market",
+    )
     assert isinstance(ord_id, str)
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm,
-                                      sOrdId=ord_id,
-                                      buyer=traders[0],
-                                      seller=traders[1],
-                                      price=1400,
-                                      size=20,
-                                      smkrFee=smkrFee,
-                                      sinfraFee=sinfraFee,
-                                      sliqFee=sliqFee,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=ord_id,
+            buyer=traders[0],
+            seller=traders[1],
+            price=1400,
+            size=20,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -613,9 +578,7 @@ def test_TradeGTC_ToIOC(
     #                 openInterest=134)
 
 
-def test_TradeGTC_ToFOK(
-        context
-):
+def test_TradeGTC_ToFOK(context):
     """
     GTC order is matched with another FOK order
     """
@@ -629,64 +592,62 @@ def test_TradeGTC_ToFOK(
     smkrFee = math.ceil(float(pytest.Mfee * 1500 * 25))
     sinfraFee = math.ceil(float(pytest.Ifee * 1500 * 25))
     sliqFee = math.ceil(float(pytest.Lfee * 1500 * 25))
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][traders[0]])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][traders[0]])
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=25,
-                                 price=1500,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTC",
-                                 )
-    ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
-                                            size=25,
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="FOK",
-                                            )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          ordRef=ord_ref,
-                                          size=25,
-                                          status="Filled",
-                                          tforce="FOK",
-                                          ordtype="Market",
-                                          )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=25,
+        price=1500,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_ref, ord_id = ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=25,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="FOK",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=25,
+        status="Filled",
+        tforce="FOK",
+        ordtype="Market",
+    )
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm,
-                                      sOrdId=ord_id,
-                                      buyer=traders[0],
-                                      seller=traders[1],
-                                      price=1500,
-                                      size=25,
-                                      smkrFee=smkrFee,
-                                      sinfraFee=sinfraFee,
-                                      sliqFee=sliqFee,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=ord_id,
+            buyer=traders[0],
+            seller=traders[1],
+            price=1500,
+            size=25,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
-    # CheckMarketAcctBal(marketId=context["MarketID"],
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # wait_for_market_acc_balance(marketId=context["MarketID"],
     #                    acctype='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='0')
@@ -697,114 +658,117 @@ def test_TradeGTC_ToFOK(
     #                 markPrice=100,
     #                 openInterest=162)
 
-def test_CloseOutTraderBuyOrders(
-        context
-):
+
+def test_CloseOutTraderBuyOrders(context):
     """
     Trader A has a Long orders position.
     Other traders trade and the mark price goes below
     traders position. Trader A must be closed out.
     """
     ordersMod.EndAuctionBidAsk(context, context["MarketID"], traders)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=100,
-                                 side="Buy",
-                                 trader=context["traders"][5],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=100,
+        side="Buy",
+        trader=context["traders"][5],
+        tforce="GTT",
+        expireInSecs=120,
+    )
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=100,
-                                 side="Sell",
-                                 trader=context["traders"][6],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=100,
+        side="Sell",
+        trader=context["traders"][6],
+        tforce="GTT",
+        expireInSecs=120,
+    )
     time.sleep(5)
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=150,
-                                     side="Buy",
-                                     trader=users[1],
-                                     tforce="GTC",
-                                     )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=150,
+            side="Buy",
+            trader=users[1],
+            tforce="GTC",
+        )
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=150,
-                                     side="Buy",
-                                     trader=users[2],
-                                     tforce="GTC",
-                                     )
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=150,
-                                     side="Sell",
-                                     trader=users[3],
-                                     tforce="GTC",
-                                     )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=150,
+            side="Buy",
+            trader=users[2],
+            tforce="GTC",
+        )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=150,
+            side="Sell",
+            trader=users[3],
+            tforce="GTC",
+        )
     time.sleep(5)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=25,
-                                 price=100,
-                                 side="Buy",
-                                 trader=context["traders"][5],
-                                 tforce="GTC",
-                                 )
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=25,
-                                  side="Sell",
-                                  trader=context["traders"][6],
-                                  tforce="FOK",
-                                  )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=25,
+        price=100,
+        side="Buy",
+        trader=context["traders"][5],
+        tforce="GTC",
+    )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=25,
+        side="Sell",
+        trader=context["traders"][6],
+        tforce="FOK",
+    )
     time.sleep(5)
     # assert CheckTradesForParty(partyId=traders[5],
     #                            direction='seller',
     #                            nettradeType='CloseOutGood'
     #                            ) == 1
     assert (
-            marketsTrading.CheckTradesForParty(context,
-                                               partyId=users[2], direction="buyer", nettradeType="CloseOutBad"
-                                               )
-            == 1
+        marketsTrading.CheckTradesForParty(context, partyId=users[2], direction="buyer", nettradeType="CloseOutBad")
+        == 1
     )
     marketsTrading.CheckNetworkOrder(context, partyId=users[2], side="Sell")
-    marketsTrading.wait_for_party_positions(context,
-                                          users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
-                                          )
+    marketsTrading.wait_for_party_positions(
+        context, users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
+    )
     accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
         balance="0",
     )
     marketsTrading.AssertMarkPrice(context["MarketID"], "100")
-    marketsTrading.AssertLastTrade(context,
-                                   marketId=context["MarketID"],
-                                   price="100",
-                                   buyer="networkMod",
-                                   seller=users[2],
-                                   size="4",
-                                   )
+    marketsTrading.AssertLastTrade(
+        context,
+        marketId=context["MarketID"],
+        price="100",
+        buyer="networkMod",
+        seller=users[2],
+        size="4",
+    )
     # allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)
 
 
-def test_CloseOutTraderSellOrders(
-        context
-):
+def test_CloseOutTraderSellOrders(context):
     """
     Trader has a Short orders position.
     Other traders trade and the mark price goes below
@@ -817,91 +781,92 @@ def test_CloseOutTraderSellOrders(
         conftest.busEventTypeDict.get("PositionSettle")["Val"],
     ]
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=20,
-                                 side="Buy",
-                                 trader=context["traders"][7],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=20,
-                                 side="Sell",
-                                 trader=context["traders"][8],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=20,
+        side="Buy",
+        trader=context["traders"][7],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=20,
+        side="Sell",
+        trader=context["traders"][8],
+        tforce="GTT",
+        expireInSecs=120,
+    )
     # time.sleep(5)
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=20,
     #                 openInterest=188)
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=50,
-                                     side="Sell",
-                                     trader=context["traders"][9],
-                                     tforce="GTC",
-                                     )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=50,
+            side="Sell",
+            trader=context["traders"][9],
+            tforce="GTC",
+        )
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=20,
-                                     side="Sell",
-                                     trader=users[4],
-                                     tforce="GTC",
-                                     )
-        ordersMod.limit_order_submit(context,
-                                     market=context["MarketID"],
-                                     size=2,
-                                     price=20,
-                                     side="Buy",
-                                     trader=context["traders"][10],
-                                     tforce="GTC",
-                                     )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=20,
+            side="Sell",
+            trader=users[4],
+            tforce="GTC",
+        )
+        ordersMod.limit_order_submit(
+            context,
+            market=context["MarketID"],
+            size=2,
+            price=20,
+            side="Buy",
+            trader=context["traders"][10],
+            tforce="GTC",
+        )
     time.sleep(5)
     # CheckMarketData(marketId=context["MarketID"],
     #                 markPrice=20,
     #                 openInterest=192)
     assert (
-            marketsTrading.CheckTradesForParty(context,
-                                               partyId=traders[9], direction="buyer", nettradeType="CloseOutGood"
-                                               )
-            == 2
+        marketsTrading.CheckTradesForParty(context, partyId=traders[9], direction="buyer", nettradeType="CloseOutGood")
+        == 2
     )
     assert (
-            marketsTrading.CheckTradesForParty(context,
-                                               partyId=users[4], direction="seller", nettradeType="CloseOutBad"
-                                               )
-            == 1
+        marketsTrading.CheckTradesForParty(context, partyId=users[4], direction="seller", nettradeType="CloseOutBad")
+        == 1
     )
     marketsTrading.CheckNetworkOrder(context, partyId=users[4], side="Buy")
-    marketsTrading.wait_for_party_positions(context,
-                                          users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
-                                          )
+    marketsTrading.wait_for_party_positions(
+        context, users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
+    )
     accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID"], "General", 0)
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
         balance="38",
     )
     # AssertMarkPrice( context["MarketID"], '20')
-    marketsTrading.AssertLastTrade(context,
-                                   marketId=context["MarketID"],
-                                   price="50",
-                                   buyer=users[4],
-                                   seller="networkMod",
-                                   size="4",
-                                   )
-    ebus = utils.scan_events(evtBusTypeList,
-                                marketId=context["MarketID"])
+    marketsTrading.AssertLastTrade(
+        context,
+        marketId=context["MarketID"],
+        price="50",
+        buyer=users[4],
+        seller="networkMod",
+        size="4",
+    )
+    ebus = utils.scan_events(evtBusTypeList, marketId=context["MarketID"])
 
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
@@ -929,40 +894,41 @@ def test_TradesByMarket(context):
     assert len(jsons["trades"]["edges"]) > 0
 
 
-def test_FillGTT_ToIOC(
-        context
-):
+def test_FillGTT_ToIOC(context):
     """
     GTT trade is matched with an IOC trade
     """
     oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=1000,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=5,
-                                           price=1000,
-                                           side="Sell",
-                                           trader=context["traders"][1],
-                                           tforce="GTT",
-                                           expireInSecs=120,
-                                           )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          ordRef=ord_ref,
-                                          size=5,
-                                          status="Filled",
-                                          tforce="GTT",
-                                          ordtype="Limit",
-                                          )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=1000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=1000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=5,
+        status="Filled",
+        tforce="GTT",
+        ordtype="Limit",
+    )
     assert ord_id is not None
     time.sleep(3)
     assert marketsTrading.CheckTradeByOrderId(
@@ -982,38 +948,39 @@ def test_FillGTT_ToIOC(
     #                 openInterest=242)
 
 
-def test_FillGTT_ToFOK(
-        context
-):
+def test_FillGTT_ToFOK(context):
     """
     GTT trade is matched with an FOK trade
     """
     oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=8,
-                                 price=1700,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
-                                            size=8,
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="FOK",
-                                            )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][1],
-                                          ordRef=ord_ref,
-                                          size=8,
-                                          status="Filled",
-                                          tforce="FOK",
-                                          ordtype="Market",
-                                          )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=8,
+        price=1700,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_ref, ord_id = ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=8,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="FOK",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=8,
+        status="Filled",
+        tforce="FOK",
+        ordtype="Market",
+    )
     assert ord_id is not None
     time.sleep(2)
     assert marketsTrading.CheckTradeByOrderId(
@@ -1030,56 +997,40 @@ def test_FillGTT_ToFOK(
     assert 1700 == marketsTrading.get_market_data(context["MarketID"], "markPrice")
 
 
-def test_MultiCloseOutTradersBuy(
-        context
-):
+def test_MultiCloseOutTradersBuy(context):
     """
-      Two traders has a Long orders position.
-      Other traders trade and the mark price goes below
-      traders orders price. Traders must be closed out.
-      """
+    Two traders has a Long orders position.
+    Other traders trade and the mark price goes below
+    traders orders price. Traders must be closed out.
+    """
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_wallet_pass())
     context["pubkeys"][ruser_4] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=500000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=500000)
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_wallet_pass())
     context["pubkeys"][ruser_5] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=100
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=100)
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_wallet_pass())
     context["pubkeys"][ruser_x] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_x, pubKey=pubKey, asset_id=context["AssetID"], amount=100
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_x, pubKey=pubKey, asset_id=context["AssetID"], amount=100)
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_wallet_pass())
     context["pubkeys"][ruser_6] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_6, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000)
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_wallet_pass())
     context["pubkeys"][ruser_y] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_y, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_y, pubKey=pubKey, asset_id=context["AssetID"], amount=100000000)
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_wallet_pass())
     context["pubkeys"][ruser_10] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000)
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_wallet_pass())
     context["pubkeys"][ruser_11] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
-                          )
+    astsMod.deposit_asset(context, trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000)
 
     limit_order_submit(
         market=context["MarketID"],
@@ -1143,9 +1094,7 @@ def test_MultiCloseOutTradersBuy(
             trader=ruser_y,
             tforce="GTC",
         )
-    logging.info(
-        "Step2. Trade orders at markPrice 120 " "creating volume for traders closeout"
-    )
+    logging.info("Step2. Trade orders at markPrice 120 " "creating volume for traders closeout")
     limit_order_submit(
         market=context["MarketID"],
         size=33,
@@ -1154,56 +1103,36 @@ def test_MultiCloseOutTradersBuy(
         trader=ruser_10,
         tforce="GTC",
     )
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=25,
-                                  side="Sell",
-                                  trader=ruser_11,
-                                  tforce="FOK",
-                                  )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=25,
+        side="Sell",
+        trader=ruser_11,
+        tforce="FOK",
+    )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
     logging.info("Step3. Check trade for a Liquidity sourcing trader")
-    assert (
-            CheckTradesForParty(
-                partyId=ruser_10, direction="seller", nettradeType="CloseOutGood"
-            )
-            == 1
-    )
+    assert CheckTradesForParty(partyId=ruser_10, direction="seller", nettradeType="CloseOutGood") == 1
     logging.info("Step4. Check trade for a distressed trader")
-    assert (
-            CheckTradesForParty(
-                partyId=ruser_5, direction="buyer", nettradeType="CloseOutBad"
-            )
-            == 1
-    )
+    assert CheckTradesForParty(partyId=ruser_5, direction="buyer", nettradeType="CloseOutBad") == 1
     logging.info("Step5. Check closeout networkMod trade")
     assert CheckNetworkOrder(partyId=ruser_5, side="Sell") == 1
     logging.info("Step6. Check trade for another distressed trader")
-    assert (
-            CheckTradesForParty(
-                partyId=ruser_x, direction="buyer", nettradeType="CloseOutBad"
-            )
-            == 1
-    )
+    assert CheckTradesForParty(partyId=ruser_x, direction="buyer", nettradeType="CloseOutBad") == 1
     logging.info("Step7. Check another closeout networkMod trade")
     assert CheckNetworkOrder(partyId=ruser_x, side="Sell") == 1
     logging.info("Step8. Check closed out party positions are 0" " and negative PnL")
-    wait_for_party_positions(
-        ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
-    )
+    wait_for_party_positions(ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0)
     logging.info("Step9. Check General acc bal = 0")
     CheckTraderAcctBal(ruser_5, context["AssetID"], "General", 0)
-    logging.info(
-        "Step10. Check another closed out party positions are 0" " and negative PnL"
-    )
-    wait_for_party_positions(
-        ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
-    )
+    logging.info("Step10. Check another closed out party positions are 0" " and negative PnL")
+    wait_for_party_positions(ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0)
     logging.info("Step11. Check other closed out trader General acc bal = 0")
     CheckTraderAcctBal(ruser_x, context["AssetID"], "General", 0)
     logging.info("Step12. Check Insurance acc bal = 0")
-    CheckMarketAcctBal(
+    wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],
@@ -1221,153 +1150,156 @@ def test_MultiCloseOutTradersBuy(
     )
 
 
-def test_NoTradeGTC_ToStopped(
-        context
-):
+def test_NoTradeGTC_ToStopped(context):
     """
     GTC order is not matched with Rejected order
     """
     mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID"]))
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=20,
-                                           price=mprice * 5,
-                                           side="Buy",
-                                           trader=context["traders"][3],
-                                           tforce="GTC",
-                                           )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][3],
-                                          ordRef=ord_ref,
-                                          size=20,
-                                          status="Active",
-                                          tforce="GTC",
-                                          ordtype="Limit",
-                                          )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=20,
+        price=mprice * 5,
+        side="Buy",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][3],
+        ordRef=ord_ref,
+        size=20,
+        status="Active",
+        tforce="GTC",
+        ordtype="Limit",
+    )
     assert ord_id is not None
-    ord_ref, ord_id = ordersMod.market_order_submit(context,
-                                            market=context["MarketID"],
-                                            size=2000,
-                                            side="Sell",
-                                            trader=context["traders"][4],
-                                            tforce="FOK",
-                                            )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][4],
-                                        ordRef=ord_ref,
-                                        size=2000,
-                                        side="Sell",
-                                        status="Stopped",
-                                        tforce="FOK",
-                                        ordtype="Market",
-                                        )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
-                           order,
-                           id=ord_id,
-                           marketId=context["MarketID"],
-                           partyId=traders[3],
-                           size="20",
-                           price=str(mprice * 5),
-                           remaining="20",
-                           tif="GTC",
-                           status="Active",
-                           side="Buy",
-                           kind="Limit",
-                           )
+    ord_ref, ord_id = ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=2000,
+        side="Sell",
+        trader=context["traders"][4],
+        tforce="FOK",
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][4],
+        ordRef=ord_ref,
+        size=2000,
+        side="Sell",
+        status="Stopped",
+        tforce="FOK",
+        ordtype="Market",
+    )
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID"],
+        partyId=traders[3],
+        size="20",
+        price=str(mprice * 5),
+        remaining="20",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
 
 
-def test_NoTradeGTC_ToExpiredGTT(
-        context
-):
+def test_NoTradeGTC_ToExpiredGTT(context):
     """
     GTC order is not matched with GTT
     order that has Expired.
     """
     mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID"]))
     # print(mprice)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=20,
-                                 price=mprice * 10,
-                                 side="Buy",
-                                 trader=context["traders"][3],
-                                 tforce="GTT",
-                                 expireInSecs=4,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=20,
+        price=mprice * 10,
+        side="Buy",
+        trader=context["traders"][3],
+        tforce="GTT",
+        expireInSecs=4,
+    )
     time.sleep(5)
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=20,
-                                           side="Sell",
-                                           price=mprice * 10,
-                                           trader=context["traders"][4],
-                                           tforce="GTC",
-                                           )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][4],
-                                          ordRef=ord_ref,
-                                          size=20,
-                                          side="Sell",
-                                          status="Active",
-                                          tforce="GTC",
-                                          ordtype="Limit",
-                                          )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=20,
+        side="Sell",
+        price=mprice * 10,
+        trader=context["traders"][4],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][4],
+        ordRef=ord_ref,
+        size=20,
+        side="Sell",
+        status="Active",
+        tforce="GTC",
+        ordtype="Limit",
+    )
 
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
-                           order,
-                           id=ord_id,
-                           marketId=context["MarketID"],
-                           partyId=traders[4],
-                           size="20",
-                           price=str(mprice * 10),
-                           tif="GTC",
-                           status="Active",
-                           side="Sell",
-                           kind="Limit",
-                           )
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID"],
+        partyId=traders[4],
+        size="20",
+        price=str(mprice * 10),
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
     marketsTrading.CheckMarketData(marketId=context["MarketID"], markPrice=100)
 
 
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    19,
-                    10,
-                    "Buy",
-                    traders[11],
-                    "GTC",
-                    19,
-                    500,
-                    "Sell",
-                    traders[12],
-                    "GTC",
-                    19,
-                    12,
-                    "Buy",
-                    traders[13],
-                    "GTC",
-                    19,
-                    12,
-                    "Sell",
-                    traders[14],
-                    "GTC",
-                    38,
-                    9272,
-                ]
+                19,
+                10,
+                "Buy",
+                traders[11],
+                "GTC",
+                19,
+                500,
+                "Sell",
+                traders[12],
+                "GTC",
+                19,
+                12,
+                "Buy",
+                traders[13],
+                "GTC",
+                19,
+                12,
+                "Sell",
+                traders[14],
+                "GTC",
+                38,
+                9272,
             ]
+        ]
     ),
     indirect=True,
 )
-def test_FullyFillPosFees(
-        context, order_param
-):
+def test_FullyFillPosFees(context, order_param):
     """
     Check Positions, Infra, Liquidity, OpenInterest when orders are
     fully matched.
@@ -1384,56 +1316,59 @@ def test_FullyFillPosFees(
     #                     party_positions_sub,
     #                     context["pubkeys"][order_param[3]],
     #                     grpc_stub_trd_data)
-    pos_sub_2 = conftest.party_positions_sub(
-        pubKey=context["pubkeys"][order_param[8]]
+    pos_sub_2 = conftest.party_positions_sub(pubKey=context["pubkeys"][order_param[8]])
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=order_param[3],
+        tforce=order_param[4],
     )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[0],
-                                 price=order_param[1],
-                                 side=order_param[2],
-                                 trader=order_param[3],
-                                 tforce=order_param[4],
-                                 )
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[5],
-                                 price=order_param[6],
-                                 side=order_param[7],
-                                 trader=order_param[8],
-                                 tforce=order_param[9],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[5],
+        price=order_param[6],
+        side=order_param[7],
+        trader=order_param[8],
+        tforce=order_param[9],
+    )
     # marketsTrading.AssertPositions(context,pos_sub_1,
     #                 partyId=order_param[3],
     #                 openVol=order_param[0],
     #                 avgEntryPrc=order_param[1],
     #                 realisedPnL=0,
     #                 unrealisedPnL=0)
-    marketsTrading.AssertPositions(context,
-                                   pos_sub_2,
-                                   partyId=order_param[8],
-                                   openVol=-int(order_param[5]),
-                                   avgEntryPrc=order_param[6],
-                                   realisedPnL=0,
-                                   unrealisedPnL=0,
-                                   )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[10],
-                                 price=order_param[11],
-                                 side=order_param[12],
-                                 trader=order_param[13],
-                                 tforce=order_param[14],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[15],
-                                 price=order_param[16],
-                                 side=order_param[17],
-                                 trader=order_param[18],
-                                 tforce=order_param[19],
-                                 )
+    marketsTrading.AssertPositions(
+        context,
+        pos_sub_2,
+        partyId=order_param[8],
+        openVol=-int(order_param[5]),
+        avgEntryPrc=order_param[6],
+        realisedPnL=0,
+        unrealisedPnL=0,
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[10],
+        price=order_param[11],
+        side=order_param[12],
+        trader=order_param[13],
+        tforce=order_param[14],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[15],
+        price=order_param[16],
+        side=order_param[17],
+        trader=order_param[18],
+        tforce=order_param[19],
+    )
     # marketsTrading.AssertPositions(context,pos_sub_1,
     #                 partyId=order_param[3],
     #                 openVol=order_param[0],
@@ -1441,29 +1376,26 @@ def test_FullyFillPosFees(
     #                 realisedPnL=0,
     #                 unrealisedPnL=order_param[20])
 
-    marketsTrading.AssertPositions(context,
-                                   pos_sub_2,
-                                   partyId=order_param[8],
-                                   openVol=-int(order_param[5]),
-                                   avgEntryPrc=order_param[6],
-                                   realisedPnL=0,
-                                   unrealisedPnL=order_param[21],
-                                   )
+    marketsTrading.AssertPositions(
+        context,
+        pos_sub_2,
+        partyId=order_param[8],
+        openVol=-int(order_param[5]),
+        avgEntryPrc=order_param[6],
+        realisedPnL=0,
+        unrealisedPnL=order_param[21],
+    )
     time.sleep(3)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     infraFeeAccBal += 13
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     liqFeeAccBal += 3171
     currliqbal = accountsMod.get_marketAcctBal(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        liqFeeAccBal, currliqbal
-    )
+    assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
     new_oi = marketsTrading.get_market_data(context["MarketID"], "openInterest")
     assert new_oi == oi + 38, "OpenInterest mismatch"
 
@@ -1471,57 +1403,55 @@ def test_FullyFillPosFees(
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    10,
-                    15,
-                    "Buy",
-                    traders[15],
-                    "GTC",
-                    10,
-                    "Sell",
-                    traders[16],
-                    "IOC",
-                    15,
-                    20,
-                    "Buy",
-                    traders[17],
-                    "GTC",
-                    20,
-                    20,
-                    "Sell",
-                    traders[18],
-                    "GTC",
-                    10,
-                    25,
-                    "Buy",
-                    traders[17],
-                    "GTC",
-                    10,
-                    20,
-                    "Sell",
-                    traders[15],
-                    "GTC",
-                    5,
-                    15,
-                    50,
-                    50,
-                    25,
-                    21,
-                    0,
-                    100,
-                    5,
-                    "Buy",
-                    traders[16],
-                    "IOC",
-                ]
+                10,
+                15,
+                "Buy",
+                traders[15],
+                "GTC",
+                10,
+                "Sell",
+                traders[16],
+                "IOC",
+                15,
+                20,
+                "Buy",
+                traders[17],
+                "GTC",
+                20,
+                20,
+                "Sell",
+                traders[18],
+                "GTC",
+                10,
+                25,
+                "Buy",
+                traders[17],
+                "GTC",
+                10,
+                20,
+                "Sell",
+                traders[15],
+                "GTC",
+                5,
+                15,
+                50,
+                50,
+                25,
+                21,
+                0,
+                100,
+                5,
+                "Buy",
+                traders[16],
+                "IOC",
             ]
+        ]
     ),
     indirect=True,
 )
-def test_PartialFills(
-        context, order_param
-):
+def test_PartialFills(context, order_param):
     """
     Check Positions, Infra, Liquidity, OpenInterest when orders are
     partially matched.
@@ -1533,53 +1463,59 @@ def test_PartialFills(
         conftest.busEventTypeDict.get("PositionSettle")["Val"],
     ]
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[0],
-                                 price=order_param[1],
-                                 side=order_param[2],
-                                 trader=order_param[3],
-                                 tforce=order_param[4],
-                                 )
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=order_param[5],
-                                  side=order_param[6],
-                                  trader=order_param[7],
-                                  tforce=order_param[8],
-                                  )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[9],
-                                 price=order_param[10],
-                                 side=order_param[11],
-                                 trader=order_param[12],
-                                 tforce=order_param[13],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[14],
-                                 price=order_param[15],
-                                 side=order_param[16],
-                                 trader=order_param[17],
-                                 tforce=order_param[18],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[19],
-                                 price=order_param[20],
-                                 side=order_param[21],
-                                 trader=order_param[22],
-                                 tforce=order_param[23],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[24],
-                                 price=order_param[25],
-                                 side=order_param[26],
-                                 trader=order_param[27],
-                                 tforce=order_param[28],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=order_param[3],
+        tforce=order_param[4],
+    )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[5],
+        side=order_param[6],
+        trader=order_param[7],
+        tforce=order_param[8],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[9],
+        price=order_param[10],
+        side=order_param[11],
+        trader=order_param[12],
+        tforce=order_param[13],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[14],
+        price=order_param[15],
+        side=order_param[16],
+        trader=order_param[17],
+        tforce=order_param[18],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[19],
+        price=order_param[20],
+        side=order_param[21],
+        trader=order_param[22],
+        tforce=order_param[23],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[24],
+        price=order_param[25],
+        side=order_param[26],
+        trader=order_param[27],
+        tforce=order_param[28],
+    )
     # marketsTrading.AssertPositions(context,pos_sub_1,
     #                 partyId=order_param[3],
     #                 openVol=order_param[29],
@@ -1606,16 +1542,16 @@ def test_PartialFills(
     #                    accType='Liquidity',
     #                    asset=context["AssetID"],
     #                    balance='313358')
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=order_param[37],
-                                  side=order_param[38],
-                                  trader=order_param[39],
-                                  tforce=order_param[40],
-                                  )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[37],
+        side=order_param[38],
+        trader=order_param[39],
+        tforce=order_param[40],
+    )
 
-    ebus = utils.scan_events(evtBusTypeList,
-                                marketId=context["MarketID"])
+    ebus = utils.scan_events(evtBusTypeList, marketId=context["MarketID"])
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)
     liqaccbalList = marketsTrading.GetAccBalListFromEBus(
@@ -1641,107 +1577,112 @@ def test_PartialFills(
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    10,
-                    15,
-                    "Buy",
-                    traders[19],
-                    "GTC",
-                    10,
-                    "Sell",
-                    traders[19],
-                    "IOC",
-                    15,
-                    20,
-                    "Buy",
-                    traders[19],
-                    "GTC",
-                    20,
-                    20,
-                    "Sell",
-                    traders[19],
-                    "GTC",
-                    10,
-                    25,
-                    "Buy",
-                    traders[19],
-                    "GTC",
-                    10,
-                    20,
-                    "Sell",
-                    traders[19],
-                    "GTC",
-                ]
+                10,
+                15,
+                "Buy",
+                traders[19],
+                "GTC",
+                10,
+                "Sell",
+                traders[19],
+                "IOC",
+                15,
+                20,
+                "Buy",
+                traders[19],
+                "GTC",
+                20,
+                20,
+                "Sell",
+                traders[19],
+                "GTC",
+                10,
+                25,
+                "Buy",
+                traders[19],
+                "GTC",
+                10,
+                20,
+                "Sell",
+                traders[19],
+                "GTC",
             ]
+        ]
     ),
     indirect=True,
 )
-def test_MultiWashTrades(
-        context, order_param
-):
+def test_MultiWashTrades(context, order_param):
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
     #                   events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[0],
-                                 price=order_param[1],
-                                 side=order_param[2],
-                                 trader=order_param[3],
-                                 tforce=order_param[4],
-                                 )
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=order_param[5],
-                                  side=order_param[6],
-                                  trader=order_param[7],
-                                  tforce=order_param[8],
-                                  )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[9],
-                                 price=order_param[10],
-                                 side=order_param[11],
-                                 trader=order_param[12],
-                                 tforce=order_param[13],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[14],
-                                 price=order_param[15],
-                                 side=order_param[16],
-                                 trader=order_param[17],
-                                 tforce=order_param[18],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[19],
-                                 price=order_param[20],
-                                 side=order_param[21],
-                                 trader=order_param[22],
-                                 tforce=order_param[23],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[24],
-                                 price=order_param[25],
-                                 side=order_param[26],
-                                 trader=order_param[27],
-                                 tforce=order_param[28],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=order_param[3],
+        tforce=order_param[4],
+    )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[5],
+        side=order_param[6],
+        trader=order_param[7],
+        tforce=order_param[8],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[9],
+        price=order_param[10],
+        side=order_param[11],
+        trader=order_param[12],
+        tforce=order_param[13],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[14],
+        price=order_param[15],
+        side=order_param[16],
+        trader=order_param[17],
+        tforce=order_param[18],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[19],
+        price=order_param[20],
+        side=order_param[21],
+        trader=order_param[22],
+        tforce=order_param[23],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[24],
+        price=order_param[25],
+        side=order_param[26],
+        trader=order_param[27],
+        tforce=order_param[28],
+    )
     # assert CheckMrktDataStream(ebus, marketId=context["MarketID"],
     #                            markPrice=20,
     #                            openInt=393,
     #                            mrktStatus='Continuous') is True
-    marketsTrading.wait_for_party_positions(context,
-                                          order_param[3],
-                                          openVolume=0,
-                                          unrealisedPNL=0,
-                                          realisedPNL=0,
-                                          averageEntryPrice=0,
-                                          )
+    marketsTrading.wait_for_party_positions(
+        context,
+        order_param[3],
+        openVolume=0,
+        unrealisedPNL=0,
+        realisedPNL=0,
+        averageEntryPrice=0,
+    )
     # EBusMarketAccounts(ebus, marketId='!',
     #                    asset=context["AssetID"],
     #                    accType='Infra',
@@ -1756,55 +1697,53 @@ def test_MultiWashTrades(
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    10,
-                    10000,
-                    "Buy",
-                    traders[20],
-                    "GTC",
-                    10,
-                    "Sell",
-                    traders[21],
-                    "IOC",
-                    15,
-                    11000,
-                    "Buy",
-                    traders[20],
-                    "GTC",
-                    20,
-                    11000,
-                    "Sell",
-                    traders[21],
-                    "GTC",
-                    10,
-                    12000,
-                    "Buy",
-                    traders[22],
-                    "GTC",
-                    10,
-                    12000,
-                    "Sell",
-                    traders[21],
-                    "GTC",
-                    15,
-                    12000,
-                    "Sell",
-                    traders[21],
-                    "GTC",
-                    10,
-                    12000,
-                    "Buy",
-                    traders[22],
-                    "GTC",
-                ]
+                10,
+                10000,
+                "Buy",
+                traders[20],
+                "GTC",
+                10,
+                "Sell",
+                traders[21],
+                "IOC",
+                15,
+                11000,
+                "Buy",
+                traders[20],
+                "GTC",
+                20,
+                11000,
+                "Sell",
+                traders[21],
+                "GTC",
+                10,
+                12000,
+                "Buy",
+                traders[22],
+                "GTC",
+                10,
+                12000,
+                "Sell",
+                traders[21],
+                "GTC",
+                15,
+                12000,
+                "Sell",
+                traders[21],
+                "GTC",
+                10,
+                12000,
+                "Buy",
+                traders[22],
+                "GTC",
             ]
+        ]
     ),
     indirect=True,
 )
-def test_CheckMakeRecFees(
-        context, order_param
-):
+def test_CheckMakeRecFees(context, order_param):
     """
     Check transfer fees for the Recv and Maker.
     Check fees credited/debited to
@@ -1820,21 +1759,23 @@ def test_CheckMakeRecFees(
     # sinfraFee = \
     # math.ceil(float(pytest.Ifee * order_param[1] * order_param[0]))
     # sliqFee = float(pytest.Lfee * order_param[1] * order_param[0])
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[0],
-                                 price=order_param[1],
-                                 side=order_param[2],
-                                 trader=order_param[3],
-                                 tforce=order_param[4],
-                                 )
-    ordersMod.market_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=order_param[5],
-                                  side=order_param[6],
-                                  trader=order_param[7],
-                                  tforce=order_param[8],
-                                  )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=order_param[3],
+        tforce=order_param[4],
+    )
+    ordersMod.market_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[5],
+        side=order_param[6],
+        trader=order_param[7],
+        tforce=order_param[8],
+    )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
@@ -1854,22 +1795,24 @@ def test_CheckMakeRecFees(
     #                    accType='Infra',
     #                    balance=1077)
     smkrFee = math.ceil(float(pytest.Mfee * order_param[0] * 25))
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[9],
-                                 price=order_param[10],
-                                 side=order_param[11],
-                                 trader=order_param[12],
-                                 tforce=order_param[13],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[14],
-                                 price=order_param[15],
-                                 side=order_param[16],
-                                 trader=order_param[17],
-                                 tforce=order_param[18],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[9],
+        price=order_param[10],
+        side=order_param[11],
+        trader=order_param[12],
+        tforce=order_param[13],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[14],
+        price=order_param[15],
+        side=order_param[16],
+        trader=order_param[17],
+        tforce=order_param[18],
+    )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
@@ -1889,22 +1832,24 @@ def test_CheckMakeRecFees(
     #                    accType='Infra',
     #                    balance=1142)
     bmkrFee = math.ceil(float(pytest.Mfee * order_param[19] * 1000))
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[19],
-                                 price=order_param[20],
-                                 side=order_param[21],
-                                 trader=order_param[22],
-                                 tforce=order_param[23],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[24],
-                                 price=order_param[25],
-                                 side=order_param[26],
-                                 trader=order_param[27],
-                                 tforce=order_param[28],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[19],
+        price=order_param[20],
+        side=order_param[21],
+        trader=order_param[22],
+        tforce=order_param[23],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[24],
+        price=order_param[25],
+        side=order_param[26],
+        trader=order_param[27],
+        tforce=order_param[28],
+    )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
@@ -1924,22 +1869,24 @@ def test_CheckMakeRecFees(
     #                    accType='Infra',
     #                    balance=1252)
     smkrFee = math.ceil(float(pytest.Mfee * order_param[19] * 11000) / 2)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[29],
-                                 price=order_param[30],
-                                 side=order_param[31],
-                                 trader=order_param[32],
-                                 tforce=order_param[33],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[34],
-                                 price=order_param[35],
-                                 side=order_param[36],
-                                 trader=order_param[37],
-                                 tforce=order_param[38],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[29],
+        price=order_param[30],
+        side=order_param[31],
+        trader=order_param[32],
+        tforce=order_param[33],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[34],
+        price=order_param[35],
+        side=order_param[36],
+        trader=order_param[37],
+        tforce=order_param[38],
+    )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
@@ -1960,35 +1907,31 @@ def test_CheckMakeRecFees(
     #                    balance=1307)
 
 
-def test_MultiMarketTrades(
-        context
-):
+def test_MultiMarketTrades(context):
     """
     Trading is occuring across different Markets.
     Fees account balances are correctly updated.
     """
-    (builtinMfee, builtinLfee, builtinIfee) = marketsTrading.GetFeeFactorForMarket(
-        context["MrktID_1_Enacted"]
-    )
+    (builtinMfee, builtinLfee, builtinIfee) = marketsTrading.GetFeeFactorForMarket(context["MrktID_1_Enacted"])
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+    )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_1, good_wallet_pass())
     context["pubkeys"][ruser_1] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_1, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+    )
     ruser_2 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_2, good_wallet_pass())
     context["pubkeys"][ruser_2] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_2, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
+    )
     smkrFee = math.ceil(float(pytest.Mfee * 10000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 10000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 10000 * 5))
@@ -2001,75 +1944,72 @@ def test_MultiMarketTrades(
         acctype="Liquidity",
         asset=context["AssetID"],
     )
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][ruser])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][ruser])
 
-    tstrm_1 = conftest.trades_subscribe_req(
-        marketId=context["MrktID_1_Enacted"],
-        pubKey=context["pubkeys"][ruser])
+    tstrm_1 = conftest.trades_subscribe_req(marketId=context["MrktID_1_Enacted"], pubKey=context["pubkeys"][ruser])
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   size=5,
-                                                   price=10000,
-                                                   side="Buy",
-                                                   trader=ruser,
-                                                   tforce="GTC",
-                                                   confirm_order=True
-                                                   )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=10000,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+        confirm_order=True,
+    )
     assert ord_id is not None
-    ord_ref, ord_id_1 = ordersMod.limit_order_submit(context,
-                                                     market=context["MrktID_1_Enacted"],
-                                                     size=10,
-                                                     price=5000,
-                                                     side="Sell",
-                                                     trader=ruser,
-                                                     tforce="GTC",
-                                                     confirm_order=True
-                                                     )
+    ord_ref, ord_id_1 = ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=10,
+        price=5000,
+        side="Sell",
+        trader=ruser,
+        tforce="GTC",
+        confirm_order=True,
+    )
     assert ord_id_1 is not None
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=10000,
-                                 side="Sell",
-                                 trader=context["traders"][0],
-                                 tforce="GTC",
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=10000,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
     infraFeeAccBal += sinfraFee
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=10,
-                                 price=5000,
-                                 side="Buy",
-                                 trader=context["traders"][0],
-                                 tforce="GTC",
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=10,
+        price=5000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
     infraFeeAccBal += binfraFee_1
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm, bOrdId=ord_id, smkrFee=smkrFee, sinfraFee=sinfraFee, sliqFee=sliqFee
-                                      )
-            is True
+        marketsTrading.CheckTrade(context, tstrm, bOrdId=ord_id, smkrFee=smkrFee, sinfraFee=sinfraFee, sliqFee=sliqFee)
+        is True
     )
     liqFeeAccBal += sliqFee
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm_1,
-                                      sOrdId=ord_id_1,
-                                      bmkrFee=bmkrFee_1,
-                                      binfraFee=binfraFee_1,
-                                      bliqFee=bliqFee_1,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm_1,
+            sOrdId=ord_id_1,
+            bmkrFee=bmkrFee_1,
+            binfraFee=binfraFee_1,
+            bliqFee=bliqFee_1,
+        )
+        is True
     )
     time.sleep(2)
     infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
-    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
-        infraFeeAccBal, infrBal
-    )
-    accountsMod.CheckMarketAcctBal(
+    assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Liquidity",
         asset=context["AssetID"],
@@ -2091,43 +2031,44 @@ def test_SubmitInvalidTiFs(context):
     is Continuous.
     """
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=5,
-                                           side="Sell",
-                                           price=10000,
-                                           trader=context["traders"][1],
-                                           tforce="GFA",
-                                           )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        side="Sell",
+        price=10000,
+        trader=context["traders"][1],
+        tforce="GFA",
+    )
     assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=context["traders"][1],
-                                         ordRef=ord_ref,
-                                         size=5,
-                                         side="Sell",
-                                         status="Rejected",
-                                         reason="GFADuringContinuous",
-                                         tforce="GFA",
-                                         ordtype="Limit",
-                                         )
-            is not None
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=context["traders"][1],
+            ordRef=ord_ref,
+            size=5,
+            side="Sell",
+            status="Rejected",
+            reason="GFADuringContinuous",
+            tforce="GFA",
+            ordtype="Limit",
+        )
+        is not None
     )
 
-    ordersMod.Sub_Args_Order(context,
-                             trader=context["traders"][1],
-                             marketId=context["MarketID"],
-                             size=10,
-                             side="Buy",
-                             ordType="Market",
-                             tif="GFA",
-                             errMsg="invalid time in force for market order",
-                             )
+    ordersMod.Sub_Args_Order(
+        context,
+        trader=context["traders"][1],
+        marketId=context["MarketID"],
+        size=10,
+        side="Buy",
+        ordType="Market",
+        tif="GFA",
+        errMsg="invalid time in force for market order",
+    )
 
 
-def test_Fill_GFN_To_GFN(
-        context
-):
+def test_Fill_GFN_To_GFN(context):
     """
     GFN order is submitted and it trades
     with another GFN order.
@@ -2138,49 +2079,46 @@ def test_Fill_GFN_To_GFN(
     sinfraFee = math.ceil(float(pytest.Ifee * mprice * 10))
     sliqFee = math.ceil(float(pytest.Lfee * mprice * 10))
 
-    tstrm = conftest.trades_subscribe_req(
-        marketId=context["MarketID"],
-        pubKey=context["pubkeys"][traders[0]])
+    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID"], pubKey=context["pubkeys"][traders[0]])
 
-
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=10,
-                                 price=mprice,
-                                 side="Buy",
-                                 trader=context["traders"][1],
-                                 tforce="GFN",
-                                 )
-    ord_ref_1, ord_id = ordersMod.limit_order_submit(context,
-                                             market=context["MarketID"],
-                                             size=10,
-                                             price=mprice,
-                                             side="Sell",
-                                             trader=context["traders"][0],
-                                             tforce="GFN",
-                                            confirm_order=True
-                                             )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=mprice,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GFN",
+    )
+    ord_ref_1, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        price=mprice,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GFN",
+        confirm_order=True,
+    )
     assert (
-            marketsTrading.CheckTrade(context,
-                                      tstrm,
-                                      sOrdId=ord_id,
-                                      buyer=traders[1],
-                                      seller=traders[0],
-                                      price=mprice,
-                                      size=10,
-                                      smkrFee=smkrFee,
-                                      sinfraFee=sinfraFee,
-                                      sliqFee=sliqFee,
-                                      )
-            is True
+        marketsTrading.CheckTrade(
+            context,
+            tstrm,
+            sOrdId=ord_id,
+            buyer=traders[1],
+            seller=traders[0],
+            price=mprice,
+            size=10,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
 
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"], indirect=True)
-def test_Fill_GFN_To_IOC_FOK(
-        context,
-        param_req
-):
+def test_Fill_GFN_To_IOC_FOK(context, param_req):
     """
     GFN order is submitted and it trades
     with another IOC/FOK order.
@@ -2192,47 +2130,49 @@ def test_Fill_GFN_To_IOC_FOK(
     sliqFee = math.ceil(float(pytest.Lfee * mprice * 10))
     evtBusTypeList = [conftest.busEventTypeDict.get("Trade")["Val"]]
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=10,
-                                 side="Buy",
-                                 price=mprice,
-                                 trader=context["traders"][1],
-                                 tforce="GFN",
-                                 )
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
-                                             market=context["MarketID"],
-                                             size=10,
-                                             side="Sell",
-                                             price=mprice,
-                                             trader=context["traders"][0],
-                                             tforce=param_req,
-                                             )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=context["traders"][0],
-                                          size=10,
-                                          price=mprice,
-                                          status="Filled",
-                                          ordRef=ord_ref_1,
-                                          tforce=param_req,
-                                          ordtype="Limit",
-                                          )
-    ebus = utils.scan_events(evtBusTypeList,
-                                marketId=context["MarketID"])
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        side="Buy",
+        price=mprice,
+        trader=context["traders"][1],
+        tforce="GFN",
+    )
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=10,
+        side="Sell",
+        price=mprice,
+        trader=context["traders"][0],
+        tforce=param_req,
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        size=10,
+        price=mprice,
+        status="Filled",
+        ordRef=ord_ref_1,
+        tforce=param_req,
+        ordtype="Limit",
+    )
+    ebus = utils.scan_events(evtBusTypeList, marketId=context["MarketID"])
     assert (
-            marketsTrading.EBusTrades(
-                ebus,
-                sOrdId=ord_id,
-                buyer=traders[1],
-                seller=traders[0],
-                price=mprice,
-                size=10,
-                smkrFee=smkrFee,
-                sinfraFee=sinfraFee,
-                sliqFee=sliqFee,
-            )
-            is True
+        marketsTrading.EBusTrades(
+            ebus,
+            sOrdId=ord_id,
+            buyer=traders[1],
+            seller=traders[0],
+            price=mprice,
+            size=10,
+            smkrFee=smkrFee,
+            sinfraFee=sinfraFee,
+            sliqFee=sliqFee,
+        )
+        is True
     )
 
 
@@ -2266,28 +2206,26 @@ def test_Fill_GFN_To_IOC_FOK(
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    59,
-                    10,
-                    "Sell",
-                    traders[2],
-                    "GFN",
-                    10,
-                    "Buy",
-                    traders[6],
-                    "GTC",
-                    "bestBidPrice",
-                    -10,
-                    "bestStaticBidPrice",
-                ]
+                59,
+                10,
+                "Sell",
+                traders[2],
+                "GFN",
+                10,
+                "Buy",
+                traders[6],
+                "GTC",
+                "bestBidPrice",
+                -10,
+                "bestStaticBidPrice",
             ]
+        ]
     ),
     indirect=True,
 )
-def test_PeggedPassiveBuy(
-        context, order_param
-):
+def test_PeggedPassiveBuy(context, order_param):
     """
     Pegged orders are automatically Filled
     as Passive Buys.
@@ -2304,59 +2242,64 @@ def test_PeggedPassiveBuy(
     if order_param[8] == "GTT":
         expireAt = 60
     ovbef = marketsTrading.GetPartyPosition(context, trader=order_param[7], posFld="openVolume")
-    oref, oid = ordersMod.pegged_order_submit(context,
-                                         market=context["MarketID"],
-                                         size=order_param[5],
-                                         side=order_param[6],
-                                         trader=order_param[7],
-                                         tforce=order_param[8],
-                                         pegRef=order_param[9],
-                                         pegOffset=order_param[10],
-                                         expireInSecs=expireAt,
-                                         )
-    assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=order_param[7],
-                                         size=order_param[5],
-                                         ordRef=oref,
-                                         tforce=order_param[8],
-                                         ordtype="Limit",
-                                         pegOrdRef=order_param[9],
-                                         pegOrdOff=order_param[10],
-                                         )
-            is not None
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[5],
+        side=order_param[6],
+        trader=order_param[7],
+        tforce=order_param[8],
+        pegRef=order_param[9],
+        pegOffset=order_param[10],
+        expireInSecs=expireAt,
     )
-    oref, oid = ordersMod.limit_order_submit(context,
-                                        market=context["MarketID"],
-                                        size=order_param[0],
-                                        price=order_param[1],
-                                        side=order_param[2],
-                                        trader=order_param[3],
-                                        tforce=order_param[4],
-                                        )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=order_param[3],
-                                          size=order_param[0],
-                                          price=expectedPrice,
-                                          status="Filled",
-                                          ordRef=oref,
-                                          tforce=order_param[4],
-                                          ordtype="Limit",
-                                          )
+    assert (
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=order_param[7],
+            size=order_param[5],
+            ordRef=oref,
+            tforce=order_param[8],
+            ordtype="Limit",
+            pegOrdRef=order_param[9],
+            pegOrdOff=order_param[10],
+        )
+        is not None
+    )
+    oref, oid = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=order_param[3],
+        tforce=order_param[4],
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=order_param[3],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Filled",
+        ordRef=oref,
+        tforce=order_param[4],
+        ordtype="Limit",
+    )
     trades = marketsTrading.EBusGetAllEvents(ebus)
-    assert marketsTrading.FindTradeInEventBus(context,
-                                              trades,
-                                              sOrdId=ord_id,
-                                              buyer=order_param[7],
-                                              seller=order_param[3],
-                                              price=expectedPrice,
-                                              size=order_param[5],
-                                              smkrFee=smkrFee,
-                                              sinfraFee=sinfraFee,
-                                              sliqFee=sliqFee,
-                                              )
+    assert marketsTrading.FindTradeInEventBus(
+        context,
+        trades,
+        sOrdId=ord_id,
+        buyer=order_param[7],
+        seller=order_param[3],
+        price=expectedPrice,
+        size=order_param[5],
+        smkrFee=smkrFee,
+        sinfraFee=sinfraFee,
+        sliqFee=sliqFee,
+    )
     ovaft = marketsTrading.GetPartyPosition(context, trader=order_param[7], posFld="openVolume")
     assert (int(ovbef) + order_param[5]) == int(ovaft), "OpenVolume mismatch"
     # print(trades)
@@ -2365,34 +2308,33 @@ def test_PeggedPassiveBuy(
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    5,
-                    "Sell",
-                    traders[6],
-                    "GTC",
-                    "bestOfferPrice",
-                    1000,
-                    "bestStaticOfferPrice",
-                    5,
-                    13000,
-                    "Sell",
-                    traders[2],
-                    "GFN",
-                    30,
-                    14000,
-                    "Buy",
-                    traders[3],
-                    "GTC",
-                ]
+                5,
+                "Sell",
+                traders[6],
+                "GTC",
+                "bestOfferPrice",
+                1000,
+                "bestStaticOfferPrice",
+                5,
+                13000,
+                "Sell",
+                traders[2],
+                "GFN",
+                30,
+                14000,
+                "Buy",
+                traders[3],
+                "GTC",
             ]
+        ]
     ),
     indirect=True,
 )
 def test_PeggedPassiveSell(
-        context,
-        order_param,
-
+    context,
+    order_param,
 ):
     """
     Pegged orders are automatically Filled
@@ -2405,101 +2347,103 @@ def test_PeggedPassiveSell(
     binfraFee = math.ceil(float(pytest.Ifee * expectedPrice * order_param[0]))
     bliqFee = math.ceil(float(pytest.Lfee * expectedPrice * order_param[0]))
     evtBusTypeList = [conftest.busEventTypeDict.get("Trade")["Val"]]
-    ordersMod.pegged_order_submit(context,
-                                  market=context["MarketID"],
-                                  size=order_param[0],
-                                  side=order_param[1],
-                                  trader=order_param[2],
-                                  tforce=order_param[3],
-                                  pegRef=order_param[4],
-                                  pegOffset=order_param[5],
-                                  )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[7],
-                                 price=order_param[8],
-                                 side=order_param[9],
-                                 trader=order_param[10],
-                                 tforce=order_param[11],
-                                 )
-    oref, oid = ordersMod.limit_order_submit(context,
-                                        market=context["MarketID"],
-                                        size=order_param[12],
-                                        price=order_param[13],
-                                        side=order_param[14],
-                                        trader=order_param[15],
-                                        tforce=order_param[16],
-                                        )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                          market=context["MarketID"],
-                                          trader=order_param[15],
-                                          size=order_param[12],
-                                          side=order_param[14],
-                                          price=order_param[13],
-                                          status="Filled",
-                                          ordRef=oref,
-                                          tforce=order_param[16],
-                                          ordtype="Limit",
-                                          )
-    ebus = utils.scan_events(evtBusTypeList,
-                                marketId=context["MarketID"],
-                                tmout=15)
+    ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=order_param[2],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[7],
+        price=order_param[8],
+        side=order_param[9],
+        trader=order_param[10],
+        tforce=order_param[11],
+    )
+    oref, oid = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[12],
+        price=order_param[13],
+        side=order_param[14],
+        trader=order_param[15],
+        tforce=order_param[16],
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=order_param[15],
+        size=order_param[12],
+        side=order_param[14],
+        price=order_param[13],
+        status="Filled",
+        ordRef=oref,
+        tforce=order_param[16],
+        ordtype="Limit",
+    )
+    ebus = utils.scan_events(evtBusTypeList, marketId=context["MarketID"], tmout=15)
     trades = marketsTrading.EBusGetAllEvents(ebus)
     # print(trades)
-    assert marketsTrading.FindTradeInEventBus(context,
-                                              trades,
-                                              bOrdId=ord_id,
-                                              buyer=order_param[15],
-                                              seller=order_param[2],
-                                              price=order_param[8],
-                                              size=order_param[0],
-                                              bmkrFee=bmkrFee,
-                                              binfraFee=binfraFee,
-                                              bliqFee=bliqFee,
-                                              )
+    assert marketsTrading.FindTradeInEventBus(
+        context,
+        trades,
+        bOrdId=ord_id,
+        buyer=order_param[15],
+        seller=order_param[2],
+        price=order_param[8],
+        size=order_param[0],
+        bmkrFee=bmkrFee,
+        binfraFee=binfraFee,
+        bliqFee=bliqFee,
+    )
 
 
 @pytest.mark.parametrize(
     "order_param",
     (
+        [
             [
-                [
-                    5,
-                    "Sell",
-                    traders[6],
-                    "GTC",
-                    "bestOfferPrice",
-                    1000,
-                    "bestStaticOfferPrice",
-                    5,
-                    14000,
-                    "Sell",
-                    traders[5],
-                    "GFN",
-                    10,
-                    15000,
-                    "Buy",
-                    traders[6],
-                    "GFN",
-                    6,
-                    14000,
-                    "Sell",
-                    traders[5],
-                    "GFN",
-                    10,
-                    15000,
-                    "Buy",
-                    traders[6],
-                    "GTC",
-                ]
+                5,
+                "Sell",
+                traders[6],
+                "GTC",
+                "bestOfferPrice",
+                1000,
+                "bestStaticOfferPrice",
+                5,
+                14000,
+                "Sell",
+                traders[5],
+                "GFN",
+                10,
+                15000,
+                "Buy",
+                traders[6],
+                "GFN",
+                6,
+                14000,
+                "Sell",
+                traders[5],
+                "GFN",
+                10,
+                15000,
+                "Buy",
+                traders[6],
+                "GTC",
             ]
+        ]
     ),
     indirect=True,
 )
 def test_NoFillPeggedWashedTrade(
-        context,
-        order_param,
-
+    context,
+    order_param,
 ):
     """
     Pegged order does not get Filled as Washed Trade would be
@@ -2507,84 +2451,90 @@ def test_NoFillPeggedWashedTrade(
     """
     for i in range(len(traders)):
         ordersMod.cancel_order(context, market=context["MarketID"], trader=traders[i])
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=1,
-                                 price=10000,
-                                 side="Buy",
-                                 trader=context["traders"][1],
-                                 tforce="GTC",
-                                 )
-    oref, oid = ordersMod.pegged_order_submit(context,
-                                         market=context["MarketID"],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         trader=order_param[2],
-                                         tforce=order_param[3],
-                                         pegRef=order_param[4],
-                                         pegOffset=order_param[5],
-                                         )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=14000,
-                                 side="Sell",
-                                 trader=context["traders"][2],
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[7],
-                                 price=order_param[8],
-                                 side=order_param[9],
-                                 trader=order_param[10],
-                                 tforce=order_param[11],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[12],
-                                 price=order_param[13],
-                                 side=order_param[14],
-                                 trader=order_param[15],
-                                 tforce=order_param[16],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[17],
-                                 price=order_param[18],
-                                 side=order_param[19],
-                                 trader=order_param[20],
-                                 tforce=order_param[21],
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=order_param[22],
-                                 price=order_param[23],
-                                 side=order_param[24],
-                                 trader=order_param[25],
-                                 tforce=order_param[26],
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=1,
+        price=10000,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=order_param[2],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=14000,
+        side="Sell",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[7],
+        price=order_param[8],
+        side=order_param[9],
+        trader=order_param[10],
+        tforce=order_param[11],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[12],
+        price=order_param[13],
+        side=order_param[14],
+        trader=order_param[15],
+        tforce=order_param[16],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[17],
+        price=order_param[18],
+        side=order_param[19],
+        trader=order_param[20],
+        tforce=order_param[21],
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[22],
+        price=order_param[23],
+        side=order_param[24],
+        trader=order_param[25],
+        tforce=order_param[26],
+    )
     assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=order_param[2],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         price=0,
-                                         ordRef=oref,
-                                         status="Parked",
-                                         tforce=order_param[3],
-                                         ordtype="Limit",
-                                         pegOrdRef=order_param[4],
-                                         pegOrdOff=order_param[5],
-                                         )
-            is not None
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=order_param[2],
+            size=order_param[0],
+            side=order_param[1],
+            price=0,
+            ordRef=oref,
+            status="Parked",
+            tforce=order_param[3],
+            ordtype="Limit",
+            pegOrdRef=order_param[4],
+            pegOrdOff=order_param[5],
+        )
+        is not None
     )
 
 
-def test_MultiMarketCloseOutTradersBuy(
-        context
-):
+def test_MultiMarketCloseOutTradersBuy(context):
     """
     Traders has a Long position on one market.
     Trader has a Short position on another market.
@@ -2595,150 +2545,163 @@ def test_MultiMarketCloseOutTradersBuy(
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_4, good_wallet_pass())
     context["pubkeys"][ruser_4] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=900000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_4, pubKey=pubKey, asset_id=context["AssetID"], amount=900000
+    )
     print(ruser_4, pubKey)
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_5, good_wallet_pass())
     context["pubkeys"][ruser_5] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=2000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_5, pubKey=pubKey, asset_id=context["AssetID"], amount=2000
+    )
     print(ruser_5, pubKey)
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_10, good_wallet_pass())
     context["pubkeys"][ruser_10] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_10, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+    )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_11, good_wallet_pass())
     context["pubkeys"][ruser_11] = pubKey
-    astsMod.astsMod.deposit_asset(context, context,
-                                  trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
-                                  )
+    astsMod.astsMod.deposit_asset(
+        context, context, trader_id=ruser_11, pubKey=pubKey, asset_id=context["AssetID"], amount=10000000
+    )
     # evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
     #                   conftest.busEventTypeDict.get('Trade')['Val'],
     #                   conftest.busEventTypeDict.get('Account')['Val']]
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList)
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=1000,
-                                 side="Buy",
-                                 trader=ruser_10,
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=5,
-                                 price=1000,
-                                 side="Sell",
-                                 trader=ruser_11,
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=5,
-                                 price=1000,
-                                 side="Buy",
-                                 trader=ruser_10,
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=5,
-                                 price=1000,
-                                 side="Sell",
-                                 trader=ruser_11,
-                                 tforce="GTT",
-                                 expireInSecs=120,
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=1000,
+        side="Buy",
+        trader=ruser_10,
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=5,
+        price=1000,
+        side="Sell",
+        trader=ruser_11,
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=5,
+        price=1000,
+        side="Buy",
+        trader=ruser_10,
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=5,
+        price=1000,
+        side="Sell",
+        trader=ruser_11,
+        tforce="GTT",
+        expireInSecs=120,
+    )
     time.sleep(3)
 
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=4,
-                                 price=1500,
-                                 side="Buy",
-                                 trader=ruser_5,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=4,
-                                 price=1500,
-                                 side="Sell",
-                                 trader=ruser_4,
-                                 tforce="GTC",
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=4,
+        price=1500,
+        side="Buy",
+        trader=ruser_5,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=4,
+        price=1500,
+        side="Sell",
+        trader=ruser_4,
+        tforce="GTC",
+    )
     # limit_order_submit(market=context["MrktID_1_Enacted"],
     #                    size=4,
     #                    price=1500,
     #                    side='Sell',
     #                    trader=ruser_5,
     #                    tforce='GTC')
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=4,
-                                 price=1500,
-                                 side="Buy",
-                                 trader=ruser_4,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=4,
-                                 price=300,
-                                 side="Sell",
-                                 trader=ruser_11,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=4,
-                                 price=300,
-                                 side="Buy",
-                                 trader=ruser_4,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=4,
-                                 price=500,
-                                 side="Buy",
-                                 trader=ruser_10,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=4,
-                                 price=2500,
-                                 side="Sell",
-                                 trader=ruser_10,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MarketID"],
-                                 size=4,
-                                 price=500,
-                                 side="Sell",
-                                 trader=ruser_11,
-                                 tforce="GTC",
-                                 )
-    ordersMod.limit_order_submit(context,
-                                 market=context["MrktID_1_Enacted"],
-                                 size=4,
-                                 price=2500,
-                                 side="Buy",
-                                 trader=ruser_4,
-                                 tforce="GTC",
-                                 )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=4,
+        price=1500,
+        side="Buy",
+        trader=ruser_4,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=4,
+        price=300,
+        side="Sell",
+        trader=ruser_11,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=4,
+        price=300,
+        side="Buy",
+        trader=ruser_4,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=4,
+        price=500,
+        side="Buy",
+        trader=ruser_10,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=4,
+        price=2500,
+        side="Sell",
+        trader=ruser_10,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=4,
+        price=500,
+        side="Sell",
+        trader=ruser_11,
+        tforce="GTC",
+    )
+    ordersMod.limit_order_submit(
+        context,
+        market=context["MrktID_1_Enacted"],
+        size=4,
+        price=2500,
+        side="Buy",
+        trader=ruser_4,
+        tforce="GTC",
+    )
     # allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)
     # txfrList = marketsTrading.GetTxfrBalListFromEBus(
@@ -2751,12 +2714,12 @@ def test_MultiMarketCloseOutTradersBuy(
 
     assert marketsTrading.CheckNetworkOrder(context, partyId=ruser_5, side="Sell") == 1
 
-    marketsTrading.wait_for_party_positions(context,
-                                          ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-2024, averageEntryPrice=0
-                                          )
+    marketsTrading.wait_for_party_positions(
+        context, ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-2024, averageEntryPrice=0
+    )
     accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
 
-    accountsMod.CheckMarketAcctBal(
+    accountsMod.wait_for_market_acc_balance(
         marketId=context["MarketID"],
         acctype="Insurance",
         asset=context["AssetID"],

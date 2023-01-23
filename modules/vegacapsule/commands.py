@@ -12,11 +12,13 @@ def _subprocess_run(command):
     """
     Runs a command with correct environment, returning output.
     """
-    return subprocess.run(command,
-                          capture_output=True,
-                          universal_newlines=True,
-                          encoding='UTF-8',
-                          env=dict(os.environ, PATH=":".join(sys.path)))
+    return subprocess.run(
+        command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding="UTF-8",
+        env=dict(os.environ, PATH=":".join(sys.path)),
+    )
 
 
 def list_validators(raw=False):
@@ -59,8 +61,16 @@ def add_validator(mode, start_node=True):
 
     assert based_on is not None, f"could not find node of mode {mode} to base new node from"
 
-    command = [VEGACAPSULE_BIN, "nodes", "add", "--start=" + str(start_node).lower(), "--base-on", based_on["Name"],
-               "--home-path", str(NETWORK_HOME_PATH)]
+    command = [
+        VEGACAPSULE_BIN,
+        "nodes",
+        "add",
+        "--start=" + str(start_node).lower(),
+        "--base-on",
+        based_on["Name"],
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -159,8 +169,15 @@ def restore_checkpoint(checkpoint_file=None):
         checkpoint_file(string): Location of the checkpoint file to restart the network from. If None, wait for new
                                  checkpoint and use that.
     """
-    command = [VEGACAPSULE_BIN, "nodes", "restore-checkpoint", "--checkpoint-file", f"{checkpoint_file}",
-               "--home-path", str(NETWORK_HOME_PATH)]
+    command = [
+        VEGACAPSULE_BIN,
+        "nodes",
+        "restore-checkpoint",
+        "--checkpoint-file",
+        f"{checkpoint_file}",
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -172,8 +189,16 @@ def update_network_with_genesis(genesis_file):
     """
     Instructs vegacapsule to update the existing network with the supplied genesis file.
     """
-    command = [VEGACAPSULE_BIN, "template", "genesis", "--path", f"{genesis_file}", "--update-network",
-               "--home-path", str(NETWORK_HOME_PATH)]
+    command = [
+        VEGACAPSULE_BIN,
+        "template",
+        "genesis",
+        "--path",
+        f"{genesis_file}",
+        "--update-network",
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -189,12 +214,23 @@ def protocol_upgrade(run_config_path, release_tag):
     release_tag: The vega release that corresponds to this.
     """
     nodes = list_validators()
-    command = [VEGACAPSULE_BIN, "nodes", "protocol-upgrade", "--template-path", f"{run_config_path}", "--release-tag",
-               f"{release_tag}", "--home-path", str(NETWORK_HOME_PATH), "--force", "--include-nodes",
-               ",".join([n["Name"] for n in nodes]),
-               "--height", "1",  # TODO: Bug where --propose and block height must always be used.
-               # Set to nonsense value until fixed.
-               ]
+    command = [
+        VEGACAPSULE_BIN,
+        "nodes",
+        "protocol-upgrade",
+        "--template-path",
+        f"{run_config_path}",
+        "--release-tag",
+        f"{release_tag}",
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+        "--force",
+        "--include-nodes",
+        ",".join([n["Name"] for n in nodes]),
+        "--height",
+        "1",  # TODO: Bug where --propose and block height must always be used.
+        # Set to nonsense value until fixed.
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -208,18 +244,25 @@ def bootstrap(config_file):
 
     config_file:  hcl file to use to create the network
     """
-    command = [VEGACAPSULE_BIN, "network", "bootstrap", "--config-path", config_file,
-               "--home-path", str(NETWORK_HOME_PATH),
-               ]
+    command = [
+        VEGACAPSULE_BIN,
+        "network",
+        "bootstrap",
+        "--config-path",
+        config_file,
+        "--home-path",
+        str(NETWORK_HOME_PATH),
+    ]
     logging.info(" ".join(command))
     # Manually run subprocess command so that we can override cwd as well.
-    output = subprocess.run(command,
-                            capture_output=True,
-                            universal_newlines=True,
-                            encoding='UTF-8',
-                            env=dict(os.environ, PATH=":".join(sys.path)),
-                            cwd=NETWORK_HOME_PATH.parent,
-                            )
+    output = subprocess.run(
+        command,
+        capture_output=True,
+        universal_newlines=True,
+        encoding="UTF-8",
+        env=dict(os.environ, PATH=":".join(sys.path)),
+        cwd=NETWORK_HOME_PATH.parent,
+    )
 
     logging.info(output.stdout)
     logging.info(output.stderr)
@@ -229,8 +272,11 @@ def ethereum_wait():
     """
     Instructs to wait for ethereum
     """
-    command = [VEGACAPSULE_BIN, "ethereum", "wait",
-               ]
+    command = [
+        VEGACAPSULE_BIN,
+        "ethereum",
+        "wait",
+    ]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -242,8 +288,7 @@ def get_smart_contract_addresses():
     """
     Queries the smart contract addresses of the current network
     """
-    command = [VEGACAPSULE_BIN, "state", "get-smartcontracts-addresses", "--home-path", str(NETWORK_HOME_PATH)
-               ]
+    command = [VEGACAPSULE_BIN, "state", "get-smartcontracts-addresses", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 
@@ -257,8 +302,7 @@ def multisig_init():
     """
     Inits multisig for the current network
     """
-    command = [VEGACAPSULE_BIN, "ethereum", "multisig", "init", "--home-path", str(NETWORK_HOME_PATH)
-               ]
+    command = [VEGACAPSULE_BIN, "ethereum", "multisig", "init", "--home-path", str(NETWORK_HOME_PATH)]
     logging.info(" ".join(command))
     output = _subprocess_run(command)
 

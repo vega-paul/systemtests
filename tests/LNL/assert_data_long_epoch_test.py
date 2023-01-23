@@ -8,17 +8,14 @@ import pytest
 import logging
 import os
 
-input_folder = Path(
-    os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'tests/LNL' / 'system_state')
-)
+input_folder = Path(os.getenv("SYSTEM_TESTS_LNL_STATE", ROOT_DIR / "tests/LNL" / "system_state"))
 
 
 @pytest.mark.lnl_long_assert
-
 def test_lnl_check_long_epoch(
-        context,
-        checkpoint_loaded,
-        checkpoint_delegations,
+    context,
+    checkpoint_loaded,
+    checkpoint_delegations,
 ):
 
     logging.info("Setting input folder %s" % input_folder)
@@ -28,7 +25,7 @@ def test_lnl_check_long_epoch(
     logging.info("Retrieve and compare data using APIs from new networkMod")
     mismatch = False
 
-    filename = input_folder / 'epoch.txt'
+    filename = input_folder / "epoch.txt"
     epoch_info = filename.read_text().split(",")
     reward_epoch_start = int(epoch_info[0])
     reward_epoch_start_time = float(epoch_info[1])
@@ -38,7 +35,6 @@ def test_lnl_check_long_epoch(
     # networkparams = networkparams["networkParameters"]
     # validators_epoch_length = \
     #     [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
-
 
     reward_result = stake_result = np_result = False
 
@@ -61,7 +57,7 @@ def test_lnl_check_long_epoch(
     # ensure pending delegations for future epochs
     ##########################
     current_epoch = networkMod.getEpochData().epoch.seq
-    pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch+1)) > 0
+    pending_delegation_result = len(networkMod.get_api_delegations(epoch_seq=current_epoch + 1)) > 0
 
     ##########################
     # check partiesStakeLinkings
@@ -84,12 +80,9 @@ def test_lnl_check_long_epoch(
 
     np_result = lnlMod.check_nps()
 
-    assert all([reward_result,
-                stake_result,
-                parties_result,
-                np_result,accounts_result,
-                pending_delegation_result]),\
-        "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
+    assert all(
+        [reward_result, stake_result, parties_result, np_result, accounts_result, pending_delegation_result]
+    ), "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     logging.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
 
     logging.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
@@ -99,7 +92,9 @@ def test_lnl_check_long_epoch(
 
 def check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
     epoch_data = networkMod.getEpochData()
-    logging.info(f"Expecting epoch {reward_epoch_start}, start {reward_epoch_start_time}, expiry {reward_epoch_expiry_time}")
+    logging.info(
+        f"Expecting epoch {reward_epoch_start}, start {reward_epoch_start_time}, expiry {reward_epoch_expiry_time}"
+    )
     assert reward_epoch_start == epoch_data.epoch.seq
     assert reward_epoch_start_time == float(epoch_data.epoch.timestamps.start_time) / 1000000000
     assert reward_epoch_expiry_time == float(epoch_data.epoch.timestamps.expiry_time) / 1000000000

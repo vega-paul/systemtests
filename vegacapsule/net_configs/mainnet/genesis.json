@@ -76,7 +76,7 @@
       "market.liquidity.minimum.probabilityOfTrading.lpOrders": "1e-8",
       "market.liquidity.probabilityOfTrading.tau.scaling": "10.0",
       "market.liquidity.providers.fee.distributionTimeStep": "60m",
-      "market.liquidity.stakeToCcySiskas": "1.0",
+      "market.liquidity.stakeToCcyVolume": "1.0",
       "market.liquidity.targetstake.triggering.ratio": "0.7",
       "market.liquidityProvision.minLpStakeQuantumMultiple": "1",
       "market.liquidityProvision.shapes.maxSize": "100",
@@ -116,6 +116,7 @@
       "spam.protection.maxUserTransfersPerEpoch": "20",
       "spam.protection.proposal.min.tokens": "2000000000000000000000",
       "spam.protection.voting.min.tokens": "1000000000000000000",
+      "spam.protection.minimumWithdrawalQuantumMultiple": "10",
       "transfer.fee.factor": "0.001",
       "transfer.minTransferQuantumMultiple": "0.1",
       "validators.delegation.minAmount": "100000000000000000",
@@ -128,7 +129,7 @@
       "limits.assets.proposeEnabledFrom"
     ]
   },
-  "chain_id": "vega-mainnet-0009",
+  "chain_id": "vega-mainnet-0001",
   "consensus_params": {
     "block": {
       "max_bytes": "22020096",

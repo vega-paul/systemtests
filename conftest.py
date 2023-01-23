@@ -23,14 +23,11 @@ from settings import ROOT_DIR
 
 api = apiMod.get_api()
 
-eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
-
+eventscanner_path = os.path.join(ROOT_DIR, "eventscanner")
 
 
 # Ignore the bdd python files, they'll only file
-collect_ignore_glob = [
-    "*_bdd.py"
-]
+collect_ignore_glob = ["*_bdd.py"]
 event_scanner_list = []
 
 
@@ -67,51 +64,61 @@ def pytest_runtest_makereport(item, call):
 
 
 def clean_eventscanner_dir():
-    files = glob.glob(eventscanner_path + '/*')
+    files = glob.glob(eventscanner_path + "/*")
     for f in files:
         os.remove(f)
 
 
-def start_scanners(clean=True):
+def start_scanners(clean=True, reason=None):
     python_command = sys.executable
     scanners_list = get_scanners()
     global event_scanner_list
     working_dir = pathlib.Path().resolve()
-    pythonpath = ":".join([
-        working_dir.as_posix(),
-        (working_dir / "vegaapiclient" / "generated").as_posix(),
-    ])
-    start_args = [[python_command, s] if clean else [python_command, s, "--append"] for s in scanners_list]
-    event_scanner_list = [subprocess.Popen(args,
-                                           start_new_session=True,
-                                           stdout=subprocess.PIPE,
-                                           stderr=subprocess.STDOUT,
-                                           shell=False,
-                                           cwd=working_dir.as_posix(),
-                                           env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath)
-                                           )
-                          for args in start_args]
+    pythonpath = ":".join(
+        [
+            working_dir.as_posix(),
+            (working_dir / "vegaapiclient" / "generated").as_posix(),
+        ]
+    )
+    start_args = [
+        [python_command, s] if clean else [python_command, s, "--append", "--reason", str(reason)]
+        for s in scanners_list
+    ]
+    event_scanner_list = [
+        subprocess.Popen(
+            args,
+            start_new_session=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            shell=False,
+            cwd=working_dir.as_posix(),
+            env=dict(os.environ, PYTHONPATH=f'{os.getenv("PYTHONPATH")};' + pythonpath),
+        )
+        for args in start_args
+    ]
     pids = [popen.pid for popen in event_scanner_list]
     logging.info(f"Scanners starting {pids}")
     check_scanners_for_errors(event_scanner_list)
 
 
 def get_scanners():
-    scanners = glob.glob(ROOT_DIR + '/scripts/scanners/*')
+    scanners = glob.glob(ROOT_DIR + "/scripts/scanners/*")
     # Grab all scanners. "eventscanner_generic" is a base script to save on duplication.
     # "__pycache__" entry in list sometimes causes problems. Insist we only pick up *.py files
     scanners = [s for s in scanners if "eventscanner_generic.py" not in s and s.endswith(".py")]
     return scanners
 
+
 def get_vega_stream_processes():
     processes = []
-    for p in psutil.process_iter(['name']):
+    for p in psutil.process_iter(["name"]):
         try:
             if "vega" in p.name() and "stream" in p.cmdline():
                 processes.append(p)
         except psutil.NoSuchProcess as e:
             logging.debug(f"Skipping process which disappeared.")
     return processes
+
 
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
@@ -131,6 +138,7 @@ def kill_vegatools():
         time.sleep(0.2)
     assert time.time() < now + timeout, f"Old stream processes did not die within timeout."
     logging.info(f"No outstanding vega stream processes.")
+
 
 def check_scanners_for_errors(popens):
     timeout = 60
@@ -160,7 +168,9 @@ def check_scanners_for_errors(popens):
             logging.info(f"Found all expected log files.")
             break
     all_found = len(scanner_log_files) == len(popens) and len(ps) >= len(popens)
-    logging.info(f"Found all logs and vegatools stream processes: {all_found}. Now checking error states of scanner processes.")
+    logging.info(
+        f"Found all logs and vegatools stream processes: {all_found}. Now checking error states of scanner processes."
+    )
     # Save this result, but first check all the popens, since their stdout/err gives more useful logging.
     any_failed = False
     for popen in popens:
@@ -208,13 +218,13 @@ def kill_scanners():
     event_scanner_list = []
 
 
-def restart_scanners(clean=True):
+def restart_scanners(clean=True, reason=None):
     logging.info(f"Restarting scanners in clean mode: {clean}")
     kill_scanners()
     kill_vegatools()
     if clean:
         clean_eventscanner_dir()  # Can only do this once existing processes have been killed
-    start_scanners(clean=clean)
+    start_scanners(clean=clean, reason=reason)
 
 
 def get_caller_doc():
@@ -243,19 +253,21 @@ def pytest_runtest_call(item):
         queue_listener.start()
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def channel_setup():
     """Setups up the connections for the test session."""
     # Open the connection to vega.
+    logging.info(f"Attempting to establish connection with test network...")
     setup_base_urls()
     api.refresh_channels()
+
 
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request, channel_setup, context):
     st = f"Setup Session {request.node.name}"
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     logging.info(st)
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     session_start_time = time.time()
 
     logging.info(f"Scanner cleanup")
@@ -272,17 +284,17 @@ def set_up(request, channel_setup, context):
     flush_logging()
     session_finish_time = time.time()
     st_end = f"Teardown Session {request.node.name} {round(session_finish_time - session_start_time, 2)}s"
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
     logging.info(st_end)
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
 
 
 @pytest.fixture(scope="module", autouse=True)
 def all_module_setup_teardown(request, context):
     st = f"Setup Top Level Root Module {request.node.name}"
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     logging.info(st)
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     module_start_time = time.time()
     yield
     # reset all network params to network startup values from context
@@ -290,9 +302,9 @@ def all_module_setup_teardown(request, context):
         utils.reset_network_params(context, param_key=network_params, clear_context=False)
     module_finish_time = time.time()
     st_end = f"Teardown Top Level Root Module {request.node.name} {round(module_finish_time - module_start_time, 2)}s"
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
     logging.info(st_end)
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
@@ -300,17 +312,17 @@ def all_module_setup_teardown(request, context):
 # @timefunc
 def all_test_setup_teardown(request, context):
     st = f"Setup Function {request.node.name}"
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     logging.info(st)
-    logging.info("*"*len(st))
+    logging.info("*" * len(st))
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
     test_start_time = time.time()
     st_start = f"Teardown Function {request.node.name} {test_start_time}s"
-    logging.info("*"*len(st_start))
+    logging.info("*" * len(st_start))
     logging.info(st_start)
-    logging.info("*"*len(st_start))
+    logging.info("*" * len(st_start))
 
     if request.node.failed:
         logging.info("Saving logs for failed test")
@@ -325,19 +337,20 @@ def all_test_setup_teardown(request, context):
         utils.reset_network_params(context)
     test_finish_time = time.time()
     st_end = f"Teardown Function {request.node.name} {round(test_finish_time-test_start_time,2)}s"
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
     logging.info(st_end)
-    logging.info("*"*len(st_end))
+    logging.info("*" * len(st_end))
+
 
 def get_last_log_lines():
     """Get the last complete log lines from each log file, so that we know which log lines were new for this test.
     Saves copying exponentially longer logs for failed tests."""
     log_lines = {}
     # Make a note of the last complete line we saw so that we can ignore those when we save logs for failing tests.
-    files = glob.glob(eventscanner_path + '/*')
+    files = glob.glob(eventscanner_path + "/*")
     for f in files:
         last_line = ""
-        with open(f, 'r') as log_file:
+        with open(f, "r") as log_file:
             # Read all in at once. Last line will be one of the last two (the last one may be halfway through a write,
             # in which case it will fail a json parse. We can safely ignore it.
             lines = log_file.readlines()[-2:]
@@ -355,6 +368,7 @@ def get_last_log_lines():
         log_lines[f] = last_line
     return log_lines
 
+
 def save_logs(request, last_lines=None):
     module_name = request.module.__name__
     class_name = None if not request.cls else request.cls.__name__
@@ -363,12 +377,17 @@ def save_logs(request, last_lines=None):
     log_path = os.path.join(*log_path)
 
     logging.debug(f"Saving eventscanner files for test to {log_path}")
+
+    # address os issue with large files
+    log_path = log_path[:255]
+
     os.makedirs(log_path, exist_ok=True)
-    files = glob.glob(eventscanner_path + '/*')
+
+    files = glob.glob(eventscanner_path + "/*")
     # Copy all lines that came after the last line we saw before the test began.
     for f in files:
         last_line = last_lines[f] if f in last_lines else ""
-        with open(f, 'r') as log_file:
+        with open(f, "r") as log_file:
             lines = log_file.readlines()
         if lines:
             start_copy_from = 0
@@ -376,12 +395,12 @@ def save_logs(request, last_lines=None):
                 # Check for the last line backwards. For long-running tests, likely closer to this end.
                 for i in range(0, len(lines)):
                     if last_line == lines[-i]:
-                        start_copy_from = -(i-1)
+                        start_copy_from = -(i - 1)
                         break
                     if i == len(lines) - 1 and last_line:
                         assert False, f"Couldn't find a match for {last_line}"
             new_file_path = os.path.join(log_path, pathlib.Path(f).name)
             if pathlib.Path(new_file_path).exists():
                 os.remove(new_file_path)
-            with open(new_file_path, 'w') as new_file:
+            with open(new_file_path, "w") as new_file:
                 new_file.writelines(lines[start_copy_from:])

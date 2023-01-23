@@ -27,9 +27,9 @@ from modules.utils import tendermint
 api = get_api()
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def setup(context):
-    marketsTrading.traders(context, count=5, deposit=False, trader_type='traders')
+    marketsTrading.traders(context, count=5, deposit=False, trader_type="traders")
     networkMod.stakeholders(context, deposit=True)
 
 
@@ -154,7 +154,7 @@ def test_generate_keys(context):
     # Generate new set of keys for the user
     r = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[])
     assert r.status_code == 200
-    assert r.json()['key']['pub'] != ""
+    assert r.json()["key"]["pub"] != ""
     logging.info(f"Gen Keys result {r.json()}")
 
     # List the keys and asset number of keys
@@ -253,11 +253,11 @@ def test_send_transaction(context):
     """
     # TODO: This test needs to be expanded
 
-    proposer = context['valid_proposer'][0][0]
+    proposer = context["valid_proposer"][0][0]
     market = governMod.Market(context, proposer=proposer)
     wallet_response = market.propose(proposer)
     logging.info(f"Wallet Response is {wallet_response}")
-    assert 'STATE_ENACTED' in wallet_response, f"Expected the market to be enacted , received {wallet_response}"
+    assert "STATE_ENACTED" in wallet_response, f"Expected the market to be enacted , received {wallet_response}"
 
 
 @pytest.mark.smoke
@@ -291,9 +291,7 @@ def test_UpdateMetaNonOwner(context):
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(context["traders"][0], good_wallet_pass())
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][1]], good_wallet_pass(), Wallet.random_metadata()
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][1]], good_wallet_pass(), Wallet.random_metadata())
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 500
     assert r.text == '{"error":"the public key does not exist"}'
@@ -342,9 +340,7 @@ def test_UpdateMetaWrongPass(context):
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(context["traders"][0], good_wallet_pass())
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], bad_pass, Wallet.random_metadata()
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], bad_pass, Wallet.random_metadata())
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 403
     assert r.text == '{"error":"wrong passphrase"}'
@@ -377,9 +373,7 @@ def test_UpdateMeta(context):
     r = wcli.login(context["traders"][0], good_wallet_pass())
     assert r.status_code == 200
     meta = Wallet.random_metadata()
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta)
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
@@ -399,9 +393,7 @@ def test_UpdateMetaEmptyVal(context):
     assert r.status_code == 200
     meta = Wallet.random_metadata()
     meta[0]["value"] = ""
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta)
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
@@ -421,9 +413,7 @@ def test_UpdateMetaEmptyKey(context):
     assert r.status_code == 200
     meta = Wallet.random_metadata()
     meta[0]["key"] = ""
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta)
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
@@ -443,9 +433,7 @@ def test_UpdateMetaLargeKey(context):
     assert r.status_code == 200
     meta = Wallet.random_metadata()
     meta[0]["key"] = utils.stringRand(10000)
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta)
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
@@ -465,9 +453,7 @@ def test_UpdateMetaLargeVal(context):
     assert r.status_code == 200
     meta = Wallet.random_metadata()
     meta[0]["value"] = utils.stringRand(10000)
-    r = wcli.updatekeymetadata(
-        context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta
-    )
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_wallet_pass(), meta)
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
     r = wcli.getkey(context["pubkeys"][context["traders"][0]])
@@ -490,10 +476,7 @@ def test_Logout_SignTnx(context):
     txn = "U29tZVRlc3Qx"
     with pytest.raises(Exception) as e_info:
         try:
-            wcli.signtx(
-                txn,
-                context["pubkeys"][context["traders"][0]]
-            )
+            wcli.signtx(txn, context["pubkeys"][context["traders"][0]])
         except Exception as e:
             raise e
     assert "not logged in" in str(e_info.value)
@@ -514,9 +497,7 @@ def test_MetaUpdtFail_SignTnx(context):
     meta = Wallet.random_metadata()
     r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][2]], bad_pass, meta)
     assert r.status_code == 403
-    r = wcli.signtx(
-        txn, context["pubkeys"][context["traders"][2]]
-    )
+    r = wcli.signtx(txn, context["pubkeys"][context["traders"][2]])
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 200
 
@@ -531,9 +512,7 @@ def test_SignTnxNotLoggedIn(context):
     wcli.login(context["traders"][0], good_wallet_pass())
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
-    r = wcli.signtx(
-        txn, context["pubkeys"][context["traders"][1]]
-    )
+    r = wcli.signtx(txn, context["pubkeys"][context["traders"][1]])
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
     assert r.text == '{"error":"the public key does not exist"}'
@@ -551,9 +530,7 @@ def test_TaintKey_SignTnx(context):
     wcli.taintkey(context["pubkeys"][context["traders"][0]], good_wallet_pass())
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
-    r = wcli.signtx(
-        txn, context["pubkeys"][context["traders"][0]]
-    )
+    r = wcli.signtx(txn, context["pubkeys"][context["traders"][0]])
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
     assert r.text == '{"error":"the public key is tainted"}'
@@ -578,9 +555,7 @@ def test_MetaUpdtTaintKey_SignTnx(context):
     j_key = json.loads(r.text)
     meta.append({"key": "name", "value": "Key 1"})
     assert j_key["key"].get("meta") == meta
-    r = wcli.signtx(
-        txn, context["pubkeys"][context["traders"][0]]
-    )
+    r = wcli.signtx(txn, context["pubkeys"][context["traders"][0]])
     assert r.status_code == 500
     assert r.text == '{"error":"the public key is tainted"}'
 
@@ -595,9 +570,7 @@ def test_SignTnxNoData(context):
     wcli.login(context["traders"][1], good_wallet_pass())
     # Some test base64 encoded string
     txn = ""
-    resp = wcli.signtx(
-        txn, context["pubkeys"][context["traders"][1]]
-    )
+    resp = wcli.signtx(txn, context["pubkeys"][context["traders"][1]])
     logging.info(f"Response msg = {resp.text}")
     assert resp.text == '{"errors":{"inputData":["is required"]}}'
 
@@ -643,9 +616,7 @@ def test_SignNoPubKey(context):
     wcli.login(context["traders"][0], good_wallet_pass())
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
-    r = Wallet.wallet_sign_tx(
-        context["traders"][0], good_wallet_pass(), txn, ""
-    )
+    r = Wallet.wallet_sign_tx(context["traders"][0], good_wallet_pass(), txn, "")
     assert r == '{"errors":{"pubKey":["is required"]}}'
 
 
@@ -662,9 +633,7 @@ def test_SignTnxTaintKeySubmit(context):
     new_key = wcli.getkey(context["pubkeys"][context["traders"][0]])
     if new_key.json()["key"].get("tainted"):
         newpubKey = Wallet.GenNewWalletKey(context, context["traders"][0])
-    resp = wcli.signtx(
-        txn, newpubKey
-    )
+    resp = wcli.signtx(txn, newpubKey)
     assert '"base64Signature"' in resp.text
 
 
@@ -678,9 +647,7 @@ def test_SignTnxTrimTnxLength(context):
     wcli.login(context["traders"][1], good_wallet_pass())
     # Some test base64 encoded string
     txn = "U29tZVR-"
-    r = Wallet.wallet_sign_tx(
-        context["traders"][1], good_wallet_pass(), txn, context["pubkeys"][context["traders"][1]]
-    )
+    r = Wallet.wallet_sign_tx(context["traders"][1], good_wallet_pass(), txn, context["pubkeys"][context["traders"][1]])
     assert '{"errors":{"inputData":["should be base64 encoded"]}}' in r
 
 
@@ -694,9 +661,7 @@ def test_SignTnxTAddTnxLength(context):
     wcli.login(context["traders"][0], good_wallet_pass())
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx-ABC"
-    r = Wallet.wallet_sign_tx(
-        context["traders"][0], good_wallet_pass(), txn, context["pubkeys"][context["traders"][0]]
-    )
+    r = Wallet.wallet_sign_tx(context["traders"][0], good_wallet_pass(), txn, context["pubkeys"][context["traders"][0]])
     assert '{"errors":{"inputData":["should be base64 encoded"]}}' in r
 
 
@@ -707,10 +672,8 @@ def test_SignTnxBuffOverflow(context):
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
     txn = utils.stringRand(1000) + txn
-    r = Wallet.wallet_sign_tx(
-        context["traders"][2], good_wallet_pass(), txn, context["pubkeys"][context["traders"][2]]
-    )
-    assert 'base64Signature' in r
+    r = Wallet.wallet_sign_tx(context["traders"][2], good_wallet_pass(), txn, context["pubkeys"][context["traders"][2]])
+    assert "base64Signature" in r
 
 
 @pytest.mark.smoke
@@ -817,7 +780,9 @@ def test_importWalletValidRecoverPhrase(context):
     for i in range(0, 10):
         newpubKey = Wallet.GenNewWalletKey(context, imported_wallet_name)
         logging.info(f"Public key index {i} is {newpubKey}")
-        assert pubkeys[i] == newpubKey, f"generated key index {i} was not determinisitc, want {pubkeys[i]} got {newpubKey}"
+        assert (
+            pubkeys[i] == newpubKey
+        ), f"generated key index {i} was not determinisitc, want {pubkeys[i]} got {newpubKey}"
 
 
 @pytest.mark.smoke
@@ -827,7 +792,7 @@ def test_importWalletInValidRecoverPhrase(context):
     Test import wallet and generate keys
     Same key is generated as the wallet is deterministic
     """
-    
+
     recovery_phrase = "testing ozone access unlock valid olympic save include omit supply green clown"
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(context["traders"][0], good_wallet_pass())
@@ -855,7 +820,7 @@ def test_submit_transaction_to_node(context):
     transaction_type = "vote_submission"
     transaction = commands_protos.VoteSubmission(
         value=proposalVoteDict.get("Yes")["Val"],
-        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24"
+        proposal_id="b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d24",
     )
 
     transaction_info = {transaction_type: transaction}
@@ -864,15 +829,17 @@ def test_submit_transaction_to_node(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -898,7 +865,7 @@ def test_submit_transaction_to_node(context):
     pub_key = context["valid_proposer"][0][1]
 
     # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
@@ -919,16 +886,11 @@ def test_submit_transaction_to_node(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Then submit the request - currently causes an INTERNAL-ERROR which I suspect is because
     # the junk signature won't verify. This is a bug, it should return a valid SubmitTransactionReponse
@@ -965,15 +927,17 @@ def test_submit_transaction_to_node_invalid_signature(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -996,16 +960,11 @@ def test_submit_transaction_to_node_invalid_signature(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Submit the transaction with the invalid signature
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
@@ -1045,15 +1004,17 @@ def test_submit_transaction_to_node_with_blank_signature(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -1076,16 +1037,11 @@ def test_submit_transaction_to_node_with_blank_signature(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Submit the transaction with the invalid signature
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
@@ -1124,15 +1080,17 @@ def test_submit_transaction_to_node_with_no_signature(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -1147,16 +1105,11 @@ def test_submit_transaction_to_node_with_no_signature(context):
         input_data=input_data.SerializeToString(),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Submit the transaction with the invalid signature
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
@@ -1178,7 +1131,7 @@ def test_submit_transaction_to_node_with_no_signature(context):
 def test_submit_transaction_to_node_invalid_party_id(context):
     """
     A partyId that is not a valid public key is inherently invalid, and should be rejected (0022-AUTH-015)
-    
+
     Transaction is with wrong / missing key is rejected (0049-TVAL-002)
     """
     # Retrieve and store key data that's required for the proof of work calculation
@@ -1197,15 +1150,17 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
     logging.info(f"pow input tid {tx_id}, {block_hash} {block_height} ")
     logging.info(f"PoW Data is nonce {nonce} and hash data is {hash_data.hex()}")
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     chain_id_bytes = bytes(chain_id, "utf-8") + b"\0"
@@ -1215,7 +1170,7 @@ def test_submit_transaction_to_node_invalid_party_id(context):
     pub_key = context["valid_proposer"][0][1]
 
     # Generate the signature for the input data
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
@@ -1236,16 +1191,11 @@ def test_submit_transaction_to_node_invalid_party_id(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the SubmitTransaction request
-    request = core_proto.SubmitTransactionRequest(
-        tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC
-    )
+    request = core_proto.SubmitTransactionRequest(tx=trans, type=core_proto.SubmitTransactionRequest.Type.TYPE_SYNC)
 
     # Submit the transaction with the invalid partyID
     resp = api.grpc_stub_trd_core.SubmitTransaction(request)
@@ -1304,8 +1254,13 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                            hashFunction="sha3_24_rounds", return_invalid_nonce=True)
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash,
+        txID=tx_id,
+        difficulty=pow_difficulty,
+        hashFunction="sha3_24_rounds",
+        return_invalid_nonce=True,
+    )
 
     trans = transaction_proto.Transaction(
         input_data=input_data.SerializeToString(),
@@ -1316,17 +1271,16 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Submit the transaction with the invalid proof of work details
     resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
     # Expect the transaction to fail stating invalid proof of work
     assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
-    assert resp.data == "failed to verify proof of work", f"Expected response data doesn't match with received {resp.data}"
+    assert (
+        resp.data == "failed to verify proof of work"
+    ), f"Expected response data doesn't match with received {resp.data}"
     txn_hash = resp.tx_hash
     # Check and assert that the transaction has NOT been added to the block
     utils.pause_for_n_blocks(n_blocks=2)
@@ -1343,14 +1297,16 @@ def test_submit_transaction_to_node_invalid_proof_of_work(context):
             version=1,
         ),
         pub_key=pub_key,
-        version=3
+        version=3,
     )
 
     # Submit the transaction with NO proof of work details
     resp = Wallet.submit_transaction_to_vega_direct(transaction=trans)
     # Expect the transaction to fail stating invalid proof of work
     assert int(resp.code) == 89, f"Expected response code is 89 but received {resp.code}"
-    assert resp.data == "failed to verify proof of work", f"Expected response data doesn't match with received {resp.data}"
+    assert (
+        resp.data == "failed to verify proof of work"
+    ), f"Expected response data doesn't match with received {resp.data}"
     txn_hash = resp.tx_hash
     # Check and assert that the transaction has NOT been added to the block
     utils.pause_for_n_blocks(n_blocks=2)
@@ -1382,13 +1338,15 @@ def test_submit_transaction_to_tendermint_invalid_signature(context):
     tx_id = utils.get_new_transaction_identifier()
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     # Perform proof of work calculations to get the nonce value
-    nonce, hash_data = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds")
+    nonce, hash_data = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds"
+    )
 
     # Create the input data
     input_data = transaction_proto.InputData(
-        nonce=int(networkMod.make_nonce())+1, # this is different from the pow nonce and must not be zero
+        nonce=int(networkMod.make_nonce()) + 1,  # this is different from the pow nonce and must not be zero
         block_height=block_height,
-        **transaction_info
+        **transaction_info,
     )
 
     # A valid public key to send through in the transaction
@@ -1408,10 +1366,7 @@ def test_submit_transaction_to_tendermint_invalid_signature(context):
         ),
         pub_key=pub_key,
         version=3,
-        pow=transaction_proto.ProofOfWork(
-            tid=tx_id.decode(),
-            nonce=nonce
-        ),
+        pow=transaction_proto.ProofOfWork(tid=tx_id.decode(), nonce=nonce),
     )
 
     # Create the transaction to send to tendermint node
@@ -1438,12 +1393,13 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     """
 
     block_height, block_hash, chain_id = networkMod.get_key_node_details()
-    input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(context=context,
-                                                                             block_height=block_height,
-                                                                             chain_id=chain_id,
-                                                                             txn_type_to_prepare="ORDER",
-                                                                             order_ref=str(uuid.uuid4()))
-
+    input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
+        context=context,
+        block_height=block_height,
+        chain_id=chain_id,
+        txn_type_to_prepare="ORDER",
+        order_ref=str(uuid.uuid4()),
+    )
 
     # create a fresh new party that we *know* will have 0 of all assets, including vega
     user = utils.stringRand(10)
@@ -1451,7 +1407,7 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     logging.info(f"created fresh asset-less user with pubkey {pub_key}")
 
     # sign the transaction with the new user
-    base64_input_data = base64.b64encode(input_data_serialised).decode('ASCII')
+    base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     assert wcli.login(user, good_wallet_pass()).status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
@@ -1462,13 +1418,14 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     pow_difficulty = int(networkMod.return_network_param("spam.pow.difficulty"))
     tx_id = utils.get_new_transaction_identifier()
     # Perform proof of work calculations to get the nonce value
-    nonce, _ = Wallet.proof_of_work(blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty,
-                                            hashFunction="sha3_24_rounds", exact_nonce=True)
+    nonce, _ = Wallet.proof_of_work(
+        blockHash=block_hash, txID=tx_id, difficulty=pow_difficulty, hashFunction="sha3_24_rounds", exact_nonce=True
+    )
 
     # godspeed
-    resp = Wallet.submit_transaction(input_data=input_data, signature=hex_signature,
-                                        pub_key=pub_key, tx_id=tx_id,
-                                        nonce=nonce)
+    resp = Wallet.submit_transaction(
+        input_data=input_data, signature=hex_signature, pub_key=pub_key, tx_id=tx_id, nonce=nonce
+    )
     logging.info(f"transaction submission response: {resp}")
     assert resp.code == 0
 
@@ -1477,19 +1434,21 @@ def test_preconsensus_allows_any_party_for_non_governance_tx(context, market):
     logging.info(f"transaction success, checking for a tx-error event....")
     evt = utils.find_tx_error_event_by_hash(tx_hash)
     assert len(evt) > 0, f"expected a transactions error for {tx_hash} but found nothing"
-    assert "party does not exist" in evt, f"could not find expected error in {evt}"
+    assert "Submit Order - party has insufficient balance in asset" in evt, f"could not find expected error in {evt}"
 
     logging.info(f"now checking it made it into a tendermint block, txHash: {tx_hash}")
-    assert tendermint.transaction_in_block(str(resp.tx_hash)), f"expected to find tx_hash {tx_hash} in tendermint blocks, but didn't"
+    assert tendermint.transaction_in_block(
+        str(resp.tx_hash)
+    ), f"expected to find tx_hash {tx_hash} in tendermint blocks, but didn't"
 
 
 def create_valid_proposal(context):
     # Create a new valid proposal
-    proposer = context['valid_proposer'][0][0]
-    proposal = governMod.NetworkParam(context, keyChange='spam.protection.max.votes',
-                                      valChange="100",
-                                      closeTimeOffset=20, enactTimeOffset=22)
-    proposal.propose(proposer, state='Open', no_vote=True)
+    proposer = context["valid_proposer"][0][0]
+    proposal = governMod.NetworkParam(
+        context, keyChange="spam.protection.max.votes", valChange="100", closeTimeOffset=20, enactTimeOffset=22
+    )
+    proposal.propose(proposer, state="Open", no_vote=True)
     # Retrieve and save the proposal ID
     logging.info(f"Test Proposal ID is {proposal.id}")
     return proposal.id

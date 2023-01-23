@@ -32,23 +32,18 @@ def event_loop():
     loop.close()
 
 
-@pytest.fixture(autouse=True, scope='module')
-def createWallets_topUpAccounts(
-context
-):
+@pytest.fixture(autouse=True, scope="module")
+def createWallets_topUpAccounts(context):
     utils.reset_epoch(context)
-    marketsTrading.traders(context, count=5, deposit=True, trader_type='traders')
+    marketsTrading.traders(context, count=5, deposit=True, trader_type="traders")
     governMod.market(context, reset=True)
-
 
 
 def test_CheckDepositsForParties(context):
     for trader in traders[3:]:
         deposits = astsMod.GetDepositsForParty(trader)
         if not deposits:
-            assert False, "Expected deposits but found none for pubkey: {}".format(
-                context["pubkeys"][trader]
-            )
+            assert False, "Expected deposits but found none for pubkey: {}".format(context["pubkeys"][trader])
         else:
             assert len(deposits) == 1
 
@@ -59,11 +54,9 @@ def test_CheckDepositsForParties(context):
 # TO DO: verify expiry and withdrawn fields
 def test_CheckWithdrawalsForParties(context):
     for trader in traders[3:]:
-        wdrawals = astsMod.GetWithdrawalsForParty(context,trader)
+        wdrawals = astsMod.GetWithdrawalsForParty(context, trader)
         if not wdrawals:
-            assert False, "Expected withdrawals but found none for pubkey: {}".format(
-                context["pubkeys"][trader]
-            )
+            assert False, "Expected withdrawals but found none for pubkey: {}".format(context["pubkeys"][trader])
         else:
             assert len(wdrawals) == 1
             assert wdrawals["withdrawals"][0]["asset"] == context["AssetID"]
@@ -101,97 +94,25 @@ def test_Markets(context):
             # assert (int(jsons['markets'][i]['tradableInstrument']
             #             ['instrument']['initialMarkPrice']) > 0)
             assert "future" in market["tradableInstrument"]["instrument"]
-            assert (
-                "maturity"
-                in market["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "settlementAsset"
-                in market["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "oracleSpec"
-                in market["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "id"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "pubKeys"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "filters"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]
-            )
-            assert (
-                "conditions"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]["filters"][0]
-            )
-            assert (
-                "key"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
-                ]["filters"][0]
-            )
-            assert (
-                "oracleSpecBinding"
-                in market["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
-                "settlementDataProperty"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpecBinding"
-                ]
-            )
+            assert "maturity" in market["tradableInstrument"]["instrument"]["future"]
+            assert "settlementAsset" in market["tradableInstrument"]["instrument"]["future"]
+            assert "oracleSpec" in market["tradableInstrument"]["instrument"]["future"]
+            assert "id" in market["tradableInstrument"]["instrument"]["future"]["oracleSpec"]
+            assert "pubKeys" in market["tradableInstrument"]["instrument"]["future"]["oracleSpec"]
+            assert "filters" in market["tradableInstrument"]["instrument"]["future"]["oracleSpec"]
+            assert "conditions" in market["tradableInstrument"]["instrument"]["future"]["oracleSpec"]["filters"][0]
+            assert "key" in market["tradableInstrument"]["instrument"]["future"]["oracleSpec"]["filters"][0]
+            assert "oracleSpecBinding" in market["tradableInstrument"]["instrument"]["future"]
+            assert "settlementDataProperty" in market["tradableInstrument"]["instrument"]["future"]["oracleSpecBinding"]
             assert "marginCalculator" in market["tradableInstrument"]
-            assert (
-                "scalingFactors"
-                in market["tradableInstrument"]["marginCalculator"]
-            )
-            assert (
-                "searchLevel"
-                in market["tradableInstrument"]["marginCalculator"][
-                    "scalingFactors"
-                ]
-            )
-            assert (
-                int(
-                    market["tradableInstrument"]["marginCalculator"][
-                        "scalingFactors"
-                    ]["initialMargin"]
-                )
-                > 0
-            )
-            assert (
-                int(
-                    market["tradableInstrument"]["marginCalculator"][
-                        "scalingFactors"
-                    ]["collateralRelease"]
-                )
-                > 0
-            )
+            assert "scalingFactors" in market["tradableInstrument"]["marginCalculator"]
+            assert "searchLevel" in market["tradableInstrument"]["marginCalculator"]["scalingFactors"]
+            assert int(market["tradableInstrument"]["marginCalculator"]["scalingFactors"]["initialMargin"]) > 0
+            assert int(market["tradableInstrument"]["marginCalculator"]["scalingFactors"]["collateralRelease"]) > 0
             assert "logNormalRiskModel" in market["tradableInstrument"]
-            assert (
-                "riskAversionParameter"
-                in market["tradableInstrument"]["logNormalRiskModel"]
-            )
-            assert (
-                "tau" in market["tradableInstrument"]["logNormalRiskModel"]
-            )
-            assert (
-                "params"
-                in market["tradableInstrument"]["logNormalRiskModel"]
-            )
+            assert "riskAversionParameter" in market["tradableInstrument"]["logNormalRiskModel"]
+            assert "tau" in market["tradableInstrument"]["logNormalRiskModel"]
+            assert "params" in market["tradableInstrument"]["logNormalRiskModel"]
             assert "decimalPlaces" in market
             assert "fees" in market
             assert "factors" in market["fees"]
@@ -262,9 +183,7 @@ def test_MarketDataByID(context):
         except Exception as e:
             raise e
         if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             assert "markPrice" in jsons["marketData"]
             assert "market" in jsons["marketData"]
             assert "timestamp" in jsons["marketData"]
@@ -292,9 +211,9 @@ def test_get_markets_by_id(context):
     Details of a market's tradable instrument must be available for each market through the API (0001-MKTF-003)
     Market framework can report position decimal places 0001-MKTF-004
     """
-    markets = marketsTrading.list_markets()['markets']['edges']
+    markets = marketsTrading.list_markets()["markets"]["edges"]
     for each in markets:
-        market = each['node']
+        market = each["node"]
 
         assert "id" in market
         assert "tradableInstrument" in market
@@ -303,69 +222,44 @@ def test_get_markets_by_id(context):
         assert "code" in market["tradableInstrument"]["instrument"]
         assert "metadata" in market["tradableInstrument"]["instrument"]
         assert "future" in market["tradableInstrument"]["instrument"]
+        assert "settlementAsset" in market["tradableInstrument"]["instrument"]["future"]
+        assert "dataSourceSpecForSettlementData" in market["tradableInstrument"]["instrument"]["future"]
+        assert "dataSourceSpecForTradingTermination" in market["tradableInstrument"]["instrument"]["future"]
+        assert "dataSourceSpecBinding" in market["tradableInstrument"]["instrument"]["future"]
+        assert "id" in market["tradableInstrument"]["instrument"]["future"]["dataSourceSpecForSettlementData"]
         assert (
-                "settlementAsset"
-                in market["tradableInstrument"]["instrument"]["future"]
+            "signers"
+            in market["tradableInstrument"]["instrument"]["future"]["dataSourceSpecForSettlementData"]["data"][
+                "external"
+            ]["oracle"]
         )
         assert (
-                "dataSourceSpecForSettlementData"
-                in market["tradableInstrument"]["instrument"]["future"]
+            "filters"
+            in market["tradableInstrument"]["instrument"]["future"]["dataSourceSpecForSettlementData"]["data"][
+                "external"
+            ]["oracle"]
         )
         assert (
-                "dataSourceSpecForTradingTermination"
-                in market["tradableInstrument"]["instrument"]["future"]
+            "conditions"
+            in market["tradableInstrument"]["instrument"]["future"]["dataSourceSpecForSettlementData"]["data"][
+                "external"
+            ]["oracle"]["filters"][0]
         )
         assert (
-                "dataSourceSpecBinding"
-                in market["tradableInstrument"]["instrument"]["future"]
-        )
-        assert (
-                "id"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "dataSourceSpecForSettlementData"
-                ]
-        )
-        assert (
-                "signers"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "dataSourceSpecForSettlementData"
-                ]["data"]['external']['oracle']
-        )
-        assert (
-                "filters"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "dataSourceSpecForSettlementData"
-                ]["data"]['external']['oracle']
-        )
-        assert (
-                "conditions"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "dataSourceSpecForSettlementData"
-                ]["data"]['external']['oracle']["filters"][0]
-        )
-        assert (
-                "key"
-                in market["tradableInstrument"]["instrument"]["future"][
-                    "dataSourceSpecForSettlementData"
-                ]["data"]['external']['oracle']["filters"][0]
+            "key"
+            in market["tradableInstrument"]["instrument"]["future"]["dataSourceSpecForSettlementData"]["data"][
+                "external"
+            ]["oracle"]["filters"][0]
         )
         assert "logNormalRiskModel" in market["tradableInstrument"]
-        assert (
-                "riskAversionParameter"
-                in market["tradableInstrument"]["logNormalRiskModel"]
-        )
+        assert "riskAversionParameter" in market["tradableInstrument"]["logNormalRiskModel"]
         assert "tau" in market["tradableInstrument"]["logNormalRiskModel"]
-        assert (
-                "params" in market["tradableInstrument"]["logNormalRiskModel"]
-        )
+        assert "params" in market["tradableInstrument"]["logNormalRiskModel"]
         assert "decimalPlaces" in market
-        assert "settlementDataDecimals" in market["tradableInstrument"]["instrument"]["future"]
         assert "positionDecimalPlaces" in market
 
 
-def test_MarketDepthEmpty(
-        context
-):
+def test_MarketDepthEmpty(context):
     """
     Checks MarketDepth is empty when no orders.
     """
@@ -373,14 +267,13 @@ def test_MarketDepthEmpty(
 
 
 @pytest.mark.parametrize("order_param", [["IOC"], ["FOK"]], indirect=True)
-def test_MarketDepthMarketOrders(
-        context, order_param
-):
+def test_MarketDepthMarketOrders(context, order_param):
     """
     User submits a Market order during an auction.
     Orders do not remain in the market depth.
     """
-    ord_ref_1 = ordersMod.market_order_submit(context,
+    ord_ref_1 = ordersMod.market_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=10,
         side="Sell",
@@ -388,7 +281,8 @@ def test_MarketDepthMarketOrders(
         tforce=order_param[0],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=10,
@@ -409,7 +303,8 @@ def test_MarketDepthRejectedOrder(context):
     are Rejected.
     """
     for i in range(1, 3):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=20000000000,
             price=1000000000 * i,
@@ -418,7 +313,8 @@ def test_MarketDepthRejectedOrder(context):
             tforce="GTC",
         )
     for i in range(1, 3):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=20000000000,
             price=1000000000 * i,
@@ -429,18 +325,16 @@ def test_MarketDepthRejectedOrder(context):
     time.sleep(4)
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"])
 
-def test_MarketDepthExpiredOrder(
-        context
-):
+
+def test_MarketDepthExpiredOrder(context):
     """
     MarketDepth is empty as all of the orders
     are Expired.
     """
     evtBusTypeList = [busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, tmout=7
-    )
-    oref, oid = ordersMod.limit_order_submit(context,
+    ebus_ord = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=15,
         price=33,
@@ -451,7 +345,8 @@ def test_MarketDepthExpiredOrder(
     )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=15,
@@ -467,16 +362,15 @@ def test_MarketDepthExpiredOrder(
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"])
 
 
-def test_MarketDepthBuyAndSellOrders(
-        context
-):
+def test_MarketDepthBuyAndSellOrders(context):
     """
     MarketDepth is empty as all of the orders
     are Filled.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ordersMod.limit_order_submit(context,
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
+    ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -485,7 +379,8 @@ def test_MarketDepthBuyAndSellOrders(
         tforce="GTT",
         expireInSecs=120,
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -497,21 +392,18 @@ def test_MarketDepthBuyAndSellOrders(
     time.sleep(4)
     buyDepth = [{"price": "38", "numberOfOrders": "1", "volume": "10"}]
     sellDepth = [{"price": "38", "numberOfOrders": "1", "volume": "10"}]
-    marketsTrading.CheckMarketDepth(
-        marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth
-    )
+    marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth)
 
 
-def test_MarketDepthCancelOrder(
-        context
-):
+def test_MarketDepthCancelOrder(context):
     """
     MarketDepth is empty as all of the orders
     are Cancelled.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -520,7 +412,8 @@ def test_MarketDepthCancelOrder(
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MrktID_Enacted"],
         trader=context["traders"][0],
         size=10,
@@ -531,9 +424,10 @@ def test_MarketDepthCancelOrder(
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=context["traders"][0], orderId=ordId)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MrktID_Enacted"],
             trader=context["traders"][0],
             size=10,
@@ -548,14 +442,13 @@ def test_MarketDepthCancelOrder(
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"])
 
 
-def test_MarketDepthSellOnly(
-        context
-):
+def test_MarketDepthSellOnly(context):
     """
     Tests the marketdepth if there are only Sell
     orders in the book
     """
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=5,
         price=30,
@@ -569,16 +462,15 @@ def test_MarketDepthSellOnly(
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"], selldepth=sellDepth)
 
 
-def test_MarketDepthBuyOnly(
-        context
-):
+def test_MarketDepthBuyOnly(context):
     """
     Tests the marketdepth if there are only Buy
     orders in the book
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ordersMod.limit_order_submit(context,
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
+    ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=7,
         price=29,
@@ -598,9 +490,10 @@ def test_MarketDepthLevel1(context):
     and Sells orders in the book at the same price.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=15,
@@ -609,7 +502,8 @@ def test_MarketDepthLevel1(context):
             tforce="GTC",
         )
     for i in range(0, 2):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=20,
@@ -620,9 +514,7 @@ def test_MarketDepthLevel1(context):
     time.sleep(4)
     buyDepth = [{"price": "15", "numberOfOrders": "2", "volume": "4"}]
     sellDepth = [{"price": "20", "numberOfOrders": "2", "volume": "4"}]
-    marketsTrading.CheckMarketDepth(
-        marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth
-    )
+    marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth)
 
 
 def test_MarketDepthLevel2(context):
@@ -632,9 +524,10 @@ def test_MarketDepthLevel2(context):
     prices.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 3):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=5 * i,
@@ -643,7 +536,8 @@ def test_MarketDepthLevel2(context):
             tforce="GTC",
         )
     for i in range(1, 3):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=11 * i,
@@ -660,9 +554,7 @@ def test_MarketDepthLevel2(context):
         {"price": "11", "numberOfOrders": "1", "volume": "2"},
         {"price": "22", "numberOfOrders": "1", "volume": "2"},
     ]
-    marketsTrading.CheckMarketDepth(
-        marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth
-    )
+    marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"], buydepth=buyDepth, selldepth=sellDepth)
 
 
 def test_MarketDataBestBid(context):
@@ -670,9 +562,10 @@ def test_MarketDataBestBid(context):
     Checks for market data BestBid Price and Volume.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 11):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=i,
             price=5 * i,
@@ -695,9 +588,10 @@ def test_MarketDataBestAsk(context):
     Checks for market BestOffer Price and Volume.
     """
     for i in range(len(traders)):
-        ordersMod.cancel_order(context,market=context["MrktID_Enacted"], trader=traders[i])
+        ordersMod.cancel_order(context, market=context["MrktID_Enacted"], trader=traders[i])
     for i in range(1, 11):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=i,
             price=10 * i,
@@ -716,17 +610,15 @@ def test_MarketDataBestAsk(context):
 
 
 @pytest.mark.skip("WIP")
-
-def test_MarketCrossedBook(
-        context
-):
+def test_MarketCrossedBook(context):
     """
     Checks the correctness of the MarketDepth
     as received on the stream.
     """
     global mdstrm
     for i in range(1, 20):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -735,7 +627,8 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 20):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -744,7 +637,8 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 10):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=12 * i,
@@ -753,7 +647,8 @@ def test_MarketCrossedBook(
             tforce="GTC",
         )
     for i in range(1, 10):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MrktID_Enacted"],
             size=2,
             price=10 * i,
@@ -768,16 +663,15 @@ def test_MarketCrossedBook(
 @pytest.mark.parametrize(
     "order_param",
     (
-            [2, 150, "Buy", 0, "IOC", "Stopped"],
-            [6, 170, "Buy", 1, "GTC", "Active"],
-            [2, 160, "Buy", 2, "FOK", "Stopped"],
+        [2, 150, "Buy", 0, "IOC", "Stopped"],
+        [6, 170, "Buy", 1, "GTC", "Active"],
+        [2, 160, "Buy", 2, "FOK", "Stopped"],
     ),
     indirect=True,
 )
 def test_GetOrderByMarketAndId(
-        order_param,
-        context,
-
+    order_param,
+    context,
 ):
     """
     Submit GTC order.
@@ -785,23 +679,23 @@ def test_GetOrderByMarketAndId(
     and check fields and values.
     """
     ordersMod.reset_market(context, market=context["MarketID"])
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                           market=context["MarketID"],
-                                           size=order_param[0],
-                                           price=order_param[1],
-                                           side=order_param[2],
-                                           trader=context["traders"][order_param[3]],
-                                           tforce=order_param[4],
-                                           confirm_order=True,
-                                           confirm_status=order_param[5],
-                                           )
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=order_param[0],
+        price=order_param[1],
+        side=order_param[2],
+        trader=context["traders"][order_param[3]],
+        tforce=order_param[4],
+        confirm_order=True,
+        confirm_status=order_param[5],
+    )
     order = marketsTrading.order_by_id(ord_id)
     ordersMod.OrderHasAllFields(order)
 
 
 @pytest.mark.full
-def test_OrdersByMarket(context
-                        ):
+def test_OrdersByMarket(context):
     """
     Retrieves all the orders for the Market.
     Checks that all of the order fields are
@@ -813,18 +707,19 @@ def test_OrdersByMarket(context
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step2. Go through the list of all orders, check all fields present")
-    orders = jsons["orders"]['edges']
+    orders = jsons["orders"]["edges"]
     assert len(orders) > 0
     for order in orders:
-        ordersMod.OrderListHasAllFields(order['node'])
+        ordersMod.OrderListHasAllFields(order["node"])
+
 
 @pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
     (
-            [2, 120, "Buy", 0, "IOC", "Stopped"],
-            [6, 130, "Buy", 1, "GTC", "Active"],
-            [2, 140, "Buy", 2, "FOK", "Stopped"],
+        [2, 120, "Buy", 0, "IOC", "Stopped"],
+        [6, 130, "Buy", 1, "GTC", "Active"],
+        [2, 140, "Buy", 2, "FOK", "Stopped"],
     ),
     indirect=True,
 )
@@ -844,20 +739,20 @@ def test_OrdersByPartyId(context, order_param):
         trader=context["traders"][order_param[3]],
         tforce=order_param[4],
         confirm_order=True,
-        confirm_status=order_param[5]
+        confirm_status=order_param[5],
     )
     logging.info("Step2. Retrieve the order by party")
     # First, make sure we can retrieve the order at all. This proves data-node has received the event.
-    ordersMod.Get_Order_ById(orderId=oid)
+    ordersMod.get_order_by_id(orderId=oid)
     # Now retrieve by party.
     request = trd_v2.ListOrdersRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
     response = api.grpc_stub_trd_data_v2.ListOrders(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
-    orders = jsons["orders"]['edges']
+    orders = jsons["orders"]["edges"]
     assert len(orders) > 0
     for order in orders:
-        ordersMod.OrderListHasAllFields(order['node'])
+        ordersMod.OrderListHasAllFields(order["node"])
 
 
 @pytest.mark.parametrize(
@@ -869,14 +764,13 @@ def test_OrdersByPartyId(context, order_param):
     ),
     indirect=True,
 )
-def test_OrdersByOrderId(
-        context, order_param
-):
+def test_OrdersByOrderId(context, order_param):
     """
     Check that orders can be retrieved
     with OrdersByOrderId.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],
@@ -884,7 +778,8 @@ def test_OrdersByOrderId(
         trader=order_param[3],
         tforce=order_param[4],
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MrktID_Enacted"],
         trader=order_param[3],
         size=order_param[0],
@@ -893,8 +788,9 @@ def test_OrdersByOrderId(
         tforce=order_param[4],
         ordtype="Limit",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MrktID_Enacted"],
@@ -916,14 +812,13 @@ def test_OrdersByOrderId(
     ),
     indirect=True,
 )
-def test_OrderByReference(
-        context, order_param
-):
+def test_OrderByReference(context, order_param):
     """
     Check that orders can be retrieved
     with OrdersByReference.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],
@@ -956,6 +851,6 @@ def test_GetAllParties(context):
     """
     response = api.grpc_stub_trd_data_v2.ListParties(Empty())
     assert response.parties.edges > 0, "Parties not returned"
-    returned_party_ids = [edge.node.id  for edge in response.parties.edges ]
+    returned_party_ids = [edge.node.id for edge in response.parties.edges]
     for party_id in context["pubkeys"].values():
         assert party_id in returned_party_ids

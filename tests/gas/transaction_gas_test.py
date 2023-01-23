@@ -17,17 +17,17 @@ import logging
 import hashlib
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def setup_transaction_gas_market(context, proposer):
     """
     Setup a new market with a few traders with positions ready for the tests
-    
+
     When running in the full-run there may be other markets (and the more the merrier) but we do need at least one
     """
 
     # we use the non-standard LP because we want at least two shapes on each side
     liquidity_provider = dict()
-    liquidity_provider["commitment"] = astsMod.scale_to_asset_decimal_places(context['AssetID'], 3905000)
+    liquidity_provider["commitment"] = astsMod.scale_to_asset_decimal_places(context["AssetID"], 3905000)
     liquidity_provider["fee"] = "0.3"
     liquidity_provider["bshape"] = [
         [2, "bestBidPrice", 1],
@@ -39,14 +39,17 @@ def setup_transaction_gas_market(context, proposer):
     ]
 
     # make the market
-    market = governMod.Market(context, proposer=proposer, liqProv=liquidity_provider, closeTimeOffset=20, enactTimeOffset=25)
+    market = governMod.Market(
+        context, proposer=proposer, liqProv=liquidity_provider, closeTimeOffset=20, enactTimeOffset=25
+    )
     market.propose(proposer, state="Enacted")
     ordersMod.reset_market(context, market.id, keep_orders=True)
 
-
     # shoot in some trades
-    traders = marketsTrading.traders(context, count=3, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"])
-    order_profile_dict = [       
+    traders = marketsTrading.traders(
+        context, count=3, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"]
+    )
+    order_profile_dict = [
         {
             "market": market.id,
             "side": "Buy",
@@ -78,8 +81,8 @@ def test_transaction_gas(setup_transaction_gas_market):
     """
 
     market_id = setup_transaction_gas_market
-    governMod.param_change(settings.context, 'network.transaction.defaultgas', '20') 
-    governMod.param_change(settings.context, 'network.transactions.maxgasperblock', '100') 
+    governMod.param_change(settings.context, "network.transaction.defaultgas", "20")
+    governMod.param_change(settings.context, "network.transactions.maxgasperblock", "100")
 
     gm = GasManager(market_id=market_id)
     gm.assert_transaction_gas_calculations()
@@ -89,7 +92,6 @@ def test_transaction_gas(setup_transaction_gas_market):
     gm.assert_block_layout(max_txn_per_block=5)
 
 
-
 @pytest.mark.gas
 @pytest.mark.full
 def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_market):
@@ -97,7 +99,7 @@ def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_mar
     Test max with a market (0079-TGAP-002)
         Set network.transactions.maxgasperblock = 100 and network.transaction.defaultgas = 1.
         Create a market with 1 LP using 2 shape offsets on each side, just best static bid / ask on the book and 2 parties with a position.
-        Another party submits a transaction to place a limit order. 
+        Another party submits a transaction to place a limit order.
         A block will be created containing the transaction (even though the gas cost of a limit order is 1 + 100 x 4 + 2 + 0.1 x 6 which is well over 100.)
     """
 
@@ -108,18 +110,22 @@ def test_transaction_gas_large_limit_accepted(context, setup_transaction_gas_mar
     gm.assert_transaction_gas_calculations()
 
     # change the network parameters to skrink the max gas to below the order's gas and check it gets capped
-    governMod.param_change(context, 'network.transactions.maxgasperblock', "100") 
+    governMod.param_change(context, "network.transactions.maxgasperblock", "100")
     gm.assert_transaction_gas_calculations()
 
     # now send in an order and make sure it gets into a block somewhere even though its "true" gas cost is higher than the max
-    traders = marketsTrading.traders(context, count=1, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"])
-    ordersMod.limit_order_submit(context=context, market=market_id,
-                                 side="Sell",
-                                 price="950",
-                                 trader=traders[0],
-                                 tforce= "GTC",
-                                 confirm_datanode=True)
-
+    traders = marketsTrading.traders(
+        context, count=1, new_trader_set=True, deposit=True, asset_to_deposit=context["AssetID"]
+    )
+    ordersMod.limit_order_submit(
+        context=context,
+        market=market_id,
+        side="Sell",
+        price="950",
+        trader=traders[0],
+        tforce="GTC",
+        confirm_datanode=True,
+    )
 
 
 @pytest.mark.gas
@@ -130,7 +136,7 @@ def test_transaction_gas_no_overfill(setup_transaction_gas_market):
 
     Set network.transactions.maxgasperblock = 500 and network.transaction.defaultgas = 1.
     Create a market with 1 LP using 2 shape offsets on each side, just best static bid / ask on the book and 2 parties with a position.
-    Another party submits 10 transaction to place 10 limit order. A separate party submits 100 transactions with default gas cost. 
+    Another party submits 10 transaction to place 10 limit order. A separate party submits 100 transactions with default gas cost.
     Block will be created but each only containing one limit order placement transaction and including some number of vote transactions.
     """
 
@@ -147,28 +153,21 @@ def test_transaction_gas_no_overfill(setup_transaction_gas_market):
     gm.assert_block_layout(max_orders_per_block=1)
 
 
-
-
-
-
 class GasManager:
-
     def __init__(self, market_id=None):
 
         context = settings.context
         networkMod.stakeholders(context)
-        self.sender = context['valid_proposer'][0][0]
+        self.sender = context["valid_proposer"][0][0]
 
         # the market we will send orders into
         self.market_id = market_id
         self.proposal_tx_hashes = None
         self.order_tx_hashes = None
 
-
         # because we use freeform proposals as the transaction with "default gas" we increase the spam
         # limit so that we can send loads in at once
-        governMod.param_change(context, 'spam.protection.max.proposals', '1000')
-
+        governMod.param_change(context, "spam.protection.max.proposals", "1000")
 
     def set_max_gas(self, n_orders=1):
         """
@@ -179,30 +178,31 @@ class GasManager:
         """
 
         gas = calculate_expected_order_gas()
-        max_block_gas =  1.1 * n_orders * gas
+        max_block_gas = 1.1 * n_orders * gas
 
         logging.info(f"setting max gas to {max_block_gas}")
-        governMod.param_change(settings.context, 'network.transactions.minBlockCapacity', "1")
-        governMod.param_change(settings.context, 'network.transactions.maxgasperblock', str(math.floor(max_block_gas)))
-
+        governMod.param_change(settings.context, "network.transactions.minBlockCapacity", "1")
+        governMod.param_change(settings.context, "network.transactions.maxgasperblock", str(math.floor(max_block_gas)))
 
     def assert_proposal_gas(self):
         """
         Assert that the gas given for a normal transaction matches the network parameter set to default gas
         """
         logging.info("checking if a proposal has the expected gas...")
-        expected_default_gas = int(networkMod.return_network_param('network.transaction.defaultgas'))
+        expected_default_gas = int(networkMod.return_network_param("network.transaction.defaultgas"))
 
-        proposal = governMod.FreeFormProposal(settings.context, self.sender, self.sender, closeTimeOffset=20, description="desc")
+        proposal = governMod.FreeFormProposal(
+            settings.context, self.sender, self.sender, closeTimeOffset=20, description="desc"
+        )
         proposal.apply_proposal_offsets()
         txn = {
-            'proposalSubmission': MessageToDict(proposal.submission, including_default_value_fields=True),
+            "proposalSubmission": MessageToDict(proposal.submission, including_default_value_fields=True),
         }
 
-        actual_gas = Wallet.wallet_sign_submit_txn_v2(settings.context, self.sender, txn, check_only=True)['gas_wanted']
-        assert actual_gas == expected_default_gas, f"proposal gas not as expected, want {expected_default_gas}, got {actual_gas}"
-
-
+        actual_gas = Wallet.wallet_sign_submit_txn_v2(settings.context, self.sender, txn, check_only=True)["gas_wanted"]
+        assert (
+            actual_gas == expected_default_gas
+        ), f"proposal gas not as expected, want {expected_default_gas}, got {actual_gas}"
 
     def assert_limit_order_gas(self):
         """
@@ -212,27 +212,29 @@ class GasManager:
         logging.info("checking if a limit order has the expected gas...")
         # generate an order we can send to the network so it can tell us its gas
         order = ordersMod.limit_order_submit(
-                                        context=settings.context,
-                                        market=self.market_id,
-                                        side="Sell",
-                                        price="950",
-                                        trader=self.sender,
-                                        tforce= "GTC",
-                                        return_request_command=True)
-        actual_gas = Wallet.wallet_sign_submit_txn_v2(settings.context, self.sender, order, check_only=True)['gas_wanted']
+            context=settings.context,
+            market=self.market_id,
+            side="Sell",
+            price="950",
+            trader=self.sender,
+            tforce="GTC",
+            return_request_command=True,
+        )
+        actual_gas = Wallet.wallet_sign_submit_txn_v2(settings.context, self.sender, order, check_only=True)[
+            "gas_wanted"
+        ]
 
         # work out ourselves what the gas should be
         expected_gas = calculate_expected_order_gas()
 
         # work out what the capped gas would be if the limit order's gas was too large
-        max_gas = int(networkMod.return_network_param('network.transactions.maxgasperblock'))
-        min_gas = int(networkMod.return_network_param('network.transactions.minBlockCapacity'))
-        capped_gas = math.floor(max_gas/min_gas) - 1
+        max_gas = int(networkMod.return_network_param("network.transactions.maxgasperblock"))
+        min_gas = int(networkMod.return_network_param("network.transactions.minBlockCapacity"))
+        capped_gas = math.floor(max_gas / min_gas) - 1
         logging.info(f"expected gas: {expected_gas}, capped gas: {capped_gas}, actual gas: {actual_gas}, ")
         if capped_gas < expected_gas:
             expected_gas = capped_gas
         assert expected_gas == actual_gas, f"expected gas for order to be {expected_gas}, got {actual_gas}"
-
 
     def assert_transaction_gas_calculations(self):
         """
@@ -241,11 +243,10 @@ class GasManager:
         self.assert_proposal_gas()
         self.assert_limit_order_gas()
 
-
     def send_transactions_in_bulk(self, n_proposals=0, n_orders=0, n_workers=5):
         """
         Send in asynchronously n_proposals transaction which use default gas, and n_orders which have a more dynamic gas calculation.
-        
+
         The idea is that they will be sent as much at the same time as possible to fill the mempool and to have tendermint work out
         what goes into each block.
         """
@@ -258,8 +259,13 @@ class GasManager:
 
         workers = []
         pool = utils.return_pool(workers=n_workers)
-        for _ in range (0,n_workers):
-            workers.append(pool.apply_async(send_transactions, (settings.context, self.sender, defaults_per_worker, orders_per_worker, self.market_id)))
+        for _ in range(0, n_workers):
+            workers.append(
+                pool.apply_async(
+                    send_transactions,
+                    (settings.context, self.sender, defaults_per_worker, orders_per_worker, self.market_id),
+                )
+            )
 
         order_txs = set()
         proposal_txs = set()
@@ -268,13 +274,13 @@ class GasManager:
             proposal_txs = proposal_txs.union(set(tx_hashes[0]))
             order_txs = order_txs.union(set(tx_hashes[1]))
 
-        assert len(proposal_txs) + len(order_txs) == n_proposals + n_orders, f"expected to send in {n_proposals + n_orders} txns, but only have hashes for {len(len(proposal_txs) + len(order_txs))}"
+        assert (
+            len(proposal_txs) + len(order_txs) == n_proposals + n_orders
+        ), f"expected to send in {n_proposals + n_orders} txns, but only have hashes for {len(len(proposal_txs) + len(order_txs))}"
 
         # save the tx hashes for later where we will look at the block contents
         self.proposal_tx_hashes = proposal_txs
         self.order_tx_hashes = order_txs
-
-
 
     def assert_block_layout(self, max_orders_per_block=None, max_txn_per_block=None):
         """
@@ -290,34 +296,36 @@ class GasManager:
         have_proposals = len(self.proposal_tx_hashes) != 0
         if not (have_orders or have_proposals):
             assert False, f"checking block layout without sending any transactions, the test must have gone wrong"
-        
+
         # find the blocks all the default-gas transaction landed in
         proposal_heights = []
         if have_proposals:
-            proposal_heights = [int(tendermint.return_tm_details(t)['height']) for t in self.proposal_tx_hashes]
+            proposal_heights = [int(tendermint.return_tm_details(t)["height"]) for t in self.proposal_tx_hashes]
             logging.info(f"all proposals transactions fell between {min(proposal_heights)} and {max(proposal_heights)}")
 
         # find the blocks all our orders landed in
         order_heights = []
         if have_orders:
-            order_heights = [int(tendermint.return_tm_details(t)['height']) for t in self.order_tx_hashes]
+            order_heights = [int(tendermint.return_tm_details(t)["height"]) for t in self.order_tx_hashes]
             logging.info(f"all order transactions fell between {min(order_heights)} and {max(order_heights)}")
-
 
         if max_orders_per_block is not None:
 
-            fullest_block = 0 # the max number of orders we save in the fullest block had
+            fullest_block = 0  # the max number of orders we save in the fullest block had
             for block in set(order_heights):
                 n_orders = order_heights.count(block)
                 logging.info(f"block {block} contains {n_orders} limit orders")
-                assert order_heights.count(block) <= max_orders_per_block, f"expected max of {max_orders_per_block} order per block, but block {block} has {n_orders}"
+                assert (
+                    order_heights.count(block) <= max_orders_per_block
+                ), f"expected max of {max_orders_per_block} order per block, but block {block} has {n_orders}"
 
                 if n_orders > fullest_block:
                     fullest_block = n_orders
 
-            # the test really should have been trying hard to fill the blocks and hit the limit so check we have at least one block that did reach max  
-            assert fullest_block == max_orders_per_block, f"max order per block is {max_orders_per_block}, but test only managed to fill a block with at most {fullest_block}"
-
+            # the test really should have been trying hard to fill the blocks and hit the limit so check we have at least one block that did reach max
+            assert (
+                fullest_block == max_orders_per_block
+            ), f"max order per block is {max_orders_per_block}, but test only managed to fill a block with at most {fullest_block}"
 
         if have_proposals and have_orders:
             # we sent them all in at the same time, make sure that they didn't hit block sequentially
@@ -326,24 +334,28 @@ class GasManager:
             shared_blocks = set(proposal_heights).intersection(set(order_heights))
             logging.info(f"block-heights containing both order and proposals: {shared_blocks}")
             assert len(shared_blocks) > 0, f"expected order and proposals to share block, but they did not"
-        
 
         if max_txn_per_block is not None:
-            
-            fullest_block = 0 # the number of transactions the fullest block had
-            first_block, last_block = min(proposal_heights+order_heights), max(proposal_heights+order_heights)
-            logging.info(f"checking that no blocks between {first_block} and {last_block} contained more than {max_txn_per_block} transactions")
+
+            fullest_block = 0  # the number of transactions the fullest block had
+            first_block, last_block = min(proposal_heights + order_heights), max(proposal_heights + order_heights)
+            logging.info(
+                f"checking that no blocks between {first_block} and {last_block} contained more than {max_txn_per_block} transactions"
+            )
             for block in range(first_block, last_block):
                 res = tendermint.block_details(block)
-                n_txns = len(res['block']['data']['txs'])
+                n_txns = len(res["block"]["data"]["txs"])
                 logging.info(f"block {block} has {n_txns} transactions")
-                assert n_txns <= max_txn_per_block, f"block {block} contained {n_txns} transaction when it should be capped at {max_txn_per_block}"
+                assert (
+                    n_txns <= max_txn_per_block
+                ), f"block {block} contained {n_txns} transaction when it should be capped at {max_txn_per_block}"
                 if n_txns > fullest_block:
                     fullest_block = n_txns
 
             # the test really should have been trying hard to fill the blocks and hit the limit so check we have at least one block that did reach max
-            assert fullest_block == max_txn_per_block, f"max txns per block is {max_txn_per_block}, but test only managed to fill a block with at most {fullest_block}"
-
+            assert (
+                fullest_block == max_txn_per_block
+            ), f"max txns per block is {max_txn_per_block}, but test only managed to fill a block with at most {fullest_block}"
 
 
 def deterministic_id(wallet_response):
@@ -352,7 +364,7 @@ def deterministic_id(wallet_response):
     """
     m = hashlib.sha3_256()
 
-    sig = wallet_response['tx']['signature']['value']
+    sig = wallet_response["tx"]["signature"]["value"]
     m.update(bytes.fromhex(sig))
     return m.digest().hex()
 
@@ -369,7 +381,7 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
     order_ids = []
     proposal_tx_hashes = []
     order_tx_hashes = []
-    
+
     # send the two transaction types in one after each other to ensure a good mix
     for i in range(0, max(n_proposals, n_orders)):
 
@@ -379,25 +391,24 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
             proposal = governMod.FreeFormProposal(context, sender, sender, closeTimeOffset=20, description="desc")
             proposal.propose(proposer=sender, submit_only=True)
             resp = proposal.wallet_response
-            assert 'txHash' in resp, f"proposal did not pass spam checks: {resp}"
+            assert "txHash" in resp, f"proposal did not pass spam checks: {resp}"
             proposal_ids.append(deterministic_id(resp))
-            proposal_tx_hashes.append(resp['txHash'])
-
+            proposal_tx_hashes.append(resp["txHash"])
 
         if i < n_orders:
             order = ordersMod.limit_order_submit(
-                                       context=context,
-                                       market=market_id,
-                                       side="Sell",
-                                       price="950",
-                                       trader=sender,
-                                       tforce= "GTC",
-                                       return_request_command=True)
+                context=context,
+                market=market_id,
+                side="Sell",
+                price="950",
+                trader=sender,
+                tforce="GTC",
+                return_request_command=True,
+            )
             resp = Wallet.wallet_sign_submit_txn_v2(settings.context, sender, order)
             assert "txHash" in resp
             order_ids.append(deterministic_id(resp))
-            order_tx_hashes.append(resp['txHash'])
-
+            order_tx_hashes.append(resp["txHash"])
 
     # now find everything we sent in the datanode so that we know it made it into a block
     for pid in proposal_ids:
@@ -416,41 +427,47 @@ def calculate_expected_order_gas():
     """
     logging.info("calculating expected gas for a limit order...")
     n_positions = 0
-    parties = networkMod.get_api_parties()['parties']
+    parties = networkMod.get_api_parties()["parties"]
     for p in parties:
-        pos = marketsTrading.get_positions(party=p['id'])
-        n_positions += len(pos['positions']['edges'])
+        pos = marketsTrading.get_positions(party=p["id"])
+        n_positions += len(pos["positions"]["edges"])
 
     n_lp_shapes = 0
-    markets = marketsTrading.list_markets()['markets']['edges']
-    for m in [e['node'] for e in markets]:
-        lps = marketsTrading.GetLiqProvOrders(settings.get_context(), marketId=m['id'])
-        for n in lps["liquidityProvisions"]['edges']:
-            lp = n['node']
-            n_lp_shapes += len(lp['sells'])
-            n_lp_shapes += len(lp['buys'])
-
+    markets = marketsTrading.list_markets()["markets"]["edges"]
+    for m in [e["node"] for e in markets]:
+        lps = marketsTrading.GetLiqProvOrders(settings.get_context(), marketId=m["id"])
+        for n in lps["liquidityProvisions"]["edges"]:
+            lp = n["node"]
+            n_lp_shapes += len(lp["sells"])
+            n_lp_shapes += len(lp["buys"])
 
     buy_levels = set()
     sell_levels = set()
     n_pegged_orders = 0
-    orders = ordersMod.GetOrdersByParty(None)['orders']
+    orders = ordersMod.GetOrdersByParty(None)["orders"]
     for o in orders:
 
-        if o['status'] != 'STATUS_ACTIVE':
+        if o["status"] != "STATUS_ACTIVE":
             continue
 
-        if o['side'] == "SIDE_BUY":
-            buy_levels.add(o['price'])
+        if o["side"] == "SIDE_BUY":
+            buy_levels.add(o["price"])
 
-        if o['side'] == "SIDE_SELL":
-            sell_levels.add(o['price'])
+        if o["side"] == "SIDE_SELL":
+            sell_levels.add(o["price"])
 
-        if o.get('peggedOrder'):
+        if o.get("peggedOrder"):
             n_pegged_orders += 1
 
-
-    expected_gas = 1 + (100 * n_lp_shapes) + (1 * n_positions) + (50 * n_pegged_orders) + (0.1 * (len(buy_levels) + len(sell_levels)))
+    expected_gas = (
+        1
+        + (100 * n_lp_shapes)
+        + (1 * n_positions)
+        + (50 * n_pegged_orders)
+        + (0.1 * (len(buy_levels) + len(sell_levels)))
+    )
     logging.info("gas = (100 * n_lp_shapes) + (1 * n_positions) + (50 * n_pegged_orders) + (0.1 + orderbook_levels)")
-    logging.info(f"{expected_gas} = (100 * {n_lp_shapes}) + (1 * {n_positions}) + (50 * {n_pegged_orders}) + (0.1 + {(len(buy_levels) + len(sell_levels))})")
+    logging.info(
+        f"{expected_gas} = (100 * {n_lp_shapes}) + (1 * {n_positions}) + (50 * {n_pegged_orders}) + (0.1 + {(len(buy_levels) + len(sell_levels))})"
+    )
     return math.floor(expected_gas)

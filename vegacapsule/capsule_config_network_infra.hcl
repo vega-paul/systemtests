@@ -34,6 +34,11 @@ EOT
   }
 
   pre_start {
+    exec_service "toxiproxy" {
+      cmd = "${network_home_path}/../toxiproxy"
+      args = ["-config", "${network_home_path}/../toxiproxy.json"]
+    }
+
     docker_service "ganache-1" {
       image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"

@@ -9,10 +9,15 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1700](https://github.com/vegaprotocol/system-tests/pull/1700) - Coverage for governance RSKM 008
+- [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066
+- [1570](https://github.com/vegaprotocol/system-tests/pull/1570) - Coverage for liq monitoring 009 010
+- [1673](https://github.com/vegaprotocol/system-tests/pull/1673) - Add MIT licence file
 - [1544](https://github.com/vegaprotocol/system-tests/pull/1544) - Coverage for `PLUP-004`, `PLUP-005`, `PLUP-026` and `PLUP-027`.
 - [1512](https://github.com/vegaprotocol/system-tests/pull/1512) - Coverage for `MATC-010` and `MATC-038`
 - [1499](https://github.com/vegaprotocol/system-tests/pull/1499) - Additional tests for MRKP
 - [1378](https://github.com/vegaprotocol/system-tests/pull/1378) - Streamline network start behaviour.
+- [1528](https://github.com/vegaprotocol/system-tests/pull/1528) - Add `toxiproxy` between core and data node
 - [1457](https://github.com/vegaprotocol/system-tests/pull/1457) - Additional tests for POSR
 - [1417](https://github.com/vegaprotocol/system-tests/pull/1417) - Delay network settings until after import time to avoid test hangs.
 - [1381](https://github.com/vegaprotocol/system-tests/pull/1381) - more coverage for 0011MARA
@@ -23,6 +28,7 @@
 - [1259](https://github.com/vegaprotocol/system-tests/pull/1259) - Tests for batch market instructions
 - [1332](https://github.com/vegaprotocol/system-tests/pull/1332) - Extra checkpoint test.
 - [1299](https://github.com/vegaprotocol/system-tests/pull/1299) - Additional tests for proposals
+- [563](https://github.com/vegaprotocol/system-tests/issues/563) - Test that collateral movement generates ledger events `0005-COLL-001`
 - [1243](https://github.com/vegaprotocol/system-tests/pull/1243) - Tests for rewards
 - [1173](https://github.com/vegaprotocol/system-tests/pull/1173) - Extra test for snapshots after checkpoint
 - [1163](https://github.com/vegaprotocol/system-tests/pull/1163) - Additional tests for AMND
@@ -81,6 +87,9 @@
 - [1423](https://github.com/vegaprotocol/system-tests/pull/1423) - Added cover for `0043-MKTL-003`
 - [1430](https://github.com/vegaprotocol/system-tests/issues/1430) - Add cover for `0048-DSRI-013` and `0048-DSRI-014`
 - [1515](https://github.com/vegaprotocol/system-tests/issues/1515) - Add cover for `0076-DANO-016` and `0076-DANO-017`
+- [1596](https://github.com/vegaprotocol/system-tests/issues/1596) - Add test for panic caused when terminating a market in proposed state
+- [1585](https://github.com/vegaprotocol/system-tests/issues/1585) - Add cover for `0061-REWP-010` and `0061-REWP-011`
+- [1609](https://github.com/vegaprotocol/system-tests/issues/1609) - Add cover for `0057-TRAN-059`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 
 ### 🔨 Chores
@@ -117,6 +126,8 @@
 - [1112](https://github.com/vegaprotocol/system-tests/pull/1123) - fix: adding test for `rest apis`
 - [1113](https://github.com/vegaprotocol/system-tests/pull/1113) - fix: split liquidity provision from proposal 
 - [1137](https://github.com/vegaprotocol/system-tests/pull/1137) - fix: additional tests for validator weights `0066-VALW-006, 0066-VALW-007, 0066-VALW-008, 0066-VALW-009` 
+- [1554](https://github.com/vegaprotocol/system-tests/pull/1554) - fix: Support for new market submission field `lp_price-range`
+- [1554](https://github.com/vegaprotocol/system-tests/pull/1679) - fix: Rename decentralised history  to network history
 
 ### Tests
 - [992](https://github.com/vegaprotocol/system-tests/pull/992) - Add test coverage for `0027-assp-asset_proposal.md` and `0031-ETHB-ethereum_bridge_spec.md`
@@ -180,4 +191,12 @@
 - [1489](https://github.com/vegaprotocol/system-tests/pull/1489) - Tests for `0024-OSTA-order_status.md`
 - [1501](https://github.com/vegaprotocol/system-tests/pull/1501) - Additional tests for `0024-OSTA-order_status.md`
 - [1527](https://github.com/vegaprotocol/system-tests/pull/1501) - Tests for `0013-ACCT-accounts.md`
+- [1533](https://github.com/vegaprotocol/system-tests/pull/1533) - Tests for `0054-NETP-network-parameters.md`
+- [1548](https://github.com/vegaprotocol/system-tests/pull/1548) - Additional tests for `0073-LIMN-limited_network_life.md`
+- [1558](https://github.com/vegaprotocol/system-tests/pull/1558) - Fix for failing spam tests.
+- [1602](https://github.com/vegaprotocol/system-tests/pull/1602) - Fix for failing spam test `test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off`.
+- [1621](https://github.com/vegaprotocol/system-tests/pull/1621) - Tests for `0054-NETP-006`
+- [1634](https://github.com/vegaprotocol/system-tests/pull/1634) - Tests for `0054-NETP-005`
+- [1634](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
+- [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
 

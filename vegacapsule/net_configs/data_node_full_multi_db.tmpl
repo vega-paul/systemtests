@@ -8,11 +8,17 @@ GatewayEnabled = true
     Port = 5532
     UseTransactions = true
     Username = "vega"
+    MaxConnPoolSize = 20
 
 [API]
   Level = "Info"
   Port = 3{{ printf "%02d" .NodeNumber }}7
   CoreNodeGRPCPort = 3{{ printf "%02d" .NodeNumber }}2
+
+
+[Admin]
+    [Admin.Server]
+      SocketPath = "{{.NodeHomeDir}}/datanode.sock"
 
 [Pprof]
   Level = "Info"
@@ -39,24 +45,24 @@ GatewayEnabled = true
   UseEventFile = false
   PanicOnError = false
   [Broker.SocketConfig]
-    Port = 3{{ printf "%02d" .NodeNumber }}5
+    Port = 33{{ printf "%02d" .NodeNumber }}5
 
-[DeHistory]
+[NetworkHistory]
   Level = "Debug"
   Enabled = true
   WipeOnStartup = true
   AddSnapshotsToStore = true
   AddSnapshotsInterval = "5s"
-  [DeHistory.Initialise]
+  [NetworkHistory.Initialise]
     GrpcAPIPorts = [ 3027, 3037, 3047, 3057, 3067, 3077, 3087, 3097, 3107, 3117]
     MinimumBlockCount = 157
     TimeOut = "5m0s"
     ToSegment = ""
-  [DeHistory.Store]
+  [NetworkHistory.Store]
     UseIpfsDefaultPeers = false
-    PeerID = "{{.GetDehistoryPeerID .NodeNumber}}"
-    PrivKey = "{{.GetDehistoryPrivKey .NodeNumber}}"
-    
+    PeerID = "{{.GetNetworkHistoryPeerID .NodeNumber}}"
+    PrivKey = "{{.GetNetworkHistoryPrivKey .NodeNumber}}"
+
     BootstrapPeers = [{{- range $i, $peer := .IPSFPeers -}}
       {{- if ne $i 0 }},{{end -}}
       "/ip4/127.0.0.1/tcp/{{add 400 $peer.Index}}5/ipfs/{{ $peer.ID }}"
@@ -66,6 +72,6 @@ GatewayEnabled = true
     StartWebUI = false
     WebUIPort = {{add 500 .NodeNumber}}5
     SwarmKeyOverride = "{{ .NodeSet.DataNode.UniqueSwarmKey }}"
-  [DeHistory.Snapshot]
+  [NetworkHistory.Snapshot]
     PanicOnSnapshotCreationError = true
     WaitForCreationLockTimeout = "1h"

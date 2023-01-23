@@ -30,11 +30,14 @@ good_pass = None
 
 
 pytest.fixture(scope="session", autouse=True)
+
+
 def sanity_tests_session_setup():
     global good_pass
     # This fixture can only run after the URLs are available. Many tests use the module-level-defined param.
     # TODO: Rework so that they grab it a more sensible way.
     good_pass = get_base_url["walletpass"]
+
 
 def pytest_namespace():
     return {"AssetID": None, "MarketID": None}
@@ -63,7 +66,6 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module", autouse=True)
-
 async def createWallets_topUpAccounts(
     grpc_stub_trd,
     wallet_create_auth,
@@ -74,7 +76,7 @@ async def createWallets_topUpAccounts(
     GetERC20AssetId,
 ):
     for trader in traders:
-        pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+        pubKey = walletsMod.wallet_create_auth(trader, good_pass)
         context["pubkeys"][trader] = pubKey
         # astsMod.DepositAsset(context,partyId=trader,
         #              pubKey=pubKey,
@@ -99,7 +101,7 @@ async def createWallets_topUpAccounts(
     #     assetId=context["AssetID"], ebustmout=615)
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 @pytest.mark.staging
 def test_NewMarketProposal(
     wallet_create_auth,
@@ -117,7 +119,7 @@ def test_NewMarketProposal(
     """
     assetId = GetERC20AssetId("tBTC")
     ref = utils.stringRand(15)
-    pubKey  = walletsMod.wallet_create_auth("tamlyn1", "123")
+    pubKey = walletsMod.wallet_create_auth("tamlyn1", "123")
     context["pubkeys"][ref] = pubKey
 
     prepare_submit_new_market_proposal(ref, pubKey, assetId, cmtAmnt, fee, sells, buys)
@@ -132,7 +134,7 @@ def test_NewMarketProposal(
     assert r.json()["data"]["proposal"]["state"] == "Passed"
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 def test_LimitGTCAboveMark(
     find_and_verify_order_event,
     limit_order_submit,
@@ -141,7 +143,8 @@ def test_LimitGTCAboveMark(
     mprice = marketsTrading.GetMarkPrice(context["MarketID"])
     print(mprice)
     newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=newPrice,
@@ -149,7 +152,8 @@ def test_LimitGTCAboveMark(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    assert ordersMod.find_and_verify_order_event(context,
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=5,
@@ -167,7 +171,7 @@ Order is received on the stream.
 """
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 def test_LimitGTCBelowMark(
     find_and_verify_order_event,
     limit_order_submit,
@@ -176,7 +180,8 @@ def test_LimitGTCBelowMark(
     mprice = marketsTrading.GetMarkPrice(context["MarketID"])
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=newPrice,
@@ -184,7 +189,8 @@ def test_LimitGTCBelowMark(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    assert ordersMod.find_and_verify_order_event(context,
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=5,
@@ -208,7 +214,8 @@ User submits IOC and FOK Market order.
     indirect=True,
 )
 def test_MarketOrderSubmissions(market_order_submit, order_param):
-    ordersMod.market_order_submit(context,
+    ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -224,12 +231,12 @@ Result: Order has a new Price
 """
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 def test_PriceOrderAmendment(
     find_and_verify_order_event,
     limit_order_submit,
     amend_order,
-    Get_Order_ById,
+    get_order_by_id,
     Verify_Order,
     GetMarkPrice,
 ):
@@ -237,7 +244,8 @@ def test_PriceOrderAmendment(
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
     amendPrice = int(mprice) - int("2".ljust(len(mprice), "0"))
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=newPrice,
@@ -245,7 +253,8 @@ def test_PriceOrderAmendment(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=1,
@@ -255,14 +264,16 @@ def test_PriceOrderAmendment(
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ord_id,
         price=amendPrice,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=1,
@@ -274,8 +285,9 @@ def test_PriceOrderAmendment(
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -295,14 +307,13 @@ Result: Order has a status of Cancelled
 """
 
 
-@pytest.mark.skip(reason='sanity')
-def test_OrderCancellation(
-    find_and_verify_order_event, limit_order_submit, cancel_order, GetMarkPrice
-):
+@pytest.mark.skip(reason="sanity")
+def test_OrderCancellation(find_and_verify_order_event, limit_order_submit, cancel_order, GetMarkPrice):
     mprice = marketsTrading.GetMarkPrice(context["MarketID"])
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=newPrice,
@@ -311,7 +322,8 @@ def test_OrderCancellation(
         tforce="GTT",
         expireInSecs=120,
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=1,
@@ -321,8 +333,9 @@ def test_OrderCancellation(
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][4], orderId=ordId)
-    assert ordersMod.find_and_verify_order_event(context,
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][4], orderId=ordId)
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=1,
@@ -334,9 +347,8 @@ def test_OrderCancellation(
     )
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 @pytest.mark.open
-
 async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
     """
     Orders during the Opening Auctions that have
@@ -344,7 +356,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
     """
     start = time.time()
     while time.time() - start <= 360:
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(1, 6),
             price=random.randint(4000, 13000),
@@ -352,7 +365,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][0],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(1, 6),
             side="Sell",
@@ -361,7 +375,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             tforce="GFA",
         )
 
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(1000, 1500),
@@ -369,7 +384,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][0],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(4000, 5000),
@@ -377,7 +393,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][3],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(2000, 3000),
@@ -385,7 +402,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][2],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(100, 500),
             price=random.randint(1500, 2000),
@@ -393,7 +411,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][4],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(2000, 3000),
@@ -401,7 +420,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][2],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(1000, 1500),
@@ -409,7 +429,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][3],
             tforce="GFA",
         )
-        ordersMod.pegged_order_submit(context,
+        ordersMod.pegged_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             side="Buy",
@@ -418,7 +439,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             pegRef="bestBidPrice",
             pegOffset=random.randint(1000, 1500) * -1,
         )
-        ordersMod.pegged_order_submit(context,
+        ordersMod.pegged_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             side="Sell",
@@ -427,7 +449,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             pegRef="bestOfferPrice",
             pegOffset=random.randint(1000, 1500),
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(4000, 8000),
@@ -435,7 +458,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][6],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(2000, 11000),
@@ -443,7 +467,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             trader=context["traders"][7],
             tforce="GFA",
         )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=random.randint(10, 50),
             price=random.randint(5000, 10000),
@@ -452,7 +477,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
             tforce="GFA",
         )
         time.sleep(0.5)
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=random.randint(1000, 5000),
         side="Buy",
@@ -460,7 +486,8 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
         trader=context["traders"][0],
         tforce="GFN",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=random.randint(1000, 5000),
         side="Sell",
@@ -470,14 +497,13 @@ async def test_OpenAuction_Orders(limit_order_submit, pegged_order_submit):
     )
 
 
-@pytest.mark.skip(reason='sanity')
+@pytest.mark.skip(reason="sanity")
 @pytest.mark.stag
 def test_PeggedSubmit(grpc_stub_trd_data, limit_order_submit, pegged_order_submit):
-    context["pubkeys"][
-        "djordje"
-    ] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
+    context["pubkeys"]["djordje"] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
     for i in range(25):
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market="1F0BB6EB5703B099",
             size=random.randint(500, 1050),
             price=random.randint(4100, 4200),

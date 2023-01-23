@@ -1,7 +1,7 @@
 vega_binary_path         = "vega"
 vega_capsule_binary_path = "vegacapsule"
 
-network "vega-mainnet-0009" {
+network "vega-mainnet" {
   ethereum {
     chain_id   = "1"
     network_id = "1"
@@ -45,13 +45,15 @@ EOT
         POSTGRES_DB="vega"
       }
       static_port {
-        value = 5432
+        value = 5532
         to = 5432
       }
       resources {
         cpu = 1000
         memory = 2048
       }
+      
+      volume_mounts = ["${network_home_path}:${network_home_path}"]
       auth_soft_fail = true
     }
   }

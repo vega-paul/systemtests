@@ -1,4 +1,3 @@
-
 import urllib.parse
 import grpc
 import logging
@@ -17,12 +16,12 @@ from gql.transport.aiohttp import AIOHTTPTransport
 import gql.transport.exceptions as gqlExceptions
 
 from modules.utils import utils
+from copy import deepcopy
 
 api = None
 
 
 class API:
-
     def __init__(self):
         assert api is None, "Please call apiMod.get_api() to get the current API instance, or create if necessary"
         self.core_channel = None
@@ -78,7 +77,8 @@ class API:
             grpc.channel_ready_future(self.data_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit(1)
 
     def open_v2_data_channel(self):
@@ -88,7 +88,8 @@ class API:
             grpc.channel_ready_future(self.data_channel_v2).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to data node at: {get_base_url()['data_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit(1)
 
     def open_core_channel(self):
@@ -98,7 +99,8 @@ class API:
             grpc.channel_ready_future(self.core_channel).result(timeout=10)
         except grpc.FutureTimeoutError as future_error:
             logging.exception(
-                f"Failed to connect to core node at: {get_base_url()['core_grpc_node']}. Was this the IP/port you meant?")
+                f"Failed to connect to core node at: {get_base_url()['core_grpc_node']}. Was this the IP/port you meant?"
+            )
             sys.exit("Error connecting to server")
 
     def refresh_channels(self):
@@ -148,41 +150,55 @@ class API:
             result = client.execute(query, variable_values=input_params)
         except gqlExceptions.TransportQueryError as error:
             logging.info(f"Error details {error}")
-            result = "Error - " + error.errors[0]["message"]
+            result = "Error - " + str(error)
 
         if restored_datanode is not None:
             logging.info(
-                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+            )
             try:
                 result_restored_node = restored_client.execute(query, variable_values=input_params)
             except gqlExceptions.TransportQueryError as error:
                 logging.info(f"Error details {error}")
-                result_restored_node = "Error - " + error.errors[0]["message"]
+                result_restored_node = "Error - " + str(error)
 
+            data_mismatch = False
             if result != result_restored_node:
-                logging.info(f"Query is {input_query} Source Datanode Result {result}, Restored Datanode Result {result_restored_node}")
-                logging.info(f"***** Data Mismatch *****")
-                logging.info(f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
+                logging.info(f"***** Data Before Cleanup *****")
+                logging.info(
+                    f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+                )
                 logging.info(f"Query = {input_query}")
                 logging.info(f"Source Data = {result}")
                 logging.info(f"Restor Data = {result_restored_node}")
-                logging.info(f"***** Data Mismatch End *****")
-                # if "markets" in result:
-                #     for result_restored in result_restored_node["markets"]:
-                #         assert result_restored in result["markets"]
-                # if "party" in result:
-                #     for order in result_restored_node["party"]["ordersConnection"]["edges"]:
-                #         assert order in result["party"]["ordersConnection"]["edges"]
+                logging.info(f"***** Data Before Cleanup End *****")
+                if "Error - " not in result and "Error - " not in result_restored_node:
+                    logging.info(f"***** Calling Data Check Function *****")
+                    data_mismatch = check_datanode_data_mismatches(
+                        query=input_query, source_data=result, restored_data=result_restored_node
+                    )
             else:
-                assert result == result_restored_node, f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+                assert (
+                    result == result_restored_node
+                ), f"Data Mismatch between datanodes - Actual {result}, Restored {result_restored_node}"
+
+            if data_mismatch:
+                logging.info(f"***** Data Mismatch *****")
+            else:
                 logging.info(f"***** Data Match *****")
-                logging.info(f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}")
-                logging.info(f"Query = {input_query}")
-                logging.info(f"Source Data = {result}")
-                logging.info(f"Restor Data = {result_restored_node}")
+
+            logging.info(
+                f"Source datanode is {get_base_url()['data_gql_node']} Restored datanode is {restored_datanode}"
+            )
+            logging.info(f"Query = {input_query}")
+            logging.info(f"Source Data = {result}")
+            logging.info(f"Restor Data = {result_restored_node}")
+
+            if data_mismatch:
+                logging.info(f"***** Data Mismatch End *****")
+            else:
                 logging.info(f"***** Data Match End *****")
 
-        logging.info(f"Query Result with new library is {result}")
         return result
 
     def execute_graphql_subscription(subscription=None):
@@ -214,7 +230,7 @@ class API:
         bindings_url = f"https://raw.github.com/vegaprotocol/vega/develop/protos/sources/data-node/{yaml_file}"
         req = requests.get(bindings_url)
         if req.status_code == 200:
-            with open(f"{yaml_loc}{yaml_file}", 'w') as bindings_to_write:
+            with open(f"{yaml_loc}{yaml_file}", "w") as bindings_to_write:
                 bindings_to_write.write(req.text)
             logging.info(f"Written new {bindings_url} locally for tests")
         else:
@@ -224,12 +240,13 @@ class API:
         self.fetch_latest_rest_bindings_file(yaml_loc, yaml_file)
         with open(yaml_loc + yaml_file) as file:
             rest_bindings = yaml.load(file, Loader=yaml.FullLoader)
-            logging.info(f'{rest_bindings=}')
+            logging.info(f"{rest_bindings=}")
         selectors = {}
         for item in rest_bindings.get("http").get("rules"):
             selectors[item.get("selector")] = item.get("get")
 
         return selectors
+
 
 def get_api():
     """Return a single instance of the API so that we can refresh channels from all modules at once."""
@@ -246,7 +263,7 @@ def get_graphql_queries_from_file():
     # A copy of that file is available in the below location
     # That file is read and then massaged to separate out the individual graphql queries
 
-    graphql_file = f'{ROOT_DIR}/tests/API/queries.graphql'
+    graphql_file = f"{ROOT_DIR}/tests/API/queries.graphql"
     graphql_queries = ""
     f = open(graphql_file, "r")
     for x in f:
@@ -259,21 +276,36 @@ def get_graphql_queries_from_file():
     graphql_queries = graphql_queries.replace("settlementPriceProperty", "settlementDataProperty")
     graphql_queries = graphql_queries.replace("\n", "")
     graphql_queries = graphql_queries.replace(" timestamp ", " ")
+    graphql_queries = graphql_queries.replace(" vegaTime ", " ")
     graphql_queries = graphql_queries.replace("epoch { id }", " ")
+    graphql_queries = graphql_queries.replace(" blockDuration ", " ")
     graphql_queries = graphql_queries.replace("subscription", "query subscription")
     graphql_queries = graphql_queries.replace("fragment", "query fragment")
     graphql_queries = " ".join(graphql_queries.split())
     # TODO: To be deleted once the front end query is updated
-    graphql_queries = graphql_queries.replace("query ExplorerAsset($id: ID!) { asset(id: $id)",
-                                              "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)")
-    graphql_queries = graphql_queries.replace("query ExplorerMarket($id: ID!) { market(id: $id)",
-                                              "query ExplorerMarket($marketId: ID!) { market(id: $marketId)")
-    graphql_queries = graphql_queries.replace("query ExplorerNode($id: ID!) { node(id: $id)",
-                                              "query ExplorerNode($nodeId: ID!) { node(id: $nodeId)")
-    graphql_queries = graphql_queries.replace("query ExplorerNodeVote($id: ID!) { withdrawal(id: $id)",
-                                              "query ExplorerNodeVote($nodeId: ID!) { withdrawal(id: $withdrawalId)")
-    graphql_queries = graphql_queries.replace("deposit(id: $id) ",
-                                              "deposit(id: $depositId) ")
+    graphql_queries = graphql_queries.replace(
+        "assetSource amount nonce signatures targetAddress expiry creation",
+        "assetSource amount nonce signatures targetAddress creation",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerAsset($id: ID!) { asset(id: $id)", "query ExplorerAsset($assetId: ID!) { asset(id: $assetId)"
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerMarket($id: ID!) { market(id: $id)",
+        "query ExplorerMarket($marketId: ID!) { market(id: $marketId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerNode($id: ID!) { node(id: $id)", "query ExplorerNode($nodeId: ID!) { node(id: $nodeId)"
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerNodeVote($id: ID!) { withdrawal(id: $id)",
+        "query ExplorerNodeVote($withdrawalId: ID!, $depositId: ID!) { withdrawal(id: $withdrawalId)",
+    )
+    graphql_queries = graphql_queries.replace("deposit(id: $id) ", "deposit(id: $depositId) ")
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerWithdrawal($id: ID!) { withdrawal(id: $id)",
+        "query ExplorerWithdrawalNew($withdrawalId: ID!) { withdrawal(id: $withdrawalId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -314,8 +346,8 @@ def get_graphql_fragment(fragment_name=None):
 def append_graphql_fragment_with_query(query=None):
     fragment_name = ""
     fragment_list = []
+    fragment = query.split("...")
     for fragment_count in range(query.count("...")):
-        fragment = query.split("...")
         if fragment[fragment_count + 1][0] != " ":
             fragment_name = fragment[fragment_count + 1].split(" ")[0]
 
@@ -329,14 +361,13 @@ def append_graphql_fragment_with_query(query=None):
 
 
 def get_graphlql_input_parameters(context=None):
-    # Set the input parameters required to run the graphql queries
-    node_details = utils.networkMod.get_node_details()
-    for n in node_details:
-        n_id = n["id"]
-        break
-
-    input_params = {"partyId": context["valid_proposer"][0][1], "marketId": context["MarketID"],
-                    "assetId": context["AssetID"], "proposalId": context["MarketID"], "nodeId": n_id}
+    input_params = {
+        "partyId": context["valid_proposer"][0][1],
+        "marketId": context["MarketID"],
+        "assetId": context["AssetID"],
+        "proposalId": context["MarketID"],
+        "orderId": context["order_id"],
+    }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
     return input_params
@@ -346,21 +377,24 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
     # List of some dummy values for graphql input parameters
     if input_param_values is None:
         input_param_values = {
-                                "partyId": "SomePartyID",
-                                "marketId": "SomeMarketID",
-                                "proposalId": "SomeProposalID",
-                                "assetId": "SomeAssetID",
-                                "withdrawalId": "SomeWDID",
-                                "CandleSince": "2022-04-13T14:34:23.111142Z",
-                                "interval": "INTERVAL_I1M",
-                                "since": "2022-04-13T14:34:23.111142Z",
-                                "key": "governance.proposal.asset.maxClose",
-                                "size": "1",
-                                "side": "SIDE_BUY",
-                                "timeInForce": "TIME_IN_FORCE_GTC",
-                                "type": "TYPE_LIMIT",
-                                "price": "100",
-                                "nodeId": "SomeNodeID",
+            "partyId": "SomePartyID",
+            "marketId": "SomeMarketID",
+            "proposalId": "SomeProposalID",
+            "assetId": "SomeAssetID",
+            "withdrawalId": "SomeWDID",
+            "depositId": "SomeDepositID",
+            "CandleSince": "2022-04-13T14:34:23.111142Z",
+            "interval": "INTERVAL_I1M",
+            "since": "2022-04-13T14:34:23.111142Z",
+            "key": "governance.proposal.asset.maxClose",
+            "size": "1",
+            "side": "SIDE_BUY",
+            "timeInForce": "TIME_IN_FORCE_GTC",
+            "type": "TYPE_LIMIT",
+            "price": "100",
+            "nodeId": "SomeNodeID",
+            "orderId": "SomeOrderID",
+            "proposalType": "TYPE_NEW_MARKET",
         }
 
     if param_dict is not None:
@@ -368,19 +402,241 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
     else:
         update_param = {param_key: param_value}
         input_param_values.update(update_param)
+
+    # Provide a default node ID in the parameters if none is specified
+    if input_param_values["nodeId"] == "SomeNodeID":
+        node_details = utils.networkMod.get_node_details()
+        for n in node_details:
+            input_param_values["nodeId"] = n["id"]
+            break
     return input_param_values
 
 
 def execute_graphql_queries(query_list=None, input_params=None, assert_data=True):
     input_param_values = get_graphql_input_param_values(param_dict=input_params)
     # Retrieve the latest frontend graphql queries
-    try:
-        utils.fetch_latest_fe_graphql_queries_file()
-    except Exception:
-        assert False, "Failed to fetch latest graphql queries file"
+    utils.fetch_latest_fe_graphql_queries_file()
 
     for query_name in query_list:
         graphql_query = get_graphql_query_by_name(query_name=query_name)
         resp = API.execute_graphql_query(query=graphql_query, input_params=input_param_values)
         if assert_data:
             assert "Error" not in resp, f"Graphql query {graphql_query} not returning valid data, response is {resp}"
+
+
+def execute_and_compare_graphql_query_results(
+    query=None, input_params=None, restored_datanode_client=None, assert_data_match=False, assert_data_mismatch=False
+):
+    golden_node_result = API.execute_graphql_query(query=query)
+    restored_node_result = API.execute_graphql_query(query=query, client=restored_datanode_client)
+    if assert_data_match:
+        # The order of the data might be different , so check existence each record in restored result from source
+        query_conn = query.split(" {")[1]
+        for data in golden_node_result[query_conn]["edges"]:
+            if data in restored_node_result[query_conn]["edges"]:
+                logging.info(f"Data {data} - match found in source data result")
+            else:
+                assert False, f"Expected data {data} - NOT found in source result {golden_node_result}"
+
+    if assert_data_mismatch:
+        assert golden_node_result != restored_node_result
+
+    return golden_node_result, restored_node_result
+
+
+# TODO: Asserts in the below function have been commented and instead if loop comparisions are used
+# This is due to this issue https://github.com/vegaprotocol/vega/issues/7112
+# Once the above issue is resolved , the asserts can be switched ON
+# Also, switching off the asserts runs through all the graphql queries and will expose all of the data mismatches
+# instead of the test failing at the first data msmatch
+def check_datanode_data_mismatches(query=None, source_data=None, restored_data=None):
+    data_mismatch = True
+    # If the restored data node doesn't have all the history data , then it's possible that the data will mismatch
+    # However we can assert that the data in the restored datanode is a subset of the data in the source node
+    if "query LedgerEntries" in query:
+        if restored_data["ledgerEntries"]["edges"] != []:
+            for data in restored_data["ledgerEntries"]["edges"]:
+                # assert data in source_data["ledgerEntries"]["edges"]
+                if data in source_data["ledgerEntries"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
+
+    if "query Stats" in query or "query Statistics" in query:
+        assert (
+            abs(int(source_data["statistics"]["blockHeight"]) - int(restored_data["statistics"]["blockHeight"])) < 5
+        ), "Datanode blockheights are far apart"
+        # It is possible that the data in the datanodes are slightly behind each other
+        # So remove the blockHeight and blockDuration elements from the results and compare the remaining data
+        del source_data["statistics"]["blockHeight"]
+        del restored_data["statistics"]["blockHeight"]
+        if source_data == restored_data:
+            data_mismatch = False
+        else:
+            data_mismatch = True
+            return data_mismatch
+
+    if "query Deposits" in query:
+        if restored_data["party"]["depositsConnection"]["edges"] is not None:
+            for deposit in restored_data["party"]["depositsConnection"]["edges"]:
+                # assert deposit in source_data["party"]["depositsConnection"]["edges"]
+                if deposit in source_data["party"]["depositsConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            if restored_data["party"]["id"] == source_data["party"]["id"]:
+                data_mismatch = False
+            else:
+                data_mismatch = True
+                return data_mismatch
+
+    if "query MarketsCandles" in query or "query MarketCandles" in query:
+        for market in restored_data["marketsConnection"]["edges"]:
+            if market["node"]["candlesConnection"]["edges"] is not None:
+                if market in source_data["marketsConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+            else:
+                data_mismatch = False
+        return data_mismatch
+
+    if "query ExplorerMarkets" in query:
+        for market in restored_data["marketsConnection"]["edges"]:
+            # assert market in source_data["marketsConnection"]["edges"]
+            if market in source_data["marketsConnection"]["edges"]:
+                data_mismatch = False
+            else:
+                logging.info(f"MISMATCH for {market}")
+                del market["node"]["data"]["auctionEnd"]
+                source_data_temp = deepcopy(source_data)
+                for i in range(len(source_data_temp["marketsConnection"]["edges"])):
+                    del source_data_temp["marketsConnection"]["edges"][i]["node"]["data"]["auctionEnd"]
+                if market in source_data_temp["marketsConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    logging.info(f"MISMATCH even after cleanup for {market}")
+                    data_mismatch = True
+                    return data_mismatch
+
+    if "query ProposalMarketsQuery" in query:
+        for market in restored_data["marketsConnection"]["edges"]:
+            if market in source_data["marketsConnection"]["edges"]:
+                data_mismatch = False
+            else:
+                logging.info(f"ProposalMarketsQuery - Match NOT found for {market}")
+                data_mismatch = True
+                return data_mismatch
+
+    if "query Candles" in query:
+        if restored_data["market"] == source_data["market"]:
+            data_mismatch = False
+        else:
+            del restored_data["market"]["candlesConnection"]
+            del source_data["market"]["candlesConnection"]
+            if restored_data["market"] == source_data["market"]:
+                data_mismatch = False
+            else:
+                logging.info(f"query Candles - Match NOT found for {restored_data['market']}")
+                data_mismatch = True
+                return data_mismatch
+
+    if "query LiquidityProvisionMarkets" in query:
+        for liq_provision in restored_data["marketsConnection"]["edges"]:
+            if liq_provision in source_data["marketsConnection"]["edges"]:
+                data_mismatch = False
+            else:
+                data_mismatch = True
+                return data_mismatch
+
+    if "query MarketInfo" in query:
+        del restored_data["market"]["candlesConnection"]
+        del restored_data["market"]["depth"]["lastTrade"]
+        del source_data["market"]["candlesConnection"]
+        del source_data["market"]["depth"]["lastTrade"]
+        if restored_data == source_data:
+            data_mismatch = False
+        else:
+            logging.info(f"query MarketInfo - Match NOT found for {restored_data['market']}")
+            data_mismatch = True
+            return data_mismatch
+
+    if "query MarketsData" in query or "query Markets " in query:
+        for market in restored_data["marketsConnection"]["edges"]:
+            if market in source_data["marketsConnection"]["edges"]:
+                data_mismatch = False
+            else:
+                data_mismatch = True
+                return data_mismatch
+
+    if "query Market(" in query:
+        del restored_data["market"]["depth"]["lastTrade"]
+        del source_data["market"]["depth"]["lastTrade"]
+        if restored_data == source_data:
+            data_mismatch = False
+        else:
+            data_mismatch = True
+            return data_mismatch
+
+    if "query Orders" in query:
+        if restored_data["party"]["ordersConnection"]["edges"] is not None:
+            for order in restored_data["party"]["ordersConnection"]["edges"]:
+                if order in source_data["party"]["ordersConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            if restored_data["party"]["id"] == source_data["party"]["id"]:
+                data_mismatch = False
+            else:
+                data_mismatch = True
+                return data_mismatch
+
+    if "query Trades" in query:
+        if restored_data["market"]["tradesConnection"]["edges"]:
+            for order in restored_data["market"]["tradesConnection"]["edges"]:
+                if order in source_data["market"]["tradesConnection"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            if restored_data["market"]["id"] == source_data["market"]["id"]:
+                data_mismatch = False
+            else:
+                data_mismatch = True
+                return data_mismatch
+
+    if "query AccountHistory" in query:
+        if restored_data["balanceChanges"]["edges"] != []:
+            for balance_change in restored_data["balanceChanges"]["edges"]:
+                if balance_change in source_data["balanceChanges"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
+
+    if "query AccountsWithBalance" in query:
+        if restored_data["balanceChanges"]["edges"] != []:
+            for balance_change in restored_data["balanceChanges"]["edges"]:
+                if balance_change in source_data["balanceChanges"]["edges"]:
+                    data_mismatch = False
+                else:
+                    data_mismatch = True
+                    return data_mismatch
+        else:
+            data_mismatch = False
+            return data_mismatch
+
+    return data_mismatch

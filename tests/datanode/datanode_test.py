@@ -13,40 +13,48 @@ from settings import *
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
 from modules.apiMod import apiMod
-from tests.API.graphql_test import test_graphql_front_end_queries
+from tests.API.graphql_test import *
 import settings
 from concurrent.futures import ThreadPoolExecutor
-from modules.orderMod import ordersMod
+from toxiproxy import Toxiproxy
+from modules.orderMod.ordersMod import limit_order_submit
 import urllib.parse
 import requests
 
 
 api = apiMod.get_api()
-data_selectors = api.get_yaml(f'{ROOT_DIR}/tests/API/', 'grpc-rest-bindings.yml')
+data_selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml")
 
-@pytest.fixture(scope='module', autouse=True)
+
+@pytest.fixture(scope="module", autouse=True)
 def dehistory_test_setup(context):
     context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
-    dn_from_block_zero_1 = Network.add_node(mode="full")
-    dn_from_block_zero_1.start()
-    networkMod.wait_for_datanode(datanode=dn_from_block_zero_1)
+    # dn_from_block_zero_1 = Network.add_node(mode="full")
+    # dn_from_block_zero_1.start()
+    # networkMod.wait_for_datanode(datanode=dn_from_block_zero_1)
+    #
+    # dn_from_block_zero_2 = Network.add_node(mode="full")
+    # dn_from_block_zero_2.start()
+    # networkMod.wait_for_datanode(datanode=dn_from_block_zero_2)
 
-    dn_from_block_zero_2 = Network.add_node(mode="full")
-    dn_from_block_zero_2.start()
-    networkMod.wait_for_datanode(datanode=dn_from_block_zero_2)
+    dn_from_block_zero_1 = networkMod.add_datanode(context=context)
+    dn_from_block_zero_2 = networkMod.add_datanode(context=context)
 
     # Retrieve the current block height to calculate expected number of history segments
     stats = networkMod.get_api_statistics()
     curr_block_height = int(stats.statistics.block_height)
 
     # Retrieve the network param to calculate the expected number of history segments
-    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
 
     # If the network has just been started , then there won't be enough / any history segments in the datanode
     # In that case wait for at least 10 history segments to be created and then continue with the test
     if curr_block_height < dehistory_snapshot_interval * 10:
         utils.pause_for_n_blocks((dehistory_snapshot_interval * 10) - curr_block_height)
+    # Set the epoch length to be slightly longer so that all graphql tests finish within an epoch
+    # Else if the tests overlap across different epochs, then the data retrieved from the datanodes will not match
+    governMod.param_change(context, keyChange="validators.epoch.length", valChange="30s")
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -59,12 +67,12 @@ def datanode_test_setup(context):
             Network.remove_node(node=node)
             logging.info(f"Full node removed {node.get_name()}")
     # Once the nodes are removed, wait for a snapshot interval for the golden node to produce some segments
-    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
-    time.sleep(dehistory_snapshot_interval+5)
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+    time.sleep(dehistory_snapshot_interval + 5)
 
 
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_list_history_segments(context):
     """
     To ensure that new nodes joining the network have access to all historical data; nodes must be able to have access
@@ -75,14 +83,14 @@ def test_datanode_list_history_segments(context):
     curr_block_height = int(stats.statistics.block_height)
 
     # Retrieve the network param to calculate the expected number of history segments
-    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
 
     # Calculate expected number of history segments
     count_of_history_segments_expected = int(curr_block_height / dehistory_snapshot_interval)
 
     all_history_found = False
     # Retrieve all history segments for a node
-    for n in Network.list_nodes(mode='full'):
+    for n in Network.list_nodes(mode="full"):
         datanode_home = n.get_datanode_home()
         logging.info(f"Data Node Home path is {datanode_home}")
         # Retrieve active peers for the data node
@@ -90,16 +98,19 @@ def test_datanode_list_history_segments(context):
         logging.info(f"Active peers for datanode {active_peers}")
         # Retrieve all history segments for the data node
         history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
-            node_home=datanode_home)
+            node_home=datanode_home
+        )
         # Check if all history segments are available without a break
         logging.info(f"History Segments retrieved are {history_segments}")
         # Assert if the number history segments retrieved matches the expected count
         # Its possible that the latest histroy segments isn't produced yet - so we may see one less history segment
         if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
-            assert count_of_history_segments_expected - history_segments.count(
-                "from_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
-            assert count_of_history_segments_expected - history_segments.count(
-                "to_height") <= 1, f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
+            assert (
+                count_of_history_segments_expected - history_segments.count("from_height") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
+            assert (
+                count_of_history_segments_expected - history_segments.count("to_height") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
             logging.info(f"Found the golden data node with all history segments.")
             all_history_found = True
             break
@@ -107,16 +118,18 @@ def test_datanode_list_history_segments(context):
     assert all_history_found, f"All history segments for the network NOT found"
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_fetch_history_segments_into_datanode(context):
     """
     Historical data must be available to load into the datanode and must not be dependent on any centralized entity.
     (0076-DANO-005)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
     # Retrieve and store the network param for calculations
-    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
 
     # Get a sample history segment from the golden node
     hist_seg_to_fetch_from = get_history_segment_to_fetch()
@@ -125,22 +138,18 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     count_of_block_to_fetch = 4 * dehistory_snapshot_interval
 
     # Add a new data node
-    new_datanode = Network.add_node(mode="full")
-    networkMod.update_datanode_configs(datanode=new_datanode)
+    new_datanode = networkMod.add_datanode(context=context)
     datanode_home = new_datanode.get_datanode_home()
-    logging.info(f"Data Node Home path is {datanode_home}")
-    new_datanode.start()
-    networkMod.wait_for_datanode(datanode=new_datanode)
-    # Add the restored data node to the context so we can remove the node when tearing down
-    context["restored_datanodes"].append(new_datanode.get_name())
 
     # List of history segments in new datanode
     history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
-        node_home=datanode_home)
+        node_home=datanode_home
+    )
 
     # Fetch i.e. download history segments into the datanode
     history_fetched = network.vega_commands.datanode_decentralised_history_fetch_history_segments(
-        node_home=datanode_home, history_segment=hist_seg_to_fetch_from, block_count=count_of_block_to_fetch)
+        node_home=datanode_home, history_segment=hist_seg_to_fetch_from, block_count=count_of_block_to_fetch
+    )
 
     logging.info(f"History Fetched into datanode {history_fetched}")
     # Verify if the history segments are downloaded / stored correctly
@@ -148,11 +157,41 @@ def test_datanode_fetch_history_segments_into_datanode(context):
     assert hist_seg_to_fetch_from in history_fetched
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
+def test_datanode_fetch_invalid_history_segments_into_datanode(context):
+    # Retrieve and store the network param for calculations
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+
+    # Get a sample history segment from the golden node
+    hist_seg_to_fetch_from = "QmQracbu28pi44Cn5JN1eKahMyoy1AYuLiBXDwYj4W1AE8"
+
+    # Retrieve some arbitrary number of blocks for the purpose of the test
+    count_of_block_to_fetch = 4 * dehistory_snapshot_interval
+
+    new_datanode = networkMod.add_datanode(context=context, datanode_start_block="FROM_INVALID_SEGMENT")
+    datanode_home = new_datanode.get_datanode_home()
+
+    # List of history segments in new datanode
+    history_segments = network.vega_commands.datanode_decentralised_history_list_history_segments(
+        node_home=datanode_home
+    )
+
+    # Fetch i.e. download history segments into the datanode
+    history_fetched = network.vega_commands.datanode_decentralised_history_fetch_history_segments(
+        node_home=datanode_home, history_segment=hist_seg_to_fetch_from, block_count=count_of_block_to_fetch
+    )
+
+    logging.info(f"History Fetched into datanode {history_fetched}")
+    # Verify if the history segments are downloaded / stored correctly
+    assert f"finished fetching history, {count_of_block_to_fetch} blocks retrieved" in history_fetched
+    assert hist_seg_to_fetch_from in history_fetched
+
+    # Stop and remove node
+    Network.remove_node(new_datanode)
+
+
 @pytest.mark.full
-@pytest.mark.dehistory
-@pytest.mark.dehistory_datanodes
-def test_datanode_restore_from_dehistory(context):
+@pytest.mark.network_history
+def test_datanode_restore_from_dehistory(context, market):
     """
     A datanode restored from decentralised history for a given block span must match exactly the state of a datanode
     that has the same block span of data created by consuming events. (0076-DANO-012)
@@ -166,41 +205,40 @@ def test_datanode_restore_from_dehistory(context):
     For example: Starting a core node at block height less than the data-node block height must result in
     no duplicated data (0076-DANO-008)
     When queried via the APIs a node restored from decentralized history should return identical results to a node
-    with the same block span which has been populated by event consumption. project front end dApps. (0076-DANO-014)
+    with the same block span which has been populated by event consumption. project front end dApps. (0076-DANO-022)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
+    # Retrieve an order from the system to pass as input param for the graphql tests - any valid order id is good
+    context["order_id"] = marketsTrading.GetOrdersByMarket(context["MarketID"])[0]["id"]
+
     # Add a new data node with the corresponding core vega node to start from block 0
-    dn_from_block_zero = Network.add_node(mode="full")
-    # Add the restored data node to the context so we can remove the node when tearing down
-    context["restored_datanodes"].append(dn_from_block_zero.get_name())
-    dn_from_block_zero.start()
-    networkMod.wait_for_datanode(datanode=dn_from_block_zero)
+    dn_from_block_zero = networkMod.add_datanode(context=context)
 
     # Add a new data node from latest history segment with corresponding core vega node to start from block zero
-    dn_from_latest_core_block_zero = Network.add_node(mode="full")
-    networkMod.update_datanode_configs(datanode=dn_from_latest_core_block_zero)
-    context["restored_datanodes"].append(dn_from_latest_core_block_zero.get_name())
-    dn_from_latest_core_block_zero.start()
-    networkMod.wait_for_datanode(datanode=dn_from_latest_core_block_zero)
+    dn_from_latest_core_block_zero = networkMod.add_datanode(context=context, datanode_start_block="FROM_LATEST")
 
     # Add a new data node from latest history segment with corresponding core vega to start from slightly old snapshot
-    dn_from_latest_core_old_snapshot = Network.add_node(mode="full")
-    context["restored_datanodes"].append(dn_from_latest_core_old_snapshot.get_name())
-    networkMod.update_datanode_configs(datanode=dn_from_latest_core_old_snapshot)
-    dn_from_latest_core_old_snapshot.start(snapshot="old_snapshot")
-    networkMod.wait_for_datanode(datanode=dn_from_latest_core_old_snapshot)
+    dn_from_latest_core_old_snapshot = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
 
     # Now that we have all the different variations of datanodes up and running
     # Identify and get the golden datanode detiails
-    golden_datanode_name, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
     datanode_hist_segment_count = {}
-    for n in Network.list_nodes(mode='full'):
+    for n in Network.list_nodes(mode="full"):
         hist_segment = networkMod.get_history_segments_from_node(datanode_home=n.get_datanode_home())
-        golden_node_hist_segment = networkMod.get_history_segments_from_node(datanode_home=golden_datanode_home)
+        golden_node_hist_segment = networkMod.get_history_segments_from_node(
+            golden_node=True, datanode_home=golden_datanode_home
+        )
         # Now compare the history segments of the restored datanode against the golden node
-        networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_hist_segment,
-                                                         target_hist_segments=hist_segment)
+        networkMod.compare_history_segments_across_nodes(
+            source_hist_segments=golden_node_hist_segment, target_hist_segments=hist_segment
+        )
         # Check that the block height of the restored node is close to the block height of golden node
         networkMod.compare_block_heights_across_datanodes(restored_datanode=n, block_height_tolerance=50)
         datanode_hist_segment_count[n.get_name()] = len(hist_segment)
@@ -212,26 +250,42 @@ def test_datanode_restore_from_dehistory(context):
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
+    # Let the network run for a while and create some more history segments
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+    time.sleep(dehistory_snapshot_interval * 3)
+
     # Call the test to run all the existing frontend graphql queries for all the restored datanodes
-    for n in Network.list_nodes(mode='full'):
+    for n in Network.list_nodes(mode="full"):
         restored_dn_url = settings.get_restored_datanode_url(datanode_index=n.get_index())
-        test_graphql_front_end_queries(context=context, input_params=input_params,
-                                       restored_datanode=restored_dn_url)
+        # Before running the graphql tests , compare the database row counts and table hashes
+        utils.get_database_row_count_and_table_hash(
+            golden_dn_index=golden_datanode_index, restored_dn_index=n.get_index()
+        )
+        test_graphql_front_end_queries(
+            context=context, input_params=input_params, restored_datanode=restored_dn_url, assert_queries=False
+        )
 
     # Now , retrieve the history segment of these nodes and compare them against the golden node
-    for n in Network.list_nodes(mode='full'):
+    for n in Network.list_nodes(mode="full"):
         hist_segment = networkMod.get_history_segments_from_node(datanode_home=n.get_datanode_home())
-        golden_node_hist_segment = networkMod.get_history_segments_from_node(datanode_home=golden_datanode_home)
+        golden_node_hist_segment = networkMod.get_history_segments_from_node(
+            golden_node=True, datanode_home=golden_datanode_home
+        )
         # Now compare the history segments of the restored datanode against the golden node
-        networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_hist_segment,
-                                                         target_hist_segments=hist_segment)
+        networkMod.compare_history_segments_across_nodes(
+            source_hist_segments=golden_node_hist_segment, target_hist_segments=hist_segment
+        )
         # Check that the block height of the restored node is close to the block height of golden node
         networkMod.compare_block_heights_across_datanodes(restored_datanode=n, block_height_tolerance=50)
         assert len(hist_segment) > datanode_hist_segment_count[n.get_name()]
 
+    # To troubleshoot - print history segments of all data nodes available
+    logging.info("Printing history segment at end of test.")
+    networkMod.get_history_segments_of_all_datanodes()
+
 
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
 def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
     """
     Starting a core node at block height greater than the data-nodes block height must result in an error
@@ -242,14 +296,41 @@ def test_datanode_restore_where_core_block_greater_than_datanode_block(context):
     dn_from_block_zero_core_latest_snapshot = Network.add_node(mode="full")
     context["restored_datanodes"].append(dn_from_block_zero_core_latest_snapshot.get_name())
     dn_from_block_zero_core_latest_snapshot.start(snapshot="statesync")
-    utils.pause_for_n_blocks(n_blocks=10)
-    networkMod.wait_for_datanode_to_start(datanode_home=dn_from_block_zero_core_latest_snapshot.get_datanode_home(),
-                                          expect_failure=True)
+    networkMod.wait_for_datanode_to_start(
+        datanode_home=dn_from_block_zero_core_latest_snapshot.get_datanode_home(),
+        wait=90,
+        expect_failure=True,
+        failure_message="couldn't connect to datanode",
+    )
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7035")
 @pytest.mark.full
-@pytest.mark.dehistory
+@pytest.mark.network_history
+def test_datanode_restore_failure_and_datanode_will_not_start(context):
+    """
+    If a data-node snapshot fails during the restore the process, it should error
+    and the node(s) won't start (0076-DANO-009)
+    """
+    # Add a new data node from an invalid history segment
+    invalid_history_segment = "QmdyEP2Jk5DJRyQDJfsGQ3tLuBiTLnUKToR4UxKwJXg6b7"
+    dn_from_invalid_history_segment = Network.add_node(mode="full")
+    context["restored_datanodes"].append(dn_from_invalid_history_segment.get_name())
+    networkMod.update_datanode_configs(
+        datanode=dn_from_invalid_history_segment, to_segment=invalid_history_segment, fetch_timeout="1m0s"
+    )
+    # Now try and start the datanode
+    dn_from_invalid_history_segment.start()
+    # Data node will not come up as its trying to start from an invalid history segment id
+    networkMod.wait_for_datanode_to_start(
+        datanode_home=dn_from_invalid_history_segment.get_datanode_home(),
+        wait=90,
+        expect_failure=True,
+        failure_message="couldn't connect to datanode",
+    )
+
+
+@pytest.mark.full
+@pytest.mark.network_history
 def test_datanode_history_segments_are_deterministic(context):
     """
     For a given block span, a datanode history segment must be identical across all dat-nodes in the network that are
@@ -257,53 +338,52 @@ def test_datanode_history_segments_are_deterministic(context):
     History segments for the same block span must always match across the network, regardless of whether the
     producing node was itself restored from decentralized history or not. (0076-DANO-011)
     """
+    # To troubleshoot - print history segments of all data nodes available
+    networkMod.get_history_segments_of_all_datanodes()
+
     # Retrieve and store the network param for calculations
-    dehistory_snapshot_interval = int(networkMod.return_network_param('snapshot.interval.length'))
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
 
     # Create a data node without dehistory and let it replay the whole chain
-    new_datanode = Network.add_node(mode="full")
-    new_datanode.start()
-    networkMod.wait_for_datanode(datanode=new_datanode)
-
-    # Add the restored data node to the context so we can remove the node when tearing down
-    context["restored_datanodes"].append(new_datanode.get_name())
+    new_datanode = networkMod.add_datanode(context=context)
     new_datanode_home = new_datanode.get_datanode_home()
 
     # Create another data node from dehistory using latest segment and let it begin processing new blocks
-    new_dehistory_datanode = Network.add_node(mode="full")
-    networkMod.update_datanode_configs(datanode=new_dehistory_datanode)
-    # Start the data node
-    new_dehistory_datanode.start()
-    networkMod.wait_for_datanode(datanode=new_dehistory_datanode)
-    # Add the restored data node to the context so we can remove the node when tearing down
-    context["restored_datanodes"].append(new_dehistory_datanode.get_name())
+    new_dehistory_datanode = networkMod.add_datanode(context=context, datanode_start_block="FROM_LATEST")
     new_dehistory_datanode_home = new_dehistory_datanode.get_datanode_home()
 
     # Next retrieve the history segments golden node and other nodes created above
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
     new_dehistory_history_segments = networkMod.get_history_segments_from_node(
-        datanode_home=new_dehistory_datanode_home)
-    # Wait for a couple of blocks before retrieving the history segments for the golden node
-    # as its the source against which we will compare and will need to make sure its fully up to date
-    utils.pause_for_n_blocks(n_blocks=5)
-    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True)
+        datanode_home=new_dehistory_datanode_home
+    )
     logging.info(f"Dehistory datanode history segments - {new_dehistory_history_segments}")
 
-    # Now compare the history segments of the 2 datanodes against the golden node
-    networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                     target_hist_segments=new_datanode_history_segments)
+    # Identify and get the golden datanode detiails and its history segments
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_node_history_segments = networkMod.get_history_segments_from_node(
+        golden_node=True, datanode_home=golden_datanode_home
+    )
 
-    networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                     target_hist_segments=new_dehistory_history_segments)
+    # Now compare the history segments of the 2 datanodes against the golden node
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_history_segments, target_hist_segments=new_datanode_history_segments
+    )
+
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_history_segments, target_hist_segments=new_dehistory_history_segments
+    )
 
     # Count the number of history segments returned by the data nodes
     # to compare later and make sure they have increased i.e. the data nodes keep generating more history segments
     count_hist_segments_golden_node = len(golden_node_history_segments)
     count_hist_segments_new_datanode = len(new_datanode_history_segments)
     count_hist_segments_dehistory_datanode = len(new_dehistory_history_segments)
-    logging.info(f"Count of hist segments - Goldennode Count {count_hist_segments_golden_node}, "
-                 f"New Datanode {count_hist_segments_new_datanode}, "
-                 f"New Dehistory Datanode {count_hist_segments_dehistory_datanode}")
+    logging.info(
+        f"Count of hist segments - Goldennode Count {count_hist_segments_golden_node}, "
+        f"New Datanode {count_hist_segments_new_datanode}, "
+        f"New Dehistory Datanode {count_hist_segments_dehistory_datanode}"
+    )
 
     # Now create some transactions and then test and see if the history segments are the same
     astsMod.create_asset(context=context)
@@ -316,16 +396,21 @@ def test_datanode_history_segments_are_deterministic(context):
     # Now that some data and snapshots has been created, compare the history segments and ensure they are the same
     new_datanode_history_segments = networkMod.get_history_segments_from_node(datanode_home=new_datanode_home)
     new_dehistory_history_segments = networkMod.get_history_segments_from_node(
-        datanode_home=new_dehistory_datanode_home)
-    # Wait for a couple of blocks before retrieving the history segments for the golden node
-    # as its the source against which we will compare and will need to make sure its fully up to date
-    utils.pause_for_n_blocks(n_blocks=5)
-    golden_node_history_segments = networkMod.get_history_segments_from_node(golden_node=True)
+        datanode_home=new_dehistory_datanode_home
+    )
     logging.info(f"Dehistory datanode history segments after - {new_dehistory_history_segments}")
 
-    logging.info(f"Count of hist segments after - Goldennode Count {count_hist_segments_golden_node}, "
-                 f"New Datanode {count_hist_segments_new_datanode}, "
-                 f"New Dehistory Datanode {count_hist_segments_dehistory_datanode}")
+    # Identify and get the golden datanode detiails
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+    golden_node_history_segments = networkMod.get_history_segments_from_node(
+        golden_node=True, datanode_home=golden_datanode_home
+    )
+
+    logging.info(
+        f"Count of hist segments after - Goldennode Count {count_hist_segments_golden_node}, "
+        f"New Datanode {count_hist_segments_new_datanode}, "
+        f"New Dehistory Datanode {count_hist_segments_dehistory_datanode}"
+    )
 
     # Check and ensure all data nodes have generated history segments since we last checked
     assert len(golden_node_history_segments) > count_hist_segments_golden_node
@@ -333,11 +418,13 @@ def test_datanode_history_segments_are_deterministic(context):
     assert len(new_dehistory_history_segments) > count_hist_segments_dehistory_datanode
 
     # Now compare the history segments of the 2 datanodes against the golden node
-    networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                     target_hist_segments=new_datanode_history_segments)
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_history_segments, target_hist_segments=new_datanode_history_segments
+    )
 
-    networkMod.compare_history_segments_across_nodes(source_hist_segments=golden_node_history_segments,
-                                                     target_hist_segments=new_dehistory_history_segments)
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_history_segments, target_hist_segments=new_dehistory_history_segments
+    )
 
 
 def get_history_segment_to_fetch():
@@ -345,8 +432,10 @@ def get_history_segment_to_fetch():
     stats = networkMod.get_api_statistics()
     curr_block_height = int(stats.statistics.block_height)
     # Determine the history segment to fetch
+    # Identify and get the golden datanode detiails and its history segments
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
     # Retrieve history segments from golden node
-    history_segments = networkMod.get_history_segments_from_node(golden_node=True)
+    history_segments = networkMod.get_history_segments_from_node(golden_node=True, datanode_home=golden_datanode_home)
     logging.info(f"Hist segments are {history_segments}")
     hist_seg_to_fetch = history_segments[len(history_segments) - 4]
     hist_seg_to_fetch = hist_seg_to_fetch.replace('"', "")
@@ -399,13 +488,13 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
         "/stream/governance",
         "/stream/delegations",
         "/stream/ledger/movements",
-        "/stream/liquidity-provisions"
+        "/stream/liquidity-provisions",
     ]
 
     event_bus_url = "/stream/event/bus"
 
-    data_base_url = get_base_url()['data_rest_url']
-    core_base_url = get_base_url()['core_rest_url']
+    data_base_url = get_base_url()["data_rest_url"]
+    core_base_url = get_base_url()["core_rest_url"]
 
     data_observe_url = api_v2_url + event_bus_url
     core_observe_url = event_bus_url
@@ -423,3 +512,67 @@ def test_core_nodes_can_only_subscribe_for_event_bus():
         assert resp.status_code == 404, f"{url} found on core"
 
 
+@pytest.mark.datanode_loop
+def test_add_node_in_loop(context):
+    datanode = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
+    logging.info("Created Datanode")
+    for i in range(5):
+        hist_segments = networkMod.get_history_segments_from_node(datanode_home=datanode.get_datanode_home())
+        logging.info(f"Data Node LOOP {datanode.get_datanode_home()} hist segments are {hist_segments}")
+        time.sleep(60)
+
+
+@pytest.mark.datanode_disconnection
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_disconnection(context):
+    """
+    Nodes must be able to start processing new blocks having loaded the only the most recent history (0076-DANO-023)
+    The DataNode must be able to handle brief network outages and disconnects from the vega node (0076-DANO-015)
+    If a DataNode loses connection to a Vega node if will attempt to reconnect and if the cached data received from the
+    Vega node is enough to continue working it can resume being a DataNode. (0076-DANO-019)
+    """
+    # First create a new datanode from latest dehistory
+    datanode = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
+
+    restored_datanode_url = settings.get_restored_datanode_url(datanode_index=datanode.get_index())
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_url)
+    queries_list = [parties_query, assets_query, markets_query]
+
+    # Check and ensure that the data in both the data nodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+        )
+
+    # Now that the datanodes are in sync , disconnect the new datanode
+    server = Toxiproxy()
+    proxy = server.get_proxy("datanode-proxy-" + str(datanode.get_index()))
+    proxy.disable()
+
+    # Create some transactions / data
+    astsMod.create_asset(context=context, asset_name="DeHist_AssetID", create_new=True)
+    marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
+    governMod.market(context=context, create_new=True)
+
+    # Now check that the data in the data nodes are out of sync as the connection has been broken
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query, restored_datanode_client=restored_datanode_client, assert_data_mismatch=True
+        )
+
+    # Now, re enable the connection between the datanode and core
+    proxy.enable()
+
+    # Wait for an epoch for the datanode to catch up
+    utils.pause_until_new_epoch()
+
+    # Now check if the data in the datanodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+        )

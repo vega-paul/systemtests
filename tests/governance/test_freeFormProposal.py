@@ -5,14 +5,13 @@ from modules.utils import utils
 import logging
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def freeform_setup(context):
-    threshold = governMod.token_threshold('NewFreeFormProposal')
-    stake_holder, pub_wallet, eth_account, int_no_tokens = networkMod.set_stake_holder(context,
-                                threshold,
-                                already_scaled=True
-                                )
-    context['freeform_proposer'] = stake_holder
+    threshold = governMod.token_threshold("NewFreeFormProposal")
+    stake_holder, pub_wallet, eth_account, int_no_tokens = networkMod.set_stake_holder(
+        context, threshold, already_scaled=True
+    )
+    context["freeform_proposer"] = stake_holder
 
 
 @pytest.mark.freeformproposals
@@ -28,10 +27,8 @@ def test_NewFreeFormProposal_Enacted(context):
     voter = context["freeform_proposer"]
 
     # Enacted Proposal
-    proposal = governMod.FreeFormProposal(context, proposer, voter,
-                                          description="desc")
+    proposal = governMod.FreeFormProposal(context, proposer, voter, description="desc")
     proposal.propose(proposer=proposer)
-
 
 
 @pytest.mark.freeformproposals
@@ -46,10 +43,8 @@ def test_NewFreeFormProposal_Declined(context):
     voter = context["freeform_proposer"]
 
     # Declined Proposal
-    proposal = governMod.FreeFormProposal(context, proposer, voter,
-                                          description='DeclinedProposal')
-    proposal.propose(proposer=proposer, state='Declined', vote_profile="N")
-
+    proposal = governMod.FreeFormProposal(context, proposer, voter, description="DeclinedProposal")
+    proposal.propose(proposer=proposer, state="Declined", vote_profile="N")
 
 
 @pytest.mark.freeformproposals
@@ -63,10 +58,8 @@ def test_NewFreeFormProposal_Open(context):
     voter = context["freeform_proposer"]
 
     # Open Proposal
-    proposal = governMod.FreeFormProposal(context, proposer, voter, description='OpenStatus')
-    proposal.propose(proposer=proposer, state='Open')
-
-
+    proposal = governMod.FreeFormProposal(context, proposer, voter, description="OpenStatus")
+    proposal.propose(proposer=proposer, state="Open")
 
 
 @pytest.mark.freeformproposals
@@ -82,11 +75,9 @@ def test_NewFreeFormProposal_Empty_Description(context):
     voter = context["freeform_proposer"]
 
     # Proposal with NO description provided - proposal created with null description
-    proposal = governMod.FreeFormProposal(context, proposer, voter, description='')
-    proposal.propose(proposer=proposer, wallet_exception_expected=True, state='Declined')
+    proposal = governMod.FreeFormProposal(context, proposer, voter, description="")
+    proposal.propose(proposer=proposer, wallet_exception_expected=True, state="Declined")
     assert proposal.wallet_exception == '{"errors":{"proposal_submission.rationale.description":["is required"]}}'
-
-
 
 
 @pytest.mark.freeformproposals
@@ -100,11 +91,12 @@ def test_NewFreeFormProposal_maxsize_check_Description(context):
     voter = context["freeform_proposer"]
 
     desc = "A" * 20001
-    proposal = governMod.FreeFormProposal(context, proposer, voter,
-                                          description=desc)
+    proposal = governMod.FreeFormProposal(context, proposer, voter, description=desc)
     proposal.propose(proposer=proposer, wallet_exception_expected=True)
-    assert '{"errors":{"proposal_submission.rationale.description":["must not exceed 20000 characters"]}}' in proposal.wallet_response
-
+    assert (
+        '{"errors":{"proposal_submission.rationale.description":["must not exceed 20000 characters"]}}'
+        in proposal.wallet_response
+    )
 
 
 @pytest.mark.freeformproposals
@@ -120,10 +112,11 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     voter = context["freeform_proposer"]
 
     # Proposal with Enacted Time Offset provided
-    proposal = governMod.FreeFormProposal(context, proposer, voter, enactTimeOffset=12,
-                                          description='freeform enactment with offset')
+    proposal = governMod.FreeFormProposal(
+        context, proposer, voter, enactTimeOffset=12, description="freeform enactment with offset"
+    )
     proposal.propose(proposer=proposer, wallet_exception_expected=True)
 
-    assert '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not supported"]}}' in proposal.wallet_response
-
-
+    assert (
+        '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not supported"]}}' in proposal.wallet_response
+    )

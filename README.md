@@ -17,13 +17,17 @@ It is important to refresh these repos often to ensure you are running with the 
 
 Following environment variables are used by system tests:
 
+Must be set:
+- `PYTHONPATH = system-tests/vegaapiclient/generated/`
+Optional (or if needed):
 - `VEGATOOLS = {repos}/vegatools/vegatools` - system tests creates subprocesses to capture vegatools streamed events
 - `NETWORK_HOME_PATH ?= system-tests/../networkdata/testnet`
-- `PYTHONPATH = system-tests/vegaapiclient/generated/`
+
 
 #### Overriding the network home path
 
-The default configuration is derived from:
+Usually, this is not needed, but can be achieved by overriding the `NETWORK_HOME_PATH` env variable when starting the
+network, and in the shell used to run the tests. The default configuration is derived from:
 
 - `WORK_DIR=../system-tests`
 - `TESTNET_NAME ?= "testnet"`
@@ -51,31 +55,36 @@ A configuration file for vegacapsule has been provided inside the project `vegac
 
 The system tests project contains a makefile which provides a simple and quick way to run numerous commands to operate the network. Commands are accessible from `.../system-tests/scripts`.
 
-* `make vegacapsule-check` - Dumps environment variables and checks that the critical configuration is set up.
+* `make check` - Dumps environment variables and checks that the critical configuration is set up.
 * `make rebuild` - Builds all the binaries required to run the network.
-* `make vegacapsule-start-nomad` - Builds above binaries, starts the nomad server. Command runs continuously and logs output so must run in its own terminal.
-* `make vegacapsule-start-network` - Stops a running network and starts a new network (nomad must be running - see above).
-* `make vegacapsule-stop-network` - Stops the network.
-* `make vegacapsule-cleanup` - Stops the network, kills all relevant processes, docker containers.
+* `make start-nomad` - Builds above binaries, starts the nomad server. Command runs continuously and logs output so must run in its own terminal.
+* `make start-network` - Stops a running network and starts a new network (nomad must be running - see above).
+* `make stop-network` - Stops the network.
+* `make cleanup` - Stops the network, kills all relevant processes, docker containers.
 
-It is recommended to clean up the network between every stop and start of a vegacapsule.
+It is recommended to clean up the network (via `make cleanup`) between every stop and start of a vegacapsule.
 
 #### Building local binaries
 
-Note the `make vegacapsule-rebuild` command will perform the following actions:
+Note the `make rebuild` command (included in `make start-nomad`) will perform the following actions:
 
 - Building vega core binary
 - Building core and datanode proto files (which outputs `.py` files) to support APIs (see `vegaapiclient` in the system test project)
+- Building vega tools
 
 ### Typical workflow
 
 1. `git pull` on the required repositories
-2. `make rebuild`
-3. `make vegacapsule-cleanup`
-4. `make vegacapsule-start-nomad`
-5. `make vegacapsule-start-network`
+2. Stop nomad terminal (if already running).
+3. `pkill -9 nomad` in the nomad terminal (if previously running)
+4. `make cleanup`
+5. `make start-nomad` (rebuilds all binaries, and starts nomad)
+6. (New terminal) `make start-network`
+7. Run some tests (see commands below)
 
-If all commands are successfully executed, we can run setup and run the tests.
+Typically, steps 1-6 are required to be rerun if any of the binaries change, or in case of a really "broken" network, or for troubleshooting issues. Often, steps 4 & 6 will be sufficient to restart the network if no binaries have changed. If nothing has changed, often, many tests may be run on the same network, although this will depend on the specific test.  
+
+If commands 1-6 can be successfully executed, we can run setup and run the tests.
 
 Important: you need to have Docker installed on your computer.
 
@@ -87,10 +96,12 @@ And use a `Personal access tokens` with `read:packages Download packages from Gi
 To generate a new token, open [github token settings](https://github.com/settings/tokens), hit `Generate New Token`, and tick `read:packages` option.
 
 Setup:
-* You need to checkout four repositories:
+* You need to checkout five repositories:
  - [Vega core](https://github.com/vegaprotocol/vega),
  - [devops-infra](https://github.com/vegaprotocol/devops-infra/),
- - [system-tests](https://github.com/vegaprotocol/system-tests/).
+ - [system-tests](https://github.com/vegaprotocol/system-tests/),
+ - [vegatools](https://github.com/vegaprotocol/vegatools/),
+ - [vegacapsule](https://github.com/vegaprotocol/vegacapsule/)
 * All repositories need to be in the same directory, i.e.:
 ```bash
 $ ls -lah [my-src-dir]
@@ -106,6 +117,7 @@ drwxr-xr-x   vega
 You will need Python to run the system-tests.
 
 **We strongly recommend to use `pyenv` to install and manage your python installation. [_What pyenv does...?_](https://github.com/pyenv/pyenv#what-pyenv-does)**
+Note: We use poetry for dependency management, but pyenv to install python itself
 
 Using a different version may result in unexpected result and tests failure.
 
@@ -133,7 +145,7 @@ easy to use tool; very much like `npm`. It's an alternative to using `requiremen
 To get up and running first make sure poetry is installed:
 
 ```sh
-curl -sSL https://install.python-poetry.org | python3 - --version 1.2.0
+curl -sSL https://install.python-poetry.org | python3 - --version 1.3.2
 ```
 
 ### Installing the project dependencies
@@ -145,6 +157,16 @@ To install all the dependencies in a 'virtual' python environment:
 ```sh
 poetry install
 ```
+
+#### Installation failure
+
+1. Update you poetry to the very last version. Be sure to use the official installer.
+1. Remove the virtual environment. Use `poetry env info -p` to find it.
+1. Ensure `pyenv` resolves to the right Python version, using `pyenv local`.
+1. Run `poetry env info` to ensure the path and version used are the right ones. If the version of Python doesn't strictly match the one defined in the `.python-version`, the `pyproject.toml`, and the one resolved by `pyenv local`, the dependency resolution might fail.
+1. Run `poetry install`. No errors nor warnings should be seen.
+
+If everything succeeds, you should be fine. If it doesn't, reach out to the development team.
 
 ### Using of the project environment
 
@@ -186,7 +208,7 @@ poetry run pytest
 
 #### Typical pytest executions
 
-- `pytest -m smoke - runs all tests marked "smoke"` - runs a subset of the tests for a quick overview (runs on PR on Jenkins).
+- `pytest -m smoke` - runs all tests marked "smoke" - runs a subset of the tests for a quick overview (runs on PR on Jenkins).
 - `pytest governance/test_assets.py` - runs all tests within module
 - `pytest -k test_enforce_max_lifetime_deposit` - runs single test
 - `pytest -k <pattern>` - runs all tests containing <pattern>

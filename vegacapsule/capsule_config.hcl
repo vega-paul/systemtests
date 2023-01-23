@@ -34,6 +34,11 @@ EOT
   }
 
   pre_start {
+    exec_service "toxiproxy" {
+      cmd = "${network_home_path}/../toxiproxy"
+      args = ["-config", "${network_home_path}/../toxiproxy.json"]
+    }
+
     docker_service "ganache-1" {
       image = "vegaprotocol/ganache:v1.2.4"
       cmd = "ganache-cli"
@@ -123,7 +128,7 @@ EOT
 		"market.auction.minimumDuration": "1s",
 		"market.fee.factors.infrastructureFee": "0.001",
 		"market.fee.factors.makerFee": "0.004",
-		"market.liquidity.stakeToCcySiskas": "0.2",
+		"market.liquidity.stakeToCcyVolume": "0.2",
 		"market.liquidity.targetstake.triggering.ratio": "0",
 		"network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
 		"reward.staking.delegation.competitionLevel": "1.1",

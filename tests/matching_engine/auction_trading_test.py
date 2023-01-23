@@ -1,28 +1,30 @@
 import json
+import time
 import logging
 import pytest
+import dateutil.parser
 
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
-from modules.utils import utils
+from modules.utils import tendermint, utils
 from modules.assetsMod.astsMod import scale_to_asset_decimal_places
 import settings
 
 
 def add_mprec(amount, market=None, ovr=None):
-    market = settings.context['MarketID'] if market is None else market
+    market = settings.context["MarketID"] if market is None else market
     return marketsTrading.apply_market_precision(market=market, price=amount, market_precision=ovr)
 
 
 def add_pprec(size, market=None):
-    market = settings.context['MarketID'] if market is None else market
+    market = settings.context["MarketID"] if market is None else market
     return marketsTrading.apply_position_precision(market=market, size=size)
 
 
 def add_aprec(bal, asset=None):
-    asset = settings.context['AssetID'] if asset is None else asset
+    asset = settings.context["AssetID"] if asset is None else asset
     return scale_to_asset_decimal_places(asset=asset, amount=bal)
 
 
@@ -31,7 +33,7 @@ def marketId(context):
     return context["MarketID"]
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def auction_trading_setup(context):
     min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
     if min_auction_duration != "2s":
@@ -46,18 +48,15 @@ def auction_trading_setup(context):
 @pytest.mark.parametrize(
     "order_param",
     (
-            ["IOC", "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"],
-            ["FOK", "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"],
-            ["GFN", "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION"],
+        ["IOC", "ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION"],
+        ["FOK", "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"],
+        ["GFN", "ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION"],
     ),
     indirect=True,
 )
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
-        context, order_param
-
-):
+def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(context, order_param):
     """
     0068-MATC-021, 0026-AUCT-additional-tests
     Incoming orders have their status set to REJECTED and are not processed further
@@ -68,113 +67,93 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
     Order reason of "ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION"
     when trying to send a FOK order during auction (0024-OSTA-015)
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    ord_ref, id = ordersMod.limit_order_submit(context,
-                                               market=context["MarketID"],
-                                               price=1000,
-                                               side="Buy",
-                                               trader=context["traders"][1],
-                                               tforce=order_param[0],
-                                               confirm_order=True,
-                                               confirm_status="Rejected",
-                                               reason=order_param[1])
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    ord_ref, id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        price=1000,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce=order_param[0],
+        confirm_order=True,
+        confirm_status="Rejected",
+        reason=order_param[1],
+    )
+
 
 @pytest.mark.parametrize(
     "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
+    (["GTC"], ["GTT"], ["GFA"]),
     indirect=True,
 )
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
-        context, order_param
-
-):
+def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(context, order_param):
     """
     0068-MATC-022
     GTC/GTT/GFA
     All MARKET orders are rejected.
     0024-OSTA-004
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
-    wallet_response = ordersMod.market_order_submit(context,
-                                                    market=context["MarketID"],
-                                                    side="Buy",
-                                                    trader=context["traders"][1],
-                                                    tforce=order_param[0])
+    wallet_response = ordersMod.market_order_submit(
+        context, market=context["MarketID"], side="Buy", trader=context["traders"][1], tforce=order_param[0]
+    )
 
     assert "is expected to be of type FOK or IOC when order is of type MARKET" in wallet_response
 
 
 @pytest.mark.parametrize(
     "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
+    (["GTC"], ["GTT"], ["GFA"]),
     indirect=True,
 )
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
-        context, order_param
-
-):
+def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(context, order_param):
     """
     0068-MATC-023, 0026-AUCT-004
     LIMIT orders are placed into the book and no matching takes place
     0024-OSTA-004
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:
         expireInSecs = None
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   side="Buy",
-                                                   price='980',
-                                                   trader=context["traders"][1],
-                                                   tforce=order_param[0],
-                                                   expireInSecs=expireInSecs)
+    ord_ref, _ = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price="980",
+        trader=context["traders"][1],
+        tforce=order_param[0],
+        expireInSecs=expireInSecs,
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Buy',
-                                                 status="Active",
-                                                 ordRef=ord_ref,
-                                                 tforce=order_param[0],
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Buy",
+        status="Active",
+        ordRef=ord_ref,
+        tforce=order_param[0],
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.parametrize(
     "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
+    (["GTC"], ["GTT"], ["GFA"]),
     indirect=True,
 )
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
-        context, order_param
-
-):
+def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(context, order_param):
     """
     0068-MATC-024, 0026-AUCT-006
     The indicative price and volume values are updated after every change to the order book.
@@ -193,43 +172,47 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     market_depth = marketsTrading.get_market_depth(marketId=context["MarketID"], wait_for_last_trade=True)
     marketsTrading.check_market_depth_response_elements(market_depth=market_depth)
 
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:
         expireInSecs = None
 
-    _ipb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData='indicativePrice')
-    _ivb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData='indicativeVolume')
+    _ipb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData="indicativePrice")
+    _ivb = marketsTrading.get_market_data(marketId=context["MarketID"], marketData="indicativeVolume")
 
     assert int(_ipb) == 0
     assert int(_ivb) == 0
 
-    ord_ref, ord_id2 = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   side="Buy",
-                                                   price='1000',
-                                                   trader=context["traders"][1],
-                                                   tforce=order_param[0],
-                                                   expireInSecs=expireInSecs)
+    ord_ref, ord_id2 = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price="1000",
+        trader=context["traders"][1],
+        tforce=order_param[0],
+        expireInSecs=expireInSecs,
+    )
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   side="Sell",
-                                                   price='1000',
-                                                   trader=context["traders"][0],
-                                                   tforce=order_param[0],
-                                                   expireInSecs=expireInSecs)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Sell",
+        price="1000",
+        trader=context["traders"][0],
+        tforce=order_param[0],
+        expireInSecs=expireInSecs,
+    )
 
-    marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativePrice',
-                                               exp_value=str(add_mprec("1000")))
-    marketsTrading.wait_for_market_data_update(market_id=context["MarketID"], param='indicativeVolume',
-                                               exp_value=str(add_pprec("1")))
+    marketsTrading.wait_for_market_data_update(
+        market_id=context["MarketID"], param="indicativePrice", exp_value=str(add_mprec("1000"))
+    )
+    marketsTrading.wait_for_market_data_update(
+        market_id=context["MarketID"], param="indicativeVolume", exp_value=str(add_pprec("1"))
+    )
 
-    marketsTrading.market_check(marketId=context["MarketID"],
-                                reqd_state='TRADING_MODE_MONITORING_AUCTION')
+    marketsTrading.market_check(marketId=context["MarketID"], reqd_state="TRADING_MODE_MONITORING_AUCTION")
 
     # Now that we have a market in Auction mode
     # Get market data and assert the data elements to satisfy acceptance criteria
@@ -244,57 +227,53 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
 @pytest.mark.parametrize(
     "order_param",
     (
-            ["GTC"],
-            ["GTT"],
+        ["GTC"],
+        ["GTT"],
     ),
     indirect=True,
 )
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
-        context, order_param
-
-):
+def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(context, order_param):
     """
     0068-MATC-025
     PEGGED orders are parked (and have their status set to PARKED).
     0024-OSTA-004
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:
         expireInSecs = None
 
-    ord_ref, ord_id = ordersMod.pegged_order_submit(context,
-                                                    market=context["MarketID"],
-                                                    side="Buy",
-                                                    trader=context["traders"][1],
-                                                    tforce=order_param[0],
-                                                    expireInSecs=expireInSecs,
-                                                    pegOffset=1000,
-                                                    pegRef='bestBidPrice')
+    ord_ref, _ = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][1],
+        tforce=order_param[0],
+        expireInSecs=expireInSecs,
+        pegOffset=1000,
+        pegRef="bestBidPrice",
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Buy',
-                                                 status="Parked",
-                                                 ordRef=ord_ref,
-                                                 tforce=order_param[0],
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Buy",
+        status="Parked",
+        ordRef=ord_ref,
+        tforce=order_param[0],
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_PeggedParkedIntoAuction(
-        context
-
-):
+def test_PeggedParkedIntoAuction(context):
     """
     0068-MATC-026
     When a market moves into an auction:
@@ -302,46 +281,47 @@ def test_PeggedParkedIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref, ord_id = ordersMod.pegged_order_submit(context,
-                                                    market=context["MarketID"],
-                                                    side="Sell",
-                                                    trader=context["traders"][1],
-                                                    tforce="GTC",
-                                                    pegOffset=1000,
-                                                    pegRef='bestOfferPrice')
+    ord_ref, _ = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+        pegOffset=1000,
+        pegRef="bestOfferPrice",
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Sell',
-                                                 status="Active",
-                                                 ordRef=ord_ref,
-                                                 tforce="GTC",
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
 
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION',
-                           keep_orders=True)
+    ordersMod.reset_market(
+        context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Sell',
-                                                 status="Parked",
-                                                 ordRef=ord_ref,
-                                                 tforce="GTC",
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Parked",
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_GFN_OrdersCancelledIntoAuction(
-        context
-
-):
+def test_GFN_OrdersCancelledIntoAuction(context):
     """
     0068-MATC-027
     0026-AUCT-015
@@ -350,35 +330,30 @@ def test_GFN_OrdersCancelledIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   side="Sell",
-                                                   price=960,
-                                                   trader=context["traders"][1],
-                                                   tforce='GFN')
+    ord_ref, _ = ordersMod.limit_order_submit(
+        context, market=context["MarketID"], side="Sell", price=960, trader=context["traders"][1], tforce="GFN"
+    )
 
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION',
-                           keep_orders=True)
+    ordersMod.reset_market(
+        context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Sell',
-                                                 status="Cancelled",
-                                                 ordRef=ord_ref,
-                                                 tforce='GFN',
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Cancelled",
+        ordRef=ord_ref,
+        tforce="GFN",
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_GTC_GTT_OrdersActiveIntoAuction(
-        context
-
-):
+def test_GTC_GTT_OrdersActiveIntoAuction(context):
     """
     0068-MATC-028
     When a market moves into an auction:
@@ -386,343 +361,464 @@ def test_GTC_GTT_OrdersActiveIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID"])
 
-    ord_ref_GTT, o_gtt_id = ordersMod.limit_order_submit(context,
-                                                         market=context["MarketID"],
-                                                         side="Sell",
-                                                         price=960,
-                                                         trader=context["traders"][1],
-                                                         tforce="GTT",
-                                                         expireInSecs=120)
-    ord_ref_GTC, o_gtc_id = ordersMod.limit_order_submit(context,
-                                                         market=context["MarketID"],
-                                                         side="Sell",
-                                                         price=960,
-                                                         trader=context["traders"][0],
-                                                         tforce="GTC")
+    ord_ref_GTT, o_gtt_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Sell",
+        price=960,
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_ref_GTC, o_gtc_id = ordersMod.limit_order_submit(
+        context, market=context["MarketID"], side="Sell", price=960, trader=context["traders"][0], tforce="GTC"
+    )
 
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION',
-                           keep_orders=True)
+    ordersMod.reset_market(
+        context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION", keep_orders=True
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Sell',
-                                                 status="Active",
-                                                 ordRef=ord_ref_GTT,
-                                                 tforce="GTT",
-                                                 ordtype="Limit"
-                                                 )
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][1],
-                                                 side='Sell',
-                                                 status="Active",
-                                                 ordRef=ord_ref_GTC,
-                                                 tforce="GTC",
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Active",
+        ordRef=ord_ref_GTT,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Active",
+        ordRef=ord_ref_GTC,
+        tforce="GTC",
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
-def test_cancelActiveAndParkedOrdersInAuction(
-        context
-
-):
+def test_cancelActiveAndParkedOrdersInAuction(context):
     """
     0068-MATC-033
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
     0024-OSTA-004
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
-    active_GFA, act_gfa_id = ordersMod.limit_order_submit(context,
-                                                          market=context["MarketID"],
-                                                          side="Buy",
-                                                          price=960,
-                                                          trader=context["traders"][0],
-                                                          tforce="GFA")
-    active_GTT, act_gtt_id = ordersMod.limit_order_submit(context,
-                                                          market=context["MarketID"],
-                                                          side="Buy",
-                                                          price=961,
-                                                          trader=context["traders"][0],
-                                                          tforce="GTT",
-                                                          expireInSecs=120)
-    parked_ref, parked_id = ordersMod.pegged_order_submit(context,
-                                                          market=context["MarketID"],
-                                                          side='Buy',
-                                                          trader=context["traders"][0],
-                                                          tforce='GTC',
-                                                          pegOffset=100,
-                                                          pegRef='bestBidPrice',
-                                                          confirm_status='Parked',
-                                                          confirm_datanode=True)
+    active_GFA, act_gfa_id = ordersMod.limit_order_submit(
+        context, market=context["MarketID"], side="Buy", price=960, trader=context["traders"][0], tforce="GFA"
+    )
+    active_GTT, act_gtt_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=961,
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    parked_ref, parked_id = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        pegOffset=100,
+        pegRef="bestBidPrice",
+        confirm_status="Parked",
+        confirm_datanode=True,
+    )
     cancel_response = ordersMod.cancel_traders_orders(context, traders=[context["traders"][0]])
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][0],
-                                                 side='Buy',
-                                                 status="Cancelled",
-                                                 ordRef=active_GTT,
-                                                 tforce="GTT",
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        side="Buy",
+        status="Cancelled",
+        ordRef=active_GTT,
+        tforce="GTT",
+        ordtype="Limit",
+    )
 
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][0],
-                                                 side='Buy',
-                                                 status="Cancelled",
-                                                 ordRef=active_GFA,
-                                                 tforce="GFA",
-                                                 ordtype="Limit"
-                                                 )
-    assert ordersMod.find_and_verify_order_event(context,
-                                                 market=context["MarketID"],
-                                                 trader=context["traders"][0],
-                                                 side='Buy',
-                                                 status="Cancelled",
-                                                 ordRef=parked_ref,
-                                                 tforce="GTC",
-                                                 ordtype="Limit"
-                                                 )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        side="Buy",
+        status="Cancelled",
+        ordRef=active_GFA,
+        tforce="GFA",
+        ordtype="Limit",
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        side="Buy",
+        status="Cancelled",
+        ordRef=parked_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
 
 
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
-def test_amend_price_persistent_orders_in_auction(
-        context
-
-):
+def test_amend_price_persistent_orders_in_auction(context):
     """
     0068-MATC-034
     The price of any persistent order can be updated
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    active_GFA, GFA_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=960,
-                                                      trader=context["traders"][0],
-                                                      tforce="GFA",
-                                                      confirm_order=True)
-    active_GTT, GTT_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=961,
-                                                      trader=context["traders"][0],
-                                                      tforce="GTT",
-                                                      expireInSecs=120,
-                                                      confirm_order=True)
-    parked_ref, pegg_id = ordersMod.pegged_order_submit(context,
-                                                        market=context["MarketID"],
-                                                        side='Buy',
-                                                        trader=context["traders"][0],
-                                                        tforce='GTC',
-                                                        pegOffset=100,
-                                                        pegRef='bestBidPrice',
-                                                        confirm_order=True)
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    _, GFA_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=960,
+        trader=context["traders"][0],
+        tforce="GFA",
+        confirm_order=True,
+    )
+    _, GTT_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=961,
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+        confirm_order=True,
+    )
+    _, pegg_id = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        pegOffset=100,
+        pegRef="bestBidPrice",
+        confirm_order=True,
+    )
 
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GFA_id,
-                          price=971, confirm_amendment=True)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTT_id,
-                          price=971)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=pegg_id,
-                          pegRef='bestBidPrice', pegOff=110, status="Parked")
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=GFA_id,
+        price=971,
+        confirm_amendment=True,
+    )
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTT_id, price=971)
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=pegg_id,
+        pegRef="bestBidPrice",
+        pegOff=110,
+        status="Parked",
+    )
 
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_amend_size_persistent_orders_in_auction(
-        context
-
-):
+def test_amend_size_persistent_orders_in_auction(context):
     """
     0068-MATC-035
     The size of any persistent order can be updated
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    active_GFA, GFA_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=960,
-                                                      trader=context["traders"][0],
-                                                      tforce="GFA",
-                                                      confirm_order=True)
-    active_GTT, GTT_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=961,
-                                                      trader=context["traders"][0],
-                                                      tforce="GTT",
-                                                      expireInSecs=120,
-                                                      confirm_order=True)
-    parked_ref, pegg_id = ordersMod.pegged_order_submit(context,
-                                                        market=context["MarketID"],
-                                                        side='Buy',
-                                                        trader=context["traders"][0],
-                                                        tforce='GTC',
-                                                        pegOffset=100,
-                                                        pegRef='bestBidPrice',
-                                                        confirm_order=True)
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    active_GFA, GFA_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=960,
+        trader=context["traders"][0],
+        tforce="GFA",
+        confirm_order=True,
+    )
+    active_GTT, GTT_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=961,
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+        confirm_order=True,
+    )
+    parked_ref, pegg_id = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        pegOffset=100,
+        pegRef="bestBidPrice",
+        confirm_order=True,
+    )
 
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GFA_id,
-                          sizeDelta=2, confirm_amendment=True)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTT_id,
-                          sizeDelta=2, confirm_amendment=True)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=pegg_id,
-                          sizeDelta=2, status="Parked", confirm_amendment=True)
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=GFA_id,
+        sizeDelta=2,
+        confirm_amendment=True,
+    )
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=GTT_id,
+        sizeDelta=2,
+        confirm_amendment=True,
+    )
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=pegg_id,
+        sizeDelta=2,
+        status="Parked",
+        confirm_amendment=True,
+    )
 
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_amend_tif_persistent_orders_in_auction(
-        context
-
-):
+def test_amend_tif_persistent_orders_in_auction(context):
     """
     0068-MATC-036
     Changing the TIF can only occur between GTC and GTT.
     Any attempt to amend to another TIF flag is rejected.
     A GTT must have an expiresAt value but a GTC must not have one.
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    active_GTC, GTC_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=960,
-                                                      trader=context["traders"][0],
-                                                      tforce="GTC",
-                                                      confirm_order=True)
-    active_GTT, GTT_id = ordersMod.limit_order_submit(context,
-                                                      market=context["MarketID"],
-                                                      side="Buy",
-                                                      price=961,
-                                                      trader=context["traders"][0],
-                                                      tforce="GTT",
-                                                      expireInSecs=120,
-                                                      confirm_order=True)
-    parked_ref, pegg_id = ordersMod.pegged_order_submit(context,
-                                                        market=context["MarketID"],
-                                                        side='Buy',
-                                                        trader=context["traders"][0],
-                                                        tforce='GTC',
-                                                        pegOffset=100,
-                                                        pegRef='bestBidPrice',
-                                                        confirm_order=True)
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
+    active_GTC, GTC_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=960,
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
+    active_GTT, GTT_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        price=961,
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+        confirm_order=True,
+    )
+    parked_ref, pegg_id = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        pegOffset=100,
+        pegRef="bestBidPrice",
+        confirm_order=True,
+    )
 
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTC_id,
-                          timeInForce="GTT", expireInSecs=120, confirm_amendment=True)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=GTT_id,
-                          timeInForce="GTC", confirm_amendment=True)
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=pegg_id,
-                          timeInForce="GTT", expireInSecs=120, status='Parked', confirm_amendment=True)
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=GTC_id,
+        timeInForce="GTT",
+        expireInSecs=120,
+        confirm_amendment=True,
+    )
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=GTT_id,
+        timeInForce="GTC",
+        confirm_amendment=True,
+    )
+    ordersMod.amend_order(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        orderId=pegg_id,
+        timeInForce="GTT",
+        expireInSecs=120,
+        status="Parked",
+        confirm_amendment=True,
+    )
 
 
 @pytest.mark.full
 @pytest.mark.matching_engine
-def test_update_cancelled_orders_rejected_auction(
-        context, marketId
-
-):
+def test_update_cancelled_orders_rejected_auction(context, marketId):
     """
     0068-MATC-037
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
-    ordersMod.reset_market(context, market=context["MarketID"],
-                           state_reqd='TRADING_MODE_MONITORING_AUCTION')
+    ordersMod.reset_market(context, market=context["MarketID"], state_reqd="TRADING_MODE_MONITORING_AUCTION")
 
-    limit_cancelled, limit_cancelled_id = ordersMod.limit_order_submit(context,
-                                                                       market=context["MarketID"],
-                                                                       side="Sell",
-                                                                       price=960,
-                                                                       trader=context["traders"][1],
-                                                                       tforce='GFN',
-                                                                       confirm_status="Rejected")
+    limit_cancelled, limit_cancelled_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Sell",
+        price=960,
+        trader=context["traders"][1],
+        tforce="GFN",
+        confirm_status="Rejected",
+    )
 
-    limit_cancelled_id = ordersMod.find_and_verify_order_event(context,
-                                                               market=context["MarketID"],
-                                                               trader=context["traders"][1],
-                                                               side='Sell',
-                                                               status="Rejected",
-                                                               ordRef=limit_cancelled,
-                                                               tforce='GFN',
-                                                               ordtype="Limit",
-                                                               reason='ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION'
-                                                               )
+    limit_cancelled_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Rejected",
+        ordRef=limit_cancelled,
+        tforce="GFN",
+        ordtype="Limit",
+        reason="ORDER_ERROR_CANNOT_SEND_GFN_ORDER_DURING_AN_AUCTION",
+    )
 
-    limit_expired, limit_expired_id = ordersMod.limit_order_submit(context,
-                                                                   market=context["MarketID"],
-                                                                   side="Sell",
-                                                                   price=960,
-                                                                   trader=context["traders"][1],
-                                                                   tforce='GTT',
-                                                                   expireInSecs=-1,
-                                                                   confirm_status="Rejected")
+    limit_expired, limit_expired_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Sell",
+        price=960,
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=-1,
+        confirm_status="Rejected",
+    )
 
-    limit_expired_id = ordersMod.find_and_verify_order_event(context,
-                                                             market=context["MarketID"],
-                                                             trader=context["traders"][1],
-                                                             side='Sell',
-                                                             status="Rejected",
-                                                             ordRef=limit_expired,
-                                                             tforce='GTT',
-                                                             ordtype="Limit",
-                                                             reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME"
-                                                             )
+    limit_expired_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Sell",
+        status="Rejected",
+        ordRef=limit_expired,
+        tforce="GTT",
+        ordtype="Limit",
+        reason="ORDER_ERROR_INVALID_EXPIRATION_DATETIME",
+    )
 
-    parked_ref, parked_id = ordersMod.pegged_order_submit(context,
-                                                          market=context["MarketID"],
-                                                          side="Buy",
-                                                          trader=context["traders"][1],
-                                                          tforce="GTC",
-                                                          pegOffset=1000,
-                                                          pegRef='bestBidPrice',
-                                                          confirm_status="Parked")
+    parked_ref, parked_id = ordersMod.pegged_order_submit(
+        context,
+        market=context["MarketID"],
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTC",
+        pegOffset=1000,
+        pegRef="bestBidPrice",
+        confirm_status="Parked",
+    )
 
-    parked_id = ordersMod.find_and_verify_order_event(context,
-                                                      market=context["MarketID"],
-                                                      trader=context["traders"][1],
-                                                      side='Buy',
-                                                      status="Parked",
-                                                      ordRef=parked_ref,
-                                                      tforce="GTC",
-                                                      ordtype="Limit"
-                                                      )
+    parked_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][1],
+        side="Buy",
+        status="Parked",
+        ordRef=parked_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
     profile_dict = [
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'price': 971,
-         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'price': 971,
-         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'pegOff': 110,
-         'confirm_amendment': True, 'status': 'Parked'}]
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_cancelled_id,
+            "price": 971,
+            "error_msg": "Invalid Order ID",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_expired_id,
+            "price": 971,
+            "error_msg": "Invalid Order ID",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": parked_id,
+            "pegOff": 110,
+            "confirm_amendment": True,
+            "status": "Parked",
+        },
+    ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'sizeDelta': 2,
-         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'sizeDelta': 2,
-         'confirm_amendment': True, 'status': 'Parked'}]
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_cancelled_id,
+            "sizeDelta": 2,
+            "error_msg": "Invalid Order ID",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_expired_id,
+            "sizeDelta": 2,
+            "error_msg": "Invalid Order ID",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": parked_id,
+            "sizeDelta": 2,
+            "confirm_amendment": True,
+            "status": "Parked",
+        },
+    ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
     profile_dict = [
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_cancelled_id, 'timeInForce': 'GTT',
-         'expireInSecs': 60,
-         'error_msg': "Invalid Order ID", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': limit_expired_id, 'timeInForce': 'GFA',
-         'wallet_error_msg': "cannot amend to time in force GFA", 'confirm_amendment': False},
-        {'market': marketId, 'trader': context['traders'][1], 'orderId': parked_id, 'timeInForce': 'GFA',
-         'confirm_amendment': True, 'status': 'Parked',
-         'wallet_error_msg': "cannot amend to time in force GFA"}]
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_cancelled_id,
+            "timeInForce": "GTT",
+            "expireInSecs": 60,
+            "error_msg": "Invalid Order ID",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": limit_expired_id,
+            "timeInForce": "GFA",
+            "wallet_error_msg": "cannot amend to time in force GFA",
+            "confirm_amendment": False,
+        },
+        {
+            "market": marketId,
+            "trader": context["traders"][1],
+            "orderId": parked_id,
+            "timeInForce": "GFA",
+            "confirm_amendment": True,
+            "status": "Parked",
+            "wallet_error_msg": "cannot amend to time in force GFA",
+        },
+    ]
     utils.submit_to_pool(context, ordersMod.amend_order, profile_dict)
 
 
@@ -738,10 +834,10 @@ def test_create_new_market_opening_auction(context):
     logging.info(f"Market Created is {market_id}")
 
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     # Retrieve the market details from grpc api and check the details
     # This is calling MarketByIDRequest gRPC method
@@ -760,16 +856,15 @@ def test_create_new_market_opening_auction_duration(context):
     auction_call_duration = 30
     proposer = context["valid_proposer"][0][0]
     _market = governMod.Market(context, proposer, enactTimeOffset=auction_call_duration)
-    _market.propose(proposer,
-                    state='Passed')
+    _market.propose(proposer, state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
-    expected_auction_end = _market.event['proposal']['terms']['enactmentTimestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
+    expected_auction_end = _market.event["proposal"]["terms"]["enactmentTimestamp"]
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=_market.id,
-                                               param="auctionStart",
-                                               exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=_market.id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     # Now get the updated market data and assert the auction duration
     market_data = marketsTrading.get_market_data(marketId=_market.id)
@@ -779,7 +874,9 @@ def test_create_new_market_opening_auction_duration(context):
 
     # Time difference is in nanoseconds , so covert to seconds before checking
     auction_open_duration = (auction_close_time - auction_open_time) / 1000000000
-    assert auction_call_duration - auction_open_duration <= 5, f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
+    assert (
+        auction_call_duration - auction_open_duration <= 5
+    ), f"Auction duration not within tolerance of 5, duration is {auction_call_duration - auction_open_duration}"
 
 
 @pytest.mark.full
@@ -791,28 +888,23 @@ def test_create_new_market_rejected(context):
     minimum auction period defined within the network
     """
     # Check and update as necessary the below network param to satisfy the test
-    reset_network_param = False
     min_auction_duration = networkMod.return_network_param("market.auction.minimumDuration")
     if min_auction_duration != "30s":
-        reset_network_param = True
         governMod.param_change(context, "market.auction.minimumDuration", "30s")
 
-    proposer = context['valid_proposer'][0][0]
+    proposer = context["valid_proposer"][0][0]
     # Create a new market which is rejected as the min auction duration is greater than the auction duration
     _market = governMod.Market(context, proposer)
-    _market.propose(proposer, state="Rejected",
-                    proposal_exception_expected=True)
+    _market.propose(proposer, state="Rejected", proposal_exception_expected=True)
 
     # Retrieve the new market proposal and assert that the proposal is Rejected and the rejection reason
-    assert 'PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL' in _market.rejection_reason
-    assert 'proposal opening auction duration is too short' in _market.tx_error
+    assert "PROPOSAL_ERROR_OPENING_AUCTION_DURATION_TOO_SMALL" in _market.rejection_reason
+    assert "proposal opening auction duration is too short" in _market.tx_error
 
 
-def check_auction_events_for_opening_auction(context):
+def check_auction_events_for_opening_auction(marketId):
     # Retrieve the AUCTION events for Opening Auction from the Auction events
-    ebus = utils.scan_events(settings.busEventTypeDict.get("Auction")["Name"],
-                             search_list=["leave"],
-                             marketId=context["MarketID"])
+    ebus = utils.scan_events(settings.busEventTypeDict.get("Auction")["Name"], search_list=["leave"], marketId=marketId)
 
     for e in ebus:
         json_event = json.loads(e)
@@ -822,12 +914,14 @@ def check_auction_events_for_opening_auction(context):
         assert json_event["auction"]["trigger"] == "AUCTION_TRIGGER_OPENING"
 
 
-def check_market_events_for_trading_mode(context, trading_mode):
+def check_market_events_for_trading_mode(marketId, trading_mode):
     # Retrieve the MARKET events for Opening Auction
-    ebus = utils.scan_events(settings.busEventTypeDict.get("MarketData")["Name"],
-                             search_list=[trading_mode],
-                             marketId=context["MarketID"],
-                             rows_reqd=1)
+    ebus = utils.scan_events(
+        settings.busEventTypeDict.get("MarketData")["Name"],
+        search_list=[trading_mode],
+        marketId=marketId,
+        rows_reqd=1,
+    )
 
     for e in ebus:
         json_event = json.loads(e)
@@ -837,26 +931,34 @@ def check_market_events_for_trading_mode(context, trading_mode):
             assert json_event["marketData"]["trigger"] == "AUCTION_TRIGGER_OPENING"
 
 
-
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_opening_auction_opens(context):
     """
     0026-AUCT-009
     A market which has been validated, is past it's enactment time and has sufficient traders/liquidity
+
+    0028-GOVE-025
+    A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
+    date/time is reached and until sufficient liquidity commitment has been made for the market. Sufficient means that
+    it meets all the criteria set in liquidity monitoring.
+
+    Note: 0028-GOVE-025 requires testing two things:
+    1) that if we are past enactment and without sufficient liquidity, then we stay in an opening auction
+    2) that if we have sufficient liquidity but are before enactment, then we stay in opening auction
+    Here we test part 1.
     """
 
     _market = governMod.Market(context, context["valid_proposer"][0][0])
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Enacted')
+    _market.propose(context["valid_proposer"][0][0], state="Enacted")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
@@ -864,47 +966,21 @@ def test_opening_auction_opens(context):
         context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
-    )
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        tforce="GTC",
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True,
-        confirm_datanode=True,
-    )
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
 @pytest.mark.full
@@ -912,68 +988,89 @@ def test_opening_auction_opens(context):
 def test_opening_auction_opens_after_enactment(context):
     """
     0026-AUCT-009
-    A market which has been validated, has sufficient orders/liquidity but is not eyst past it's enactment time does
+    A market which has been validated, has sufficient orders/liquidity but is not yet past it's enactment time does
     not open.
-    """
-    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    0028-GOVE-025
+    A market that has been proposed and successfully voted through doesn't leave the opening auction until the enactment
+    date/time is reached and until sufficient liquidity commitment has been made for the market. Sufficient means that
+    it meets all the criteria set in liquidity monitoring.
+
+    Note: 0028-GOVE-025 requires testing two things:
+    1) that if we are past enactment and without sufficient liquidity, then we stay in an opening auction
+    2) that if we have sufficient liquidity but are before enactment, then we stay in opening auction
+    Here we test part 2.
+    """
+
+    enactTimeOffset = 45
+    _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=enactTimeOffset)
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
+
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
-
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
-    (trader1, trader2, trader3) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    # check the proposal isn't enacted yet, because if it is it happened too quickly we haven't
+    # tested what we should
+    state = governMod.GetProposalByID(market_id)["data"]["proposal"]["state"]
+    assert state == "STATE_PASSED", f"proposal became enacted too soon"
+
+    # wait for the market to become enacted, then check it enters continuous trading
+    # and check that they happened within 1 second
+    prop_event = utils.scan_events(
+        settings.busEventTypeDict.get("Proposal")["Name"],
+        ref=_market.ref,
+        state="STATE_ENACTED",
+        prop=_market.id,
+        rows_reqd=1,
+        tmout=time.time() + enactTimeOffset + 5,
     )
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        tforce="GTC",
+    # wait for trading mode to change
+    market_event = utils.scan_events(
+        settings.busEventTypeDict.get("MarketData")["Name"],
+        search_list=["TRADING_MODE_CONTINUOUS"],
+        marketId=_market.id,
+        rows_reqd=1,
     )
 
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    logging.info(f"prop_event: {prop_event}, market_event: {market_event}")
+    assert len(prop_event) == 1
+    assert len(market_event) == 1
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        trader=trader2,
-        tforce="GTC",
-    )
+    enacted_block = json.loads(prop_event[0])["id"].split("-")[0]
+    update_block = json.loads(market_event[0])["id"].split("-")[0]
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    # check the blocks they happen in is within 1 sec
+    enacted_time = tendermint.block_details(enacted_block)["block"]["header"]["time"]
+    update_time = tendermint.block_details(update_block)["block"]["header"]["time"]
+    diff = abs(dateutil.parser.parse(enacted_time) - dateutil.parser.parse(update_time))
+    assert diff.seconds < 1, f"expected events to be within a second: {update_time} {enacted_time} "
 
 
 @pytest.mark.full
@@ -985,16 +1082,15 @@ def test_opening_auction_no_lp_doesnt_open(context):
     """
 
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
@@ -1002,51 +1098,25 @@ def test_opening_auction_no_lp_doesnt_open(context):
         context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
-    )
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        tforce="GTC",
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -1065,10 +1135,9 @@ def test_opening_auction_no_lp_doesnt_open(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
+        ref=utils.stringRand(10),
     )
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
-
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
 @pytest.mark.full
@@ -1080,27 +1149,26 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
     The market will open if sufficient liquidity is staked.
     """
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
-    (trader1, trader2, trader3) = marketsTrading.traders(
-        context, deposit=True, count=3, update_balance=True, new_trader_set=True, trader_type="unique"
+    (trader1, trader2) = marketsTrading.traders(
+        context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
 
@@ -1121,46 +1189,22 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
+        ref=utils.stringRand(10),
     )
-    assert result.get("txHash") != ""
+    assert result.get("txHash")
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
-    )
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        size = 20,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        size = 20,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
 
     result = ordersMod.ProvideLiquidity(
         context,
@@ -1170,9 +1214,9 @@ def test_opening_auction_too_much_opening_volume_increase_lp(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
+        ref=utils.stringRand(10),
     )
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
 @pytest.mark.full
@@ -1184,16 +1228,15 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
     The market will open if sufficient orders are placed such that there will be a best bid after auction
     """
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
@@ -1201,10 +1244,10 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
 
@@ -1225,49 +1268,30 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
+        ref=utils.stringRand(10),
     )
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    _, to_shrink_id = ordersMod.limit_order_submit(
+        context, market=market_id, side="Buy", price=1000, trader=trader1, size=20, tforce="GTC", confirm_order=True
     )
 
-    _, to_shrink_id = ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        size = 20,
-        tforce="GTC",
-        confirm_order=True
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    ordersMod.amend_order(
+        context, market_id, trader=trader1, orderId=to_shrink_id, sizeDelta=-19.9, confirm_amendment=True
     )
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        size = 20,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    ordersMod.amend_order(context, market_id, trader=trader1, orderId=to_shrink_id, sizeDelta=-19.9, confirm_amendment=True)
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
 
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -1278,16 +1302,15 @@ def test_opening_auction_no_best_bid(context):
     The market will open if sufficient orders are cancelled such that open interest can now be covered.
     """
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
@@ -1295,10 +1318,10 @@ def test_opening_auction_no_best_bid(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
 
@@ -1319,47 +1342,26 @@ def test_opening_auction_no_best_bid(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
-    )
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=960,
-        trader=trader1,
-        tforce="GTC",
+        ref=utils.stringRand(10),
     )
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        size = 20,
-        tforce="GTC",
-        confirm_order=True
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 1, "price": 960, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Buy", "trader": trader1, "tforce": "GTC"},
+        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # check its still in opening auction
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
+
+    ordersMod.limit_order_submit(
+        context, market=market_id, side="Sell", price=1200, trader=trader1, tforce="GTC", confirm_order=True
     )
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        size = 20,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
 
 @pytest.mark.full
@@ -1371,16 +1373,15 @@ def test_opening_auction_no_best_ask(context):
     The market will open if sufficient orders are placed such that there will be a best ask after auction
     """
     _market = governMod.Market(context, context["valid_proposer"][0][0], enactTimeOffset=30)
-    _market.propose(context["valid_proposer"][0][0],
-                    state='Passed')
+    _market.propose(context["valid_proposer"][0][0], state="Passed")
 
-    expected_auction_start = _market.event['proposal']['timestamp']
+    expected_auction_start = _market.event["proposal"]["timestamp"]
     market_id = _market.id
     # Check if data node has been refreshed and the auction start time has been updated
 
-    marketsTrading.wait_for_market_data_update(market_id=market_id,
-                                                             param="auctionStart",
-                                                             exp_value=str(expected_auction_start))
+    marketsTrading.wait_for_market_data_update(
+        market_id=market_id, param="auctionStart", exp_value=str(expected_auction_start)
+    )
 
     logging.info(f"Market Created is {market_id}")
 
@@ -1388,10 +1389,10 @@ def test_opening_auction_no_best_ask(context):
         context, deposit=True, count=2, update_balance=True, new_trader_set=True, trader_type="unique"
     )
     # Check the AUCTION event stream for Opening Auction event for the market
-    check_auction_events_for_opening_auction(context)
+    check_auction_events_for_opening_auction(market_id)
 
     # Check the MARKET_DATA event stream for Opening Auction trading mode event for the market
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.CancelLiquidity(context, context["valid_proposer"][0][0], market_id)
 
@@ -1412,44 +1413,24 @@ def test_opening_auction_no_best_ask(context):
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10)
+        ref=utils.stringRand(10),
     )
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Buy",
-        price=1000,
-        trader=trader1,
-        size = 20,
-        tforce="GTC",
-        confirm_order=True
-    )
+    # submit buys, market should stay in opening auction
+    order_profile_dict = [
+        {"market": market_id, "size": 20, "price": 1000, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+        {"market": market_id, "size": 1, "price": 1200, "side": "Sell", "trader": trader2, "tforce": "GTC"},
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
+    assert state == "TRADING_MODE_OPENING_AUCTION"
 
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1000,
-        size = 20,
-        trader=trader2,
-        tforce="GTC",
-    )
-
-    ordersMod.limit_order_submit(context,
-        market=market_id,
-        side="Sell",
-        price=1200,
-        trader=trader1,
-        tforce="GTC",
-        confirm_order=True
-    )
-
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_OPENING_AUCTION")
-
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=market_id,
         side="Buy",
         price=960,
         trader=trader1,
         tforce="GTC",
     )
-    check_market_events_for_trading_mode(context, trading_mode="TRADING_MODE_CONTINUOUS")
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")

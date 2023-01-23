@@ -1,0 +1,56 @@
+[
+    {
+        "name": "datanode-proxy-1",
+        "listen": "0.0.0.0:3015",
+        "upstream": "localhost:33015",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-2",
+        "listen": "0.0.0.0:3025",
+        "upstream": "localhost:33025",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-3",
+        "listen": "0.0.0.0:3035",
+        "upstream": "localhost:33035",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-4",
+        "listen": "0.0.0.0:3045",
+        "upstream": "localhost:33045",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-5",
+        "listen": "0.0.0.0:3055",
+        "upstream": "localhost:33055",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-6",
+        "listen": "0.0.0.0:3065",
+        "upstream": "localhost:33065",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-7",
+        "listen": "0.0.0.0:3075",
+        "upstream": "localhost:33075",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-8",
+        "listen": "0.0.0.0:3085",
+        "upstream": "localhost:33085",
+        "enabled": true
+    },
+    {
+        "name": "datanode-proxy-9",
+        "listen": "0.0.0.0:3095",
+        "upstream": "localhost:33095",
+        "enabled": true
+    }
+]

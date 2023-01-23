@@ -19,16 +19,17 @@ from modules.apiMod.apiMod import get_api
 api = get_api()
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def setup(context):
-    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
     governMod.market(context, create_new=True)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def traders(context):
     return marketsTrading.traders(context, count=5)
+
 
 @pytest.mark.parametrize(
     "order_param",
@@ -49,9 +50,7 @@ def traders(context):
     indirect=True,
 )
 @pytest.mark.skip(reason="allow bvt to run")
-def test_AmendNonOwnerParkedPegged(
-context, order_param
-):
+def test_AmendNonOwnerParkedPegged(context, order_param):
     """
     Trader submits Parked Pegged order.
     Different Trader tries to amends order price.
@@ -82,12 +81,13 @@ context, order_param
         tforce=order_param[3],
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -98,7 +98,10 @@ context, order_param
         tif=order_param[3],
         kind="Limit",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
+
 
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
@@ -110,12 +113,7 @@ context, order_param
     ],
     indirect=True,
 )
-
-
-def test_AmendSize_Pegged_Parked(
-    order_param,
-    context
-):
+def test_AmendSize_Pegged_Parked(order_param, context):
     """
     Pegged orders are Parked.
     User Amends the size of the order.
@@ -123,7 +121,8 @@ def test_AmendSize_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -133,7 +132,8 @@ def test_AmendSize_Pegged_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -145,7 +145,8 @@ def test_AmendSize_Pegged_Parked(
     )
     time.sleep(3)
     expiresAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -154,7 +155,8 @@ def test_AmendSize_Pegged_Parked(
         expireInSecs=expiresAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0] + 15,
@@ -166,8 +168,9 @@ def test_AmendSize_Pegged_Parked(
         )
         is not None
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
-
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -179,12 +182,10 @@ def test_AmendSize_Pegged_Parked(
     ],
     indirect=True,
 )
-
 @pytest.mark.skip(reason="allow bvt to run")
 def test_AmendSizeToZero_Pegged_Parked(
     context,
     order_param,
-
 ):
     """
     Pegged orders are Parked.
@@ -194,7 +195,8 @@ def test_AmendSizeToZero_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -204,7 +206,8 @@ def test_AmendSizeToZero_Pegged_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -216,7 +219,8 @@ def test_AmendSizeToZero_Pegged_Parked(
     )
     time.sleep(3)
     expiresAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -225,7 +229,8 @@ def test_AmendSizeToZero_Pegged_Parked(
         expireInSecs=expiresAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -250,13 +255,10 @@ def test_AmendSizeToZero_Pegged_Parked(
     ],
     indirect=True,
 )
-
 @pytest.mark.skip(reason="allow bvt to run")
-
 def test_AmendPrice_Pegged_Parked(
     context,
     order_param,
-
 ):
     """
     Pegged orders are Parked.
@@ -265,7 +267,8 @@ def test_AmendPrice_Pegged_Parked(
 
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -275,7 +278,8 @@ def test_AmendPrice_Pegged_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -286,12 +290,13 @@ def test_AmendPrice_Pegged_Parked(
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id, price=2000
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id, price=2000
     )
     time.sleep(3)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -305,7 +310,9 @@ def test_AmendPrice_Pegged_Parked(
         )
         is not None
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -318,14 +325,8 @@ def test_AmendPrice_Pegged_Parked(
     ],
     indirect=True,
 )
-
-
 @pytest.mark.skip(reason="allow bvt to run")
-def test_AmendPriceSize_Reject_Pegged_Parked(
-   context,
-    order_param
-
-):
+def test_AmendPriceSize_Reject_Pegged_Parked(context, order_param):
     """
     Pegged orders are Parked.
     User Amends the size and the price of the order.
@@ -333,7 +334,8 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -343,7 +345,8 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -355,7 +358,8 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
     )
     time.sleep(3)
     expiresAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -365,7 +369,8 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
         expireInSecs=expiresAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             side=order_param[1],
@@ -378,7 +383,9 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
         )
         is not None
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -409,12 +416,7 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
     ],
     indirect=True,
 )
-
-
-def test_Amend_Pegged_TForce_Parked(
-    context,
-    order_param
-):
+def test_Amend_Pegged_TForce_Parked(context, order_param):
     """
     Pegged orders is Parked.
     User Amends the timeInForce from GTT->GTC.
@@ -424,7 +426,8 @@ def test_Amend_Pegged_TForce_Parked(
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref != 0:
         assert False, " {} must be 0".format(order_param[6])
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -434,7 +437,8 @@ def test_Amend_Pegged_TForce_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -446,14 +450,16 @@ def test_Amend_Pegged_TForce_Parked(
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         timeInForce=order_param[7],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -468,8 +474,9 @@ def test_Amend_Pegged_TForce_Parked(
         is not None
     )
     time.sleep(6)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -480,8 +487,9 @@ def test_Amend_Pegged_TForce_Parked(
         tif=order_param[7],
         kind="Limit",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
-
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
 
 
 @pytest.mark.parametrize(
@@ -516,10 +524,7 @@ def test_Amend_Pegged_TForce_Parked(
 )
 @pytest.mark.order_amend
 @pytest.mark.full
-def test_Amend_Pegged_RefOffset_Parked(
-   context,
-    order_param
-):
+def test_Amend_Pegged_RefOffset_Parked(context, order_param):
     """
     0037-OPEG-014
     Pegged order is Parked.
@@ -528,37 +533,41 @@ def test_Amend_Pegged_RefOffset_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-        oref, oid = ordersMod.pegged_order_submit(context,
+        oref, oid = ordersMod.pegged_order_submit(
+            context,
+            market=context["MarketID"],
+            size=order_param[0],
+            side=order_param[1],
+            trader=context["traders"][order_param[2]],
+            tforce=order_param[3],
+            pegRef=order_param[4],
+            pegOffset=order_param[5],
+            expireInSecs=expireAt,
+            confirm_status="Parked",
+        )
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
-        size=order_param[0],
-        side=order_param[1],
         trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
         tforce=order_param[3],
-        pegRef=order_param[4],
-        pegOffset=order_param[5],
-        expireInSecs=expireAt,
-        confirm_status="Parked"
+        ordtype="Limit",
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market=context["MarketID"],
-                                        trader=context["traders"][order_param[2]],
-                                        size=order_param[0],
-                                        price=0,
-                                        status="Parked",
-                                        ordRef=oref,
-                                        tforce=order_param[3],
-                                        ordtype="Limit",
-                                        )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=oid,
         pegRef=order_param[7],
         pegOff=order_param[8],
-        status="Parked"
+        status="Parked",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -574,7 +583,7 @@ def test_Amend_Pegged_RefOffset_Parked(
         )
         is not None
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=oid)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=oid)
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -606,12 +615,9 @@ def test_Amend_Pegged_RefOffset_Parked(
     ],
     indirect=True,
 )
-
-
 def test_Amend_Pegged_InvalidRefOffset_Parked(
     context,
     order_param,
-
 ):
     """
     Pegged order is Parked.
@@ -620,7 +626,8 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -630,7 +637,8 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -641,7 +649,8 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -649,7 +658,8 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
         pegOff=order_param[8],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -664,8 +674,9 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
         )
         is not None
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id)
-
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id
+    )
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -676,11 +687,9 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
     ],
     indirect=True,
 )
-
 def test_AmendExpPeristParkPeggedOrder(
     context,
     order_param,
-
 ):
     """
     Trader submits a Limit order.
@@ -688,7 +697,8 @@ def test_AmendExpPeristParkPeggedOrder(
     Trader updates size of the persistent order so that it's 0.
     Limit Order is Cancelled and Pegged order is Parked.
     """
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=1,
@@ -696,7 +706,8 @@ def test_AmendExpPeristParkPeggedOrder(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=4550,
@@ -704,7 +715,8 @@ def test_AmendExpPeristParkPeggedOrder(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -714,7 +726,8 @@ def test_AmendExpPeristParkPeggedOrder(
         tforce="GTC",
         ordtype="Limit",
     )
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -723,7 +736,8 @@ def test_AmendExpPeristParkPeggedOrder(
         pegRef=order_param[4],
         pegOffset=order_param[5],
     )
-    ordId_1 = ordersMod.find_and_verify_order_event(context,
+    ordId_1 = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -738,13 +752,14 @@ def test_AmendExpPeristParkPeggedOrder(
     )
     time.sleep(5)
     # expireAt = utils.AddSubVegaTime(-3)
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=-10
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=-10
     )
     # timeInForce='GTT',
     # expireInSecs=expireAt)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -759,8 +774,9 @@ def test_AmendExpPeristParkPeggedOrder(
         is not None
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId_1)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ordId_1)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ordId_1,
         marketId=context["MarketID"],
@@ -774,20 +790,16 @@ def test_AmendExpPeristParkPeggedOrder(
         kind="Limit",
         version="1",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ordId_1)
-
+    ordersMod.cancel_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ordId_1
+    )
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
-@pytest.mark.parametrize(
-    "param_req", [("GTC", 10, 5000, 50), ("GTT", 10, 6000, 110)], indirect=True
-)
-
-
+@pytest.mark.parametrize("param_req", [("GTC", 10, 5000, 50), ("GTT", 10, 6000, 110)], indirect=True)
 def test_Amend_Persistent_CheckFees(
- context,
+    context,
     param_req,
-
 ):
     """
     GTC order is amended so that it trades.
@@ -802,7 +814,8 @@ def test_Amend_Persistent_CheckFees(
         conftest.busEventTypeDict.get("Account")["Val"],
     ]
     ebus = utils.scan_events(evtBusTypeList, tmout=25)
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=param_req[1],
         price=param_req[2],
@@ -811,7 +824,8 @@ def test_Amend_Persistent_CheckFees(
         tforce="GTC",
     )
     mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID"]))
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=param_req[1],
         price=mprice,
@@ -820,7 +834,8 @@ def test_Amend_Persistent_CheckFees(
         tforce=param_req[0],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=param_req[1],
@@ -831,9 +846,9 @@ def test_Amend_Persistent_CheckFees(
         ordtype="Limit",
     )
     time.sleep(3)
-    ebus_ord = utils.scan_events(conftest.busEventTypeDict.get("Order")["Val"], tmout=5
-    )
-    ordersMod.amend_order(context,
+    ebus_ord = utils.scan_events(conftest.busEventTypeDict.get("Order")["Val"], tmout=5)
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         orderId=ord_id,
@@ -842,7 +857,8 @@ def test_Amend_Persistent_CheckFees(
     )
     ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][2],
             size=param_req[1],
@@ -859,9 +875,7 @@ def test_Amend_Persistent_CheckFees(
     )
     tradeEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(tradeEvents)
-    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
-        context["MarketID"]
-    )
+    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(context["MarketID"])
     bmkrFee = math.ceil(float(_Mfee * param_req[1] * param_req[2]))
     binfraFee = math.ceil(float(_Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(_Lfee * param_req[1] * param_req[2]))
@@ -877,24 +891,20 @@ def test_Amend_Persistent_CheckFees(
         binfraFee=binfraFee,
         bliqFee=bliqFee,
     )
-    balList = marketsTrading.GetAccBalListFromEBus(
-        tradeEvents, asset=context["AssetID"], accType="Infra"
-    )
+    balList = marketsTrading.GetAccBalListFromEBus(tradeEvents, asset=context["AssetID"], accType="Infra")
     assert param_req[3] in balList
     marketsTrading.CheckMarketData(marketId=context["MarketID"], markPrice=param_req[2])
 
 
-
 @pytest.mark.skip(reason="allow bvt to run")
-def test_AmendInsuffFees(
-    context
-):
+def test_AmendInsuffFees(context):
     """
     User places an Active order.
     User Amends the order which if traded will
     fail due to Insufficient fees.
     """
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=100,
@@ -904,7 +914,8 @@ def test_AmendInsuffFees(
         expireInSecs=120,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             side="Sell",
@@ -917,7 +928,8 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=100,
@@ -927,7 +939,8 @@ def test_AmendInsuffFees(
         expireInSecs=120,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             side="Buy",
@@ -943,10 +956,9 @@ def test_AmendInsuffFees(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578
-                          )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=578)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=20,
         price=100,
@@ -956,7 +968,8 @@ def test_AmendInsuffFees(
         tforce="GTT",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             side="Buy",
@@ -969,7 +982,8 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=120,
@@ -978,7 +992,8 @@ def test_AmendInsuffFees(
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=ruser,
         side="Sell",
@@ -989,7 +1004,8 @@ def test_AmendInsuffFees(
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=ruser,
         orderId=ord_id,
@@ -997,7 +1013,8 @@ def test_AmendInsuffFees(
         price=100,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=ruser,
             size=19,
@@ -1011,7 +1028,8 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=20,
         price=100,
@@ -1022,10 +1040,7 @@ def test_AmendInsuffFees(
     )
 
 
-
-def test_AmendPricePartiallyFilledGTCOrder(
-context
-):
+def test_AmendPricePartiallyFilledGTCOrder(context):
     """
     Limit GTC order has been submitted.
     Order is PartiallyFilled by a Limit Order.
@@ -1033,7 +1048,8 @@ context
     order. Order is successfully amended.
     """
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         price=20,
@@ -1041,7 +1057,8 @@ context
         trader=context["traders"][4],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=15,
@@ -1051,7 +1068,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=20,
@@ -1061,7 +1079,8 @@ context
     )
     # time.sleep(3)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][4],
             size=15,
@@ -1074,10 +1093,9 @@ context
         )
         is not None
     )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][4], orderId=ord_id, price=21
-    )
-    assert ordersMod.find_and_verify_order_event(context,
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][4], orderId=ord_id, price=21)
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=15,
@@ -1088,9 +1106,10 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1103,7 +1122,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=21,
@@ -1111,7 +1131,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    assert ordersMod.find_and_verify_order_event(context,
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=15,
@@ -1124,10 +1145,7 @@ context
     )
 
 
-
-def test_AmendPartFillMarketGTCGTT(
- context
-):
+def test_AmendPartFillMarketGTCGTT(context):
     """
     Limit GTC Buy order has been submitted.
     Order is PartiallyFilled by a Market Order.
@@ -1137,7 +1155,8 @@ def test_AmendPartFillMarketGTCGTT(
     which Fills with the Buy order.
     """
 
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=100,
         price=500,
@@ -1145,7 +1164,8 @@ def test_AmendPartFillMarketGTCGTT(
         trader=context["traders"][4],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=100,
@@ -1155,7 +1175,8 @@ def test_AmendPartFillMarketGTCGTT(
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.market_order_submit(context,
+    ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=50,
         side="Sell",
@@ -1164,7 +1185,8 @@ def test_AmendPartFillMarketGTCGTT(
     )
     time.sleep(3)
     expiresAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         orderId=ord_id,
@@ -1173,9 +1195,10 @@ def test_AmendPartFillMarketGTCGTT(
         expireInSecs=expiresAt,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1188,7 +1211,8 @@ def test_AmendPartFillMarketGTCGTT(
         side="Buy",
         kind="Limit",
     )
-    ordersMod.market_order_submit(context,
+    ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=50,
         side="Sell",
@@ -1196,7 +1220,8 @@ def test_AmendPartFillMarketGTCGTT(
         tforce="IOC",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][4],
             size=100,
@@ -1210,7 +1235,7 @@ def test_AmendPartFillMarketGTCGTT(
         is not None
     )
     # time.sleep(3)
-    # order = ordersMod.Get_Order_ById(ord_id)
+    # order = ordersMod.get_order_by_id(ord_id)
     # print(order)
     # ordersMod.Verify_Order(context,order, id=ord_id,
     #              marketId=context["MarketID"],
@@ -1224,23 +1249,22 @@ def test_AmendPartFillMarketGTCGTT(
     #              kind='Limit')
 
 
-
-def test_AmendMarketOrderFail(
-context
-):
+def test_AmendMarketOrderFail(context):
     """
     Trader has submitted Market Order.
     Trader attempts to Amend the order and it fails.
     Order remains the same.
     """
-    ord_ref, ord_id = ordersMod.market_order_submit(context,
+    ord_ref, ord_id = ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         side="Buy",
         trader=context["traders"][1],
         tforce="IOC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         ordRef=ord_ref,
@@ -1249,15 +1273,17 @@ context
         tforce="IOC",
         ordtype="Market",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][6],
         orderId=ord_id,
         sizeDelta=10,
         price=5,
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1272,18 +1298,17 @@ context
     )
 
 
-
-
 @pytest.mark.parametrize("param_req", [60, 90])
 def test_AmendSubExpireTimeGTTOrder(
- context,
+    context,
     param_req,
 ):
     """
     Submit Limit GTT order.
     Amend expiresAt field.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3000,
@@ -1292,7 +1317,8 @@ def test_AmendSubExpireTimeGTTOrder(
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -1303,7 +1329,8 @@ def test_AmendSubExpireTimeGTTOrder(
         ordtype="Limit",
     )
     newExpireTime = utils.AddSubVegaTime(param_req)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -1311,7 +1338,8 @@ def test_AmendSubExpireTimeGTTOrder(
         expireInSecs=newExpireTime,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -1325,8 +1353,9 @@ def test_AmendSubExpireTimeGTTOrder(
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1339,7 +1368,8 @@ def test_AmendSubExpireTimeGTTOrder(
         side="Sell",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3000,
@@ -1350,17 +1380,15 @@ def test_AmendSubExpireTimeGTTOrder(
     )
 
 
-
-def test_AmendPastExpireNoTIFGTTOrder(
-context
-):
+def test_AmendPastExpireNoTIFGTTOrder(context):
     """
     Amends a GTT order setting the expiresAt to current
     time - 5 seconds:
     Result: Order Status will be set to Expired
     """
 
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         price=3500,
@@ -1369,7 +1397,8 @@ context
         tforce="GTT",
         expireInSecs=600,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=15,
@@ -1381,14 +1410,16 @@ context
     )
     time.sleep(8)
     expireAt = utils.AddSubVegaTime(-5)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
         expireInSecs=expireAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=15,
@@ -1401,8 +1432,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1421,8 +1453,8 @@ context
 @pytest.mark.smoke
 @pytest.mark.order_amend
 def test_AmendPriceGTCOrder(
-        context,
-        traders,
+    context,
+    traders,
 ):
     """
     0004-AMND-009, 0004-AMND-011, 0004-AMND-027
@@ -1431,93 +1463,100 @@ def test_AmendPriceGTCOrder(
     Result: Order has a new Price
     Order can be amended multiple times
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
-                                                       market=context["MarketID"],
-                                                       size=21,
-                                                       price=22,
-                                                       side="Buy",
-                                                       trader=context["traders"][0],
-                                                       tforce="GTC",
-                                                       )
-    ord_id = ordersMod.find_and_verify_order_event(context,
-                                                   market=context["MarketID"],
-                                                   trader=context["traders"][0],
-                                                   size=21,
-                                                   price=22,
-                                                   status="Active",
-                                                   ordRef=ord_ref_1,
-                                                   tforce="GTC",
-                                                   ordtype="Limit",
-                                                   )
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=21,
+        price=22,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
+        market=context["MarketID"],
+        trader=context["traders"][0],
+        size=21,
+        price=22,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
     # amend the price of the order on v2
     ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=1000)
     # amend the size of the order on v3
-    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id,
-                          sizeDelta=5)
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
+    )
     # check v2
     assert (
-            ordersMod.find_and_verify_order_event(context,
-                                                  market=context["MarketID"],
-                                                  trader=context["traders"][0],
-                                                  size=21,
-                                                  price=1000,
-                                                  status="Active",
-                                                  ordRef=ord_ref_1,
-                                                  tforce="GTC",
-                                                  ordtype="Limit",
-                                                  amendVer="2",
-                                                  )
-            is not None
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=context["traders"][0],
+            size=21,
+            price=1000,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
-    ordersMod.Verify_Order(context,
-                           order,
-                           id=ord_id,
-                           marketId=context["MarketID"],
-                           partyId=traders[0],
-                           size="21",
-                           price="1000",
-                           remaining="21",
-                           tif="GTC",
-                           status="Active",
-                           side="Buy",
-                           kind="Limit",
-                           )
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
+    ordersMod.Verify_Order(
+        context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID"],
+        partyId=traders[0],
+        size="21",
+        price="1000",
+        remaining="21",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
     # check v3
     assert (
-            ordersMod.find_and_verify_order_event(context,
-                                                  market=context["MarketID"],
-                                                  trader=context["traders"][0],
-                                                  size=26,
-                                                  price=1000,
-                                                  status="Active",
-                                                  ordRef=ord_ref_1,
-                                                  tforce="GTC",
-                                                  ordtype="Limit",
-                                                  amendVer="3",
-                                                  )
-            is not None
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=context["traders"][0],
+            size=26,
+            price=1000,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="3",
+        )
+        is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=3)
-    ordersMod.Verify_Order(context,
-                           order,
-                           id=ord_id,
-                           marketId=context["MarketID"],
-                           partyId=traders[0],
-                           size="26",
-                           price="1000",
-                           remaining="26",
-                           tif="GTC",
-                           status="Active",
-                           side="Buy",
-                           kind="Limit",
-                           )
+    order = ordersMod.get_order_by_id(ord_id, ver=3)
+    ordersMod.Verify_Order(
+        context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID"],
+        partyId=traders[0],
+        size="26",
+        price="1000",
+        remaining="26",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
 
 
 @pytest.mark.full
 @pytest.mark.smoke
 def test_AmendSizeIncreaseGTCOrder(
-        context,
+    context,
 ):
     """
     Trader submits Buy GTC order.
@@ -1525,35 +1564,38 @@ def test_AmendSizeIncreaseGTCOrder(
     Result: Order has a new bigger Size
     """
     logging.info("Step1. Trader submits Buy Order 21@22")
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
-                                                   market=context["MarketID"],
-                                                   size=21,
-                                                   price=22,
-                                                   side="Buy",
-                                                   trader=context["traders"][0],
-                                                   tforce="GTC",
-                                                   confirm_order=True)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
+        market=context["MarketID"],
+        size=21,
+        price=22,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+        confirm_order=True,
+    )
 
     logging.info(f"Step2. Trader amends the order {ord_id} by increasing" "the order size by 5")
     ordersMod.amend_order(
         context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
     )
     assert (
-            ordersMod.find_and_verify_order_event(context,
-                                         market=context["MarketID"],
-                                         trader=context["traders"][0],
-                                         size=26,
-                                         price=22,
-                                         status="Active",
-                                         ordRef=ord_ref,
-                                         tforce="GTC",
-                                         ordtype="Limit",
-                                         amendVer="2",
-                                         )
-            is not None
+        ordersMod.find_and_verify_order_event(
+            context,
+            market=context["MarketID"],
+            trader=context["traders"][0],
+            size=26,
+            price=22,
+            status="Active",
+            ordRef=ord_ref,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
     )
     logging.info("Step3. Order is stored with the new size")
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
     ordersMod.Verify_Order(
         context,
         order,
@@ -1570,17 +1612,15 @@ def test_AmendSizeIncreaseGTCOrder(
     )
 
 
-
 @pytest.mark.skip(reason="allow bvt to run")
-def test_AmendSizeReduceGTCOrder(
-context
-):
+def test_AmendSizeReduceGTCOrder(context):
     """
     Trader submits Buy GTC order.
     Trader amends order by decreasing its size.
     Result: Order has a new smaller Size
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3400,
@@ -1588,7 +1628,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=10,
@@ -1598,7 +1639,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ord_id,
@@ -1606,7 +1648,8 @@ context
         sizeDelta=-5,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=5,
@@ -1619,8 +1662,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1633,7 +1677,8 @@ context
         side="Sell",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=3400,
@@ -1644,17 +1689,15 @@ context
     )
 
 
-
-def test_AmendInvSizeGTCOrder(
-context
-):
+def test_AmendInvSizeGTCOrder(context):
     """
     Trader submits Buy GTC order.
     Trader amends order by decreasing its size
     below the original size.
     Result: Order is Cancelled
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3100,
@@ -1662,7 +1705,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=10,
@@ -1672,7 +1716,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ord_id,
@@ -1680,7 +1725,8 @@ context
         sizeDelta=-15,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=10,
@@ -1693,8 +1739,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1709,16 +1756,14 @@ context
     )
 
 
-
-def test_AmendSizeToZeroOrder(
-context
-):
+def test_AmendSizeToZeroOrder(context):
     """
     Trader submits Buy GTC order.
     Trader amends order by decreasing its size to 0.
     Result: Order is Cancelled
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3600,
@@ -1726,7 +1771,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=10,
@@ -1736,7 +1782,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ord_id,
@@ -1745,7 +1792,8 @@ context
         sizeDelta=-10,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=10,
@@ -1758,8 +1806,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1774,16 +1823,14 @@ context
     )
 
 
-
-def test_AmendNonOwnerLimit(
-context
-):
+def test_AmendNonOwnerLimit(context):
     """
     Trader submits Sell GTC order.
     Different Trader tries to amends order price.
     Result: Order is not amended
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3350,
@@ -1791,7 +1838,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=10,
@@ -1801,11 +1849,10 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, price=3150
-    )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, price=3150)
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1818,7 +1865,8 @@ context
         side="Sell",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3350,
@@ -1829,16 +1877,14 @@ context
     )
 
 
-
-def test_AmendGTCToGTTOrder(
-context
-):
+def test_AmendGTCToGTTOrder(context):
     """
     Trader submits Sell GTC order.
     Trader amends order to GTT.
     Result: Order becomes GTT order
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3800,
@@ -1846,7 +1892,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=10,
@@ -1857,7 +1904,8 @@ context
         ordtype="Limit",
     )
     expireAt = utils.AddSubVegaTime(60)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         orderId=ord_id,
@@ -1865,7 +1913,8 @@ context
         expireInSecs=expireAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][0],
             size=10,
@@ -1878,8 +1927,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1892,7 +1942,8 @@ context
         side="Sell",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=3800,
@@ -1903,16 +1954,14 @@ context
     )
 
 
-
-def test_AmendPriceDifferentPubKey(
-context
-):
+def test_AmendPriceDifferentPubKey(context):
     """
     Trader submits Limit GTC order.
     Trader generates new key and add funds.
     Attempt to amend GTC order fails.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=17,
         price=2200,
@@ -1920,7 +1969,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=17,
@@ -1932,17 +1982,17 @@ context
     )
     pubkey = context["pubkeys"]["traders"][0]
     newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
-    astsMod.deposit_asset(context,
-                          trader_id=traders[0],
-                          pubKey=newpubKey,
-                          asset_id=context["AssetID"],
-                          amount=100000000,
-                          )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=3000
+    astsMod.deposit_asset(
+        context,
+        trader_id=traders[0],
+        pubKey=newpubKey,
+        asset_id=context["AssetID"],
+        amount=100000000,
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    ordersMod.amend_order(context, market=context["MarketID"], trader=context["traders"][0], orderId=ord_id, price=3000)
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -1955,7 +2005,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=17,
         price=2200,
@@ -1966,9 +2017,7 @@ context
     )
 
 
-def test_AmendPriceTaintedKey(
-context
-):
+def test_AmendPriceTaintedKey(context):
     """
     After submitting an order,
     the trader's public key is tainted.
@@ -1977,7 +2026,8 @@ context
     """
     wcli = Wallet.WalletClient(get_base_url()["walletserver"])
     wcli.login(traders[0], good_wallet_pass())
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=21,
         price=22,
@@ -1985,7 +2035,8 @@ context
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][0],
         size=21,
@@ -2011,19 +2062,18 @@ context
     )
     assert r.status_code == 403
     assert r.text == '{"error":"the public key is tainted","details":null}'
-    # response = ordersMod.Get_Order_ById(ord_id)
+    # response = ordersMod.get_order_by_id(ord_id)
     # print(response)
 
 
-def test_AmendGTCMarginCheckFail(
-context
-):
+def test_AmendGTCMarginCheckFail(context):
     """
     Limit GTC order is submitted.
     User amends order with new price and size that causes
     margin check to fail.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=1500,
@@ -2031,7 +2081,8 @@ context
         trader=context["traders"][7],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         size=5,
@@ -2041,7 +2092,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         orderId=ord_id,
@@ -2049,8 +2101,9 @@ context
     )
     # price=500000)
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2063,7 +2116,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=1500,
@@ -2077,17 +2131,15 @@ context
 # Can fail due to bug: https://github.com/vegaprotocol/vega/issues/1811
 
 
-
-def test_AmendPastExpireTIFGTTOrder(
-context
-):
+def test_AmendPastExpireTIFGTTOrder(context):
     """
     Amends a GTT order setting the expiresAt to current
     time - 60 seconds and setting the TiF to GTT during
     the amend request:
     Result: Order Status will be set to Expired
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=40000,
@@ -2096,7 +2148,8 @@ context
         tforce="GTT",
         expireInSecs=600,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2108,14 +2161,16 @@ context
     )
     time.sleep(10)
     expireAt = utils.AddSubVegaTime(-7)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
         timeInForce="GTT",
         expireInSecs=expireAt,
     )
-    assert ordersMod.find_and_verify_order_event(context,
+    assert ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2126,8 +2181,9 @@ context
         ordtype="Limit",
         amendVer="2",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2143,15 +2199,13 @@ context
     )
 
 
-
-def test_AmendOrderGTT_ToGTC(
-context
-):
+def test_AmendOrderGTT_ToGTC(context):
     """
     Amends a GTT order setting it TiF to GTC:
     Result: Order Status will be set to GTC
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=4500,
@@ -2160,7 +2214,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2171,14 +2226,16 @@ context
         ordtype="Limit",
     )
     time.sleep(5)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
         timeInForce="GTC",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -2191,8 +2248,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2206,7 +2264,8 @@ context
         kind="Limit",
         version="2",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=4500,
@@ -2217,16 +2276,14 @@ context
     )
 
 
-
-def test_AmendGTCToGTTExpireOrder(
-context
-):
+def test_AmendGTCToGTTExpireOrder(context):
     """
     Trader submits a GTC order.
     Trader updates order to a GTT and expiresAt in the past.
     Order is Expired.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=4550,
@@ -2234,7 +2291,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2246,7 +2304,8 @@ context
     )
     time.sleep(5)
     expireAt = utils.AddSubVegaTime(-3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2254,7 +2313,8 @@ context
         expireInSecs=expireAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -2267,8 +2327,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2284,15 +2345,13 @@ context
     )
 
 
-
-def test_AmendSizeGTTOrder(
-context
-):
+def test_AmendSizeGTTOrder(context):
     """
     Original GTT order has been submitted.
     sizeDelta has been modified.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5000,
@@ -2301,7 +2360,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2311,7 +2371,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2319,7 +2380,8 @@ context
         sizeDelta=-9,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=1,
@@ -2333,8 +2395,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2348,7 +2411,8 @@ context
         kind="Limit",
         version="2",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=5000,
@@ -2359,15 +2423,13 @@ context
     )
 
 
-
-def test_AmendGTTOrderToZero(
-context
-):
+def test_AmendGTTOrderToZero(context):
     """
     Amend GTT order size to 0.
     Order is Cancelled.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5500,
@@ -2376,7 +2438,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2386,7 +2449,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2394,7 +2458,8 @@ context
         sizeDelta=-10,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -2408,8 +2473,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2425,16 +2491,14 @@ context
     )
 
 
-
-def test_AmendPriceThenSizeGTTOrder(
-context
-):
+def test_AmendPriceThenSizeGTTOrder(context):
     """
     Submit Limit GTT order.
     Amend order price as first amend.
     Amend order size as the second amend.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=6000,
@@ -2443,7 +2507,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2453,7 +2518,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2461,7 +2527,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -2475,7 +2542,8 @@ context
         is not None
     )
 
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2483,7 +2551,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=20,
@@ -2496,9 +2565,10 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2512,7 +2582,8 @@ context
         kind="Limit",
         version="3",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=20,
         price=6100,
@@ -2523,16 +2594,14 @@ context
     )
 
 
-
-def test_AmendBothPriceSizeGTTOrder(
-context
-):
+def test_AmendBothPriceSizeGTTOrder(context):
     """
     Submit Limit GTT order.
     Amend order price and sizeDelta.
     Amend order size as the second amend.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=6200,
@@ -2541,7 +2610,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2551,7 +2621,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2560,7 +2631,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=5,
@@ -2573,9 +2645,10 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2589,7 +2662,8 @@ context
         kind="Limit",
         version="2",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=6200,
@@ -2600,17 +2674,15 @@ context
     )
 
 
-
-def test_AmendFilledGTTOrder(
-context
-):
+def test_AmendFilledGTTOrder(context):
     """
     Submit Limit GTT order.
     Order gets Filled immediately.
     Amend order price.
     Amend order fails.
     """
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=5050,
@@ -2619,7 +2691,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=1,
         price=5050,
@@ -2628,7 +2701,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][3],
         size=1,
@@ -2639,16 +2713,18 @@ context
         ordtype="Limit",
         amendVer="1",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][3],
         orderId=ord_id,
         sizeDelta=2,
         timeInForce="Unspecified",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2664,17 +2740,15 @@ context
     )
 
 
-
-def test_AmendFilledGTC(
-context
-):
+def test_AmendFilledGTC(context):
     """
     Limit GTC order is submitted.
     Order is immediately Filled.
     User attempts to amend order
     and it fails.
     """
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=6250,
@@ -2683,7 +2757,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=6250,
@@ -2691,7 +2766,8 @@ context
         trader=context["traders"][2],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=5,
@@ -2708,11 +2784,12 @@ context
     #                     trader=context["traders"][1],
     #                     tforce='IOC')
 
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][2], orderId=ord_id, sizeDelta=2
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][2], orderId=ord_id, sizeDelta=2
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2727,17 +2804,15 @@ context
     )
 
 
-
-def test_AmendCancelledGTCOrder(
-context
-):
+def test_AmendCancelledGTCOrder(context):
     """
     Trader submits Buy GTC order.
     Trader Cancels the order.
     Trader tries to amend the size delta of the order.
     Result: Order is not amended and stays as is.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=21,
         price=2250,
@@ -2745,7 +2820,8 @@ context
         trader=context["traders"][2],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=21,
@@ -2755,9 +2831,10 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][2], orderId=ord_id)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][2], orderId=ord_id)
     time.sleep(4)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         orderId=ord_id,
@@ -2765,8 +2842,9 @@ context
         sizeDelta=5,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2781,10 +2859,7 @@ context
     )
 
 
-
-def test_AmendCancelledGTTOrder(
-context
-):
+def test_AmendCancelledGTTOrder(context):
     """
     User submits GTT order.
     User Cancels the order.
@@ -2792,7 +2867,8 @@ context
     """
     mprice = marketsTrading.GetMarkPrice(context["MarketID"])
     print(mprice)
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=200,
         price=20,
@@ -2801,7 +2877,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=200,
@@ -2811,9 +2888,10 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=context["traders"][1], orderId=ord_id)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=context["traders"][1], orderId=ord_id)
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2821,8 +2899,9 @@ context
         sizeDelta=-9,
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2848,43 +2927,61 @@ context
 )
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amend_all_fields_on_pegged_order(context,
-                                          traders,
-                                          market,
-                                          order_param):
+def test_amend_all_fields_on_pegged_order(context, traders, market, order_param):
     """
     0004-AMND-012
     All amendable fields can be amended in the same amend message
     """
-    oref_1, oid_1 = ordersMod.pegged_order_submit(context,
-                                              market=market,
-                                              size=1,
-                                              side="Buy",
-                                              trader=traders[0],
-                                              tforce="GTC",
-                                              pegRef="midPrice",
-                                              pegOffset=1,
-                                              )
+    oref_1, oid_1 = ordersMod.pegged_order_submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        pegRef="midPrice",
+        pegOffset=1,
+    )
     # Now amend all fields at once.
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1, pegOff=2, pegRef="bestBidPrice",
-                          timeInForce="GTT", expireInSecs=order_param[0], status=order_param[1])
-    logging.info(f"Found this order at: {ordersMod.Get_Order_ById(orderId=oid_1)}")
-    ordersMod.find_and_verify_order_event(context, market=market, trader=traders[0], ordRef=oref_1, size=2, side="Buy",
-    status=order_param[1], pegOrdOff=2, pegOrdRef="bestBidPrice", price=order_param[2], amendVer=2)
+    ordersMod.amend_order(
+        context,
+        market,
+        traders[0],
+        orderId=oid_1,
+        sizeDelta=1,
+        pegOff=2,
+        pegRef="bestBidPrice",
+        timeInForce="GTT",
+        expireInSecs=order_param[0],
+        status=order_param[1],
+    )
+    logging.info(f"Found this order at: {ordersMod.get_order_by_id(orderId=oid_1)}")
+    ordersMod.find_and_verify_order_event(
+        context,
+        market=market,
+        trader=traders[0],
+        ordRef=oref_1,
+        size=2,
+        side="Buy",
+        status=order_param[1],
+        pegOrdOff=2,
+        pegOrdRef="bestBidPrice",
+        price=order_param[2],
+        amendVer=2,
+    )
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_AmendGTT_GTC_PriceSize(
-context
-):
+def test_AmendGTT_GTC_PriceSize(context):
     """
     0004-AMND-012
     Submit Limit GTT order.
     Amend all available fields
     at once (sizeDelta,price,TiF).
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=1000,
@@ -2893,7 +2990,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -2903,7 +3001,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -2912,7 +3011,8 @@ context
         timeInForce="GTC",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=15,
@@ -2925,8 +3025,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id, ver=2)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id, ver=2)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -2940,7 +3041,8 @@ context
         kind="Limit",
         version="2",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         price=1100,
@@ -2951,11 +3053,7 @@ context
     )
 
 
-
-
-def test_AmendGTTMarginCheckFail(
-context
-):
+def test_AmendGTTMarginCheckFail(context):
     """
     Limit GTT order is submitted.
     User amends order with new price and size that causes
@@ -2969,7 +3067,8 @@ context
     #                     context["MarketID"],
     #                     context["pubkeys"][context["traders"][7]],
     #                     grpc_stub_trd_data)
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=2,
         price=10,
@@ -2978,7 +3077,8 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         size=2,
@@ -2991,7 +3091,8 @@ context
     # CheckSubMarginLevels(mlevs, asset=context["AssetID"], maintMargin=7,
     #                      initMargin=8, searchLev=7, collRelLev=9)
 
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         orderId=ord_id,
@@ -3001,8 +3102,9 @@ context
     # CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=48951,
     #                     initMargin=58741, searchLev=53846, collRelLev=68531)
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3015,7 +3117,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=2,
         price=10,
@@ -3026,17 +3129,15 @@ context
     )
 
 
-
-def test_AmendGTC_GTTAllFields(
-context
-):
+def test_AmendGTC_GTTAllFields(context):
     """
     Trader submits a GTC order.
     Trader updates order to a GTT with price,sizeDelta,
     expiresAt in the past.
     Order is Amended.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=2500,
@@ -3044,7 +3145,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -3056,7 +3158,8 @@ context
     )
     time.sleep(5)
     expireAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -3066,7 +3169,8 @@ context
         expireInSecs=expireAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=5,
@@ -3079,8 +3183,9 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3093,7 +3198,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=5,
         price=1500,
@@ -3116,17 +3222,15 @@ orders_batch_1 = [
 ]
 
 
-
-def test_AmendMultiGTCtoGTT(
-context
-):
+def test_AmendMultiGTCtoGTT(context):
     """
     Amends multiple GTC orders to GTT
     """
     order_batch = orders_batch_1
     expireAt = utils.AddSubVegaTime(150)
     for i in range(len(order_batch)):
-        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -3134,7 +3238,8 @@ context
             trader=context["traders"][order_batch[i][3]],
             tforce=order_batch[i][4],
         )
-        ord_id = ordersMod.find_and_verify_order_event(context,
+        ord_id = ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_batch[i][3]],
             size=order_batch[i][0],
@@ -3144,7 +3249,8 @@ context
             tforce=order_batch[i][4],
             ordtype="Limit",
         )
-        ordersMod.amend_order(context,
+        ordersMod.amend_order(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_batch[i][3]],
             orderId=ord_id,
@@ -3153,7 +3259,8 @@ context
             expireInSecs=expireAt,
         )
         assert (
-            ordersMod.find_and_verify_order_event(context,
+            ordersMod.find_and_verify_order_event(
+                context,
                 market=context["MarketID"],
                 trader=context["traders"][order_batch[i][3]],
                 size=order_batch[i][0] + 2,
@@ -3167,7 +3274,7 @@ context
             is not None
         )
         # time.sleep(5)
-        # order = ordersMod.Get_Order_ById(ord_id)
+        # order = ordersMod.get_order_by_id(ord_id)
         # ordersMod.Verify_Order(context,order, id=ord_id,
         #              marketId=context["MarketID"],
         #              partyId=order_batch[i][3],
@@ -3178,14 +3285,16 @@ context
         #              status='Active',
         #              side=order_batch[i][2],
         #              kind='Limit')
-    ordersMod.market_order_submit(context,
+    ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=19,
         side="Sell",
         trader=context["traders"][4],
         tforce="IOC",
     )
-    ordersMod.market_order_submit(context,
+    ordersMod.market_order_submit(
+        context,
         market=context["MarketID"],
         size=13,
         side="Sell",
@@ -3194,16 +3303,14 @@ context
     )
 
 
-
-def test_NoAmendGTT_to_GFA(
-context
-):
+def test_NoAmendGTT_to_GFA(context):
     """
     Original GTT order has been submitted.
     Order cannot be modified with invalid TiF - GFA
     as market trading period is not in Auction.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5000,
@@ -3212,7 +3319,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         size=10,
@@ -3223,7 +3331,8 @@ context
         ordtype="Limit",
     )
     time.sleep(2)
-    ordersMod.Exception_Amend_Order(context,
+    ordersMod.Exception_Amend_Order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][4],
         orderId=ord_id,
@@ -3232,8 +3341,9 @@ context
         errMsg="cannot amend to time in force GFA",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3247,7 +3357,8 @@ context
         kind="Limit",
         version="1",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=20,
         price=5000,
@@ -3257,14 +3368,12 @@ context
     )
 
 
-
-def test_NoAmendGTT_to_GFN(
-context
-):
+def test_NoAmendGTT_to_GFN(context):
     """
     Original GTT order cannot be amended to GFN.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5055,
@@ -3273,7 +3382,8 @@ context
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=10,
@@ -3285,7 +3395,8 @@ context
     )
     time.sleep(2)
     expireAt = utils.AddSubVegaTime(60)
-    ordersMod.Exception_Amend_Order(context,
+    ordersMod.Exception_Amend_Order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         orderId=ord_id,
@@ -3295,8 +3406,9 @@ context
         expireInSecs=expireAt,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3310,7 +3422,8 @@ context
         kind="Limit",
         version="1",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5055,
@@ -3320,16 +3433,14 @@ context
     )
 
 
-
-def test_NoAmendGTC_to_GFN(
-context
-):
+def test_NoAmendGTC_to_GFN(context):
     """
     Trader submits a GTC order.
     The order cannot be amended
     to the GFN order.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=6,
         price=1010,
@@ -3337,7 +3448,8 @@ context
         trader=context["traders"][2],
         tforce="GTC",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=6,
@@ -3347,7 +3459,8 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.Exception_Amend_Order(context,
+    ordersMod.Exception_Amend_Order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         orderId=ord_id,
@@ -3355,8 +3468,9 @@ context
         errMsg="cannot amend to time in force GFN",
         timeInForce="GFN",
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3369,7 +3483,8 @@ context
         side="Buy",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=6,
         price=1010,
@@ -3379,14 +3494,12 @@ context
     )
 
 
-
-def test_NoAmendGFN_to_GTT(
-context
-):
+def test_NoAmendGFN_to_GTT(context):
     """
     Original GFN order cannot be amended to GTT.
     """
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=5,
@@ -3394,7 +3507,8 @@ context
         trader=context["traders"][1],
         tforce="GFN",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -3406,7 +3520,8 @@ context
     )
     time.sleep(2)
     expireAt = utils.AddSubVegaTime(60)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -3415,8 +3530,9 @@ context
         expireInSecs=expireAt,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3432,16 +3548,14 @@ context
     )
 
 
-
-def test_NoAmendGFN_to_GTC(
-context
-):
+def test_NoAmendGFN_to_GTC(context):
     """
     Trader submits a GFN order.
     The order cannot be amended
     to the GTC order.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=6,
         price=10,
@@ -3449,7 +3563,8 @@ context
         trader=context["traders"][2],
         tforce="GFN",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         size=6,
@@ -3459,7 +3574,8 @@ context
         tforce="GFN",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][2],
         orderId=ord_id,
@@ -3467,8 +3583,9 @@ context
         timeInForce="GTC",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3483,10 +3600,7 @@ context
     )
 
 
-
-def test_AmendLimitManyTimes(
-context
-):
+def test_AmendLimitManyTimes(context):
     """
     Submit Limit GTT order.
     Amend order price and sizeDelta.
@@ -3495,7 +3609,8 @@ context
     mprice = marketsTrading.GetMarkPrice(context["MarketID"])
     print(mprice)
     newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=newPrice,
@@ -3504,7 +3619,8 @@ context
         tforce="GTT",
         expireInSecs=30,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=10,
@@ -3514,7 +3630,8 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -3523,7 +3640,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=5,
@@ -3537,7 +3655,8 @@ context
         is not None
     )
 
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -3546,7 +3665,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=10,
@@ -3559,7 +3679,8 @@ context
         )
         is not None
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
@@ -3568,7 +3689,8 @@ context
         timeInForce="Unspecified",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=15,
@@ -3581,14 +3703,16 @@ context
         )
         is not None
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ord_id,
         timeInForce="GTC",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][1],
             size=15,
@@ -3603,9 +3727,10 @@ context
     )
     assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 5
     time.sleep(8)
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.get_order_by_id(ord_id)
     print(order)
-    ordersMod.Verify_Order(context,
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -3618,7 +3743,8 @@ context
         side="Sell",
         kind="Limit",
     )
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=15,
         price=newPrice,
@@ -3641,16 +3767,12 @@ def test_CheckAmendsUpdatedAt(context):
         assert False, "No orders for market: {}".format(context["MarketID"])
     for order in orders:
         if order["version"] != "1":
-            assert order["updatedAt"] != "", (
-                "updatedAt not set for order: %s" % order["id"]
-            )
+            assert order["updatedAt"] != "", "updatedAt not set for order: %s" % order["id"]
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_check_amends_updated_at_updated_when_no_change(context,
-                                                        market,
-                                                        traders):
+def test_check_amends_updated_at_updated_when_no_change(context, market, traders):
     """
     0004-AMND-014
     Amnd UpdatedAt still updated when no other values change.
@@ -3664,14 +3786,12 @@ def test_check_amends_updated_at_updated_when_no_change(context,
         tforce="GTC",
         price=950,
     )
-    order = ordersMod.Get_Order_ById(orderId=oid_1)
-    updated_at = int(order['updatedAt'])
+    order = ordersMod.get_order_by_id(orderId=oid_1)
+    updated_at = int(order["updatedAt"])
     logging.info(f"Found {order}")
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=0, timeInForce="GTC", price=950)
-    order = ordersMod.Get_Order_ById(orderId=oid_1, ver=2)
-    assert int(order['updatedAt']) > updated_at
-
-
+    order = ordersMod.get_order_by_id(orderId=oid_1, ver=2)
+    assert int(order["updatedAt"]) > updated_at
 
 
 @pytest.mark.parametrize(
@@ -3683,10 +3803,8 @@ def test_check_amends_updated_at_updated_when_no_change(context,
     ],
     indirect=True,
 )
-
-
 def test_AmendGTTSize_Pegged_Active(
-context,
+    context,
     order_param,
 ):
     """
@@ -3698,7 +3816,8 @@ context,
         expireAt = 60
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 + order_param[5],
@@ -3709,7 +3828,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -3719,7 +3839,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -3731,7 +3852,8 @@ context,
     )
     time.sleep(3)
     expiresAt = utils.AddSubVegaTime(120)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -3740,7 +3862,8 @@ context,
         expireInSecs=expiresAt,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0] - 5,
@@ -3756,41 +3879,41 @@ context,
 
 
 # def test_Fill_GFN_To_GFN(
-        #         grpc_stub_trd_data,
-        #         CheckTrade, find_and_verify_order_event,
-        #         limit_order_submit,
-        #         GetMarkPrice
-        # ):
-        #     """
-        #     GFN order is submitted and it trades
-        #     with another GFN order.
-        #     Correct Fees are generated on the trade.
-        #     """
-        #     ordersMod.limit_order_submit(context,market=context["MarketID"],
-        #                        size=1,
-        #                        price=6000,
-        #                        side='Buy',
-        #                        trader=context["traders"][1],
-        #                        tforce='GFN')
-        #     ordersMod.limit_order_submit(context,market=context["MarketID"],
-        #                        size=1,
-        #                        price=6000,
-        #                        side='Sell',
-        #                        trader=context["traders"][2],
-        #                        tforce='GFN')
-        #     ordersMod.limit_order_submit(context,market=context["MarketID"],
-        #                        size=4,
-        #                        price=6000,
-        #                        side='Buy',
-        #                        trader=context["traders"][1],
-        #                        tforce='GFN')
-        #     ordersMod.limit_order_submit(context,market=context["MarketID"],
-        #                        size=15,
-        #                        price=7000,
-        #                        side='Sell',
-        #                        trader=context["traders"][2],
-        #                        tforce='GFN')
-        #     time.sleep(3)\
+#         grpc_stub_trd_data,
+#         CheckTrade, find_and_verify_order_event,
+#         limit_order_submit,
+#         GetMarkPrice
+# ):
+#     """
+#     GFN order is submitted and it trades
+#     with another GFN order.
+#     Correct Fees are generated on the trade.
+#     """
+#     ordersMod.limit_order_submit(context,market=context["MarketID"],
+#                        size=1,
+#                        price=6000,
+#                        side='Buy',
+#                        trader=context["traders"][1],
+#                        tforce='GFN')
+#     ordersMod.limit_order_submit(context,market=context["MarketID"],
+#                        size=1,
+#                        price=6000,
+#                        side='Sell',
+#                        trader=context["traders"][2],
+#                        tforce='GFN')
+#     ordersMod.limit_order_submit(context,market=context["MarketID"],
+#                        size=4,
+#                        price=6000,
+#                        side='Buy',
+#                        trader=context["traders"][1],
+#                        tforce='GFN')
+#     ordersMod.limit_order_submit(context,market=context["MarketID"],
+#                        size=15,
+#                        price=7000,
+#                        side='Sell',
+#                        trader=context["traders"][2],
+#                        tforce='GFN')
+#     time.sleep(3)\
 
 
 @pytest.mark.parametrize(
@@ -3811,12 +3934,9 @@ context,
     ],
     indirect=True,
 )
-
-
 def test_Amend_Pegged_Offset_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders is Active.
@@ -3827,7 +3947,8 @@ context,
         expireAt = 60
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 + order_param[5],
@@ -3838,7 +3959,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -3848,7 +3970,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -3859,14 +3982,16 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         pegOff=order_param[7],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -3879,6 +4004,7 @@ context,
         )
         is not None
     )
+
 
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
@@ -3923,10 +4049,8 @@ context,
     ],
     indirect=True,
 )
-
-
 def test_Amend_Pegged_InvalidRefOffset_Active(
-context,
+    context,
     order_param,
 ):
     """
@@ -3939,7 +4063,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -3947,7 +4072,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -3958,7 +4084,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -3968,7 +4095,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -3979,7 +4107,8 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -3987,7 +4116,8 @@ context,
         pegOff=order_param[8],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4005,7 +4135,6 @@ context,
     )
 
 
-
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4014,12 +4143,9 @@ context,
     ],
     indirect=True,
 )
-
-
 def test_Amend_Pegged_OffsetZero_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders is Active.
@@ -4032,7 +4158,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4040,7 +4167,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4055,7 +4183,8 @@ context,
         amendPrice = -ref
     elif order_param[6] == "bestStaticBidPrice":
         amendPrice = ref * -1
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4065,7 +4194,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4076,14 +4206,16 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         pegOff=amendPrice,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4101,7 +4233,6 @@ context,
     )
 
 
-
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4111,11 +4242,9 @@ context,
     ],
     indirect=True,
 )
-
 def test_AmendMarginCheckFail_Pegged_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders are Active.
@@ -4129,7 +4258,8 @@ context,
     print(ref)
     if ref < 20:
         if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[4],
@@ -4137,7 +4267,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 - order_param[4],
@@ -4148,7 +4279,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[5]))
     expectedPrice = ref + order_param[4]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4158,7 +4290,8 @@ context,
         pegOffset=order_param[4],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         side=order_param[1],
@@ -4170,7 +4303,8 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         orderId=ord_id,
@@ -4178,8 +4312,9 @@ context,
         timeInForce="GTC",
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=context["traders"][7],
@@ -4191,7 +4326,8 @@ context,
         kind="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][7],
         orderId=ord_id,
@@ -4199,8 +4335,9 @@ context,
         timeInForce="GTC",
     )
     time.sleep(5)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=context["traders"][7],
@@ -4212,7 +4349,6 @@ context,
         kind="Limit",
         version="2",
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4242,11 +4378,9 @@ context,
     ],
     indirect=True,
 )
-
 def test_Amend_Pegged_TForce_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders is Active.
@@ -4256,7 +4390,8 @@ context,
         expireAt = 25
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 + order_param[5],
@@ -4267,7 +4402,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4277,7 +4413,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4289,14 +4426,16 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         timeInForce=order_param[7],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4311,8 +4450,9 @@ context,
         is not None
     )
     time.sleep(6)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -4323,7 +4463,6 @@ context,
         tif=order_param[7],
         kind="Limit",
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4356,9 +4495,8 @@ context,
     ],
     indirect=True,
 )
-
 def test_Amend_Pegged_RefOffset_Active(
-context,
+    context,
     order_param,
 ):
     """
@@ -4372,7 +4510,8 @@ context,
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4380,7 +4519,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4391,7 +4531,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4401,7 +4542,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4412,7 +4554,8 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -4422,7 +4565,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[9]))
     expectedPrice = ref + int(order_param[8])
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4438,7 +4582,6 @@ context,
         )
         is not None
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4459,11 +4602,9 @@ context,
     ],
     indirect=True,
 )
-
 def test_Amend_Pegged_InvalidOffset_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders is Active.
@@ -4475,7 +4616,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4483,7 +4625,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4494,7 +4637,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4504,7 +4648,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4515,14 +4660,16 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         pegOff=order_param[7],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4540,7 +4687,6 @@ context,
     )
 
 
-
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4549,11 +4695,9 @@ context,
     ],
     indirect=True,
 )
-
 def test_Amend_Pegged_SizeRefUnspecified_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Amend Pegged order to new size and reference to Unspecified.
@@ -4564,7 +4708,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4572,7 +4717,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4586,7 +4732,8 @@ context,
     if order_param[6] == "staticMidPrice" or order_param[6] == "bestStaticBidPrice":
         amendPrice = -ref + 500
 
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4596,7 +4743,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4607,7 +4755,8 @@ context,
         ordtype="Limit",
     )
     time.sleep(3)
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -4616,7 +4765,8 @@ context,
         pegOff=amendPrice,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0] + 5,
@@ -4633,7 +4783,6 @@ context,
         )
         is not None
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4668,12 +4817,9 @@ context,
     ],
     indirect=True,
 )
-
-
 def test_Amend_Pegged_Expiry_Active(
-context,
+    context,
     order_param,
-
 ):
     """
     Pegged orders is Active.
@@ -4685,7 +4831,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4693,7 +4840,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4704,7 +4852,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4714,7 +4863,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4728,7 +4878,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[9]))
     expectedPrice = ref + order_param[8]
     newExpireTime = utils.AddSubVegaTime(order_param[10])
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -4737,7 +4888,8 @@ context,
         expireInSecs=newExpireTime,
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -4756,10 +4908,7 @@ context,
     )
 
 
-
-def test_Amend_RetryMarginCheckFail(
-context
-):
+def test_Amend_RetryMarginCheckFail(context):
     """
     User submits a GTC order where size and price
     are too big causing Margin Check Failure.
@@ -4767,7 +4916,8 @@ context
     User tries to amend the order with the valid margin.
     and fails.
     """
-    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=500000000000,
         price=220000,
@@ -4775,7 +4925,8 @@ context
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         size=500000000000,
@@ -4786,15 +4937,17 @@ context
         ordtype="Limit",
         reason="MarginCheckFailed",
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][1],
         orderId=ordId,
         sizeDelta=-499999999999,
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ordId)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ordId)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=context["traders"][1],
@@ -4805,7 +4958,6 @@ context
         tif="GTC",
         kind="Limit",
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4833,12 +4985,7 @@ context
     ),
     indirect=True,
 )
-
-
-def test_AmendPartiallyFilledPeggedOrder(
-context,
-    order_param
-):
+def test_AmendPartiallyFilledPeggedOrder(context, order_param):
     """
     Pegged Orders are (Active) PartiallyFilled with Persistent orders.
     User amends the size of the Pegged order.
@@ -4850,7 +4997,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -4858,7 +5006,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -4870,7 +5019,8 @@ context,
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     print(expectedPrice)
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -4880,7 +5030,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -4898,7 +5049,8 @@ context,
     if order_param[4] == "GTT":
         expireAt = 60
 
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[7],
         price=order_param[8],
@@ -4909,7 +5061,8 @@ context,
     )
     time.sleep(2)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[10]],
             size=order_param[7],
@@ -4923,7 +5076,8 @@ context,
         is not None
     )
 
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[7],
         price=order_param[13],
@@ -4932,12 +5086,13 @@ context,
         tforce=order_param[11],
         expireInSecs=expireAt,
     )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ordId, sizeDelta=5
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ordId, sizeDelta=5
     )
     time.sleep(4)
-    order = ordersMod.Get_Order_ById(ordId)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ordId)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -4950,7 +5105,6 @@ context,
         kind="Limit",
         version="2",
     )
-
 
 
 @pytest.mark.parametrize(
@@ -4981,12 +5135,7 @@ context,
     ),
     indirect=True,
 )
-
-
-def test_AmendPartFilledRefOffsetPeggedOrder(
-context,
-    order_param
-):
+def test_AmendPartFilledRefOffsetPeggedOrder(context, order_param):
     """
     Pegged Orders are (Active) PartiallyFilled with Persistent orders.
     User amends size reference and offset of the Pegged order.
@@ -4999,7 +5148,8 @@ context,
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -5007,7 +5157,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 - order_param[5],
@@ -5019,7 +5170,8 @@ context,
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -5029,7 +5181,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ordId = ordersMod.find_and_verify_order_event(context,
+    ordId = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -5047,7 +5200,8 @@ context,
     if order_param[4] == "GTT":
         expireAt = 60
 
-    oref, oid = ordersMod.limit_order_submit(context,
+    oref, oid = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[7],
         price=order_param[8],
@@ -5058,7 +5212,8 @@ context,
     )
     time.sleep(2)
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[10]],
             size=order_param[7],
@@ -5072,7 +5227,8 @@ context,
         is not None
     )
 
-    ordersMod.limit_order_submit(context,
+    ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[7],
         price=order_param[13],
@@ -5081,7 +5237,8 @@ context,
         tforce=order_param[11],
         expireInSecs=expireAt,
     )
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ordId,
@@ -5091,8 +5248,9 @@ context,
     )
     time.sleep(3)
     ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[17]))
-    order = ordersMod.Get_Order_ById(ordId)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ordId)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -5107,10 +5265,7 @@ context,
     )
 
 
-
-def test_AmendAfterWithdraw(
-  context
-):
+def test_AmendAfterWithdraw(context):
     """
     User places an Active order.
     User withdraws all the funds immediately after.
@@ -5119,10 +5274,9 @@ def test_AmendAfterWithdraw(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_wallet_pass())
     context["pubkeys"][ruser] = pubKey
-    astsMod.deposit_asset(context,
-                          trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000
-                          )
-    ord_ref, ord_id = ordersMod.limit_order_submit(context,
+    astsMod.deposit_asset(context, trader_id=ruser, pubKey=pubKey, asset_id=context["AssetID"], amount=1000000)
+    ord_ref, ord_id = ordersMod.limit_order_submit(
+        context,
         market=context["MarketID"],
         size=10,
         price=6000,
@@ -5131,7 +5285,8 @@ def test_AmendAfterWithdraw(
         expireInSecs=600,
         tforce="GTT",
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=ruser,
         side="Sell",
@@ -5142,20 +5297,15 @@ def test_AmendAfterWithdraw(
         tforce="GTT",
         ordtype="Limit",
     )
-    accbal = int(
-        accountsMod.GetPartyAccountBal(
-            trader=ruser, accType="General", asset=context["AssetID"]
-        )
-    )
+    accbal = int(accountsMod.GetPartyAccountBal(trader=ruser, accType="General", asset=context["AssetID"]))
     if accbal > 0:
-        astsMod.WithdrawAsset(context,trader=ruser, assetId=context["AssetID"], amount=accbal)
+        astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=accbal)
     time.sleep(3)
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=ruser, orderId=ord_id, sizeDelta=10000
-    )
+    ordersMod.amend_order(context, market=context["MarketID"], trader=ruser, orderId=ord_id, sizeDelta=10000)
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID"],
@@ -5169,7 +5319,7 @@ def test_AmendAfterWithdraw(
         kind="Limit",
         version="1",
     )
-    ordersMod.cancel_order(context,market=context["MarketID"], trader=ruser, orderId=ord_id)
+    ordersMod.cancel_order(context, market=context["MarketID"], trader=ruser, orderId=ord_id)
     # limit_order_submit(market=context["MarketID"],
     #                    size=10,
     #                    price=6000,
@@ -5194,7 +5344,6 @@ def test_AmendAfterWithdraw(
     #     ordRef=ord_ref,
     #     tforce='GTT',
     #     ordtype='Limit') is not None
-
 
 
 @pytest.mark.parametrize(
@@ -5227,12 +5376,9 @@ def test_AmendAfterWithdraw(
     ],
     indirect=True,
 )
-
-
 def test_Amend_ActivePegged_ManyTimes(
- context,
+    context,
     order_param,
-
 ):
     """
     Pegged Active order is amended mutliple times.
@@ -5243,7 +5389,8 @@ def test_Amend_ActivePegged_ManyTimes(
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -5251,7 +5398,8 @@ def test_Amend_ActivePegged_ManyTimes(
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 - order_param[5],
@@ -5261,7 +5409,8 @@ def test_Amend_ActivePegged_ManyTimes(
         )
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -5271,7 +5420,8 @@ def test_Amend_ActivePegged_ManyTimes(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -5283,7 +5433,8 @@ def test_Amend_ActivePegged_ManyTimes(
     )
     time.sleep(3)
     # amend offset and reference
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
@@ -5291,7 +5442,8 @@ def test_Amend_ActivePegged_ManyTimes(
         pegOff=order_param[8],
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0],
@@ -5308,11 +5460,12 @@ def test_Amend_ActivePegged_ManyTimes(
     )
     time.sleep(3)
     # amend size
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id, sizeDelta=5
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][order_param[2]], orderId=ord_id, sizeDelta=5
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0] + 5,
@@ -5328,14 +5481,16 @@ def test_Amend_ActivePegged_ManyTimes(
         is not None
     )
     # amend timeInForce
-    ordersMod.amend_order(context,
+    ordersMod.amend_order(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         orderId=ord_id,
         timeInForce="GTC",
     )
     assert (
-        ordersMod.find_and_verify_order_event(context,
+        ordersMod.find_and_verify_order_event(
+            context,
             market=context["MarketID"],
             trader=context["traders"][order_param[2]],
             size=order_param[0] + 5,
@@ -5351,7 +5506,6 @@ def test_Amend_ActivePegged_ManyTimes(
         is not None
     )
     assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 4
-
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -5373,9 +5527,8 @@ def test_Amend_ActivePegged_ManyTimes(
     ],
     indirect=True,
 )
-
 def test_AmendNonOwnerActivePegged(
-context,
+    context,
     order_param,
 ):
     """
@@ -5389,7 +5542,8 @@ context,
     print(ref)
     if ref < 20:
         if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
-            ordersMod.limit_order_submit(context,
+            ordersMod.limit_order_submit(
+                context,
                 market=context["MarketID"],
                 size=20,
                 price=1000 + order_param[5],
@@ -5397,7 +5551,8 @@ context,
                 trader=context["traders"][1],
                 tforce="GTC",
             )
-        ordersMod.limit_order_submit(context,
+        ordersMod.limit_order_submit(
+            context,
             market=context["MarketID"],
             size=20,
             price=1000 - order_param[5],
@@ -5408,7 +5563,8 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.get_market_data(context["MarketID"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref, oid = ordersMod.pegged_order_submit(context,
+    oref, oid = ordersMod.pegged_order_submit(
+        context,
         market=context["MarketID"],
         size=order_param[0],
         side=order_param[1],
@@ -5418,7 +5574,8 @@ context,
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.find_and_verify_order_event(context,
+    ord_id = ordersMod.find_and_verify_order_event(
+        context,
         market=context["MarketID"],
         trader=context["traders"][order_param[2]],
         size=order_param[0],
@@ -5428,12 +5585,13 @@ context,
         tforce=order_param[3],
         ordtype="Limit",
     )
-    ordersMod.amend_order(context,
-        market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
+    ordersMod.amend_order(
+        context, market=context["MarketID"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
     )
     time.sleep(3)
-    order = ordersMod.Get_Order_ById(ord_id)
-    ordersMod.Verify_Order(context,
+    order = ordersMod.get_order_by_id(ord_id)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID"],
         partyId=order_param[2],
@@ -5448,56 +5606,53 @@ context,
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amend_pegged_fields_on_non_pegged_order(context,
-                                                 market,
-                                                 trader, ):
+def test_amend_pegged_fields_on_non_pegged_order(
+    context,
+    market,
+    trader,
+):
     """
     0004-AMND-016
     Attempting to alter pegged details on a non pegged or will cause the amend to be rejected.
     """
     oref_1, oid_1 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Buy",
-        trader=trader,
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Buy", trader=trader, tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        trader,
-                                        ordRef=oref_1,
-                                        status="Active",
-                                        price=950,
-                                        size=1)
-    ordersMod.amend_order(context, market, trader, orderId=oid_1, pegRef="midPrice", error_msg="OrderError: cannot amend pegged details on a non pegged order")
+    assert ordersMod.find_and_verify_order_event(
+        context, market, trader, ordRef=oref_1, status="Active", price=950, size=1
+    )
+    ordersMod.amend_order(
+        context,
+        market,
+        trader,
+        orderId=oid_1,
+        pegRef="midPrice",
+        error_msg="OrderError: cannot amend pegged details on a non pegged order",
+    )
 
     oref_2, oid_2 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Buy",
-        trader=trader,
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Buy", trader=trader, tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        trader,
-                                        ordRef=oref_2,
-                                        status="Active",
-                                        price=950,
-                                        size=1)
-    ordersMod.amend_order(context, market, trader, orderId=oid_2, pegOff=5, error_msg="OrderError: cannot amend pegged details on a non pegged order")
+    assert ordersMod.find_and_verify_order_event(
+        context, market, trader, ordRef=oref_2, status="Active", price=950, size=1
+    )
+    ordersMod.amend_order(
+        context,
+        market,
+        trader,
+        orderId=oid_2,
+        pegOff=5,
+        error_msg="OrderError: cannot amend pegged details on a non pegged order",
+    )
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_price_order_inserted_at_back_of_book(context,
-                                                      market,
-                                                      traders,
-                                                      ):
+def test_amended_price_order_inserted_at_back_of_book(
+    context,
+    market,
+    traders,
+):
     """
     0004-AMND-002
     Price change amends remove the order from the book and insert the order at the back of the queue at the new price
@@ -5516,63 +5671,34 @@ def test_amended_price_order_inserted_at_back_of_book(context,
         price=900,
     )
     oref_2, oid_2 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Buy",
-        trader=traders[1],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Buy", trader=traders[1], tforce="GTC", price=950
     )
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, price=950)
     oref_3, oid_3 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[1],
-                                        ordRef=oref_2,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[2],
-                                        ordRef=oref_3,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[1], ordRef=oref_2, status="Filled", price=950, size=1
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[2], ordRef=oref_3, status="Filled", price=950, size=1
+    )
     # Finally place another and check that the amended order can still be filled.
     oref_4, oid_4 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[0], ordRef=oref_1, status="Filled", price=950, size=1
+    )
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_reduce_size_keeps_place_in_book(context,
-                                                 market,
-                                                 traders,
-                                                 ):
+def test_amended_reduce_size_keeps_place_in_book(
+    context,
+    market,
+    traders,
+):
     """
     0004-AMND-003
     Reducing the quantity leaves the order in its current spot but reduces the remaining amount accordingly.
@@ -5590,64 +5716,40 @@ def test_amended_reduce_size_keeps_place_in_book(context,
         price=950,
     )
     oref_2, oid_2 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Buy",
-        trader=traders[1],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Buy", trader=traders[1], tforce="GTC", price=950
     )
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=-1)
     oref_3, oid_3 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Filled",
-                                        price=950,
-                                        size=1,
-                                        )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[2],
-                                        ordRef=oref_3,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market,
+        traders[0],
+        ordRef=oref_1,
+        status="Filled",
+        price=950,
+        size=1,
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[2], ordRef=oref_3, status="Filled", price=950, size=1
+    )
     # Finally place another and check that the other order can still be filled.
     oref_4, oid_4 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[1],
-                                        ordRef=oref_2,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[1], ordRef=oref_2, status="Filled", price=950, size=1
+    )
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_increase_size_loses_place_in_book(context,
-                                                   market,
-                                                   traders,
-                                                   ):
+def test_amended_increase_size_loses_place_in_book(
+    context,
+    market,
+    traders,
+):
     """
     0004-AMND-005
     Increasing the quantity causes the order to be removed from the book and inserted at the back of the price level
@@ -5665,84 +5767,51 @@ def test_amended_increase_size_loses_place_in_book(context,
         tforce="GTC",
         price=950,
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Active",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[0], ordRef=oref_1, status="Active", price=950, size=1
+    )
     oref_2, oid_2 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Buy",
-        trader=traders[1],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Buy", trader=traders[1], tforce="GTC", price=950
     )
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1)
     oref_3, oid_3 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=1,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=1, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Active",
-                                        price=950,
-                                        size=1,
-                                        )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[1],
-                                        ordRef=oref_2,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[2],
-                                        ordRef=oref_3,
-                                        status="Filled",
-                                        price=950,
-                                        size=1)
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market,
+        traders[0],
+        ordRef=oref_1,
+        status="Active",
+        price=950,
+        size=1,
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[1], ordRef=oref_2, status="Filled", price=950, size=1
+    )
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[2], ordRef=oref_3, status="Filled", price=950, size=1
+    )
     # Finally place another and check that the other order can still be filled.
     oref_4, oid_4 = ordersMod.limit_order_submit(
-        context,
-        market=market,
-        size=2,
-        side="Sell",
-        trader=traders[2],
-        tforce="GTC",
-        price=950
+        context, market=market, size=2, side="Sell", trader=traders[2], tforce="GTC", price=950
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Filled",
-                                        price=950,
-                                        size=2)
+    assert ordersMod.find_and_verify_order_event(
+        context, market, traders[0], ordRef=oref_1, status="Filled", price=950, size=2
+    )
 
 
-@pytest.mark.skip("Amend in auction does not uncross. Vega issue 4943")
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_in_auction(context,
-                            traders,
-                            ):
+def test_amended_in_auction(
+    context,
+    traders,
+):
     """
     0004-AMND-010
     Amend order in auction.
     """
-    auction_market = governMod.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
+    auction_market = governMod.market(context, state="Enacted", continuous=False, prefix="OpAuc", create_new=True)
     marketsTrading.market_check(auction_market, "TRADING_MODE_OPENING_AUCTION")
     oref_1, oid_1 = ordersMod.limit_order_submit(
         context,
@@ -5773,23 +5842,24 @@ def test_amended_in_auction(context,
     )
     ordersMod.amend_order(context, auction_market, traders[0], orderId=oid_1, price=950)
     marketsTrading.market_check(auction_market)
-    assert ordersMod.find_and_verify_order_event(context,
-                                        auction_market,
-                                        traders[1],
-                                        ordRef=oref_2,
-                                        status="PartiallyFilled",
-                                        price=950,
-                                        size=1,
-                                        )
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        auction_market,
+        traders[1],
+        ordRef=oref_2,
+        status="Active",
+        price=950,
+        size=1,
+    )
 
 
-@pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amend_size_bad_increment(context,
-                                  market,
-                                  traders,
-                                  ):
+def test_amend_size_bad_increment(
+    context,
+    market,
+    traders,
+):
     """
     0004-AMND-004
     Quantity after amendment must be a multiple of the smallest increment possible given the Position Decimal Places
@@ -5805,8 +5875,8 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.12345)
-    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123456, error_msg="Jake's error")
+    # add a digit extra to the allowed precision and make sure it is rounded correctly
+    ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123451)
     oref_2, oid_2 = ordersMod.limit_order_submit(
         context,
         market=market,
@@ -5816,31 +5886,26 @@ def test_amend_size_bad_increment(context,
         tforce="GTC",
         price=950,
     )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[0],
-                                        ordRef=oref_1,
-                                        status="Filled",
-                                        price=950,
-                                        size=2.12345,
-                                        )
-    assert ordersMod.find_and_verify_order_event(context,
-                                        market,
-                                        traders[1],
-                                        ordRef=oref_2,
-                                        status="Filled",
-                                        price=950,
-                                        size=2.12345,
-                                        )
+    ordersMod.WaitOrderFilled(oref_2)
+
+    assert ordersMod.find_and_verify_order_event(
+        context,
+        market,
+        traders[1],
+        ordRef=oref_2,
+        status="Filled",
+        price=950,
+        size=1,
+    )
+    order_data = ordersMod.get_latest_order_version(oid_1)
+    assert order_data["id"] == oid_1
+    assert order_data["size"] == "212345"
+    assert order_data["remaining"] == "112345"
 
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_increase_volume_increases_margin_account_balance(context,
-                                                                  market,
-                                                                  traders,
-                                                                  proposer
-                                                                  ):
+def test_amended_increase_volume_increases_margin_account_balance(context, market, traders, proposer):
     """
     0004-AMND-021
     Amending an order in a way that increases the volume sufficiently leads to margin account balance increasing
@@ -5863,13 +5928,13 @@ def test_amended_increase_volume_increases_margin_account_balance(context,
         price=950,
     )
 
-    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market,
-                                     wait=10)
+    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market, wait=10)
     margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
 
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=20)
-    accountsMod.wait_for_balance_not(margin_before, traders[0], type="Margin", asset=context["AssetID"],
-                                     market=market, wait=10)
+    accountsMod.wait_for_balance_not(
+        margin_before, traders[0], type="Margin", asset=context["AssetID"], market=market, wait=10
+    )
 
     margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
 
@@ -5878,11 +5943,7 @@ def test_amended_increase_volume_increases_margin_account_balance(context,
 
 @pytest.mark.full
 @pytest.mark.order_amend
-def test_amended_decrease_volume_decreases_margin_account_balance(context,
-                                                                  market,
-                                                                  traders,
-                                                                  proposer
-                                                                  ):
+def test_amended_decrease_volume_decreases_margin_account_balance(context, market, traders, proposer):
     """
     0004-AMND-022
     Amending an order in a way that decreases the volume sufficiently leads to margin account balance decreasing
@@ -5906,12 +5967,12 @@ def test_amended_decrease_volume_decreases_margin_account_balance(context,
         price=950,
     )
 
-    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market,
-                                     wait=10)
+    accountsMod.wait_for_balance_not(0, traders[0], type="Margin", asset=context["AssetID"], market=market, wait=10)
     margin_before = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
     ordersMod.amend_order(context, market, traders[0], orderId=oid_1, sizeDelta=-19)
-    accountsMod.wait_for_balance_not(margin_before, traders[0], type="Margin", asset=context["AssetID"],
-                                     market=market, wait=10)
+    accountsMod.wait_for_balance_not(
+        margin_before, traders[0], type="Margin", asset=context["AssetID"], market=market, wait=10
+    )
 
     margin_after = accountsMod.GetPartyAccountBal(context, traders[0], "Margin", context["AssetID"], market)
 

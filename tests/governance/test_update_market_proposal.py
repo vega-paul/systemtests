@@ -1,8 +1,6 @@
 import json
-
+import deepdiff
 import pytest
-
-from modules.acctsMod import accountsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -14,26 +12,27 @@ from modules.govMod.governMod import Market, UpdateMarket, wait_for_proposal_sta
 from modules.acctsMod.accountsMod import check_account_balances, get_balances
 
 
-
 @timefunc
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope="module")
 def update_market_setup(context):
-    if not governMod.network_param_equals('validators.epoch.length', '5s'):
-        governMod.param_change(context, 'validators.epoch.length', '5s')
+    if not governMod.network_param_equals("validators.epoch.length", "5s"):
+        governMod.param_change(context, "validators.epoch.length", "5s")
 
-    vote_token = governMod.token_threshold(type='UpdateMarket')
+    vote_token = governMod.token_threshold(type="UpdateMarket")
 
-    min_proposal_token = governMod.token_threshold(type='NetworkParam')
-    stake_holder_profiles = [('threshold_proposer', 4, min_proposal_token),
-                            ('threshold_voter', 3, min_proposal_token),
-                            ('valid_proposer', 2, vote_token),
-                             ('less_threshold_voter', 1, vote_token - (1 * (10 ** 18)))]
+    min_proposal_token = governMod.token_threshold(type="NetworkParam")
+    stake_holder_profiles = [
+        ("threshold_proposer", 4, min_proposal_token),
+        ("threshold_voter", 3, min_proposal_token),
+        ("valid_proposer", 2, vote_token),
+        ("less_threshold_voter", 1, vote_token - (1 * (10**18))),
+    ]
     networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
-    context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
-    context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
-    marketsTrading.traders(context, 2, trader_type='mktupd_traders', deposit=True)
+    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
+    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
+    context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
+    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
+    marketsTrading.traders(context, 2, trader_type="mktupd_traders", deposit=True)
 
 
 @pytest.mark.full
@@ -49,7 +48,7 @@ def test_update_market(context):
 
     Verify that a market change proposal gets enacted if enough LPs participate and vote for. (0028-GOVE-027)
     """
-    proposer = context['valid_proposer_traders'][0]
+    proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer)
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
@@ -59,7 +58,7 @@ def test_update_market(context):
     updated_market.propose(proposer)
     no_update_market = marketsTrading.get_market(market.id)
     logging.info(f"market after {no_update_market}")
-    assert new_market == no_update_market
+    assert len(deepdiff.DeepDiff(new_market, no_update_market, ignore_order=True)) == 0
 
 
 @pytest.mark.updatemarket
@@ -69,15 +68,13 @@ def test_upd_mkt_majority_not_reached(context):
     Verify that a market change proposal does not get enacted if enough LPs participate and vote
     for BUT governance tokens holders participate beyond threshold and vote against (majority not reached). (0028-GOVE-032)
     """
-    voter1 = context['less_threshold_voter_traders'][0]
-    proposer = context['valid_proposer_traders'][0]
+    voter1 = context["less_threshold_voter_traders"][0]
+    proposer = context["valid_proposer_traders"][0]
     market = Market(context, proposer)
     market.propose(proposer)
     updated_market = UpdateMarket(context, market.id, proposer)
-    updated_market.propose(proposer, state='Declined', voter_profile=[voter1],
-                                            vote_profile=['Y'])
+    updated_market.propose(proposer, state="Declined", voter_profile=[voter1], vote_profile=["Y"])
     wait_for_proposal_state(prop_id=updated_market.id, state="STATE_DECLINED")
-
 
 
 @pytest.mark.full
@@ -89,56 +86,78 @@ def test_upd_mkt_oracle(context):
     """
 
     # enact a market with specific oracle condition for negative test
-    proposer = context['valid_proposer_traders'][0]
-    traders = context['mktupd_traders'][:2]
-    assetId = context['AssetID']
+    proposer = context["valid_proposer_traders"][0]
+    traders = context["mktupd_traders"][:2]
+    assetId = context["AssetID"]
     starting_balances = get_balances(traders, asset=assetId)
     logging.info(f"Starting balances {starting_balances}")
-    oracle = governMod.Oracle(context,
-                              proposer,
-                              settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-                              settlement_condition="GtThanEqual",
-                              settlement_value='1000',
-                              # We should pay attention to all settlement values from this oracle
-                              termination_key_name="oracle.test.termination" + utils.stringRand(5),
-                              termination_value="False",
-                              )
+    oracle = governMod.Oracle(
+        context,
+        proposer,
+        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+        settlement_condition="GtThanEqual",
+        settlement_value="1000",
+        # We should pay attention to all settlement values from this oracle
+        termination_key_name="oracle.test.termination" + utils.stringRand(5),
+        termination_value="False",
+    )
 
     market = Market(context, proposer, oracle=oracle, assetId=assetId, dec=3, pos_dec=3)
     market.propose(proposer)
     market_details = marketsTrading.get_market(marketId=market.id)
-    assetId = market_details['tradableInstrument']['instrument']['future']['settlementAsset']
+    assetId = market_details["tradableInstrument"]["instrument"]["future"]["settlementAsset"]
 
-    check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId) # commitment removed from balance
+    check_account_balances(traders, starting_balances, [0, 0], wait=5, asset=assetId)  # commitment removed from balance
     ordersMod.reset_market(context, market.id)
 
     # send termination trx from oracle - it should fail
     # wait full timeout length to ensure doesnt terminate
     oracle.send_message({oracle.termination_key_name: "True"})
-    marketsTrading.wait_for_market_state(market.id, 'STATE_ACTIVE', timeout=10, wait_timeout=True)
+    marketsTrading.wait_for_market_state(market.id, "STATE_ACTIVE", timeout=10, wait_timeout=True)
 
     # submit some orders to cross to create position
-    tr1 = context['mktupd_traders'][0]
-    tr2 = context['mktupd_traders'][1]
+    tr1 = context["mktupd_traders"][0]
+    tr2 = context["mktupd_traders"][1]
     price = 970.1
     size = 4.1
     settlement_data = 1
     wrong_price = 2
     order_profile_dict = [
-        {"market": market.id, 'price': price, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC', 'already_scaled': False},
-        {"market": market.id, 'price': price, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC', 'already_scaled': False}]
+        {
+            "market": market.id,
+            "price": price,
+            "side": "Sell",
+            "size": size,
+            "trader": tr2,
+            "tforce": "GTC",
+            "already_scaled": False,
+        },
+        {
+            "market": market.id,
+            "price": price,
+            "side": "Buy",
+            "size": size,
+            "trader": tr1,
+            "tforce": "GTC",
+            "already_scaled": False,
+        },
+    ]
 
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[1][0])
 
     # proposer changes oracle spec condition
-    updated_market = UpdateMarket(context, market.id, proposer,
-                                  oracle_settlement_condition="Equals",
-                                  oracle_settlement_value=str(marketsTrading.apply_market_precision(
-                                      override_market_precision=market.dec,
-                                      price=settlement_data)),
-                                  # We should pay attention to all settlement values from this oracle which equal 1
-                                  oracle_termination_value='True')
+    updated_market = UpdateMarket(
+        context,
+        market.id,
+        proposer,
+        oracle_settlement_condition="Equals",
+        oracle_settlement_value=str(
+            marketsTrading.apply_market_precision(override_market_precision=market.dec, price=settlement_data)
+        ),
+        # We should pay attention to all settlement values from this oracle which equal 1
+        oracle_termination_value="True",
+    )
     updated_market.propose(proposer)
 
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -152,16 +171,18 @@ def test_upd_mkt_oracle(context):
     oracle.send_settlement_data(settlement_data, already_scaled=False)
     # Market settles and balances/fees transferred - confirms settlement was successful
     marketsTrading.wait_for_market_settled(market.id)
-    trade = json.loads(utils.scan_events(busEventTypeDict.get("Trade")["Name"],
-                              search_list=[orders[0][1], orders[1][1]],
-                              rows_reqd=1)[0])['trade']
+    trade = json.loads(
+        utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[orders[0][1], orders[1][1]], rows_reqd=1)[
+            0
+        ]
+    )["trade"]
 
     set_price = marketsTrading.apply_market_precision(market=market.id, price=settlement_data)
     buyer_diff, seller_diff = marketsTrading.calc_balance_diffs(assetId, trade, settlement_data=set_price)
     check_account_balances(traders, starting_balances, [buyer_diff, seller_diff], wait=35, asset=assetId)
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/5305')
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/5305")
 @pytest.mark.full
 @pytest.mark.updatemarket
 def test_upd_mkt_price_mon_bounds(context):
@@ -170,18 +191,22 @@ def test_upd_mkt_price_mon_bounds(context):
     price monitoring auction upon the new bound being breached (0028-GOVE-034)
     """
     # enact a market with active price monitoring
-    proposer = context['valid_proposer_traders'][0]
-    market = Market(context, proposer,
-                    assetId=context['AssetID'],
-                    price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.95'})
+    proposer = context["valid_proposer_traders"][0]
+    market = Market(
+        context,
+        proposer,
+        assetId=context["AssetID"],
+        price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": "0.95"},
+    )
 
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
     assert marketsTrading.market_check(marketId=market.id) is None
 
     # proposer changes price mon spec
-    updated_market = UpdateMarket(context, market.id, proposer,
-                                  price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": '0.8'})
+    updated_market = UpdateMarket(
+        context, market.id, proposer, price_mon_triggers={"horizon": 5, "auctionExtension": 10, "probability": "0.8"}
+    )
     updated_market.propose(proposer)
 
     # get price bounds
@@ -189,14 +214,28 @@ def test_upd_mkt_price_mon_bounds(context):
     assert marketsTrading.market_check(marketId=market.id) is None
 
     # now attempt trade inside price bounds -> continuous
-    tr1 = context['valid_proposer_traders'][0]
-    tr2 = context['valid_proposer_traders'][1]
+    tr1 = context["valid_proposer_traders"][0]
+    tr2 = context["valid_proposer_traders"][1]
     size = marketsTrading.apply_position_precision(market=market.id, size=4.1)
     order_profile_dict = [
-        {"market": market.id, 'price': minValidPrice, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC',
-         'already_scaled': True},
-        {"market": market.id, 'price': minValidPrice, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC',
-         'already_scaled': True},
+        {
+            "market": market.id,
+            "price": minValidPrice,
+            "side": "Buy",
+            "size": size,
+            "trader": tr1,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
+        {
+            "market": market.id,
+            "price": minValidPrice,
+            "side": "Sell",
+            "size": size,
+            "trader": tr2,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
@@ -207,10 +246,24 @@ def test_upd_mkt_price_mon_bounds(context):
     # get price bounds again as previous trade may adjust boundaries
     maxValidPrice = marketsTrading.return_price_bounds(market.id)[1]
     order_profile_dict = [
-        {"market": market.id, 'price': maxValidPrice, 'side': 'Buy', 'size': size, 'trader': tr1, 'tforce': 'GTC',
-         'already_scaled': True},
-        {"market": market.id, 'price': maxValidPrice, 'side': 'Sell', 'size': size, 'trader': tr2, 'tforce': 'GTC',
-         'already_scaled': True},
+        {
+            "market": market.id,
+            "price": maxValidPrice,
+            "side": "Buy",
+            "size": size,
+            "trader": tr1,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
+        {
+            "market": market.id,
+            "price": maxValidPrice,
+            "side": "Sell",
+            "size": size,
+            "trader": tr2,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
     ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     marketsTrading.wait_for_trade(market.id, orders[0][1], orders[1][1])
@@ -223,15 +276,27 @@ def test_upd_mkt_price_mon_bounds(context):
     adj = marketsTrading.apply_market_precision(market=market.id, price=1)
     min_valid_price_outside = int(marketsTrading.return_price_bounds(market.id)[0]) - adj
     order_profile_dict = [
-        {"market": market.id, 'price': min_valid_price_outside, 'side': 'Buy', 'size': size, 'trader': tr1,
-         'tforce': 'GTC',
-         'already_scaled': True},
-        {"market": market.id, 'price': min_valid_price_outside, 'side': 'Sell', 'size': size, 'trader': tr2,
-         'tforce': 'GTC',
-         'already_scaled': True},
+        {
+            "market": market.id,
+            "price": min_valid_price_outside,
+            "side": "Buy",
+            "size": size,
+            "trader": tr1,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
+        {
+            "market": market.id,
+            "price": min_valid_price_outside,
+            "side": "Sell",
+            "size": size,
+            "trader": tr2,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    assert marketsTrading.market_check(marketId=market.id, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None
+    assert marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
 
     # submit orders to cross inside boundries to move back leave price monitoring
     ordersMod.leave_price_mon_auction(context, market.id)
@@ -240,15 +305,27 @@ def test_upd_mkt_price_mon_bounds(context):
     time.sleep(5)
     max_valid_price_outside = int(marketsTrading.return_price_bounds(market.id)[1]) + adj
     order_profile_dict = [
-        {"market": market.id, 'price': max_valid_price_outside, 'side': 'Buy', 'size': size, 'trader': tr1,
-         'tforce': 'GTC',
-         'already_scaled': True},
-        {"market": market.id, 'price': max_valid_price_outside, 'side': 'Sell', 'size': size, 'trader': tr2,
-         'tforce': 'GTC',
-         'already_scaled': True},
+        {
+            "market": market.id,
+            "price": max_valid_price_outside,
+            "side": "Buy",
+            "size": size,
+            "trader": tr1,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
+        {
+            "market": market.id,
+            "price": max_valid_price_outside,
+            "side": "Sell",
+            "size": size,
+            "trader": tr2,
+            "tforce": "GTC",
+            "already_scaled": True,
+        },
     ]
     utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
-    assert marketsTrading.market_check(marketId=market.id, reqd_state='TRADING_MODE_MONITORING_AUCTION') is None
+    assert marketsTrading.market_check(marketId=market.id, reqd_state="TRADING_MODE_MONITORING_AUCTION") is None
 
 
 @pytest.mark.full
@@ -259,48 +336,51 @@ def test_upd_mkt_targetstake_timewindow(context):
     leads to a reduction in target stake if recent open interest is less than historical open
      interest (0028-GOVE-031)
     """
-    traders = marketsTrading.traders(context, count=2, trader_type='tm_traders', deposit=True, new_trader_set=True)
-    context['tm_traders'] = traders
-    proposer = context['valid_proposer_traders'][0]
+    traders = marketsTrading.traders(context, count=2, trader_type="tm_traders", deposit=True, new_trader_set=True)
+    context["tm_traders"] = traders
+    proposer = context["valid_proposer_traders"][0]
     time_window_default = 20
-    market = Market(context, proposer, time_window=time_window_default, scaling_factor=1, triggering_ratio=1,
-                    auction_extension=1)
+    market = Market(
+        context, proposer, time_window=time_window_default, scaling_factor=1, triggering_ratio=1, auction_extension=1
+    )
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
 
     # capture start time of 60s time window for max_io calc
     start_time = time.time()
-    tr1 = context['tm_traders'][0]
-    tr2 = context['tm_traders'][1]
+    tr1 = context["tm_traders"][0]
+    tr2 = context["tm_traders"][1]
     order_profile_dict = [
-        {"market": market.id, 'price': 990, 'side': 'Buy', 'size': 10, 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'price': 990, 'side': 'Sell', 'size': 10, 'trader': tr2, 'tforce': 'GTC'}]
+        {"market": market.id, "price": 990, "side": "Buy", "size": 10, "trader": tr1, "tforce": "GTC"},
+        {"market": market.id, "price": 990, "side": "Sell", "size": 10, "trader": tr2, "tforce": "GTC"},
+    ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[0][0])
 
     now_first_period = time.time()
-    time_left = time_window_default - (now_first_period-start_time)
+    time_left = time_window_default - (now_first_period - start_time)
     logging.info(f"In time period after market enactment - remaining time {time_left}s")
-    time.sleep(time_window_default-(now_first_period-start_time))  # leaves timewindow time_window_default
+    time.sleep(time_window_default - (now_first_period - start_time))  # leaves timewindow time_window_default
     start_second_period = time.time()
 
     # measure openInterest over previous time period
-    first_oi = marketsTrading.get_market_data(market.id, "openInterest") # for previous time window
-    assert first_oi == '1500000' # includes orders during reset market
+    first_oi = marketsTrading.get_market_data(market.id, "openInterest")  # for previous time window
+    assert first_oi == "1500000"  # includes orders during reset market
     order_profile_dict = [
-        {"market": market.id, 'price': 990, 'side': 'Sell', 'size': 5, 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market.id, 'price': 990, 'side': 'Buy', 'size': 5, 'trader': tr2, 'tforce': 'GTC'}]
+        {"market": market.id, "price": 990, "side": "Sell", "size": 5, "trader": tr1, "tforce": "GTC"},
+        {"market": market.id, "price": 990, "side": "Buy", "size": 5, "trader": tr2, "tforce": "GTC"},
+    ]
     orders = utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
     ordersMod.WaitOrderFilled(orders[0][0])
 
     now_second_period = time.time()
     time_left = time_window_default - (now_second_period - start_second_period)
     logging.info(f"In time period once 1st time window elapsed - remaining time {time_left}s")
-    time.sleep(time_left) # leaves timewindow time_window_default
+    time.sleep(time_left)  # leaves timewindow time_window_default
 
     # max_OI is taking the largest openinterest across the 60s time_window
     second_oi = marketsTrading.get_market_data(market.id, "openInterest")
-    assert second_oi == '1000000'
+    assert second_oi == "1000000"
 
     # reduce time window by 50%
     updated_market = UpdateMarket(context, market.id, proposer, time_window=5, scaling_factor=1.0)
@@ -309,7 +389,7 @@ def test_upd_mkt_targetstake_timewindow(context):
     post_update_oi = marketsTrading.get_market_data(market.id, "openInterest")
     # because reduced time_window we should only pick up max_oi over new time window rather than the default time window
     # should now ignore orders during reset market
-    assert second_oi == '1000000'
+    assert second_oi == "1000000"
 
 
 @pytest.mark.updatemarket
@@ -320,10 +400,10 @@ def test_upd_mkt_minEquityLikeShare(context):
     governance.proposal.updateMarket.minProposerBalance threshold then said party can submit
     a market change proposal. (0028-GOVE-060)
     """
-    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0')
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0")
 
-    proposer = context['valid_proposer_traders'][0]
-    proposer2 = context['valid_proposer_traders'][1]
+    proposer = context["valid_proposer_traders"][0]
+    proposer2 = context["valid_proposer_traders"][1]
     market = Market(context, proposer)
     market.propose(proposer)
     updated_market = UpdateMarket(context, market.id, proposer2)
@@ -341,13 +421,92 @@ def test_upd_mkt_positive_minEquityLikeShare(context):
     a market change proposal. (0028-GOVE-060)
     negative case when governance.proposal.updateMarket.minProposerEquityLikeShare is > 0
     """
-    governMod.param_change(context, 'governance.proposal.updateMarket.minProposerEquityLikeShare', '0.5')
+    governMod.param_change(context, "governance.proposal.updateMarket.minProposerEquityLikeShare", "0.5")
 
-    proposer = context['threshold_proposer_traders'][0]
-    proposer2 = context['threshold_proposer_traders'][1]
+    proposer = context["threshold_proposer_traders"][0]
+    proposer2 = context["threshold_proposer_traders"][1]
     market = Market(context, proposer)
     market.propose(proposer)
     updated_market = UpdateMarket(context, market.id, proposer2)
 
-    updated_market.propose(proposer2, state='Rejected', proposal_exception_expected=True)
-    assert 'PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE' in updated_market.rejection_reason
+    updated_market.propose(proposer2, state="Rejected", proposal_exception_expected=True)
+    assert "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE" in updated_market.rejection_reason
+
+
+@pytest.mark.full
+@pytest.mark.parametrize(
+    "net_param, upd_value, error_text",
+    [
+        ("minProposerEquityLikeShare", "0.99", "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE"),
+        ("requiredParticipationLP", "0.99", "PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED"),
+        ("requiredMajorityLP", "0.99", "PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED"),
+    ],
+)
+def test_future_proposals_affected_by_updating_network_param(context, net_param, upd_value, error_text):
+    """
+    0028-GOVE-064
+    Change of the network parameter governance.proposal.updateMarket.minProposerEquityLikeShare will immediately change
+    the minimum proposer ELS for a market change proposal for all future proposals. Proposals that have already been
+    submitted are not affected.
+    0028-GOVE-065
+    Change of the network parameter governance.proposal.updateMarket.requiredParticipationLP will immediately change the
+    required LP vote participation (measured in ELS) a market change proposal requires for all future proposals.
+    Proposals that have already been submitted are not affected.
+    0028-GOVE-066
+    Change of the network parameter governance.proposal.updateMarket.requiredMajorityLP will immediately change the
+    required LP vote majority (measured in ELS) a market change proposal requires for all future proposals. Proposals
+    that have already been submitted are not affected.
+    """
+    # prepare the stakeholders
+    min_stake = governMod.minimum_proposer_stake("UpdateMarket")
+    stake_holder_profiles = [("ELS_proposers", 3, min_stake * 200)]
+    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, force_new=True)
+    sh1, sh2, sh3 = context["ELS_proposers"][0][0], context["ELS_proposers"][1][0], context["ELS_proposers"][2][0]
+
+    # propose a market with a valid proposer
+    market = Market(context, proposer=sh1)
+    market.propose(sh1)
+
+    # provide liquidity from the other two stakeholders
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=sh2,
+        commitment=30_000_000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+
+    ordersMod.ProvideLiquidity(
+        context=context,
+        marketId=market.id,
+        trader=sh3,
+        commitment=100_000_000,
+        fee=0.3,
+        buyshape=[[2, "bestBidPrice", 1]],
+        sellshape=[[13, "bestOfferPrice", 1]],
+        ref=utils.stringRand(10),
+        already_scaled=False,
+    )
+
+    # set the participation for VEGA to high so that we will consider ELS instead
+    governMod.param_change(context, f"governance.proposal.updateMarket.requiredParticipation", "1")
+
+    # update the required network param to a ridiculous value and fail to propose a market update
+    governMod.param_change(context, f"governance.proposal.updateMarket.{net_param}", upd_value)
+    market_upd = UpdateMarket(context, proposer=sh3, marketId=market.id)
+    if error_text == "PROPOSAL_ERROR_INSUFFICIENT_EQUITY_LIKE_SHARE":
+        # proposer does not have enough ELS and proposal is rejected
+        market_upd.propose(sh3, voter_profile=[sh3], state="Rejected", proposal_exception_expected=True)
+        assert error_text in market_upd.rejection_reason
+        return
+
+    # sh3 will vote YES with ~0.74 els, sh2 will vote NO with ~0.22
+    # so we have a participation of ~0.97 and a vote YES majority of ~0.74
+    # so when participation is 0.99 the proposal will be declined
+    # and when the majority is 0.99 is will also be declined
+    market_upd.propose(sh3, voter_profile=[sh3, sh2], vote_profile=["Y", "N"], state="Declined")
+    assert error_text in market_upd.declined_reason

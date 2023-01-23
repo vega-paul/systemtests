@@ -4,7 +4,6 @@ import time
 
 import pytest
 from web3.exceptions import ContractLogicError
-
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
@@ -12,14 +11,15 @@ from modules.lnlMod import lnlMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
-from modules.orderMod.ordersMod import limit_order_submit
+from modules.rewardMod import rewardMod
 from modules.transferMod import transferMod
 from modules.utils import utils
 from modules.vegacapsule import network
 from modules.walletMod import walletsMod
-from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER, accTypeDict
+from settings import VEGA_POOL_ADDR, GLOBAL_REWARDS_ACCOUNT_NUMBER
+
 # Mark all tests in this module as being networkMod tests.
-from settings import network_params, CHECKPOINT_SAVE_DIR
+from settings import CHECKPOINT_SAVE_DIR
 from settings import get_w3
 
 pytestmark = pytest.mark.network_infra
@@ -35,23 +35,13 @@ def lnl_module_setup(context):
     scaled_threshold = str(bridge.get_withdraw_threshold(token.address))
     old_lifetime_limit = str(bridge.get_asset_deposit_lifetime_limit(token.address))
     scaled_lifetime_limit = str(token.erc20_token_formatter(fixed=lifetime_limit))
-    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
-                                                                  scaled_threshold,
-                                                                  scaled_lifetime_limit)
-    receipt, txn_hash = bridge.set_asset_limits(token.address,
-                                                scaled_threshold,
-                                                scaled_lifetime_limit,
-                                                bundle,
-                                                nonce)
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(
+        token.address, scaled_threshold, scaled_lifetime_limit
+    )
+    receipt, txn_hash = bridge.set_asset_limits(token.address, scaled_threshold, scaled_lifetime_limit, bundle, nonce)
     yield
-    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address,
-                                                                  scaled_threshold,
-                                                                  old_lifetime_limit)
-    receipt, txn_hash = bridge.set_asset_limits(token.address,
-                                                scaled_threshold,
-                                                old_lifetime_limit,
-                                                bundle,
-                                                nonce)
+    bundle, nonce = network.Network.build_set_asset_limits_bundle(token.address, scaled_threshold, old_lifetime_limit)
+    receipt, txn_hash = bridge.set_asset_limits(token.address, scaled_threshold, old_lifetime_limit, bundle, nonce)
 
 
 @pytest.mark.network_infra_smoke
@@ -84,11 +74,12 @@ def test_checkpoint_frequency_set_in_net_params(context):
     assert round(end - start) in range(5, 7)  # Check the period is approx correct. Some variance due to block times.
 
 
-def test_accepted_non_enacted_market_restored(context,
-                                              proposer,
-                                              trader,
-                                              traders,
-                                              ):
+def test_accepted_non_enacted_market_restored(
+    context,
+    proposer,
+    trader,
+    traders,
+):
     """
     Market is proposed, accepted, restored (0073-LIMN-009)
     """
@@ -157,16 +148,17 @@ def test_accepted_non_enacted_market_restored(context,
     assert len(orders_after_checkpoint) == 0
     # Submit the orders again, check the market is still in pending.
     # Also submit liquidity, so that the enactment date is the only thing preventing continuous trading.
-    ordersMod.provide_default_liquidity(context, market.id, proposer=context['valid_proposer'][0][0])
+    ordersMod.provide_default_liquidity(context, market.id, proposer=context["valid_proposer"][0][0])
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     assert market_after["state"] == "STATE_PENDING"
 
 
-def test_restored_pending_market_can_leave_pending(context,
-                                                   proposer,
-                                                   trader,
-                                                   traders,
-                                                   ):
+def test_restored_pending_market_can_leave_pending(
+    context,
+    proposer,
+    trader,
+    traders,
+):
     """
     A market with future enactment date can become enacted after being restored from checkpoint (0073-LIMN-028)
     """
@@ -179,7 +171,7 @@ def test_restored_pending_market_can_leave_pending(context,
     # Now restart
     network.Network.restart_network_from_checkpoint()
     # submit default liqudity and pricing orders to move market to continuous
-    ordersMod.provide_default_liquidity(context, market.id, proposer=context['valid_proposer'][0][0])
+    ordersMod.provide_default_liquidity(context, market.id, proposer=context["valid_proposer"][0][0])
     # Submit orders for some traders, so that we can confirm their order is closed, and that the market does not uncross
     order_profile_dict = [
         {
@@ -219,40 +211,42 @@ def test_restored_pending_market_can_leave_pending(context,
     market_before = marketsTrading.get_market(marketId=market.id)
     assert time.time() < now + 80, "Network didn't restart fast enough to do this test. Will need to allow more time."
     assert market_before["state"] == "STATE_PENDING"
-    ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active",
-                                          trader=trader)
-    marketsTrading.wait_for_market_state(market.id, expected_state="STATE_ACTIVE",
-                                         timeout=((now + 80) - time.time()) + 5)
+    ordersMod.find_and_verify_order_event(context, market.id, ordRef=orders[0][0], status="Active", trader=trader)
+    marketsTrading.wait_for_market_state(
+        market.id, expected_state="STATE_ACTIVE", timeout=((now + 80) - time.time()) + 5
+    )
     ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
 
 
 def check_party_post_checkpoint_accounts(pre_checkpoint_accounts, post_checkpoint_accounts):
     """Checks that the accounts post checkpoint are correct, by adding any asset margin accounts to the general account,
     then confirming they are equal."""
-    modified_post_list = [a for a in post_checkpoint_accounts if a['type'] == "General"]
+    modified_post_list = [a for a in post_checkpoint_accounts if a["type"] == "General"]
     for post_account in post_checkpoint_accounts:
         # Check the new general account for each asset matches the sum of margin and general before.
         # Margin accounts are swallowed by the general account.
-        assert int(post_account['balance']) == sum(
-            [int(a['balance']) for a in pre_checkpoint_accounts if a['asset'] == post_account['asset']]
+        assert int(post_account["balance"]) == sum(
+            [int(a["balance"]) for a in pre_checkpoint_accounts if a["asset"] == post_account["asset"]]
         )
 
 
-def test_proposed_market_no_votes_not_restored(context,
-                                               asset,
-                                               proposer,
-                                               liq_prov,
-                                               ):
+def test_proposed_market_no_votes_not_restored(
+    context,
+    asset,
+    proposer,
+    liq_prov,
+):
     """
     Market is proposed, voting hasn't closed, market has no votes, not restored (0073-LIMN-010, 0073-LIMN-012)
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
-    starting_balance = accountsMod.get_cumulative_balance(proposer, asset, types=["ACCOUNT_TYPE_GENERAL",
-                                                                                  "ACCOUNT_TYPE_MARGIN",
-                                                                                  "ACCOUNT_TYPE_BOND"])
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                              enactTimeOffset=3 * 24 * 60 * 60)
+    starting_balance = accountsMod.get_cumulative_balance(
+        proposer, asset, types=["ACCOUNT_TYPE_GENERAL", "ACCOUNT_TYPE_MARGIN", "ACCOUNT_TYPE_BOND"]
+    )
+    market = governMod.Market(
+        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+    )
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
@@ -265,21 +259,23 @@ def test_proposed_market_no_votes_not_restored(context,
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
-def test_proposed_market_with_votes_not_restored(context,
-                                                 asset,
-                                                 proposer,
-                                                 liq_prov,
-                                                 ):
+def test_proposed_market_with_votes_not_restored(
+    context,
+    asset,
+    proposer,
+    liq_prov,
+):
     """
     Recovery from proposed Markets with votes, voting is open, proposal not restored (0073-LIMN-013)
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                              enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(
+        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+    )
     market.propose(proposer, state="Open")
-    market.vote(voter_profile=[proposer], vote_profile=['N'], confirm_vote=True)
+    market.vote(voter_profile=[proposer], vote_profile=["N"], confirm_vote=True)
     governMod.wait_for_proposal_votes(market.id, no=1)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
     governMod.GetProposalByID(market.id)
@@ -291,19 +287,21 @@ def test_proposed_market_with_votes_not_restored(context,
     governMod.GetProposalByID(market.id, expect_err_message="NotFound error", expect_err_status=5)
 
 
-def test_rejected_market_proposal_not_restored(context,
-                                               asset,
-                                               proposer,
-                                               liq_prov,
-                                               ):
+def test_rejected_market_proposal_not_restored(
+    context,
+    asset,
+    proposer,
+    liq_prov,
+):
     """
     Market is proposed, voting has closed, market rejected, proposal not restored (0073-LIMN-011)
     """
     # Note the stakeholder being used, and what their balance is.
     # Propose a market, voting closes in one year, enacted in 2 years.
     starting_balance = accountsMod.get_balances([proposer])[0]
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20,
-                              enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(
+        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60
+    )
     market.propose(proposer, state="Open")
     new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
     # Wait for the proposal to be rejected.
@@ -367,9 +365,10 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         },
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining(orders[1][0],
-                                              marketsTrading.apply_position_precision(market=market, size=1))
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
+    ordersMod.wait_for_order_volume_remaining(
+        orders[1][0], marketsTrading.apply_position_precision(market=market, size=1)
+    )
     accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
@@ -388,8 +387,8 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
     assert market_after["tradingMode"] == "TRADING_MODE_OPENING_AUCTION"
 
     # submit default liquidity and pricing orders to move market to continuous
-    ordersMod.provide_default_liquidity(context, market, proposer=context['valid_proposer'][0][0])
-    marketsTrading.wait_for_market_details_update(market, ['fees', 'factors', 'liquidityFee'], exp_value=0.3)
+    ordersMod.provide_default_liquidity(context, market, proposer=context["valid_proposer"][0][0])
+    marketsTrading.wait_for_market_details_update(market, ["fees", "factors", "liquidityFee"], exp_value=0.3)
     # Now we can check that all the market state has been preserved correctly.
     market_after = marketsTrading.get_market(marketId=market)
     ignored_keys = ["openingAuction", "tradingMode", "state", "marketTimestamps"]
@@ -397,25 +396,29 @@ def test_orders_and_positions_not_maintained_across_checkpoints(context, market,
         if key in ignored_keys:
             continue
         logging.info(f"Comparing market state before and after")
-        assert value == market_after[
-            key], f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
+        assert (
+            value == market_after[key]
+        ), f"Market state for {key} does not match. {value} not equal to {market_after[key]}"
     ordersMod.reset_market(context, market, submit_liquidity=True)
 
     # Confirm I can make the same orders, as a way of checking the market is working correctly after checkpoint load.
     # Need to add one extra order to make sure the market is able to leave opening auction.
-    order_profile_dict.append({
-        # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
-        "market": market,
-        "size": 1,
-        "price": 700,
-        "side": "Buy",
-        "trader": traders[0],
-        "tforce": "GTC",
-    })
+    order_profile_dict.append(
+        {
+            # Order with lower buy price, to remain on the book and keep the market open when the other trades go through.
+            "market": market,
+            "size": 1,
+            "price": 700,
+            "side": "Buy",
+            "trader": traders[0],
+            "tforce": "GTC",
+        }
+    )
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining(orders[1][0],
-                                              marketsTrading.apply_position_precision(market=market, size=1))
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
+    ordersMod.wait_for_order_volume_remaining(
+        orders[1][0], marketsTrading.apply_position_precision(market=market, size=1)
+    )
 
 
 @pytest.mark.network_infra_smoke
@@ -425,14 +428,14 @@ def test_recurring_rewards_transfer(context):
     """
     utils.reset_epoch(context, "10s")  # Longer epoch easier to work with for rewards.
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
-    transfer_amount = 1 * 10 ** 18
-    transfer_cost = 1001 * 10 ** 15  # 0.001 fee on top of trade.
+    transfer_amount = 1 * 10**18
+    transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
 
     # Set up a user which can fund the transfer.
     traders = marketsTrading.traders(context, count=2, trader_type="lnl_rewards", asset_to_deposit=None)
     trader0_pubkey = context["pubkeys"][traders[0]]
     # And some users which have stake delegated, so that they can earn rewards.
-    delegators = delegate_stake_for_default_proposers(context)
+    delegators = networkMod.delegate_stake_for_default_proposers()
 
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
@@ -448,11 +451,12 @@ def test_recurring_rewards_transfer(context):
     t.transfer_recurring(transfer_start_epoch=start_epoch)
     # Wait for at least one transfer to be paid.
     # The end of "next epoch" could be up to 2 * epoch length away, plus some time for data node to notice.
-    accountsMod.check_account_balances([traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id,
-                                 wait=25)
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=25
+    )
     # Now restart from checkpoint
     cp_json = network.Network.restart_network_from_checkpoint()
-    restart_epoch = int(cp_json['epoch']['seq'])
+    restart_epoch = int(cp_json["epoch"]["seq"])
     # Confirm that transfer is still happening.
     transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_status="STATUS_PENDING")
     # Check that a few more chunks are transferred after the current epoch, which includes multiple epochs since
@@ -461,12 +465,13 @@ def test_recurring_rewards_transfer(context):
     epochs_since_start = (restart_epoch - start_epoch) + 7
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     assert accountsMod.get_balances([traders[0]], asset=vega_asset_id)[0] > balance - transfer_cost * epochs_since_start
-    accountsMod.check_account_balances([traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start],
-                                 asset=vega_asset_id,
-                                 wait=60)
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * epochs_since_start], asset=vega_asset_id, wait=60
+    )
     # Check the state one last time to be really sure.
-    transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1,
-                                                expected_status="STATUS_PENDING")
+    transferMod.get_transfer_requests_for_party(
+        trader0_pubkey, is_from=True, expected_no_of_transfers=1, expected_status="STATUS_PENDING"
+    )
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(cp_json, delegators)
     t.transfer_cancel()
@@ -482,7 +487,7 @@ def test_pending_delegations(context):
     prop_pub_key = context["pubkeys"][proposers[0]]
     # Work out which node, and how much we plan to stake.
     nodes = networkMod.get_node_details()
-    node = nodes[0]['id']
+    node = nodes[0]["id"]
     amount = ensure_available_stake_and_undelegated(context, proposers[:1])[0]
     assert int(amount) > 0, f"Party reports no stake available for delegation."
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
@@ -492,7 +497,7 @@ def test_pending_delegations(context):
     networkMod.wait_for_delegation(context, node, prop_pub_key, amount)
     # Restart, check we're in current epoch still.
     cp_json = network.Network.restart_network_from_checkpoint()
-    restart_epoch = int(cp_json['epoch']['seq'])
+    restart_epoch = int(cp_json["epoch"]["seq"])
     # Now check for the pending delegation in checkpoint.
     check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount)
     # Check no delegation in checkpoint epoch, but that there is one in the next epoch.
@@ -501,8 +506,8 @@ def test_pending_delegations(context):
     # Check
     deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
     assert len(deles) == 1, f"Expected delegation pending: {deles}"
-    assert deles[0]['amount'] == str(amount)
-    assert deles[0]['nodeId'] == node
+    assert deles[0]["amount"] == str(amount)
+    assert deles[0]["nodeId"] == node
     # Now wait until the next epoch, check that it still exists, and is ready for the next one too.
     utils.pause_until_new_epoch(max_wait=65)
     deles = networkMod.get_api_delegations(prop_pub_key, node_id=node, epoch_seq=restart_epoch + 1)["delegations"]
@@ -515,24 +520,16 @@ def test_pending_delegations(context):
 
 
 def check_pending_delegation_in_checkpoint(cp_json, prop_pub_key, node, amount):
-    restart_epoch = int(cp_json['epoch']['seq'])
-    assert "pending" in cp_json[
-        'delegation'], f"No pending delegations found. Perhaps delegation is already active? Looking for {prop_pub_key} in {cp_json['delegation']['active']}"
-    pending_delegations = cp_json['delegation']['pending']
+    restart_epoch = int(cp_json["epoch"]["seq"])
+    assert (
+        "pending" in cp_json["delegation"]
+    ), f"No pending delegations found. Perhaps delegation is already active? Looking for {prop_pub_key} in {cp_json['delegation']['active']}"
+    pending_delegations = cp_json["delegation"]["pending"]
     assert len(pending_delegations) > 0, "No pending delegations found in checkpoint."
-    assert pending_delegations[0]['party'] == prop_pub_key
-    assert pending_delegations[0]['amount'] == str(amount)
-    assert pending_delegations[0]['node'] == node
-    assert pending_delegations[0]['epochSeq'] == str(restart_epoch + 1)
-
-
-def delegate_stake_for_default_proposers(context):
-    stakeholder_profile = ("valid_proposer", 2, int(governMod.token_threshold()))
-    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
-    min_stake_for_proposals = int(context[network_params]['spam.protection.delegation.min.tokens'])
-    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
-    networkMod.pool_delegations(context, delegation_profile, proposers)
-    return proposers
+    assert pending_delegations[0]["party"] == prop_pub_key
+    assert pending_delegations[0]["amount"] == str(amount)
+    assert pending_delegations[0]["node"] == node
+    assert pending_delegations[0]["epochSeq"] == str(restart_epoch + 1)
 
 
 @pytest.mark.network_infra_smoke
@@ -554,35 +551,29 @@ def test_withdrawal_and_deposit(context, trader, proposer, liq_prov):
     trader_eth = networkMod.get_eth_accounts()[8]
     amount_to_mint = 10
     old_cp = lnlMod.get_latest_checkpoint()
-    erc20_bridge.erc20_deposits(context,
-                                token,
-                                trader,
-                                trader_eth,
-                                amount_to_mint)
+    erc20_bridge.erc20_deposits(context, token, trader, trader_eth, amount_to_mint)
     post_deposit = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_deposit == start_balance + astsMod.scale_to_asset_decimal_places(vega_asset_id, amount=amount_to_mint)
     withdrawal_amount = 1
     old_cp = lnlMod.get_latest_checkpoint()
-    erc20_bridge.erc20_withdrawals(context,
-                                   token,
-                                   trader,
-                                   trader_eth,
-                                   withdrawal_amount)
+    erc20_bridge.erc20_withdrawals(context, token, trader, trader_eth, withdrawal_amount)
     # Wait a few seconds, ensure new cp is created.
     lnlMod.wait_for_new_checkpoint(timeout=2, last_seen=old_cp)
     assert lnlMod.get_latest_checkpoint() != old_cp
     # Now check the balances are expected.
     post_withdrawal = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
-    assert post_withdrawal == post_deposit - astsMod.scale_to_asset_decimal_places(vega_asset_id,
-                                                                                   amount=withdrawal_amount)
+    assert post_withdrawal == post_deposit - astsMod.scale_to_asset_decimal_places(
+        vega_asset_id, amount=withdrawal_amount
+    )
     # Remember the current cp name for later use when we attempt to restart from it again.
     cp_filename = pathlib.Path(lnlMod.get_latest_checkpoint()).name
     cp_filepath = pathlib.Path(CHECKPOINT_SAVE_DIR, cp_filename)  # This is where we move checkpoints to
     network.Network.restart_network_from_checkpoint(immediate=True)
     post_cp = accountsMod.get_balances([trader], asset=vega_asset_id)[0]
     assert post_cp == post_withdrawal
-    market = governMod.Market(context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60,
-                              enactTimeOffset=3 * 24 * 60 * 60)
+    market = governMod.Market(
+        context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=24 * 60 * 60, enactTimeOffset=3 * 24 * 60 * 60
+    )
     market.propose(proposer, state="Open")
     governMod.wait_for_proposal_votes(market.id, no=0)
     governMod.GetProposalByID(market.id)
@@ -598,12 +589,14 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     """
     Takes two traders with stake delegated to nodes. Stops the network for a checkpoint. Adds stake to one trader and
     removes some from the other. Checks auto delegation takes effect correctly after checkpoint is loaded.
-    (0073-LIMN-additional-tests)
+    (0073-LIMN-017)
     """
     # Get a stakeholder trader. Undelegate from all nodes first. Then change epoch length, then set new delegation.
     stakeholder_profile = (
-        "checkpoint_stakeholders", 2, astsMod.scale_to_asset_decimal_places(networkMod.return_VEGA_asset_details()[1],
-                                                                            amount=100))
+        "checkpoint_stakeholders",
+        2,
+        astsMod.scale_to_asset_decimal_places(networkMod.return_VEGA_asset_details()[1], amount=100),
+    )
     proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
     amounts = ensure_available_stake_and_undelegated(context, proposers)
     node_ids = [n.get("id") for n in networkMod.get_node_details()]
@@ -612,10 +605,12 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     pr_0_nd_1_dele = amounts[0] - pr_0_nd_0_dele
     pr_1_nd_0_dele = 3 * round(amounts[1] / 4)
     pr_1_nd_1_dele = amounts[1] - pr_1_nd_0_dele
-    delegation_profile = [(node_ids[0], 0, pr_0_nd_0_dele),  # proposer 0, node 0, 1/4 stake
-                          (node_ids[1], 0, pr_0_nd_1_dele),  # proposer 0, node 1, 3/4 stake
-                          (node_ids[0], 1, pr_1_nd_0_dele),  # proposer 1, node 0, 3/4 stake
-                          (node_ids[1], 1, pr_1_nd_1_dele)]  # proposer 1, node 1, 1/4 stake
+    delegation_profile = [
+        (node_ids[0], 0, pr_0_nd_0_dele),  # proposer 0, node 0, 1/4 stake
+        (node_ids[1], 0, pr_0_nd_1_dele),  # proposer 0, node 1, 3/4 stake
+        (node_ids[0], 1, pr_1_nd_0_dele),  # proposer 1, node 0, 3/4 stake
+        (node_ids[1], 1, pr_1_nd_1_dele),
+    ]  # proposer 1, node 1, 1/4 stake
     networkMod.pool_delegations(context, delegation_profile, proposers)
     eth_accnt_0 = utils.staked_vega_eth_account_lookup(proposers[0])
     eth_accnt_1 = utils.staked_vega_eth_account_lookup(proposers[1])
@@ -628,17 +623,16 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
     # Remove some stake for first proposer. Make it easy to calculate difference across the two nodes.
     # i.e: If 1000 was staked, remove 400. This way, round numbers i.e: 100 removed from one node, 300 from the other.
     stake_to_remove = 4 * 10 ** (len(str(amounts[0])) - 2)
-    network.StakingBridge().removeStakeFromStakingBridge(
-        stake_to_remove,
-        pub_key_0,
-        eth_accnt_0)
+    network.StakingBridge().removeStakeFromStakingBridge(stake_to_remove, pub_key_0, eth_accnt_0)
     # Now add extra stake for second proposer
     # Call helper function rather than contract function, since this func will top up the eth account if needed.
-    networkMod.set_stake_holder(context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True,
-                                already_scaled=True)
+    networkMod.set_stake_holder(
+        context, stake_to_remove, eth_accnt_1, pub_key_1, idx=None, skip_vega_confirm=True, already_scaled=True
+    )
     network.Network.start_network_from_checkpoint(checkpoint)
-    networkMod.wait_for_delegation(context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4),
-                                   timeout=60)
+    networkMod.wait_for_delegation(
+        context, node_ids[0], pub_key_0, int(pr_0_nd_0_dele - stake_to_remove / 4), timeout=60
+    )
     networkMod.wait_for_delegation(context, node_ids[1], pub_key_0, int(pr_0_nd_1_dele - 3 * stake_to_remove / 4))
     networkMod.wait_for_delegation(context, node_ids[0], pub_key_1, int(pr_1_nd_0_dele + 3 * stake_to_remove / 4))
     networkMod.wait_for_delegation(context, node_ids[1], pub_key_1, int(pr_1_nd_1_dele + stake_to_remove / 4))
@@ -660,24 +654,22 @@ def ensure_available_stake_and_undelegated(context, proposers):
 
 def test_treasury_account_balances_restored_after_network_restart(context):
     """
-        0055-TREA-010 - The network treasury account balances are restored after a network restart
+    0055-TREA-010 - The network treasury account balances are restored after a network restart
     """
     new_asset = astsMod.create_asset(context, asset_name="test_network_restart_" + utils.stringRand(3), create_new=True)
 
-    networkMod.wait_for_asset_reward_account(new_asset)
+    rewardMod.wait_for_asset_reward_account(new_asset)
 
-    initial_rewards_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    initial_rewards_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
     assert initial_rewards_account_balance == 0
     top_up = 5
-    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR,
-                                        assetId=new_asset,
-                                        amount=top_up)
+    astsMod.deposit_to_treasury_account(pubKey=VEGA_POOL_ADDR, assetId=new_asset, amount=top_up)
 
     # network restart
     network.Network.restart_network_from_checkpoint()
 
     # get account balance after restart
-    after_restart_account_balance = networkMod.get_api_asset_reward_pool(new_asset)
+    after_restart_account_balance = rewardMod.get_api_asset_reward_pool(new_asset)
 
     # assert that The network treasury account balances are restored after a network restart
     assert after_restart_account_balance == astsMod.scale_to_asset_decimal_places(new_asset, top_up)
@@ -700,13 +692,14 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
     as_life_limit = astsMod.scale_to_asset_decimal_places(amount=100000000, override_asset_precision=18)
 
-    erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=None,
-                                       withdraw_threshold=as_withdraw_thresh,
-                                       lifetime_limit=as_life_limit,
-                                       decimals=18,
-                                       )
+    erc20_asset = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=18,
+    )
     # Create the token in ganache
     erc20_asset.deploy_contract()
 
@@ -716,7 +709,7 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
 
     # Restart from checkpoint and check the asset still exists in vega.
     network.Network.restart_network_from_checkpoint()
-    assert erc20_asset.vega_asset_id in [a['id'] for a in astsMod.get_api_assets()['assets']]
+    assert erc20_asset.vega_asset_id in [a["id"] for a in astsMod.get_api_assets()["assets"]]
 
     # Now deposit some tokens for this asset
     deposit_profile = [
@@ -731,18 +724,17 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     # Put in enough orders to cause the market to leave opening auction and produce one trader.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
     order_profile_dict = [
-        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 1, 'side': 'Buy', 'trader': traders[0], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 1000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
-        {"market": market.id, 'size': 1, 'price': 10000, 'side': 'Sell', 'trader': traders[1], 'tforce': 'GTC'},
+        {"market": market.id, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 10000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
     ]
     # Trade
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
     # Withdraw
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey,
-                               amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
 
     new_with_thresh = astsMod.scale_to_asset_decimal_places(amount=100, override_asset_precision=18)
     new_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000, override_asset_precision=18)
@@ -760,13 +752,14 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
 
 def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     """Checks erc20 assets are stored in checkpoints"""
-    erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=None,
-                                       withdraw_threshold='1000',
-                                       lifetime_limit='1000',
-                                       decimals=18,
-                                       )
+    erc20_asset = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold="1000",
+        lifetime_limit="1000",
+        decimals=18,
+    )
     # Create the token in ganache
     erc20_asset.deploy_contract()
 
@@ -774,19 +767,20 @@ def test_unlisted_erc20_asset_remembered_in_checkpoint(context, proposer):
     erc20_asset.propose(proposer)
     network.Network.restart_network_from_checkpoint()
     erc20_asset.list_asset()
-    assert erc20_asset.vega_asset_id in [a['id'] for a in astsMod.get_api_assets()['assets']]
+    assert erc20_asset.vega_asset_id in [a["id"] for a in astsMod.get_api_assets()["assets"]]
 
 
 @pytest.mark.skip(f"Test needs a way to assert panics and clean up afterwards.")
 def test_erc20_asset_genesis_and_checkpoint_limits_different(context, proposer):
     """Checks that if we restart from checkpoint with a genesis specifying different details..."""
-    erc20_asset = governMod.ERC20Asset(name="Test Asset",
-                                       sym="TEST",
-                                       contract_address=None,
-                                       withdraw_threshold='1000',
-                                       lifetime_limit='1000',
-                                       decimals=18,
-                                       )
+    erc20_asset = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold="1000",
+        lifetime_limit="1000",
+        decimals=18,
+    )
     # Create the token in ganache
     erc20_asset.deploy_contract()
 
@@ -808,9 +802,9 @@ def test_erc20_asset_genesis_and_checkpoint_limits_different(context, proposer):
             "erc20": {
                 "contract_address": erc20_asset.contract_address,
                 "lifetime_limt": "10",  # Wrong number
-                "withdraw_threadhold": "1"  # Wrong number
+                "withdraw_threadhold": "1",  # Wrong number
             }
-        }
+        },
     }
 
     genesis_file = lnlMod.store_genesis(genesis)
@@ -831,8 +825,11 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
     assert "withdraw_threshold" not in vega_asset["source"]["erc20"]
     genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["lifetime_limit"] = "1"
     genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["withdraw_threshold"] = "1"
-    genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"]["contract_address"] = \
-        networkMod.get_ethereum_addresses("VEGA")  # Capsule create network has specific address.
+    genesis["app_state"]["assets"][networkMod.return_VEGA_asset_id()]["source"]["erc20"][
+        "contract_address"
+    ] = networkMod.get_ethereum_addresses(
+        "VEGA"
+    )  # Capsule create network has specific address.
 
     genesis_file = lnlMod.store_genesis(genesis)
     network.Network.start_network_from_checkpoint(checkpoint_file, genesis_file=genesis_file)
@@ -840,7 +837,8 @@ def test_update_vega_limits_in_genesis_during_restart(context, proposer):
     # TODO: We should rewrite this test to assert that we panic in this case.
     raise AssertionError(
         f"This test isn't supposed to run, shouldn't reach here if it does, and we need to add a way to check for"
-        f" panics!")
+        f" panics!"
+    )
 
 
 def test_checkpoint_after_key_rotations(context):
@@ -873,10 +871,12 @@ def test_checkpoint_after_key_rotations(context):
 
     # check datanode still has new key data
     node_detail = networkMod.get_node_details(node_id)
-    assert node_detail[
-               'pubKey'] == vega_rotator.rotate_to, f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
-    assert get_w3().toChecksumAddress(node_detail['ethereumAddress']) == get_w3().toChecksumAddress(ethereum_rotator.rotate_to), \
-        f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
+    assert (
+        node_detail["pubKey"] == vega_rotator.rotate_to
+    ), f"expected pubkey {vega_rotator.rotate_to} after restore, got {node_detail['pubKey']}"
+    assert get_w3().toChecksumAddress(node_detail["ethereumAddress"]) == get_w3().toChecksumAddress(
+        ethereum_rotator.rotate_to
+    ), f"expected pubkey {ethereum_rotator.rotate_to} after restore, got {node_detail['ethereumAddress']}"
 
     # now try a snapshot restore
     network_node.stop()
@@ -915,7 +915,7 @@ def test_nodes_agree_on_hash():
     assert all_done, f"Did not find expected checkpoints in all nodes. Check logs for details."
 
 
-@pytest.mark.parametrize('settled', [True, False])
+@pytest.mark.parametrize("settled", [True, False])
 def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(context, proposer, asset, traders, settled):
     """
     Market with trading terminated is not restored, collateral moved correctly
@@ -941,9 +941,7 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     market = governMod.Market(context, proposer=proposer, assetId=asset)
     market.propose(proposer, state="Enacted")
 
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep",
-                           valChange="10m")
-
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
 
     ordersMod.reset_market(context, market.id, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order_profile_dict = [
@@ -984,9 +982,10 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
         },
     ]
     orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    ordersMod.wait_for_order_status(orders[0][0], 'STATUS_FILLED')
-    ordersMod.wait_for_order_volume_remaining(orders[1][0],
-                                              marketsTrading.apply_position_precision(market=market.id, size=1))
+    ordersMod.wait_for_order_status(orders[0][0], "STATUS_FILLED")
+    ordersMod.wait_for_order_volume_remaining(
+        orders[1][0], marketsTrading.apply_position_precision(market=market.id, size=1)
+    )
     accountsMod.wait_for_balance_not(start_balances[0], traders[0], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[1], traders[1], asset=asset)
     accountsMod.wait_for_balance_not(start_balances[2], traders[2], asset=asset)
@@ -995,19 +994,27 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
-    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(context, proposer, asset, market.oracle)
+    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
+        context, proposer, asset, market.oracle
+    )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
 
     # running two markets here so capture pre restart pool bals for both
     pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
-    ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=ins_market_id, acctype="Liquidity", asset=asset)
+    ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(
+        marketId=ins_market_id, acctype="Liquidity", asset=asset
+    )
     logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
 
-    assert pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
-    assert ins_pre_restart_liquidity_pool_bal > 0, f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+    assert (
+        pre_restart_liquidity_pool_bal > 0
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
+    assert (
+        ins_pre_restart_liquidity_pool_bal > 0
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
 
-    pre_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{pre_restart_treasury_balance=}")
 
     # Terminate and settle market
@@ -1044,25 +1051,24 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     adjust_accounts_for_post_checkpoint(expected_prop_accounts)
     assert not lnlMod.json_compare(prop_accounts_before, prop_accounts_after)
 
-    post_restart_treasury_balance = networkMod.get_api_asset_reward_pool(asset)
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
     logging.info(f"{post_restart_treasury_balance=}")
     total_insurance_pool_bal_to_transfer = pre_restart_insurance_pool_bal + ins_pre_restart_insurance_pool_bal
     total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
-    assert post_restart_treasury_balance == pre_restart_treasury_balance + (total_insurance_pool_bal_to_transfer+total_liquidity_pool_bal_to_transfer)
-
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + (
+        total_insurance_pool_bal_to_transfer + total_liquidity_pool_bal_to_transfer
+    )
 
 
 def adjust_accounts_for_post_checkpoint(expected_prop_accounts):
     """Condenses account balances into the general account for each party."""
     to_remove = []
     for acc in expected_prop_accounts:
-        if acc['type'] != "ACCOUNT_TYPE_GENERAL":
+        if acc["type"] != "ACCOUNT_TYPE_GENERAL":
             found = False
             for a in expected_prop_accounts:
-                if a['asset'] == acc['asset'] and \
-                        a['type'] == "ACCOUNT_TYPE_GENERAL" and \
-                        a['owner'] == acc['owner']:
-                    a['balance'] = str(int(a['balance']) + int(acc['balance']))
+                if a["asset"] == acc["asset"] and a["type"] == "ACCOUNT_TYPE_GENERAL" and a["owner"] == acc["owner"]:
+                    a["balance"] = str(int(a["balance"]) + int(acc["balance"]))
                     found = True
                     break
             assert found
@@ -1077,19 +1083,20 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     (0073-LIMN-051) It's not possible to submit orders or LP provisions to this market).
     """
     # Expected balances are tied to asset with this number of decimals.
-    asset = astsMod.create_asset(context, asset_name='settlement_asset', decimals=6)
-    traders = marketsTrading.traders(context, count=2, trader_type='settlement_traders',
-                                     asset_to_deposit='settlement_asset')
+    asset = astsMod.create_asset(context, asset_name="settlement_asset", decimals=6)
+    traders = marketsTrading.traders(
+        context, count=2, trader_type="settlement_traders", asset_to_deposit="settlement_asset"
+    )
     starting_balances = accountsMod.get_balances(traders, asset=asset)
     market = governMod.Market(context, proposer=proposer, assetId=asset)
     market.propose(proposer)
     # Take market into continuous trading as some simulation of a normal market that is closed for checkpoint.
-    ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use='settlement_asset')
+    ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use="settlement_asset")
     # Restart from checkpoint
     network.Network.restart_network_from_checkpoint()
     # Make continuous again, then place orders and attempt to settle. Must also resubmit LPs.
     ordersMod.provide_default_liquidity(context, market.id, proposer)
-    ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use='settlement_asset')
+    ordersMod.reset_market(context, market.id, keep_orders=True, asset_to_use="settlement_asset")
     order1 = ordersMod.limit_order_submit(
         context,
         market=market.id,
@@ -1133,24 +1140,22 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Check no margin balance remaining
     assert not any(accountsMod.get_balances(traders, type="Margin", market=market.id, asset=asset))
     # Check we get an error if we attempt to trade again.
-    assert not (ordersMod.limit_order_submit(
-        context,
-        market=market.id,
-        size=5,
-        price=1000,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC",
-        tx_err="Submit Order - OrderError: Invalid Market ID"
-    ))
+    assert not (
+        ordersMod.limit_order_submit(
+            context,
+            market=market.id,
+            size=5,
+            price=1000,
+            side="Sell",
+            trader=traders[1],
+            tforce="GTC",
+            tx_err="Submit Order - OrderError: Invalid Market ID",
+        )
+    )
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
 
 
-def test_oracle_terminate_during_checkpoint(context,
-                                            proposer,
-                                            traders,
-                                            asset
-                                            ):
+def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore
     (0073-LIMN-060) The market is not restored (it is marked as cancelled i.e. it's not possible to submit orders or LP
@@ -1159,25 +1164,36 @@ def test_oracle_terminate_during_checkpoint(context,
     (0073-LIMN-062) For parties that had margin balance position on the market this is now in their general account for
     the asset.
     (0073-LIMN-065) The LP bond account balance has been transferred to the party's general account for the asset.
+    The LP fees that were not distributed have been transferred to the Vega treasury for the asset. (0073-LIMN-063)
+    The insurance pool balance has been transferred to the Vega treasury for the asset. (0073-LIMN-064)
     """
     # Create internal oracle with timestamp for termination
     # This needs to be far enough away to allow time to place orders, get a new checkpoint, and stop the network
-    time_delta = 60
+    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="10m")
+    time_delta = 180
     trading_stamp = str(int(time.time()) + time_delta)
 
-    oracle = governMod.OracleInternal(context=context,
-                                      public_key=proposer,
-                                      termination_condition="GtThanEqual",
-                                      termination_value=trading_stamp,
-                                      settlement_condition="GtThanEqual",
-                                      settlement_value="130",
-                                      )
+    oracle = governMod.OracleInternal(
+        context=context,
+        public_key=proposer,
+        termination_condition="GtThanEqual",
+        termination_value=trading_stamp,
+        settlement_condition="GtThanEqual",
+        settlement_value="130",
+    )
 
     market = governMod.Market(context, proposer=proposer, oracle=oracle)
     market.propose(proposer)
 
     # Take market into continuous trading so that we can open a position for some traders.
     ordersMod.reset_market(context, market.id, keep_orders=True)
+
+    # supply current market oracle to insurance market allowing termination of both markets from one trx
+    ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
+        context, proposer, asset, oracle=oracle
+    )
+    logging.info(f"{ins_pre_restart_insurance_pool_bal=}")
+
     # open a position on market
     order_profile_dict = [
         {
@@ -1221,6 +1237,21 @@ def test_oracle_terminate_during_checkpoint(context,
     pre_cp_market_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
     prop_accounts_before = accountsMod.get_api_accounts(context["pubkeys"][proposer])["accounts"]
 
+    # running two markets here so capture pre restart pool bals for both
+    pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Liquidity", asset=asset)
+    ins_pre_restart_liquidity_pool_bal = accountsMod.GetMarketAcctBal(
+        marketId=ins_market_id, acctype="Liquidity", asset=asset
+    )
+    logging.info(f"{pre_restart_liquidity_pool_bal=} {ins_pre_restart_liquidity_pool_bal=}")
+    assert (
+        pre_restart_liquidity_pool_bal > 0
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {market.id=}"
+    assert (
+        ins_pre_restart_liquidity_pool_bal > 0
+    ), f"There are no undistributed liquidity tokens to be transferred to the Vega treasury for the asset for {ins_market_id=}"
+    pre_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{pre_restart_treasury_balance=}")
+
     checkpoint_file = network.Network.stop_network_ready_for_checkpoint_restore()
 
     assert time.time() < int(trading_stamp), "Took too long arranging test. Consider using longer oracle timeout"
@@ -1229,6 +1260,14 @@ def test_oracle_terminate_during_checkpoint(context,
         time.sleep(1)
 
     network.Network.start_network_from_checkpoint(checkpoint_file)
+
+    post_restart_treasury_balance = rewardMod.get_api_asset_reward_pool(asset)
+    logging.info(f"{post_restart_treasury_balance=}")
+    total_insurance_pool_bal_to_transfer = ins_pre_restart_insurance_pool_bal
+    total_liquidity_pool_bal_to_transfer = pre_restart_liquidity_pool_bal + ins_pre_restart_liquidity_pool_bal
+    assert post_restart_treasury_balance == pre_restart_treasury_balance + (
+        total_insurance_pool_bal_to_transfer + total_liquidity_pool_bal_to_transfer
+    )
 
     expected_general_balances = [a + b for a, b in zip(pre_cp_general_balances, pre_cp_market_balances)]
     accountsMod.check_account_balances(traders[:4], expected_general_balances, wait=10, asset=asset)
