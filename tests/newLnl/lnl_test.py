@@ -1351,7 +1351,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
         assert current_epoch == cp_restart_epoch + 1
     else:
         assert current_epoch == cp_restart_epoch
-        # Confirm no more transfers are happening.
+        # Confirm no more transfers are happening, except the one we already have on the stream
         transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
 
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
