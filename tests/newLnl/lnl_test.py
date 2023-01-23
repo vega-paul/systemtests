@@ -488,7 +488,7 @@ def test_pending_delegations(context):
     # Work out which node, and how much we plan to stake.
     nodes = networkMod.get_node_details()
     node = nodes[0]["id"]
-    amount = ensure_available_stake_and_undelegated(context, proposers[:1])[0]
+    amount = networkMod.ensure_available_stake_and_undelegated(proposers[:1])[0]
     assert int(amount) > 0, f"Party reports no stake available for delegation."
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
@@ -598,7 +598,7 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
         astsMod.scale_to_asset_decimal_places(networkMod.return_VEGA_asset_details()[1], amount=100),
     )
     proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
-    amounts = ensure_available_stake_and_undelegated(context, proposers)
+    amounts = networkMod.ensure_available_stake_and_undelegated(proposers)
     node_ids = [n.get("id") for n in networkMod.get_node_details()]
     # Stake unevenly for proposers, to make sure auto-delegation notices.
     pr_0_nd_0_dele = round(amounts[0] / 4)
@@ -639,17 +639,6 @@ def test_stake_added_or_removed_during_checkpoint_outage(context, fix_bridge_ins
 
     # tidy up the delegations
     networkMod.undelegate_all_existing_parties(context)
-
-
-def ensure_available_stake_and_undelegated(context, proposers):
-    amounts = []
-    for proposer in proposers:
-        networkMod.undelegate_all_for_trader(proposer)
-        pub_key = context["pubkeys"][proposer]
-        amount = int(networkMod.get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
-        assert amount > 0, f"Party reports no stake available for delegation."
-        amounts.append(amount)
-    return amounts
 
 
 def test_treasury_account_balances_restored_after_network_restart(context):

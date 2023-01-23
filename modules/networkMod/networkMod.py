@@ -645,6 +645,15 @@ def get_parties_stake(partyId=None):
     return {"currentStakeAvailable": response.current_stake_available, "stakeLinkings": linkings}
 
 
+def get_all_stake_linkings_from_core():
+    """Returns all stake linkings from the core state API."""
+    request = api.crs.ListPartiesStakeRequest()
+    response = api.grpc_stub_trd_corestate.ListPartiesStake(request)
+
+    linkings = [MessageToDict(response)]
+    return linkings
+
+
 def get_api_parties():
     try:
         request = api.trd_v2.ListPartiesRequest()
@@ -1707,6 +1716,7 @@ def undelegate_Submission(
     trader,
     amount,
     pubKey=None,
+    wait_data_node=True,
 ):
     """
     Send an undelegate submission into the network to remove `amount` from `node_id` sent in from `trader` which is the wallet-name
@@ -1741,7 +1751,8 @@ def undelegate_Submission(
         json_del = json.loads(delegation_event[0])["delegationBalance"]
         # epoch determines when the core actually received the delegation and we use this for datanode request
         epoch_seq = json_del["epochSeq"]
-        wait_for_delegation(context, node_id, pubKey, json_del["amount"], epoch_seq)
+        if wait_data_node:
+            wait_for_delegation(context, node_id, pubKey, json_del["amount"], epoch_seq)
     return resp
 
 
@@ -2543,10 +2554,23 @@ def check_protocol_upgrade_proposal_in_data_node(block_height, tag, approvers=No
         assert sorted(approvers) == sorted(proposal["approvers"])
 
 
+def ensure_available_stake_and_undelegated(proposers):
+    context = settings.get_context()
+    amounts = []
+    for proposer in proposers:
+        undelegate_all_for_trader(proposer)
+        pub_key = context["pubkeys"][proposer]
+        amount = int(get_parties_stake_linkings(pub_key)["currentStakeAvailable"])
+        assert amount > 0, f"Party reports no stake available for delegation."
+        amounts.append(amount)
+    return amounts
+
+
 def delegate_stake_for_default_proposers():
     context = settings.get_context()
     stakeholder_profile = ("valid_proposer", 2, int(token_threshold()))
     proposers = [r[0] for r in stakeholders(context, stakeholder_type=stakeholder_profile)]
+    ensure_available_stake_and_undelegated(proposers)
     min_stake_for_proposals = int(context[network_params]["spam.protection.delegation.min.tokens"])
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     pool_delegations(context, delegation_profile, proposers)

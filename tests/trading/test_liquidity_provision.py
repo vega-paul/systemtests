@@ -38,6 +38,7 @@ def test_NewLargeShapesProportions(
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
     A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-003)
+    In addition adjust market price range and see offsets are being adjusted accordingly for 0038-OLIQ-012 and 0038-OLIQ-013
     """
     # Setup trader
     ruser = marketsTrading.traders(
@@ -85,6 +86,8 @@ def test_NewLargeShapesProportions(
     assert lp_ob_orders[2].get("price") == str(add_mprec("1205")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
     assert lp_ob_orders[3].get("price") == str(add_mprec("1057")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
 
+    lp_order_ids = [lp_ob_orders[i].get("id") for i in range(4)]
+
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -103,6 +106,109 @@ def test_NewLargeShapesProportions(
     assert (
         len([node.get("node").get("partyId") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]) > 0
     )
+
+    """
+    Coverage for 0038-OLIQ-012 and 0038-OLIQ-013 - change the price range and see price adjustments to range
+    """
+
+    # now change the price range of the market
+    stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type="Market")))
+    available_stakeholders = networkMod.stakeholders(
+        context, stakeholder_type, force_new=False, asset_to_deposit="AssetID"
+    )
+
+    # decrease the price range from 1 -> 0.1
+    proposer = available_stakeholders[0][0]
+    _update = governMod.UpdateMarket(context, marketId=market, proposer=proposer, lp_price_range="0.1")
+    _update.propose(proposer)
+
+    # Now submit a limit order on each side to get the LP orders repriced
+    traders = context["traders"]
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 200,
+            "price": 1400,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 200,
+            "price": 1300,
+            "side": "Buy",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+    ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1400", market)), "SIDE_SELL")
+
+    # the mid price is 1050 (900/1200) so the price range is 945/1055 (0.9*1050, 1.1*1050)
+    # as the lp price is pegged outside this range we expect it to be pegged at the min/max
+    orders = marketsTrading.GetOrdersByMarket(marketId=market)
+    lp_ob_orders = []
+    for id in lp_order_ids:
+        for order in orders:
+            if order["id"] == id:
+                lp_ob_orders.append(order)
+                break
+
+    assert len(lp_ob_orders) == 4
+    # pegged to the best bid with offset 5 but adjusted to be within the range
+    assert lp_ob_orders[0].get("price") == str(add_mprec("945")) and lp_ob_orders[0].get("side") == "SIDE_BUY"
+    # pegged to mid - within the price range, no adjustment
+    assert lp_ob_orders[1].get("price") == str(add_mprec("1047")) and lp_ob_orders[1].get("side") == "SIDE_BUY"
+    # pegged to the best offer with offset 5 but adjusted to be within the range
+    assert lp_ob_orders[2].get("price") == str(add_mprec("1155")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
+    # pegged to mid - within the price range, no adjustment
+    assert lp_ob_orders[3].get("price") == str(add_mprec("1057")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
+
+    # increase the price range from 0.1 -> 0.9
+    _update = governMod.UpdateMarket(context, marketId=market, proposer=proposer, lp_price_range="0.9")
+    _update.propose(proposer)
+
+    # Now submit a limit order on each side
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 300,
+            "price": 1405,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 300,
+            "price": 1305,
+            "side": "Buy",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+    ]
+    utils.submit_to_pool(context, ordersMod.limit_order_submit, order_profile_dict)
+    ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
+
+    # the mid price is 1150 (900/1400) - as the lp price is pegged inside this range we expect it to be pegged at its level
+    orders = marketsTrading.GetOrdersByMarket(marketId=market)
+    lp_ob_orders = []
+    for id in lp_order_ids:
+        for order in orders:
+            if order["id"] == id:
+                lp_ob_orders.append(order)
+                break
+
+    assert len(lp_ob_orders) == 4
+    # pegged to the best bid with offset 5 no adjustment
+    assert lp_ob_orders[0].get("price") == str(add_mprec("895")) and lp_ob_orders[0].get("side") == "SIDE_BUY"
+    # pegged to mid - within the price range, no adjustment
+    assert lp_ob_orders[1].get("price") == str(add_mprec("1147")) and lp_ob_orders[1].get("side") == "SIDE_BUY"
+    # pegged to the best offer with offset 5 no adjustment
+    assert lp_ob_orders[2].get("price") == str(add_mprec("1405")) and lp_ob_orders[2].get("side") == "SIDE_SELL"
+    # pegged to mid - within the price range, no adjustment
+    assert lp_ob_orders[3].get("price") == str(add_mprec("1157")) and lp_ob_orders[3].get("side") == "SIDE_SELL"
 
 
 def add_mprec(amount, market=None, ovr=None):
@@ -222,7 +328,6 @@ def test_RepriceLPOrders(
     ordersMod.WaitForOrdersAtPrice(market, str(add_mprec("1405", market)), "SIDE_SELL")
 
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
-
     lpdict = marketsTrading.GetLPResponseData(lp)
 
     assert len(lpdict.get("buys")) == 2

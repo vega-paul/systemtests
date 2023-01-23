@@ -90,6 +90,7 @@
 - [1596](https://github.com/vegaprotocol/system-tests/issues/1596) - Add test for panic caused when terminating a market in proposed state
 - [1585](https://github.com/vegaprotocol/system-tests/issues/1585) - Add cover for `0061-REWP-010` and `0061-REWP-011`
 - [1609](https://github.com/vegaprotocol/system-tests/issues/1609) - Add cover for `0057-TRAN-059`
+- [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 - [1514](https://github.com/vegaprotocol/system-tests/issues/1514) - Add cover for `0010-MARG-018` margins after scaling factor update
 
 ### 🔨 Chores
@@ -197,6 +198,7 @@
 - [1602](https://github.com/vegaprotocol/system-tests/pull/1602) - Fix for failing spam test `test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off`.
 - [1621](https://github.com/vegaprotocol/system-tests/pull/1621) - Tests for `0054-NETP-006`
 - [1634](https://github.com/vegaprotocol/system-tests/pull/1634) - Tests for `0054-NETP-005`
-- [1634](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
+- [1665](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
 - [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
+- [1688](https://github.com/vegaprotocol/system-tests/pull/1688) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 

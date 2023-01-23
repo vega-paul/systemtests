@@ -1030,7 +1030,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     # set up a trade with funds to deposit into the global rewards account as a one-off transfer
     rewardMod.setup_rewards_trader()
 
-    # Longer epoch easier to work with for rewards. Chose 40 seconds so that one epoch is likely to pass before
+    # Longer epoch easier to work with for rewards. Chose 60 seconds so that one epoch is likely to pass before
     # upgrade, and one afterwards.
     utils.reset_epoch(context, "60s")
     start_epoch = networkMod.getEpochData().epoch.seq
@@ -1054,7 +1054,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     transfer = t.transfer_recurring(transfer_start_epoch=start_epoch)
 
     # 3) A change the network topology
-    # change network parameters such that 5 TM -> 4 TM, 1 EZ a the next epoch
+    # change network parameters such that 5 TM -> 4 TM, 1 EZ at the next epoch
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     utils.wait_for_node_types(5, 0, 0)  # just check no change happens immeditately
@@ -1181,3 +1181,172 @@ def check_snapshot_at_block_height(height):
     assert (
         "to_height:" + str(height) in history_segments
     ), f"expected datanode snapshot at height {height}, but only took snapshots at {history_segments}"
+
+
+@pytest.fixture()
+def order_profile_dict(market, traders):
+    return [
+        {
+            "market": market,
+            "side": "Buy",
+            "price": "900",
+            "trader": traders[0],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Buy",
+            "price": "950",
+            "trader": traders[1],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Sell",
+            "price": "950",
+            "trader": traders[2],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+        {
+            "market": market,
+            "side": "Sell",
+            "price": "1000",
+            "trader": traders[3],
+            "tforce": "GTC",
+            "confirm_datanode": True,
+        },
+    ]
+
+
+@pytest.mark.network_infra
+def test_markets_exist_after_protocol_upgrade(proposer, market, traders, trader, order_profile_dict):
+    """
+    0075-PLUP-038 An open market with active orders which is available prior to upgrade, is still available, active, and can be traded on, post-upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # PLUP-038 - Markets and orders
+    # Submit some orders before and after upgrade to prove 1: Existing orders persist, 2: Can place new orders.
+    orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    market_after = marketsTrading.get_market(marketId=market)
+    assert market_after
+    assert market_after["state"] == "STATE_ACTIVE"
+    assert market_after["tradingMode"] == "TRADING_MODE_CONTINUOUS"
+    active_orders = 0
+    for order in orders:
+        status = ordersMod.Get_Order_ByRef(order[0])["status"]
+        assert status in ["STATUS_FILLED", "STATUS_ACTIVE"]
+        if status == "STATUS_ACTIVE":
+            active_orders += 1
+    assert active_orders == 2, "Orders on market no longer active."
+    # Now attempt some more orders.
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+
+@pytest.mark.network_infra
+def test_active_and_pending_delegations_persist(context):
+    """
+    0075-PLUP-039 Stake available prior to upgrade is still available post upgrade.
+    0075-PLUP-040 Active and pending delegations made prior to upgrade are still active post upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Set up two proposers to have some delegation now.
+    stakeholder_profile = ("valid_proposer", 3, int(governMod.token_threshold()))
+    proposers = [r[0] for r in networkMod.stakeholders(context, stakeholder_type=stakeholder_profile)]
+    networkMod.ensure_available_stake_and_undelegated(proposers)
+    min_stake_for_proposals = int(context[network_params]["spam.protection.delegation.min.tokens"])
+    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
+    networkMod.pool_delegations(context, delegation_profile, proposers)
+
+    # Retrieve all delegations so that we can compare later, to satisfy PLUP-40.
+    deles_before_pending = networkMod.get_api_delegations()["delegations"]
+
+    # Run with a slightly longer epoch to ensure there is time to start the upgrade before the delegation becomes
+    # active
+    utils.reset_epoch(context, "60s")
+
+    # delegate for the third one, so that we have a pending delegation change.
+    epoch = networkMod.get_api_epoch_data()["seq"]
+    deles_before_pending = networkMod.get_api_delegations()["delegations"]
+    networkMod.Delegate_Submission(
+        context,
+        trader=proposers[2],
+        node_id=nodes[0].get_node_id(),
+        amount=min_stake_for_proposals,
+        confirm_delegation=False,
+    )
+    networkMod.wait_for_delegation(
+        context,
+        pubkey=utils.trader_lookup(proposers[2]),
+        node_id=nodes[0].get_node_id(),
+        amount=min_stake_for_proposals,
+        epoch_seq=str(int(epoch) + 1),
+    )
+
+    # Retrieve all delegations so that we can compare later, to satisfy PLUP-40.
+    deles_before = networkMod.get_api_delegations()["delegations"]
+    assert len(deles_before) == len(deles_before_pending) + 1
+
+    # PLUP-039 - Stake linkings
+    linkings_before = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    epoch_num = get_last_epoch_before_upgrade(upgrade_block=upgrade_block_height)
+    assert epoch_num == int(epoch) - 1, f"Test took too long to arrange the upgrade. Epoch already passed."
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    # Explicitly request for the next epoch in case more time passed, to make sure it applied correctly on the
+    # expected epoch
+    deles_after = networkMod.get_api_delegations(epoch_seq=str(int(epoch) + 1))["delegations"]
+    assert not lnlMod.json_compare(deles_before, deles_after), "Missing delegations after upgrade."
+
+    # Check stake linkings
+    # PLUP-039 - Stake linkings
+    linkings_after = networkMod.get_all_stake_linkings_from_core()[0]["partiesStake"]
+    assert len(linkings_before) == len(
+        linkings_after
+    ), f"Stake linking mismatch: {linkings_before} not equal to {linkings_after}"
+    for p_link_before in linkings_before:
+        party = p_link_before["party"]
+        p_link_after = [l for l in linkings_after if l["party"] == party][0]
+        assert not lnlMod.json_compare(p_link_before, p_link_after)
