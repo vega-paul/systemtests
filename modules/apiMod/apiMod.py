@@ -306,6 +306,10 @@ def get_graphql_queries_from_file():
         "query ExplorerWithdrawal($id: ID!) { withdrawal(id: $id)",
         "query ExplorerWithdrawalNew($withdrawalId: ID!) { withdrawal(id: $withdrawalId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerSettlementAssetForMarket($id: ID!) { market(id: $id)",
+        "query ExplorerSettlementAssetForMarket($marketId: ID!) { market(id: $marketId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
