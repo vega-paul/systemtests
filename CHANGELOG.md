@@ -90,6 +90,7 @@
 - [1596](https://github.com/vegaprotocol/system-tests/issues/1596) - Add test for panic caused when terminating a market in proposed state
 - [1585](https://github.com/vegaprotocol/system-tests/issues/1585) - Add cover for `0061-REWP-010` and `0061-REWP-011`
 - [1609](https://github.com/vegaprotocol/system-tests/issues/1609) - Add cover for `0057-TRAN-059`
+- [1580](https://github.com/vegaprotocol/system-tests/issues/1580) - Add cover for `0038-OLIQ-012` and `0038-OLIQ-013`
 ### 🔨 Chores
 - [1023](https://github.com/vegaprotocol/system-tests/pull/1023) - update scripts after merging protos into vega repo
 - [799](https://github.com/vegaprotocol/system-tests/pull/799) - Use new ganache image (`v1.2.2`) with improved `ERC20` bridge and `ERC20` token. Update `ABI` for new smart contracts.
