@@ -1547,10 +1547,10 @@ def test_api_returns_margin_levels(context):
 @pytest.mark.full
 def test_margins_after_scaling_factors_updated(context, setup_margins):
     """
-     Whenever the market.margin.scalingFactors network parameter is updated via governance,
-     when margin calculations are next triggered and margin balances re-evaluated for any party,
-     the new scaling factors are applied (there is no need to recalculate margins on an update)
-     (0010-MARG-018)
+    Whenever the market.margin.scalingFactors network parameter is updated via governance,
+    when margin calculations are next triggered and margin balances re-evaluated for any party,
+    the new scaling factors are applied (there is no need to recalculate margins on an update)
+    (0010-MARG-018)
     """
     asset = context["AssetID"]
     market_id = context["MarketID"]
@@ -1558,12 +1558,16 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     margin_account_type = "Margin"
 
     # Get the Market
-    context['valid_proposer_traders'] = [x[0] for x in context['valid_proposer']]
+    context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
 
     market_details = marketsTrading.get_market(marketId=market_id)
-    search_level = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'searchLevel'])
-    initial_margin = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'initialMargin'])
-    collateral_release = get_item(market_details, ['tradableInstrument', 'marginCalculator', 'scalingFactors', 'collateralRelease'])
+    search_level = get_item(market_details, ["tradableInstrument", "marginCalculator", "scalingFactors", "searchLevel"])
+    initial_margin = get_item(
+        market_details, ["tradableInstrument", "marginCalculator", "scalingFactors", "initialMargin"]
+    )
+    collateral_release = get_item(
+        market_details, ["tradableInstrument", "marginCalculator", "scalingFactors", "collateralRelease"]
+    )
 
     # Generate traders
     traders = context["traders"]
@@ -1577,7 +1581,9 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     expected_margin_diff_trader1 = 915770703726352200000
     expected_margin_diff_trader2 = 1531797215350043460000
 
-    margin_balances = accountsMod.get_balances([tr1, tr2, tr3, tr4], type=margin_account_type, asset=asset, market=market_id)
+    margin_balances = accountsMod.get_balances(
+        [tr1, tr2, tr3, tr4], type=margin_account_type, asset=asset, market=market_id
+    )
 
     # Get the initial margin balance for the traders as in a full test run
     # this is not guaranteed to be zero
@@ -1587,8 +1593,8 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     initial_margin_account_trader4 = margin_balances[3]
 
     initial_orders = [
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr1, 'tforce': 'GTC'},
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr2, 'tforce': 'GTC'},
+        {"market": market_id, "size": 5, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},
+        {"market": market_id, "size": 5, "price": 1000, "side": "Sell", "trader": tr2, "tforce": "GTC"},
     ]
 
     orders = utils.submit_to_pool(context, limit_order_submit, initial_orders)
@@ -1600,7 +1606,7 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
         [initial_margin_account_trader1, initial_margin_account_trader2],
         [expected_margin_diff_trader1, expected_margin_diff_trader2],
         wait=60,
-        type='Margin',
+        type="Margin",
         asset=asset,
         market=market_id,
     )
@@ -1615,7 +1621,8 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     governMod.param_change(
         context,
         keyChange="market.margin.scalingFactors",
-        valChange=f'{{ "search_level": {new_search_level}, "initial_margin": {new_initial_margin}, "collateral_release": {new_collateral_release} }}',
+        valChange=f'{{ "search_level": {new_search_level}, "initial_margin": \
+            {new_initial_margin}, "collateral_release": {new_collateral_release} }}',
     )
 
     # Check the balances again and make sure they haven't changed for trader1 and trader2
@@ -1624,17 +1631,17 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
         [initial_margin_account_trader1, initial_margin_account_trader2],
         [expected_margin_diff_trader1, expected_margin_diff_trader2],
         wait=60,
-        type='Margin',
+        type="Margin",
         asset=asset,
         market=market_id,
     )
 
-    # Submit orders for trader3 and trader4 which should now apply the new scaling factors
     new_orders = [
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Buy', 'trader': tr3, 'tforce': 'GTC'},
-        {"market": market_id, 'size': 5, 'price': 1000, 'side': 'Sell', 'trader': tr4, 'tforce': 'GTC'},
+        {"market": market_id, "size": 5, "price": 1000, "side": "Buy", "trader": tr3, "tforce": "GTC"},
+        {"market": market_id, "size": 5, "price": 1000, "side": "Sell", "trader": tr4, "tforce": "GTC"},
     ]
 
+    # Submit orders for trader3 and trader4 which should now apply the new scaling factors
     orders = utils.submit_to_pool(context, limit_order_submit, new_orders)
     marketsTrading.wait_for_trade(market_id, orders[0][1], orders[1][1])
 
@@ -1644,7 +1651,7 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
         [initial_margin_account_trader3, initial_margin_account_trader4],
         [expected_margin_diff_trader1 * multiplier, expected_margin_diff_trader2 * multiplier],
         wait=60,
-        type='Margin',
+        type="Margin",
         asset=asset,
         market=market_id,
     )
