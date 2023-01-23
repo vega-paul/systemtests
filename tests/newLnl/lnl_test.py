@@ -1283,9 +1283,15 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
 
 
+@pytest.fixture
+def epoch_reset(context):
+    yield
+    utils.reset_epoch(context, "5s")
+
+
 @pytest.mark.lnlepochs
-@pytest.mark.parametrize("epoch_len", [pytest.param(10, id="next_epoch"), pytest.param(50, id="same_epoch")])
-def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
+@pytest.mark.parametrize("epoch_len", [pytest.param(10, id="next_epoch"), pytest.param(59, id="same_epoch")])
+def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
     """
     Recurring rewards transfers are not happening again, if restart from checkpoint is in the same epoch,
     but will happen next epoch
@@ -1298,7 +1304,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
 
     # Set up a user which can fund the transfer.
     traders = marketsTrading.traders(
-        context, count=2, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None, new_trader_set=True
+        context, count=1, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None, new_trader_set=True
     )
     trader0_pubkey = context["pubkeys"][traders[0]]
 
@@ -1308,6 +1314,8 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
+    utils.pause_until_new_epoch()
+
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
@@ -1315,13 +1323,12 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
         transfer_asset=vega_asset_id,
         transfer_amount=str(transfer_amount),
     )
-    utils.pause_until_new_epoch()
 
     current_epoch = networkMod.getEpochData().epoch.seq
     t.transfer_recurring(transfer_start_epoch=current_epoch)
     # Wait for at least one transfer to be paid.
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=60
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=70
     )
 
     # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
@@ -1346,12 +1353,11 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
         assert current_epoch == cp_restart_epoch
         # Confirm no more transfers are happening.
         transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
-        utils.pause_until_new_epoch()
 
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
     # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=epoch_len
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=70
     )
     # Check the state one last time to be really sure.
     transferMod.get_transfer_requests_for_party(
@@ -1360,4 +1366,3 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len):
     # Check rewards were being paid out.
     lnlMod.check_rewards_new_lnl(json_converted_checkpoint, delegators)
     t.transfer_cancel()
-    utils.reset_epoch(context, "5s")
