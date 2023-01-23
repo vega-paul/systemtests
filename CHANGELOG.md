@@ -195,6 +195,7 @@
 - [1602](https://github.com/vegaprotocol/system-tests/pull/1602) - Fix for failing spam test `test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off`.
 - [1621](https://github.com/vegaprotocol/system-tests/pull/1621) - Tests for `0054-NETP-006`
 - [1634](https://github.com/vegaprotocol/system-tests/pull/1634) - Tests for `0054-NETP-005`
-- [1634](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
+- [1665](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
 - [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
+- [1688](https://github.com/vegaprotocol/system-tests/pull/1688) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
 
