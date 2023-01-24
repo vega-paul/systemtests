@@ -1297,7 +1297,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     but will happen next epoch
     """
     # Set a long epoch length to be updated at checkpoint restart
-    utils.reset_epoch(context, "60s")
+    utils.reset_epoch(context, "600s")
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_amount = 1 * 10**18
     transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
@@ -1328,7 +1328,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     t.transfer_recurring(transfer_start_epoch=current_epoch)
     # Wait for at least one transfer to be paid.
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=70
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=600
     )
 
     # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
@@ -1354,10 +1354,10 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
         # Confirm no more transfers are happening, except the one we already have on the stream
         transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
 
-    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=20)
+    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=200)
     # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=70
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=700
     )
     # Check the state one last time to be really sure.
     transferMod.get_transfer_requests_for_party(
