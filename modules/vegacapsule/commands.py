@@ -77,7 +77,7 @@ def add_validator(mode, start_node=True):
     logging.info(output.stdout)
     logging.info(output.stderr)
     assert output.stdout != "", f"Error adding node. Stderr is: \n{output.stderr}"
-    return json.loads(output.stdout)
+    return json.loads(output.stdout)[0]
 
 
 def remove_validator(to_remove):
