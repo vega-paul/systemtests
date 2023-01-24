@@ -1062,9 +1062,16 @@ def get_context():
     return context
 
 
-def get_restored_datanode_url(datanode_index=None):
+def get_restored_datanode_url(datanode_index=None, service_type="graphql"):
     datanode_gql_url = get_base_url()["data_gql_node"]
     datanode_base_url = datanode_gql_url.split(":3")
-    restored_datanode_port = str(3000 + (10 * datanode_index) + 8)
-    restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}/query"
+    if service_type == "grpc":
+        restored_datanode_port = str(3000 + (10 * datanode_index) + 7)
+        restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}"
+    elif service_type == "graphql":
+        restored_datanode_port = str(3000 + (10 * datanode_index) + 8)
+        restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}/query"
+    elif service_type == "rest":
+        restored_datanode_port = str(3000 + (10 * datanode_index) + 9)
+        restored_datanode_url = f"{datanode_base_url[0]}:{restored_datanode_port}"
     return restored_datanode_url

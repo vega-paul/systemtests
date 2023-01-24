@@ -533,14 +533,25 @@ def test_datanode_disconnection(context):
     The DataNode must be able to handle brief network outages and disconnects from the vega node (0076-DANO-015)
     If a DataNode loses connection to a Vega node if will attempt to reconnect and if the cached data received from the
     Vega node is enough to continue working it can resume being a DataNode. (0076-DANO-019)
+    The DataNode must provide its current block height and connection status on responses to client requests
+    so the client can determine whether or not the data is stale. (0076-DANO-021)
     """
+    curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
+    curr_vega_time = int(networkMod.get_vega_time())
+    logging.info(f"Vega Time is {curr_vega_time}")
+
     # First create a new datanode from latest dehistory
     datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
     )
 
-    restored_datanode_url = settings.get_restored_datanode_url(datanode_index=datanode.get_index())
-    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_url)
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="graphql"
+    )
+    restored_datanode_rest_url = settings.get_restored_datanode_url(
+        datanode_index=datanode.get_index(), service_type="rest"
+    )
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
     queries_list = [parties_query, assets_query, markets_query]
 
     # Check and ensure that the data in both the data nodes are in sync
@@ -548,6 +559,23 @@ def test_datanode_disconnection(context):
         apiMod.execute_and_compare_graphql_query_results(
             query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
         )
+        gql_response_headers = restored_datanode_client.transport.__getattribute__("response_headers")
+        logging.info(f"graphQL Response headers are {gql_response_headers}")
+        apiMod.check_custom_response_headers(
+            resonse_headers=gql_response_headers,
+            block_height=curr_block_height,
+            vega_time=curr_vega_time,
+            conn_status="live",
+        )
+
+    rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
+    logging.info(f"rest Response headers are {rest_result.headers}")
+    apiMod.check_custom_response_headers(
+        resonse_headers=rest_result.headers,
+        block_height=curr_block_height,
+        vega_time=curr_vega_time,
+        conn_status="live",
+    )
 
     # Now that the datanodes are in sync , disconnect the new datanode
     server = Toxiproxy()
@@ -559,11 +587,35 @@ def test_datanode_disconnection(context):
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context, create_new=True)
 
+    utils.pause_until_new_epoch()
+    curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
+    curr_vega_time = int(networkMod.get_vega_time())
+    logging.info(f"Vega Time is {curr_vega_time}")
+
     # Now check that the data in the data nodes are out of sync as the connection has been broken
     for query in queries_list:
         apiMod.execute_and_compare_graphql_query_results(
-            query=query, restored_datanode_client=restored_datanode_client, assert_data_mismatch=True
+            query=query,
+            restored_datanode_client=restored_datanode_client,
+            assert_data_mismatch=True,
         )
+        gql_response_headers = restored_datanode_client.transport.__getattribute__("response_headers")
+        logging.info(f"graphQL Response headers are {gql_response_headers}")
+        apiMod.check_custom_response_headers(
+            resonse_headers=gql_response_headers,
+            block_height=curr_block_height,
+            vega_time=curr_vega_time,
+            conn_status="stale",
+        )
+
+    rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
+    logging.info(f"rest Response headers are {rest_result.headers}")
+    apiMod.check_custom_response_headers(
+        resonse_headers=rest_result.headers,
+        block_height=curr_block_height,
+        vega_time=curr_vega_time,
+        conn_status="stale",
+    )
 
     # Now, re enable the connection between the datanode and core
     proxy.enable()
@@ -571,8 +623,32 @@ def test_datanode_disconnection(context):
     # Wait for an epoch for the datanode to catch up
     utils.pause_until_new_epoch()
 
+    curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
+    curr_vega_time = int(networkMod.get_vega_time())
+    logging.info(f"Vega Time is {curr_vega_time}")
+
+    # Now wait for a couple of blocks for the restored datanode to go ahead for the golden node
+    utils.pause_for_n_blocks(n_blocks=2)
+
     # Now check if the data in the datanodes are in sync
     for query in queries_list:
         apiMod.execute_and_compare_graphql_query_results(
             query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
         )
+        gql_response_headers = restored_datanode_client.transport.__getattribute__("response_headers")
+        logging.info(f"graphQL Response headers are {gql_response_headers}")
+        apiMod.check_custom_response_headers(
+            resonse_headers=gql_response_headers,
+            block_height=curr_block_height,
+            vega_time=curr_vega_time,
+            conn_status="live",
+        )
+
+    rest_result = api.get_rest(rest_base_url=restored_datanode_rest_url, urls=["/api/v2/assets"])
+    logging.info(f"rest Response headers are {rest_result.headers}")
+    apiMod.check_custom_response_headers(
+        resonse_headers=rest_result.headers,
+        block_height=curr_block_height,
+        vega_time=curr_vega_time,
+        conn_status="live",
+    )

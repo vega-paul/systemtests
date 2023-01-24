@@ -306,6 +306,10 @@ def get_graphql_queries_from_file():
         "query ExplorerWithdrawal($id: ID!) { withdrawal(id: $id)",
         "query ExplorerWithdrawalNew($withdrawalId: ID!) { withdrawal(id: $withdrawalId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerSettlementAssetForMarket($id: ID!) { market(id: $id)",
+        "query ExplorerSettlementAssetForMarket($marketId: ID!) { market(id: $marketId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -640,3 +644,12 @@ def check_datanode_data_mismatches(query=None, source_data=None, restored_data=N
             return data_mismatch
 
     return data_mismatch
+
+
+def check_custom_response_headers(resonse_headers=None, block_height=None, vega_time=None, conn_status="live"):
+    if conn_status == "live":
+        assert int(resonse_headers["X-Block-Height"]) > block_height
+        assert int(resonse_headers["X-Block-Timestamp"]) > vega_time
+    else:
+        assert int(resonse_headers["X-Block-Height"]) < block_height
+        assert int(resonse_headers["X-Block-Timestamp"]) < vega_time
