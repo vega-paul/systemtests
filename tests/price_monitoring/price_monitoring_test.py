@@ -41,7 +41,7 @@ triggers4 = {"horizon": -1000, "probability": "0.999", "auctionExtension": 10}
 triggers4_converted = [
     {"horizon": "-1000", "probability": "0.999", "auctionExtension": "10"}
 ]
-triggers5 = {"horizon": 100, "probability": "-0.1", "auctionExtension": 10}
+triggers5 = {"horizon": 100, "probability": "0.5", "auctionExtension": 10}
 triggers6 = {"horizon": 100, "probability": "0.99", "auctionExtension": -10}
 
 
@@ -289,18 +289,6 @@ def test_change_of_priceMonitoringParameters(
     ):
         updated_market.propose(proposer)
 
-    # update market with a probability outside the range [0.9,1) results in an error. 0032-PRIM-016
-    # raise a bug, currently the range is implemented as 0 and 1
-    logging.info(f"Market to be updated is {_market.id}")
-    updated_market = governMod.UpdateMarket(
-        context, _market.id, proposer, price_mon_triggers=triggers5
-    )
-    # with pytest.raises(
-    #     AssertionError,
-    #     match="should be between 0.9 and 1",
-    # ):
-    # updated_market.propose(proposer)
-
     # update market with non-positive auction extension results in an error. 0032-PRIM-017
     logging.info(f"Market to be updated is {_market.id}")
     updated_market = governMod.UpdateMarket(
@@ -309,6 +297,18 @@ def test_change_of_priceMonitoringParameters(
     with pytest.raises(
         AssertionError,
         match="must be positive",
+    ):
+        updated_market.propose(proposer)
+
+    # update market with a probability outside the range [0.9,1) results in an error. 0032-PRIM-016
+    # raise a bug, currently the range is implemented as 0 and 1
+    logging.info(f"Market to be updated is {_market.id}")
+    updated_market = governMod.UpdateMarket(
+        context, _market.id, proposer, price_mon_triggers=triggers5
+    )
+    with pytest.raises(
+        AssertionError,
+        match="should be between 0.9 and 1",
     ):
         updated_market.propose(proposer)
 
