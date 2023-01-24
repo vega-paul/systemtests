@@ -681,12 +681,24 @@ def get_api_statistics(as_json=False):
     return response
 
 
-def get_node_details(node=None):
+def get_node(node_id):
+    request = api.trd_v2.GetNodeRequest(id=node_id)
+    response = api.grpc_stub_trd_data_v2.GetNode(request)
+    response = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return response
+
+
+def get_node_details(node=None, epoch=None):
     now = time.time()
     response = None
     while now + 10 > time.time():
         try:
-            response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
+            if not epoch:
+                response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
+            else:
+                request = api.trd_v2.ListNodesRequest(epoch_seq=epoch)
+                response = api.grpc_stub_trd_data_v2.ListNodes(request)
+
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
