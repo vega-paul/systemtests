@@ -1290,7 +1290,7 @@ def epoch_reset(context):
 
 
 @pytest.mark.lnlepochs
-@pytest.mark.parametrize("epoch_len", [pytest.param(10, id="next_epoch"), pytest.param(59, id="same_epoch")])
+@pytest.mark.parametrize("epoch_len", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
 def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
     """
     Recurring rewards transfers are not happening again, if restart from checkpoint is in the same epoch,
@@ -1341,7 +1341,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     new_cp_file = lnlMod.convert_json_to_checkpoint_new(
         checkpoint_binary_file=checkpoint_binary, json_dict=json_converted_checkpoint
     )
-    network.Network.restart_network_from_checkpoint(new_cp_file)
+    network.Network.start_network_from_checkpoint(new_cp_file)
 
     cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
     current_epoch = networkMod.getEpochData().epoch.seq
