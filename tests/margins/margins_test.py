@@ -1560,6 +1560,7 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     # Get the Market
     context["valid_proposer_traders"] = [x[0] for x in context["valid_proposer"]]
 
+    # Fetch original scaling factors that are in place before the test is run
     market_details = marketsTrading.get_market(marketId=market_id)
     search_level = get_item(market_details, ["tradableInstrument", "marginCalculator", "scalingFactors", "searchLevel"])
     initial_margin = get_item(
@@ -1567,6 +1568,15 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
     )
     collateral_release = get_item(
         market_details, ["tradableInstrument", "marginCalculator", "scalingFactors", "collateralRelease"]
+    )
+
+    # The expected margin differences are calculated based on the scaling factors set below
+    # so make sure they are set before we start
+    governMod.param_change(
+        context,
+        keyChange="market.margin.scalingFactors",
+        valChange=f'{{ "search_level": 1.1, "initial_margin": \
+            1.2, "collateral_release": 1.4 }}',
     )
 
     # Generate traders
@@ -1654,4 +1664,13 @@ def test_margins_after_scaling_factors_updated(context, setup_margins):
         type="Margin",
         asset=asset,
         market=market_id,
+    )
+
+    # reset the scaling factors to the original values before the test was run so that
+    # we don't break anyone else's test
+    governMod.param_change(
+        context,
+        keyChange="market.margin.scalingFactors",
+        valChange=f'{{ "search_level": {search_level}, "initial_margin": \
+            {initial_margin}, "collateral_release": {collateral_release} }}',
     )
