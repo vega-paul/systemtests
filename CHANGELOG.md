@@ -201,4 +201,5 @@
 - [1665](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
 - [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
 - [1688](https://github.com/vegaprotocol/system-tests/pull/1688) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [1714](https://github.com/vegaprotocol/system-tests/pull/1714) - Coverage for `PRIM-011`, `PRIM-013`, `PRIM-015`, `PRIM-016`, `PRIM-017`
 
