@@ -1289,16 +1289,6 @@ def epoch_reset(context):
     utils.reset_epoch(context, "5s")
 
 
-def test_share_and_score_visible_via_api(context, proposer):
-    market = governMod.Market(context, proposer)
-    market.propose(proposer)
-    data = marketsTrading.get_market_data(market.id)
-    logging.info(f"mdata:\n{data}")
-    # equity_share =
-    # liq_score =
-
-
-
 @pytest.mark.lnlepochs
 @pytest.mark.parametrize("epoch_len", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
 def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
