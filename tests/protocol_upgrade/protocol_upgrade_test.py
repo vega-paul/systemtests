@@ -1619,7 +1619,13 @@ def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_di
     # Start network proposal
     # Pick a param. Ensure it is not already set to the value we wish to change it to.
     assert not governMod.network_param_equals("market.fee.factors.infrastructureFee", "0.75")
-    np_prop = governMod.NetworkParam(context, keyChange="market.fee.factors.infrastructureFee", valChange="0.75", closeTimeOffset=90, enactTimeOffset=91)
+    np_prop = governMod.NetworkParam(
+        context,
+        keyChange="market.fee.factors.infrastructureFee",
+        valChange="0.75",
+        closeTimeOffset=90,
+        enactTimeOffset=91,
+    )
     np_prop.propose(proposer, state="Open")
     # Have to vote ourselves, to make sure it will succeed later.
     np_prop.vote()
