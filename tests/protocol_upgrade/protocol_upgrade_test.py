@@ -1601,3 +1601,90 @@ def test_pending_and_active_assets_available_after_upgrade(context, traders, pro
 
     # Check we can still list this asset afterwards.
     erc20_asset_2.list_asset()
+
+
+@pytest.mark.network_infra
+def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_dict):
+    """
+    0075-PLUP-044 Network parameter, market and asset proposals can span a protocol upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Start network proposal
+    # Pick a param. Ensure it is not already set to the value we wish to change it to.
+    assert not governMod.network_param_equals("market.fee.factors.infrastructureFee", "0.75")
+    np_prop = governMod.NetworkParam(context, keyChange="market.fee.factors.infrastructureFee", valChange="0.75", closeTimeOffset=90, enactTimeOffset=91)
+    np_prop.propose(proposer, state="Open")
+    # Have to vote ourselves, to make sure it will succeed later.
+    np_prop.vote()
+    # Same for a market
+    m_prop = governMod.Market(context, proposer, closeTimeOffset=90, enactTimeOffset=91)
+    m_prop.propose(proposer, state="Open")
+    m_prop.vote()
+    # And asset. Use a proper ERC20 asset, to make sure we can list later.
+    erc20_asset = astsMod.create_unlisted_asset()
+    erc20_asset.propose(proposer, state="Open", closeTimeOffSec=30, enactTimeOffSec=31)
+    a_prop = erc20_asset.current_proposal
+    a_prop.vote()
+
+    # Now upgrade.
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # Check the proposals were enacted.
+    governMod.wait_for_proposal_state(np_prop.id, state="STATE_ENACTED", wait=90)
+    governMod.wait_for_proposal_state(m_prop.id, state="STATE_ENACTED", wait=90)
+    assert marketsTrading.get_market(m_prop.id)
+    governMod.wait_for_proposal_state(a_prop.id, state="STATE_ENACTED", wait=90)
+    assert astsMod.get_asset_by_id(a_prop.id)
+
+    # Confirm net param value.
+    governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
+
+    # Trade on the market to prove it's all fine.
+    ordersMod.reset_market(context, m_prop.id)
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Check we use the new asset. i.e: Deposit asset, create a market, and trade.
+    erc20_asset.list_asset()
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader2_pubkey = context["pubkeys"][traders[1]]
+    proposer_deposit = 10000000
+    proposer_pubkey = context["pubkeys"][proposer]
+    deposit_profile = [
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+    ]
+    astsMod.deposit_assets_by_profile(deposit_profile)
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market.propose(proposer, state="Enacted")
+    # Put in enough orders to cause the market to leave opening auction and produce one trade.
+    balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
+    order_profile_dict = [
+        {"market": market.id, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 10000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
