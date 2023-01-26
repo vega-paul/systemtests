@@ -449,7 +449,8 @@ def get_history_segment_to_fetch():
 
 
 @pytest.mark.asyncio
-@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.network_history
 async def test_nodes_can_subscribe_for_event_bus(context):
     """
     The event bus stream is available from validators, non validators and the DataNode (0076-DANO-017)
@@ -464,7 +465,8 @@ async def test_nodes_can_subscribe_for_event_bus(context):
     assert node_passed and data_passed
 
 
-@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.network_history
 def test_core_nodes_can_only_subscribe_for_event_bus():
     """
     The validator node will only accept requests for event bus subscriptions.
