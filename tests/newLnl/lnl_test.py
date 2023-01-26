@@ -1297,7 +1297,9 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     but will happen next epoch
     """
     # Set a long epoch length to be updated at checkpoint restart
-    utils.reset_epoch(context, "600s")
+    utils.reset_epoch(context, "60s")
+    epoch_length = networkMod.get_network_param('validators.epoch.length')
+    logging.info(f'EPOCH LENGTH BEFORE CHECKPOINT RESTART: {epoch_length}')
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_amount = 1 * 10**18
     transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
@@ -1328,7 +1330,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     t.transfer_recurring(transfer_start_epoch=current_epoch)
     # Wait for at least one transfer to be paid.
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=600
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=60
     )
 
     # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
@@ -1342,6 +1344,10 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
         checkpoint_binary_file=checkpoint_binary, json_dict=json_converted_checkpoint
     )
     network.Network.start_network_from_checkpoint(new_cp_file)
+
+    epoch_length2 = networkMod.get_network_param('validators.epoch.length')
+    logging.info(f'EPOCH LENGTH AFTER CHECKPOINT RESTART: {epoch_length2}')
+    assert epoch_length == epoch_length2
 
     cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
     current_epoch = networkMod.getEpochData().epoch.seq
@@ -1357,7 +1363,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=200)
     # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=700
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=70
     )
     # Check the state one last time to be really sure.
     transferMod.get_transfer_requests_for_party(
