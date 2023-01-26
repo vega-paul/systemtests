@@ -791,7 +791,7 @@ def test_network_parameters_parameter_ranges(context):
             "param_string": "network.validators.multisig.numberOfSigners",
             "new_lower_value": None,
             "new_upper_value": "501",
-            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501",
+            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501, expect <= 30 (network.validators.tendermint.number * 1) got 501",
         },
         {
             "param_string": "network.validators.tendermint.number",
