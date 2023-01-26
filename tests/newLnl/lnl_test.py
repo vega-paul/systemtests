@@ -1298,8 +1298,8 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     """
     # Set a long epoch length to be updated at checkpoint restart
     utils.reset_epoch(context, "60s")
-    epoch_length = networkMod.get_network_param('validators.epoch.length')
-    logging.info(f'EPOCH LENGTH BEFORE CHECKPOINT RESTART: {epoch_length}')
+    epoch_length = networkMod.get_network_param("validators.epoch.length")
+    logging.info(f"EPOCH LENGTH BEFORE CHECKPOINT RESTART: {epoch_length}")
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     transfer_amount = 1 * 10**18
     transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
@@ -1345,8 +1345,8 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     )
     network.Network.start_network_from_checkpoint(new_cp_file)
 
-    epoch_length2 = networkMod.get_network_param('validators.epoch.length')
-    logging.info(f'EPOCH LENGTH AFTER CHECKPOINT RESTART: {epoch_length2}')
+    epoch_length2 = networkMod.get_network_param("validators.epoch.length")
+    logging.info(f"EPOCH LENGTH AFTER CHECKPOINT RESTART: {epoch_length2}")
     assert epoch_length == epoch_length2
 
     cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
