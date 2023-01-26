@@ -1289,6 +1289,16 @@ def epoch_reset(context):
     utils.reset_epoch(context, "5s")
 
 
+def test_share_and_score_visible_via_api(context, proposer):
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+    data = marketsTrading.get_market_data(market.id)
+    logging.info(f"mdata:\n{data}")
+    # equity_share =
+    # liq_score =
+
+
+
 @pytest.mark.lnlepochs
 @pytest.mark.parametrize("epoch_len", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
 def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
@@ -1316,8 +1326,6 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
-    utils.pause_until_new_epoch()
-
     t = transferMod.Transfers(
         transfer_from_account=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
@@ -1327,10 +1335,11 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     )
 
     current_epoch = networkMod.getEpochData().epoch.seq
-    t.transfer_recurring(transfer_start_epoch=current_epoch)
+    t.transfer_recurring(transfer_start_epoch=current_epoch+1)
+    utils.pause_until_new_epoch()
     # Wait for at least one transfer to be paid.
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=60
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=100
     )
 
     # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
@@ -1360,10 +1369,10 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
         # Confirm no more transfers are happening, except the one we already have on the stream
         transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
 
-    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=200)
+    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=100)
     # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
     accountsMod.check_account_balances(
-        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=70
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=100
     )
     # Check the state one last time to be really sure.
     transferMod.get_transfer_requests_for_party(
