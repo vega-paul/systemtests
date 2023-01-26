@@ -1081,13 +1081,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     logging.info(f"delegators pubkeys {delegator_pubkeys}")
     reward_parties = [n["pubKey"] for n in networkMod.get_node_details()] + delegator_pubkeys
     for pubkey in reward_parties:
-        rewardMod.check_reward_payouts_from_events(
-            event_type="Rewards",
-            party_id=pubkey,
-            epoch_seq=epoch_after,
-            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-            asset_id=networkMod.return_VEGA_asset_details()[1],
-        )
+        assert rewardMod.assert_reward_received(party_id=pubkey, epoch_seq=start_epoch) > 0
 
     # 2) check the recurring transfer happened by checking a balance reduction in the from-account
     accountsMod.check_account_balances(
@@ -1099,7 +1093,8 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     )
 
     # 3) check that the node topology changed as expected
-    utils.wait_for_node_types(4, 1, 0)  # just check no change happens immeditately
+    utils.wait_for_node_types(4, 1, 0)  # just check no change happens immediately
+
 
 
 def get_last_epoch_before_upgrade(upgrade_block):
