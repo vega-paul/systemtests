@@ -669,7 +669,7 @@ def sync_with_genesis(node_id):
 
 def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
     # create a temporary json file used to overwrite the checkpoint
-    # os.makedirs(RESUME_CP_DIR, exist_ok=True)
+    os.makedirs(RESUME_CP_DIR, exist_ok=True)
     json_file = pathlib.Path(f"{RESUME_CP_DIR}/checkpoint-update.json")
     with open(json_file, "w") as new_file:
         new_file.write(json.dumps(json_dict))
