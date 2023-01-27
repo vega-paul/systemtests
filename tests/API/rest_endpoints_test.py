@@ -368,16 +368,12 @@ def test_network_limits_endpoint(context):
     assert len(network_limits) > 0, f"{network_limits=} is an empty dict"
     assert network_limits.get("canProposeMarket") is not None, f'{network_limits.get("canProposeMarket")=} is null'
     assert network_limits.get("canProposeAsset") is not None, f'{network_limits.get("canProposeAsset")=} is null'
-    assert network_limits.get("bootstrapFinished") is not None, f'{network_limits.get("bootstrapFinished")=} is null'
     assert (
         network_limits.get("proposeMarketEnabled") is not None
     ), f'{network_limits.get("proposeMarketEnabled")=} is null'
     assert (
         network_limits.get("proposeAssetEnabled") is not None
     ), f'{network_limits.get("proposeAssetEnabled")=} is null'
-    assert (
-        network_limits.get("bootstrapBlockCount") is not None
-    ), f'{network_limits.get("bootstrapBlockCount")=} is null'
     assert network_limits.get("genesisLoaded") is not None, f'{network_limits.get("genesisLoaded")=} is null'
     assert (
         network_limits.get("proposeMarketEnabledFrom") is not None
