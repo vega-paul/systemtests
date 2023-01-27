@@ -1015,6 +1015,13 @@ def reset_dependent_parameters(context, param_key):
         old_value = context[param_key][param_pair[0]]
         current_value = networkMod.return_network_param(param_pair[0])
 
+        old_value_1 = context[param_key][param_pair[1]]
+        current_value_1 = networkMod.return_network_param(param_pair[1])
+
+        # If there is no change in the network param values , then don't try to reset the network params
+        if int(old_value) == int(current_value) and int(old_value_1) == int(current_value_1):
+            continue
+
         do_first_first = int(old_value) > int(current_value)
 
         if do_first_first:
@@ -1049,6 +1056,7 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
             if key != epoch_param:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
+                logging.info(f"Comparing param {key} : {val} vs {current_val}")
                 if current_val != val:
                     logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)

@@ -118,7 +118,9 @@
       "spam.pow.numberOfTxPerBlock": "100",
       "network.checkpoint.timeElapsedBetweenCheckpoints": "10s",
       "transfer.fee.factor": "0.001",
-      "transfer.minTransferQuantumMultiple": "0.1"
+      "transfer.minTransferQuantumMultiple": "0.1",
+      "network.validators.tendermint.number": "5",
+      "network.validators.multisig.numberOfSigners": "5"
     },
     "network_limits": {
       "propose_market_enabled": true,
