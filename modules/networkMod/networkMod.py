@@ -17,7 +17,6 @@ import settings
 import conftest
 from decorators import timefunc
 from modules.acctsMod import accountsMod
-from modules.acctsMod.accountsMod import list_accounts
 from modules.apiMod.apiMod import get_api
 from modules import exceptionHandler
 from google.protobuf.json_format import MessageToJson, MessageToDict

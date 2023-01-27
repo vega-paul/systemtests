@@ -593,18 +593,31 @@ def rotate_node_wallet_key(
     ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
-
+    logging.info(f"output: {output}")
     key_rotation_txn = json.loads(output.stdout)
     key_rotation_txn = key_rotation_txn["encodedTransaction"]
 
     # Submit the Transaction
     node_address = get_base_url()["core_grpc_node"]
 
-    command = [VEGA_BIN, "wallet", "raw_transaction", "send", "--node-address", node_address, key_rotation_txn]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "raw_transaction",
+        "send",
+        "--output",
+        "json",
+        "--node-address",
+        node_address,
+        key_rotation_txn,
+    ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    logging.info(f"output: {output}")
 
     assert output.stderr == "", f"Error submitting key rotation transaction for the node {output.stderr}"
+    res = output.stdout.splitlines()[-1]
+    return json.loads(res)
 
 
 def announce_node(node, from_epoch):

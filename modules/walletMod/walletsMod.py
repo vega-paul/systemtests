@@ -221,6 +221,9 @@ class VegaKeyRotator:
         self.network_node = network_node
         self.master_key = network_node.get_node_id()
 
+        stats = networkMod.get_api_statistics()
+        self.chain_id = stats.statistics.chain_id
+
     def _refresh(self):
         """
         Clear all the state from a previous rotation so we can easily do a second rotation
@@ -230,7 +233,34 @@ class VegaKeyRotator:
         self.rotate_to = None
         self.target_block = None
 
-    def rotate_to_new_key(self, block_offset=5, wait_until_target=True):
+    def rotate_to_previous_key(self, previous_key, block_offset=5):
+
+        # Get the block height to set the key rotation transaction target block height
+        stats = networkMod.get_api_statistics()
+        curr_block_height = int(stats.statistics.block_height)
+        self.target_block = curr_block_height + block_offset
+        chain_id = stats.statistics.chain_id
+
+        self.rotate_to = previous_key
+        self.rotate_from = networkMod.get_node_details(self.network_node.get_node_id())["pubKey"]
+
+        logging.info(
+            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
+        )
+        res = vega_commands.rotate_node_wallet_key(
+            self.network_node,
+            old_pubkey=self.rotate_from,
+            new_pubkey=self.rotate_to,
+            target_height=self.target_block,
+            tx_height=curr_block_height,
+            chain_id=self.chain_id,
+        )
+
+        tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+        logging.info(f"txerror {tx_error}")
+        assert tx_error
+
+    def rotate_to_new_key(self, block_offset=5, target_block=None, wait_until_target=True, expected_error=None):
         """
         Perform the Vega-key rotation workflow asserting things along the way. `block_offset` is the number of blocks into the future
         where the rotation will take place
@@ -238,6 +268,7 @@ class VegaKeyRotator:
         self._refresh()
         context = get_context()
 
+        logging.info(f"starting key rotation for {self.network_node.get_name()}, nodeid: {self.master_key}")
         self.previous_node_details = networkMod.get_node_details(node=self.master_key)
         self.rotate_from = self.previous_node_details["pubKey"]
 
@@ -245,6 +276,26 @@ class VegaKeyRotator:
         wallet_keys = vega_commands.generate_node_wallet_key(self.network_node)
         self.rotate_to = wallet_keys["publicKey"]
         logging.info(f"generated new vega key in wallet {self.rotate_to}")
+
+        if expected_error:
+            # because we expect and error we're not going to isolate/import the new key otherwise
+            # the nodes key will be left out of sync, we just submit the txn and wait for
+            # the error
+            stats = networkMod.get_api_statistics()
+            curr_block_height = int(stats.statistics.block_height)
+            res = vega_commands.rotate_node_wallet_key(
+                self.network_node,
+                old_pubkey=self.rotate_from,
+                new_pubkey=self.rotate_to,
+                target_height=curr_block_height + block_offset,
+                tx_height=curr_block_height,
+                chain_id=self.chain_id,
+            )
+            tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+            logging.info(f"txerror {tx_error}")
+            assert tx_error
+            assert expected_error in tx_error
+            return
 
         # Next isolate the key to a separate wallet - standard security practice
         isolated_wallet, pp_file = vega_commands.isolate_node_wallet_key(self.network_node, self.rotate_to)
@@ -256,19 +307,20 @@ class VegaKeyRotator:
         # Get the block height to set the key rotation transaction target block height
         stats = networkMod.get_api_statistics()
         curr_block_height = int(stats.statistics.block_height)
-        self.target_block = curr_block_height + block_offset
-        chain_id = stats.statistics.chain_id
+
+        # use target block if supplied otherwise use offset
+        self.target_block = target_block if target_block else curr_block_height + block_offset
 
         logging.info(
-            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
+            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {self.chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
         )
-        vega_commands.rotate_node_wallet_key(
+        res = vega_commands.rotate_node_wallet_key(
             self.network_node,
             old_pubkey=self.rotate_from,
             new_pubkey=self.rotate_to,
             target_height=self.target_block,
             tx_height=curr_block_height,
-            chain_id=chain_id,
+            chain_id=self.chain_id,
         )
 
         # update the wallet in the wallet-service too so that we can send transcations from this node
@@ -280,21 +332,37 @@ class VegaKeyRotator:
         context["pubkeys"][wallet_name] = self.rotate_to
 
         # import the old key into the wallet service under as a different wallet so we can still use it from the context
+        # we may have rotated more than once so we keep generating (up to 10 times) to find key n-1
         wallet, node_wallet_pk = networkMod.wallet_return_token(self.master_key)
-        context["pubkeys"][wallet] = node_wallet_pk
+        logging.info(f"start {node_wallet_pk} looking for {self.rotate_from}")
+        for _ in range(0, 10):
+            context["pubkeys"][wallet] = node_wallet_pk
+            if node_wallet_pk == self.rotate_from:
+                break
+            node_wallet_pk = GenNewWalletKey(context, wallet)
+            logging.info(f"now have {node_wallet_pk}")
         assert (
             node_wallet_pk == self.rotate_from
-        ), f"tried to create a wallet for the old key, expected {self.rotate_from} got {node_wallet_pk}"
+        ), f"tried to create a wallet for the old key, but reached index 10, expected {self.rotate_from} got {node_wallet_pk}"
 
         if wait_until_target:
-            logging.info(f"waiting until target block {self.target_block}...")
-            utils.pause_for_n_blocks(n_blocks=None, target_block=self.target_block)
-            vega_commands.reload_node_wallet(self.network_node, chain="vega")
+            self.wait_until_target_and_reload()
+
+    def wait_until_target_and_reload(self):
+        """
+        After a call to `self.rotate_to_new_key()` use this function to wait until the target
+        block has been reached and reload the wallet with the new key
+        """
+        assert self.target_block is not None, f"key-rotation command has not been send"
+        logging.info(f"{self.network_node.get_name()} waiting until target block {self.target_block}...")
+        utils.pause_for_n_blocks(n_blocks=None, target_block=self.target_block)
+        vega_commands.reload_node_wallet(self.network_node, chain="vega")
 
     def confirm_rotation_events(self):
         """
         Check the events we expect to be sent were, and that the datanode has been updated accordingly
         """
+        logging.info(f"{self.network_node.get_name()} confirming rotation events")
         networkMod.check_key_rotation_from_events(
             event_type="KeyRotation",
             node_id=self.master_key,

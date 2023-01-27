@@ -1,5 +1,7 @@
 import pytest
 import secrets
+
+import settings
 from modules.lnlMod import lnlMod
 from modules.vegacapsule import vega_commands
 from modules.vegacapsule import network
@@ -7,18 +9,30 @@ from modules.utils import utils
 from modules.networkMod import networkMod
 from modules.rewardMod import rewardMod
 from modules.govMod import governMod
+from modules.acctsMod import accountsMod
 from modules.vegacapsule.network import MultiSigControlContract, Network
 from settings import *
 from modules.apiMod.apiMod import get_api
 from modules.walletMod import walletsMod
+from modules.transferMod import transferMod
 
 
 api = get_api()
 
 
+@pytest.fixture
+def reset_network(request):
+    """
+    Reset the network at the end of the test
+    """
+    yield
+    network.Network.reset_network(reason=f"Resetting network as part of teardown for {request.node.name}")
+    networkMod.all_nodes_self_delegate(settings.context)
+
+
 @pytest.mark.network_infra
 @pytest.mark.key_rotation
-def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
+def test_vega_hot_key_rotation(context, reset_network):
     """
     0067-KEYS-002
     Vega hot key rotation
@@ -32,18 +46,15 @@ def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
     0063-VALK-004
     Once `target_block` has been reached the network reports the new key as the validators hot-key
 
+    0063-VALK-011
+    Once the target block of a key change action us reached, all preceding keys (the original key as well
+    as all hot keys rotated in through a key-change ,messager with a lower sequence number) are invalid.
+
+    0063-VALK-012
+    Key change message with a lower sequence number than the last one executed are rejected
     """
-
-    # rotate with a fresh node
-    node_generator = new_node_generator
-    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="6")
-
-    # add a new node and self delegate
-    new_node = node_generator()
-    new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
-    networkMod.self_delegate(context, new_node["id"], 1, already_scaled=False)
-    utils.wait_for_node_types(6, 0, 0)
-    node = new_node["network_node"]
+    # pick a node whose key we will rotate
+    node = network.Network.list_nodes(mode="validator", wallet_type="nodewallet")[0]
     node_id = node.get_node_id()
 
     key_rotation = walletsMod.VegaKeyRotator(node)
@@ -83,6 +94,9 @@ def test_vega_hot_key_rotation(context, require_five_nodes, new_node_generator):
         signature=secrets.token_hex(41),
         expected_error="node signature not sent by validator",
     )  # we expect this error from the wallet
+
+    # try rotating back to the old key, it should be rejected
+    key_rotation.rotate_to_previous_key(key_rotation.rotate_from)
 
 
 @pytest.mark.network_infra
@@ -380,11 +394,8 @@ def test_no_signatures_for_non_tendermint(context, require_five_nodes, new_node_
 
 @pytest.mark.network_infra
 @pytest.mark.ethereum_key_rotation
-def test_reward_and_delegations_after_rotation(context):
+def test_delegations_after_rotation(context):
     """
-    0067-KEYS-006
-    After both a Vega and Ethereum key rotation, rewards are still produced
-
     0067-KEYS-007
     After both a Vega and Ethereum key rotation the node still has the ability to self stake/delegate and
     delegate to other validator nodes
@@ -393,15 +404,13 @@ def test_reward_and_delegations_after_rotation(context):
     After both a Vega and Ethereum key rotation ensure there is no impact on node validator scores; meaning
     that if - the validator has been proposing blocks as expected and thus has a score close to 1 then after
     key rotation there is no sudden change in score.
+
+    0063-VALK-008
+    Once a validator hot key has been rotated staking and delegation to the validator works as before
+
+    0063-VALK-009
+    Once a validator hot key has been rotated self-staking and self-delegation for the validator works as before.
     """
-    utils.reset_epoch(context, epoch_len="30s")
-
-    # stake rewards trader ready for them to fund the general rewards account
-    networkMod.stakeholders(context, force_new=True, stakeholder_type=("rewards_trader", 2, 2000000000000000000000))
-    network.ERC20Bridge().erc20_deposits(
-        context, network.Token(), context["rewards_trader"][0][0], networkMod.get_eth_accounts()[8], 1000, True, True
-    )
-
     high_perf_threshold = (
         0.8  # we expect the validator to keep a pef-score above this throughout the duration of the key rotations
     )
@@ -446,19 +455,6 @@ def test_reward_and_delegations_after_rotation(context):
                     float(v["rankingScore"]["performanceScore"]) > high_perf_threshold
                 ), f"nodes performance score dropped during rotation"
 
-    logging.info("0067-KEYS-006 check rewards are still produced")
-    rewardMod.fund_global_reward_account(context=context, token_amount=1)
-    epoch_seq = networkMod.get_api_epoch_data()["seq"]
-    utils.pause_until_new_epoch()
-    for n in networkMod.get_node_details():
-        rewardMod.check_reward_payouts_from_events(
-            event_type="Rewards",
-            party_id=n["pubKey"],
-            epoch_seq=epoch_seq,
-            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-            asset_id=networkMod.return_VEGA_asset_details()[1],
-        )
-
     logging.info("0067-KEYS-007: post rotation, trying to self delegate/undelegate and delegate to another node")
     other_node = None
     for n in networkMod.get_node_details():
@@ -477,6 +473,114 @@ def test_reward_and_delegations_after_rotation(context):
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
     networkMod.Delegate_Submission(context, other_node["id"], ruser, str(scaled_to_delegate))
+
+
+@pytest.mark.network_infra
+@pytest.mark.ethereum_key_rotation
+def test_rewards_after_rotation(context):
+    """
+    0067-KEYS-006
+    After both a Vega and Ethereum key rotation, rewards are still produced.
+
+    0063-VALK-007
+    Once a validator hot key has been rotated all applicable rewards are correctly received.
+
+    0063-VALK-013
+    Once a validator hot key has been rotated, it is possible to withdraw all rewards in the
+    original keys account or submit a transfer to move them to the new key's account i.e
+    the old key is still functional as a non-validator vega key.
+    """
+
+    networkMod.all_nodes_undelegate()
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_self_delegate(context)
+
+    rewardMod.setup_rewards_trader()
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    # we want rewards to exist in the original keys account so that we can check we can transfer them after the rotation
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
+    epoch_seq = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+    for n in networkMod.get_node_details():
+        rewardMod.check_reward_payouts_from_events(
+            event_type="Rewards",
+            party_id=n["pubKey"],
+            epoch_seq=epoch_seq,
+            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+            asset_id=vega_asset_id,
+        )
+    # if theres something left in
+    assert (
+        rewardMod.get_api_asset_reward_pool(asset=vega_asset_id) == 0
+    ), f"cannot complete test reward pool is not empty, need static account balances over rotation"
+
+    # pick a node whose key we will rotate
+    network_node = Network.list_nodes(mode="validator", wallet_type="nodewallet")[0]
+    node_id = network_node.get_node_id()
+    node_pk = networkMod.get_node_details(node=node_id)["pubKey"]
+
+    ruser = utils.inverse_trader_lookup(context, node_pk)
+    pre_rotation_balance = accountsMod.get_balances([ruser], asset=vega_asset_id)[0]
+    logging.info(f"PRE ROTATION BALANCE: {pre_rotation_balance}")
+
+    logging.info("starting test -- rotating both ethereum and vega keys")
+    vega_rotator = walletsMod.VegaKeyRotator(network_node)
+    vega_rotator.rotate_to_new_key()
+    vega_rotator.confirm_rotation_events()
+
+    # rotate ethereum key
+    ethereum_rotator = walletsMod.EthereumKeyRotator(network_node)
+    ethereum_rotator.rotate_to_new_key()
+    ethereum_rotator.confirm_rotation_events()
+
+    vega_rotator.resolve_delegations()
+    ethereum_rotator.resolve_signatures()
+
+    # check balance of the old key is still the same
+    wallet_name = utils.inverse_trader_lookup(context, vega_rotator.rotate_from)
+    assert pre_rotation_balance == accountsMod.get_balances([wallet_name], asset=vega_asset_id)[0]
+
+    # check we can transfer the balance to the new key, or withdraw it
+    to_transfer = int(pre_rotation_balance) // 2
+    logging.info(f"transfering {str(to_transfer)} out of {str(pre_rotation_balance)}")
+
+    t = transferMod.Transfers(
+        transfer_from_account=wallet_name,
+        transfer_to_account=vega_rotator.rotate_to,
+        transfer_to_account_type="General",
+        transfer_asset=vega_asset_id,
+        transfer_amount=str(to_transfer),
+    )
+    resp = t.transfer_oneoff()
+    accountsMod.check_account_balances(
+        [ruser], start_balances=["0"], asset=vega_asset_id, diff=[str(to_transfer)], wait=10
+    )
+    logging.info("TRANSFER SUCCESS")
+
+    # check we can withdraw the rest, will be just under half due to the transfer fees earlier
+    withdraw_amount = int(accountsMod.get_balances([wallet_name], asset=vega_asset_id)[0])
+    bridge = network.ERC20Bridge()
+    token = network.Token("VEGA")
+    trader_eth = networkMod.get_eth_accounts()[9]
+    withdrawal_logs = bridge.erc20_withdrawals(
+        context, token, wallet_name, trader_eth, withdraw_amount, already_scaled=True
+    )
+    assert isinstance(withdrawal_logs["txn_hash"], str)
+    assert withdrawal_logs["amount"] == withdraw_amount
+    logging.info("Key rotation - ERC20 Deposit and Withdrawal via ERC20 bridge successful")
+
+    logging.info("0067-KEYS-006 check rewards are still produced and sent to the new rotated key")
+    rewardMod.fund_global_reward_account(context=context, token_amount=1)
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
+    utils.pause_until_new_epoch()
+    for n in networkMod.get_node_details():
+        rewardMod.check_reward_payouts_from_events(
+            event_type="Rewards",
+            party_id=n["pubKey"],
+            epoch_seq=epoch_seq,
+            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
+            asset_id=networkMod.return_VEGA_asset_details()[1],
+        )
 
 
 @pytest.mark.network_infra
@@ -556,6 +660,46 @@ def test_vega_key_rotation_not_master_key():
         2,
         expected_error="node signature not signed with validator master key",
     )
+
+
+@pytest.mark.key_rotation
+@pytest.mark.network_infra
+def test_two_node_rotating_same_block():
+    """
+    0063-VALK-006
+    It is possible to perform parallel key rotations rotations successfully in the same block.
+
+    0063-VALK-010
+    If several key change transactions are submitted simultaneously (i.e., a new key change is
+    submitted before the target block of a previous one is reached, if key change message 1 has
+    a lower sequence number and a higher/the same target block as change message 2, then the
+    key established by message 2 is not replaced by the key from message 1. This can be done
+    either by managing the parallel executions appropriately or by rejecting additional
+    submissions
+
+    Note: core tatkes the approach of rejecting additional rotations
+    """
+
+    nodes = network.Network.list_nodes(mode="validator", wallet_type="nodewallet")[:2]
+    key_rotations = [walletsMod.VegaKeyRotator(n) for n in nodes]
+
+    stats = networkMod.get_api_statistics()
+    target_block = int(stats.statistics.block_height) + 10
+
+    # send in key rotation commands for both nodes
+    for k in key_rotations:
+        k.rotate_to_new_key(target_block=target_block, wait_until_target=False)
+
+    # try to send in another key rotation to one of the nodes with one already pending
+    logging.info("0063-VALK-010 trying to rotate the vega key again while a pending rotation exists")
+    double_rotation = walletsMod.VegaKeyRotator(nodes[0])
+    double_rotation.rotate_to_new_key(expected_error="node already has a pending key rotation")
+
+    # now wait for them to complete and check events
+    for k in key_rotations:
+        k.wait_until_target_and_reload()
+        k.confirm_rotation_events()
+        k.resolve_delegations()
 
 
 def send_ethereuem_rotation_command(network_node, original_key, submitter):

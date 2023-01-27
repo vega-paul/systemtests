@@ -217,7 +217,7 @@ class Transfers:
             self.txHash = wallet_response["txHash"]
         else:
             logging.info(f"No txHash in wallet response {wallet_response}")
-
+        logging.info(f"transfer wallet response {wallet_response}")
         self.wallet_response = wallet_response
         return self.wallet_response
 
