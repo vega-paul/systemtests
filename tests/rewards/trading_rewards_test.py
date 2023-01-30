@@ -2557,6 +2557,9 @@ def test_graphql_queries(context):
         tforce="GTC",
     )
     context["order_id"] = ord_id_buy
+    context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
+        "instrument"
+    ]["future"]["dataSourceSpecForSettlementData"]["id"]
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
