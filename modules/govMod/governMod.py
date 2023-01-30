@@ -201,8 +201,10 @@ class Proposal:
         self.check_event_exception(proposal_exception_expected, event_type="Proposal")
 
         if self.tx_error:
+            print("tx_error occurs ref, state", ref, state, self.tx_error)
             return  # if tx_error occurs then we must return here
         if self.exception:
+            print("exception occurs ref, state", ref, state, self.exception)
             return  # proposal events not found
 
         # we found event for required ref and state

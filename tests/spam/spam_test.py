@@ -2,6 +2,7 @@ import inspect
 import json
 import time
 import pytest
+from typing import Union
 
 import settings
 from modules.govMod import governMod
@@ -10,6 +11,7 @@ from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod as Wallet
 from modules.utils import utils, tendermint
 from modules.vegacapsule import network
+from modules.marketTrad import marketsTrading
 from settings import *
 import logging
 from decorators import timefunc
@@ -395,7 +397,6 @@ def test_spam_voting_exceeds_max_votes():
         found_failure = False
         vote_not_spam_same_block = 0
         spam_vote = None
-        trx_hash_found = None
 
         for trx in vote_results:
             if "Application error" not in trx:
@@ -852,3 +853,130 @@ def scenario_achieved(pool_wallet_response):
         )
         time.sleep(0.2)
     return False
+
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_banned_for_exceeding_max_votes_can_trade(context):
+    """
+    If a party is banned for too many voting-rejections, it still can send trading related transactions which are not banned. 
+    """
+
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
+
+    utils.reset_epoch(context, "20s") # longer epoch allows to submit the proposal and all votes in a single epoch
+    
+    max_votes = networkMod.return_network_param("spam.protection.max.votes")
+    proposer = context["spam_np_proposer"][0]
+
+    _market = governMod.Market(context, proposer=proposer, enactTimeOffset=60) # needs to exceed epoch
+    ref = utils.stringRand(10)
+    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
+
+    expected_state = "Open"
+    _market.propose(
+        proposer=proposer,
+        state=expected_state,
+        ref=ref,
+        no_vote=True,
+    )
+    assert _market.success == True and _market.state == settings.proposalStateDict.get(expected_state)["Name"]
+
+    voter = proposer
+    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
+    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
+    ban_proposal_voter(_market.id, vote, num_of_votes_to_submit)
+
+    # Additional trader needed for the following additional orders
+    _tr = marketsTrading.traders(context, count=2)
+
+    # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
+    # in order to reach multiple orders with best bid price and best offer price
+    order_profile_dict = [
+        {"market": _market.id, "size": 5, "price": 900, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 1200, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 1001, "side": "Buy", "trader": _tr[0], "tforce": "GTC"},
+        {"market": _market.id, "size": 5, "price": 1001, "side": "Sell", "trader": _tr[1], "tforce": "GTC"},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Wait for market orders by side and price
+    ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
+
+def ban_proposal_voter(propose_id, vote, num_of_votes, expected_banned_votes=1):
+    votes_to_submit = [vote for _ in range(num_of_votes)]
+    
+    start_epoch = networkMod.getEpochData().epoch.seq
+    start_block = networkMod.get_api_statistics().statistics.block_height
+    logging.info(f"Submitting {num_of_votes} votes in epoch {start_epoch} block {start_block}")
+
+    expected_passed_votes = num_of_votes - expected_banned_votes
+
+    num_of_submissions = 0
+    max_submissions_retries = 3
+    while num_of_submissions < max_submissions_retries:
+        pool = utils.return_pool(workers=4)
+        votes_submissions = [
+            pool.apply_async(
+                governMod.just_submit_vote,
+                (settings.context, v["id"], v["voter"], v["vote_yn"]),
+            )
+            for v in votes_to_submit
+        ]
+        
+        # wait for the next block so there is a chance of finding the transaction results
+        utils.wait_next_block(start_block=start_block)
+        votes_results = [sub.get() for sub in votes_submissions]
+        logging.info(
+            f"Retry {num_of_submissions} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}"
+        )
+
+        # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
+        found_votes, found_banned_votes = votes_in_block(votes_results, propose_id)
+        assert(
+            found_banned_votes > expected_banned_votes,
+            f"Found {found_banned_votes} missing votes from vote events but expected {expected_banned_votes}"
+        )
+
+        # found all expected votes in this block
+        if found_votes == expected_passed_votes:
+            break
+
+        num_of_submissions += 1
+
+    assert found_votes == expected_passed_votes, f"{expected_passed_votes} votes did not succeed in this epoch"
+    assert found_banned_votes == expected_banned_votes, f"{expected_banned_votes} votes has not been banned this epoch"
+
+def votes_in_block(votes_results, proposal_id):
+    num_of_votes_in_block = 0
+    num_of_banned_votes_in_block = 0
+
+    previous_block = None
+    for trx in votes_results:
+        if "voted the maximum number of times" in trx:
+            num_of_banned_votes_in_block += 1
+            continue
+
+        tx_hash = trx["txHash"]
+        found_txs = utils.scan_events(
+            busEventTypeDict.get("Vote")["Name"],
+            search_list=[tx_hash],
+            tmout=time.time() + 5,
+            prop=proposal_id,
+            rows_reqd=1,
+        )
+
+        if len(found_txs) == 0:
+            num_of_banned_votes_in_block += 1
+            continue
+
+        current_block = json.loads(found_txs[0])["block"]
+        if previous_block is None:
+            previous_block = current_block
+    
+        if current_block != previous_block: return num_of_votes_in_block, num_of_banned_votes_in_block
+    
+        num_of_votes_in_block += 1 # trx is in same block as previous
+
+    return num_of_votes_in_block, num_of_banned_votes_in_block
+    
