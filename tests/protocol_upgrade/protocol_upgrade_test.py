@@ -89,6 +89,31 @@ def protocol_upgrade_set_up_tear_down(request):
         networkMod.all_nodes_self_delegate(settings.context)
 
 
+@pytest.fixture()
+def asset(context):
+    new_asset = astsMod.create_asset(context)
+    return new_asset
+
+
+@pytest.fixture()
+def available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture()
+def proposer(
+    context,
+    available_stakeholders,
+    asset,
+):
+    prop = available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(asset)]
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
+
+
 @pytest.mark.network_infra
 def test_protocol_upgrade_from_current_version_with_visor():
     """
@@ -1094,7 +1119,6 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
 
     # 3) check that the node topology changed as expected
     utils.wait_for_node_types(4, 1, 0)  # just check no change happens immediately
-
 
 
 def get_last_epoch_before_upgrade(upgrade_block):
