@@ -182,7 +182,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     astsMod.deposit_assets_by_profile(deposit_profile)
     market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
     market.propose(proposer, state="Enacted")
-    # Put in enough orders to cause the market to leave opening auction and produce one trader.
+    # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
     order_profile_dict = [
         {"market": market.id, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},

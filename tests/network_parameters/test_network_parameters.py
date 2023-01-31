@@ -791,7 +791,7 @@ def test_network_parameters_parameter_ranges(context):
             "param_string": "network.validators.multisig.numberOfSigners",
             "new_lower_value": None,
             "new_upper_value": "501",
-            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501, expect <= 30 (network.validators.tendermint.number * 1) got 501",
+            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501, expect <= 5 (network.validators.tendermint.number * 1) got 501",
         },
         {
             "param_string": "network.validators.tendermint.number",
@@ -904,14 +904,22 @@ def test_network_parameters_parameter_ranges(context):
     all_tests_error_details_passed = False not in rejection_error_details
 
     assert (
-        all_tests_rejection_reason_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[0] for x in result_threads if not x[0].get("passed")], rejection_reason_results
+        all_tests_error_details_passed
+    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
+        [
+            f'actual_error_details: {x[1]["actual_error_details"]} != expected_error_details: {x[1]["expected_error_details"]}'
+            for x in result_threads
+            if not x[1].get("passed")
+        ]
     )
     assert (
-        all_tests_error_details_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[1] for x in result_threads if not x[0].get("passed")], rejection_error_details
+        all_tests_rejection_reason_passed
+    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
+        [
+            f'actual_rejection_reason: {x[0]["actual_rejection_reason"]} != expected_rejection_reason: {x[0]["expected_rejection_reason"]}'
+            for x in result_threads
+            if not x[1].get("passed")
+        ]
     )
 
 

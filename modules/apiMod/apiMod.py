@@ -310,6 +310,14 @@ def get_graphql_queries_from_file():
         "query ExplorerSettlementAssetForMarket($id: ID!) { market(id: $id)",
         "query ExplorerSettlementAssetForMarket($marketId: ID!) { market(id: $marketId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerProposal($id: ID!) { proposal(id: $id)",
+        "query ExplorerProposal($proposalId: ID!) { proposal(id: $proposalId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerOracleSpecById($id: ID!) { oracleSpec(oracleSpecId: $id)",
+        "query ExplorerOracleSpecById($oracleSpecId: ID!) { oracleSpec(oracleSpecId: $oracleSpecId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -371,6 +379,7 @@ def get_graphlql_input_parameters(context=None):
         "assetId": context["AssetID"],
         "proposalId": context["MarketID"],
         "orderId": context["order_id"],
+        "oracleSpecId": context["oracle_spec_id"],
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
@@ -399,6 +408,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
             "nodeId": "SomeNodeID",
             "orderId": "SomeOrderID",
             "proposalType": "TYPE_NEW_MARKET",
+            "oracleSpecId": "SomeOracleSpecId",
         }
 
     if param_dict is not None:
@@ -413,6 +423,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
         for n in node_details:
             input_param_values["nodeId"] = n["id"]
             break
+
     return input_param_values
 
 
