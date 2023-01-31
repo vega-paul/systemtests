@@ -149,7 +149,7 @@ class Proposal:
         proposer,
         voter_profile=None,
         ref=None,
-        vote_profile="Y",
+        vote_profile=None,
         state="Enacted",
         confirm_vote=False,
         no_vote=False,
@@ -235,8 +235,6 @@ class Proposal:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
-            if voter_profile is None:
-                voter_profile = [proposer]
             self.vote(
                 voter_profile,
                 vote_profile,
@@ -273,8 +271,8 @@ class Proposal:
 
     def vote(
         self,
-        voter_profile,
-        vote_profile,
+        voter_profile=None,
+        vote_profile="Y",
         vote_closure_time=0,
         confirm_vote=False,
         vote_exception_expected=None,
@@ -289,6 +287,8 @@ class Proposal:
         True - we expect a TX Error to occur so return to caller
         False - default - no TX Error expected  - raise error
         """
+        if voter_profile is None:
+            voter_profile = [self.proposer]
 
         if vote_wallet_exception is None:
             vote_wallet_exception = {}

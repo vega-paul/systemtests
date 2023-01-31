@@ -89,6 +89,31 @@ def protocol_upgrade_set_up_tear_down(request):
         networkMod.all_nodes_self_delegate(settings.context)
 
 
+@pytest.fixture()
+def asset(context):
+    new_asset = astsMod.create_asset(context)
+    return new_asset
+
+
+@pytest.fixture()
+def available_stakeholders(context):
+    stakeholder_type = "valid_proposer"
+    return networkMod.stakeholders(context, stakeholder_type, force_new=False)
+
+
+@pytest.fixture()
+def proposer(
+    context,
+    available_stakeholders,
+    asset,
+):
+    prop = available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(asset)]
+    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
+
+
 @pytest.mark.network_infra
 def test_protocol_upgrade_from_current_version_with_visor():
     """
@@ -1081,13 +1106,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     logging.info(f"delegators pubkeys {delegator_pubkeys}")
     reward_parties = [n["pubKey"] for n in networkMod.get_node_details()] + delegator_pubkeys
     for pubkey in reward_parties:
-        rewardMod.check_reward_payouts_from_events(
-            event_type="Rewards",
-            party_id=pubkey,
-            epoch_seq=epoch_after,
-            reward_type="ACCOUNT_TYPE_GLOBAL_REWARD",
-            asset_id=networkMod.return_VEGA_asset_details()[1],
-        )
+        assert rewardMod.assert_reward_received(party_id=pubkey, epoch_seq=start_epoch) > 0
 
     # 2) check the recurring transfer happened by checking a balance reduction in the from-account
     accountsMod.check_account_balances(
@@ -1099,7 +1118,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     )
 
     # 3) check that the node topology changed as expected
-    utils.wait_for_node_types(4, 1, 0)  # just check no change happens immeditately
+    utils.wait_for_node_types(4, 1, 0)  # just check no change happens immediately
 
 
 def get_last_epoch_before_upgrade(upgrade_block):
@@ -1222,9 +1241,10 @@ def order_profile_dict(market, traders):
 
 
 @pytest.mark.network_infra
-def test_markets_exist_after_protocol_upgrade(proposer, market, traders, trader, order_profile_dict):
+def test_markets_exist_after_protocol_upgrade(context, proposer, market, traders, trader, order_profile_dict):
     """
     0075-PLUP-038 An open market with active orders which is available prior to upgrade, is still available, active, and can be traded on, post-upgrade.
+    0075-PLUP-042 Trader balances available prior to upgrade is still available post upgrade.
     """
     tag = FUTURE_VERSION_TAG
 
@@ -1238,11 +1258,16 @@ def test_markets_exist_after_protocol_upgrade(proposer, market, traders, trader,
     # Send propose transaction for all nodes for upgrade
     nodes = network.Network.list_nodes(mode="validator")
 
+    # Change epoch length first, so that new rewards won't interfere with account balances
+    utils.reset_epoch(context, epoch_len="120s")
+    epoch_before = networkMod.get_api_epoch_data()["seq"]
     upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
     networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
     check_proposal_in_datanode(
         upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
     )
+
+    accounts_before = accountsMod.get_api_accounts()["accounts"]
 
     networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
 
@@ -1262,6 +1287,28 @@ def test_markets_exist_after_protocol_upgrade(proposer, market, traders, trader,
         if status == "STATUS_ACTIVE":
             active_orders += 1
     assert active_orders == 2, "Orders on market no longer active."
+
+    mismatches = []
+    accounts_after = accountsMod.get_api_accounts()["accounts"]
+    for account_before in accounts_before:
+        party = account_before["owner"]
+        type = account_before["type"]
+        market = account_before["marketId"]
+        asset = account_before["asset"]
+        account_after = [
+            a
+            for a in accounts_after
+            if a["owner"] == party and a["type"] == type and a["marketId"] == market and a["asset"] == asset
+        ]
+        assert len(account_after) == 1, f"Could not find {account_before} in {accounts_after}"
+        account_after = account_after[0]
+        if lnlMod.json_compare(account_before, account_after):
+            mismatches.append(account_before)
+            logging.info(f"f{account_before} did not match {account_after}")
+    epoch_after = networkMod.get_api_epoch_data()["seq"]
+    logging.info(f"Epoch before/after = {epoch_before}, {epoch_after}")
+    assert not mismatches, f"{mismatches} were not as expected."
+
     # Now attempt some more orders.
     new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
@@ -1350,3 +1397,166 @@ def test_active_and_pending_delegations_persist(context):
         party = p_link_before["party"]
         p_link_after = [l for l in linkings_after if l["party"] == party][0]
         assert not lnlMod.json_compare(p_link_before, p_link_after)
+
+
+@pytest.mark.network_infra
+def test_pending_and_active_assets_available_after_upgrade(context, traders, proposer):
+    """
+    0075-PLUP-043 Pending and active assets available prior to upgrade is still available post upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    as_withdraw_thresh = astsMod.scale_to_asset_decimal_places(amount=1000, override_asset_precision=18)
+    as_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000000, override_asset_precision=18)
+
+    # First asset is fully declared.
+    erc20_asset_1 = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=18,
+    )
+    # Create the token in ganache
+    erc20_asset_1.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset_1.propose(proposer)
+    erc20_asset_1.list_asset()
+
+    # Second asset is currently unlisted.
+    # First asset is fully declared.
+    erc20_asset_2 = governMod.ERC20Asset(
+        name="Test Asset",
+        sym="TEST",
+        contract_address=None,
+        withdraw_threshold=as_withdraw_thresh,
+        lifetime_limit=as_life_limit,
+        decimals=18,
+    )
+    # Create the token in ganache
+    erc20_asset_2.deploy_contract()
+
+    # Create the proposal in vega. Vote.
+    erc20_asset_2.propose(proposer)
+
+    assets_before = astsMod.get_api_assets()["assets"]
+
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+    assets_after = astsMod.get_api_assets()["assets"]
+    assert not lnlMod.json_compare(assets_before, assets_after)
+
+    # Check we can still list this asset afterwards.
+    erc20_asset_2.list_asset()
+
+
+@pytest.mark.network_infra
+def test_proposals_can_span_upgrade(context, proposer, traders, order_profile_dict):
+    """
+    0075-PLUP-044 Network parameter, market and asset proposals can span a protocol upgrade.
+    """
+    tag = FUTURE_VERSION_TAG
+
+    # Ask VC to prep the directories for upgrade
+    network.Network.protocol_upgrade(run_config_path=DEFAULT_VISOR_RUN_CONFIG, release_tag=tag)
+
+    # Send propose transaction for all nodes for upgrade
+    nodes = network.Network.list_nodes(mode="validator")
+
+    # Start network proposal
+    # Pick a param. Ensure it is not already set to the value we wish to change it to.
+    assert not governMod.network_param_equals("market.fee.factors.infrastructureFee", "0.75")
+    np_prop = governMod.NetworkParam(
+        context,
+        keyChange="market.fee.factors.infrastructureFee",
+        valChange="0.75",
+        closeTimeOffset=90,
+        enactTimeOffset=91,
+    )
+    np_prop.propose(proposer, state="Open")
+    # Have to vote ourselves, to make sure it will succeed later.
+    np_prop.vote()
+    # Same for a market
+    m_prop = governMod.Market(context, proposer, closeTimeOffset=90, enactTimeOffset=91)
+    m_prop.propose(proposer, state="Open")
+    m_prop.vote()
+    # And asset. Use a proper ERC20 asset, to make sure we can list later.
+    erc20_asset = astsMod.create_unlisted_asset()
+    erc20_asset.propose(proposer, state="Open", closeTimeOffSec=30, enactTimeOffSec=31)
+    a_prop = erc20_asset.current_proposal
+    a_prop.vote()
+
+    # Now upgrade.
+    upgrade_block_height = networkMod.get_api_statistics().statistics.block_height + 40
+    networkMod.submit_upgrade_proposal_for_nodes(nodes, upgrade_block_height, tag)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_PENDING", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    networkMod.wait_for_upgrade(upgrade_block_height=upgrade_block_height, release_tag=tag)
+
+    # Confirm blocks being generated, and new version active.
+    utils.wait_for_block_height(upgrade_block_height + 1)
+    check_proposal_in_datanode(
+        upgrade_block_height, tag, "PROTOCOL_UPGRADE_PROPOSAL_STATUS_APPROVED", [n.get_vega_pub_key() for n in nodes]
+    )
+
+    # Check the proposals were enacted.
+    governMod.wait_for_proposal_state(np_prop.id, state="STATE_ENACTED", wait=90)
+    governMod.wait_for_proposal_state(m_prop.id, state="STATE_ENACTED", wait=90)
+    assert marketsTrading.get_market(m_prop.id)
+    governMod.wait_for_proposal_state(a_prop.id, state="STATE_ENACTED", wait=90)
+    assert astsMod.get_asset_by_id(a_prop.id)
+
+    # Confirm net param value.
+    governMod.check_network_param("market.fee.factors.infrastructureFee", "0.75")
+
+    # Trade on the market to prove it's all fine.
+    ordersMod.reset_market(context, m_prop.id)
+    new_orders = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
+    # Check we use the new asset. i.e: Deposit asset, create a market, and trade.
+    erc20_asset.list_asset()
+    trader_deposit = 100000
+    trader1_pubkey = context["pubkeys"][traders[0]]
+    trader2_pubkey = context["pubkeys"][traders[1]]
+    proposer_deposit = 10000000
+    proposer_pubkey = context["pubkeys"][proposer]
+    deposit_profile = [
+        {"pubKey": trader1_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": trader2_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": trader_deposit},
+        {"pubKey": proposer_pubkey, "asset_id": erc20_asset.vega_asset_id, "amount": proposer_deposit},
+    ]
+    astsMod.deposit_assets_by_profile(deposit_profile)
+    market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
+    market.propose(proposer, state="Enacted")
+    # Put in enough orders to cause the market to leave opening auction and produce one trade.
+    balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
+    order_profile_dict = [
+        {"market": market.id, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 1000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+        {"market": market.id, "size": 1, "price": 10000, "side": "Sell", "trader": traders[1], "tforce": "GTC"},
+    ]
+    results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
+    ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
