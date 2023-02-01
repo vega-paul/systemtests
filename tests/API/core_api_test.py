@@ -690,7 +690,6 @@ def test_get_statistics(context, traders, proposer):
 
     # for each key in the core_rest_network_statistics the value should be the same as the core_grpc_network_statistics and the value of each key should be the same
     for key in core_rest_network_statistics:
-
         if key == "currentTime":
             # skipping currentTime because it changes between rest and grpc calls
             continue

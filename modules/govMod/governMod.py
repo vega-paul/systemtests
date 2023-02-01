@@ -548,7 +548,6 @@ def just_submit_vote(context, id, voter, vote_yn):
 
 
 class NetworkParam(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, keyChange=None, valChange=None):
@@ -573,7 +572,6 @@ class NetworkParam(Proposal):
 
 
 class UpdateMarket(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(
@@ -888,7 +886,6 @@ class FreeFormProposal(Proposal):
 
 
 class Market(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(
@@ -1109,7 +1106,6 @@ class BaseAssetProposal(Proposal):
         raise NotImplementedError("Must implement this function in subclass")
 
     def generate_submission(self):
-
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
@@ -1720,7 +1716,6 @@ def UpdateNetworkParam(
     voter = [voter] if not type(voter) == list else voter
     prop_retry = 0
     while prop_retry <= max_prop_retry:
-
         prop_retry += 1
 
         now = time.time()
@@ -2573,7 +2568,6 @@ def token_threshold(type="NetworkParam"):
 
 
 def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
-
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)

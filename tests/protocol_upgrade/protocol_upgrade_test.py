@@ -376,7 +376,6 @@ def check_proposal_rejected(block_height, tag, approvers=None):
 
 
 def check_proposal_in_datanode(block_height, tag, status, approvers=None):
-
     logging.info(f"looking for proposal at height {block_height}, tag: {tag}, status: {status}, approvers: {approvers}")
     upgrade_proposals = networkMod.get_api_protocol_upgrade()
     for p in upgrade_proposals:

@@ -850,7 +850,6 @@ def check_order_in_market_trades(
     timeout = 10
     now = time.time()
     while time.time() - now <= timeout:
-
         # get trades from market - some trades come with a delay
         market_trades = marketsTrading.GetTradesForMarket(marketId=market_id)
 

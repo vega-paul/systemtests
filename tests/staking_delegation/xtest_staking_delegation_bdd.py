@@ -802,7 +802,6 @@ def test_validator_reward_balance(grpc_stub_trd_data, context):
 async def test_validator_withdraws(
     context, WithdrawAsset, fix_return_VEGA_asset_details, EBusGetMatchingEvents, grpc_stub_trd_data, ERC20Withdrawal
 ):
-
     pk = context["val_pubkey"]
     trader = context["validator_trader"]
     tokens = context["val_tokens"]

@@ -495,7 +495,6 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             int(api.grpc_stub_trd_data_v2.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
-
         expires_at = 0
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -807,7 +806,6 @@ def find_and_verify_order_event(
         pegOrdOff = marketsTrading.apply_market_precision(market, pegOrdOff)
 
     if ebusOrdList is None:
-
         if status is None:
             search_state = None
         elif status == True:
@@ -1212,7 +1210,6 @@ def Get_Order_ByRef(ref_id, timeout=30, assert_response=True):
             if len(response.orders.edges) == 0:
                 continue
             else:
-
                 # Note: there is nothing stopping multiple orders having the same reference; how
                 #       do we know we've got the one we want?
                 order = to_json(response.orders.edges[0].node)

@@ -100,7 +100,6 @@ def ContractEventStreamCheck(ebus_events, objectref, field_dict):
     found_event = False
     match_event = None
     for event in ebus_events:
-
         logging.debug(event)
         try:
             event_property = getattr(event, objectref)
@@ -314,7 +313,13 @@ def register_new_token_to_ethereum(name, symbol, decimals, total_supply, faucet_
     abi = contract_interface["abi"]
     TokenContract = get_w3().eth.contract(abi=abi, bytecode=bytecode)
     logging.info("Deploying token contract")
-    tx_hash = TokenContract.constructor(name, symbol, decimals, total_supply, faucet_amount,).transact(
+    tx_hash = TokenContract.constructor(
+        name,
+        symbol,
+        decimals,
+        total_supply,
+        faucet_amount,
+    ).transact(
         {
             "from": get_w3().eth.accounts[0],
         }
@@ -2608,7 +2613,6 @@ def add_and_wait_for_datanode(context, datanode_start_block=None, core_node_star
         if core_node_start_block == "FROM_LATEST":
             datanode.start(snapshot="statesync")
         elif core_node_start_block == "FROM_OLD_SNAPSHOT":
-
             stats = get_api_statistics()
             block_height = int(stats.statistics.block_height)
 

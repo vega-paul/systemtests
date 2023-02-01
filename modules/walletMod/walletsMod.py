@@ -213,7 +213,6 @@ class VegaKeyRotator:
     """
 
     def __init__(self, network_node):
-
         # the node that will have its key rotated
         logging.info(
             f"vega key rotation setup for {network_node.get_name()} chosen for vega key rotation with nodeid {network_node.get_node_id()}"
@@ -234,7 +233,6 @@ class VegaKeyRotator:
         self.target_block = None
 
     def rotate_to_previous_key(self, previous_key, block_offset=5):
-
         # Get the block height to set the key rotation transaction target block height
         stats = networkMod.get_api_statistics()
         curr_block_height = int(stats.statistics.block_height)
@@ -420,7 +418,6 @@ class EthereumKeyRotator:
     """
 
     def __init__(self, network_node):
-
         # the node that will have its key rotated
         logging.info(
             f"vega key rotation setup for {network_node.get_name()} chosen for vega key rotation with nodeid {network_node.get_node_id()}"

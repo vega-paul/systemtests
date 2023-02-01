@@ -15,7 +15,6 @@ import logging
 
 @pytest.mark.lnl_long_create
 def test_lnl_create_long_epoch(context):
-
     output_folder = Path(os.getenv("SYSTEM_TESTS_LNL_STATE", ROOT_DIR + "tests/LNL/system_state"))
 
     lnlMod.clean_output_folder(output_folder)

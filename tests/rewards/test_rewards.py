@@ -1065,7 +1065,6 @@ def get_validator_score(node_details, node_id, totalStake, minVal, numVall, comp
 
 
 def submit_delegation(context, delegated_tokens, node_id, stake_holder):
-
     resp = networkMod.Delegate_Submission(context, node_id, stake_holder, str(delegated_tokens).encode("utf-8"))
     if "errors" in resp:
         return False

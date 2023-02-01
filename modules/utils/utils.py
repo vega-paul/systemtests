@@ -92,7 +92,6 @@ def wait_for_epoch(target_epoch, max_wait=30):
     logging.info(f"Current epoch {cur_epoch} waiting for {no_epochs} epochs... to target epoch {target_epoch}")
 
     while time.time() <= wait_time:
-
         epoch_data = api.grpc_stub_trd_data_v2.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
         new_epoch = int(epoch_data.epoch.seq)
@@ -1221,7 +1220,6 @@ def kwarg_map(f, kwargs, send_context=True):
 
 class ThreadWithResult(threading.Thread):
     def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
-
         super(ThreadWithResult, self).__init__(
             group=group, target=target, name=name, daemon=daemon, args=args, kwargs=kwargs
         )
