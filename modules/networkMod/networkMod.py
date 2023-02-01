@@ -2418,7 +2418,7 @@ def compare_history_segments_across_nodes(source_hist_segments=None, target_hist
             assert hist_segment in source_hist_segments
 
 
-def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None):
+def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None, wipe_on_startup=True):
     dehistory_datanode_config = datanode.read_datanode_config()
     # Make the config changes to initialise datanode from dehistory
     dehistory_datanode_config["AutoInitialiseFromNetworkHistory"] = True
@@ -2426,6 +2426,8 @@ def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None):
         dehistory_datanode_config["NetworkHistory"]["Initialise"]["ToSegment"] = to_segment
     if fetch_timeout is not None:
         dehistory_datanode_config["NetworkHistory"]["Initialise"]["TimeOut"] = fetch_timeout
+    if not wipe_on_startup:
+        dehistory_datanode_config["SQLStore"]["WipeOnStartup"] = wipe_on_startup
     # Save the config change
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
@@ -2467,6 +2469,19 @@ def get_active_peers_for_node(datanode_home=None):
     active_peers = active_peers.replace("\n\n", "\n")
     active_peers = active_peers.split("\n")
     return active_peers
+
+
+def get_latest_history_segment_from_peers(datanode_home=None):
+    # Retrieve active peers for the data node
+    latest_hist_segment = network.vega_commands.datanode_decentralised_history_latest_history_segment_from_peers(
+        node_home=datanode_home
+    )
+
+    latest_hist_segment = latest_hist_segment.replace("\n\n", "\n")
+    latest_hist_segment = latest_hist_segment.split("\n")
+    latest_hist_segment = json.loads(latest_hist_segment[1])
+    latest_hist_segment = latest_hist_segment["Segments"][0]["Segment"]["previous_history_segment_id"]
+    return latest_hist_segment
 
 
 def wait_for_restored_datanode_to_catchup(datanode_home=None, wait=120):
@@ -2639,3 +2654,33 @@ def add_and_wait_for_datanode(context, datanode_start_block=None, core_node_star
 
     # Fail the test if the datanode doesn't start successfully after 5 attempts
     assert False, "Unable to start datanode after 5 attempts"
+
+
+def get_datanode_most_recent_history_segment():
+    """
+    Return most recent history segment
+    """
+    response = api.grpc_stub_trd_data_v2.GetMostRecentNetworkHistorySegment(Empty())
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+def get_datanode_list_of_all_history_segments():
+    """
+    Return list of all history segments
+    """
+    response = api.grpc_stub_trd_data_v2.ListAllNetworkHistorySegments(Empty())
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+
+def wait_for_datanode_history_to_sync(datanode=None, wait=60):
+    now = time.time()
+    while time.time() <= now + wait:
+        golden_node_list_of_hist_segments = get_datanode_list_of_all_history_segments()
+        restored_node_list_of_hist_segments = datanode.get_list_of_all_history_segments()
+
+        if golden_node_list_of_hist_segments == restored_node_list_of_hist_segments:
+            return
+        else:
+            time.sleep(1)
+    logging.info(f"Comparing {golden_node_list_of_hist_segments} vs {restored_node_list_of_hist_segments}")
+    raise AssertionError(f"Network history NOT in sync - hasn't caught up after {wait} seconds, failing test")

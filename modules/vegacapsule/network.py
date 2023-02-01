@@ -621,6 +621,16 @@ class Node:
             response = json.loads(MessageToJson(response))
         return response
 
+    def get_most_recent_history_segment(self):
+        stub = self.datanode_connection()
+        response = stub.GetMostRecentNetworkHistorySegment(Empty())
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+    def get_list_of_all_history_segments(self):
+        stub = self.datanode_connection()
+        response = stub.ListAllNetworkHistorySegments(Empty())
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+
     def wait_until_ready(self):
         """
         Wait until the node is actively part of the networkMod and has finished replaying
