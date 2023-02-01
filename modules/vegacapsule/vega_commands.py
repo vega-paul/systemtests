@@ -765,7 +765,7 @@ def datanode_decentralised_history_list_history_segments(node_home):
     Return History Segments available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home, "-s"]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     if "datanode must be running for this command to work" not in output.stderr:

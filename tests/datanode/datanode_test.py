@@ -104,13 +104,13 @@ def test_datanode_list_history_segments(context):
         logging.info(f"History Segments retrieved are {history_segments}")
         # Assert if the number history segments retrieved matches the expected count
         # Its possible that the latest histroy segments isn't produced yet - so we may see one less history segment
-        if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
+        if count_of_history_segments_expected - history_segments.count("id:") <= 1:
             assert (
-                count_of_history_segments_expected - history_segments.count("from_height") <= 1
-            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
+                count_of_history_segments_expected - history_segments.count("id:") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('id:')}"
             assert (
-                count_of_history_segments_expected - history_segments.count("to_height") <= 1
-            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
+                count_of_history_segments_expected - history_segments.count("previous segment id:") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('previous segment id:')}"
             logging.info(f"Found the golden data node with all history segments.")
             all_history_found = True
             break

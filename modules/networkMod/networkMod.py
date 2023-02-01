@@ -2390,13 +2390,13 @@ def get_history_segments_from_node(golden_node=False, datanode_home=None):
             )
             # Check if all history segments are available without a break
             logging.info(f"History Segments for {datanode_home} are {history_segments}")
-            if count_of_history_segments_expected == history_segments.count("from_height"):
+            if count_of_history_segments_expected == history_segments.count("id:"):
                 break
             else:
                 time.sleep(0.2)
 
-        assert count_of_history_segments_expected - history_segments.count("from_height") <= 1
-        assert count_of_history_segments_expected - history_segments.count("to_height") <= 1
+        assert count_of_history_segments_expected - history_segments.count("id:") <= 1
+        assert count_of_history_segments_expected - history_segments.count("previous segment id:") <= 1
         logging.info(f"Found the golden data node with all history segments.")
     else:
         # Retrieve all history segments for the data node
