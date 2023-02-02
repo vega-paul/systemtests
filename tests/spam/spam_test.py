@@ -773,7 +773,6 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     timeout = ban_duration + 5
 
     while time.time() <= now + timeout:
-
         proposal_response = governMod.just_propose_market(
             context,
             proposer,

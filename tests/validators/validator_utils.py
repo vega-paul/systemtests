@@ -60,7 +60,6 @@ def log_node_changes(from_epoch):
 
     logging.info(f"node changes from {this_epoch['seq']} to {latest_epoch['seq']}")
     while True:
-
         tendermint = []
         ersatz = []
         pending = []

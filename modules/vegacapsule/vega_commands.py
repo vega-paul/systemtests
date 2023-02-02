@@ -765,7 +765,7 @@ def datanode_decentralised_history_list_history_segments(node_home):
     Return History Segments available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home, "-s"]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     if "datanode must be running for this command to work" not in output.stderr:
@@ -802,3 +802,54 @@ def datanode_decentralised_history_list_active_peers(node_home):
     active_peers_for_node = output.stdout
     logging.info(f"Active Peers for datanode {node_home}: {active_peers_for_node}")
     return active_peers_for_node
+
+
+def datanode_decentralised_history_latest_history_segment_from_peers(node_home):
+    """
+    Return latest history segment from active peers available for the datanode
+    """
+
+    command = [
+        VEGA_BIN,
+        "datanode",
+        "network-history",
+        "latest-history-segment-from-peers",
+        "--home",
+        node_home,
+        "--output=json",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error retrieving latest history segment from active peers for node {output.stderr}"
+    latest_hist_segment_from_peers = output.stdout
+    logging.info(f"latest history segment for peer {node_home}: {latest_hist_segment_from_peers}")
+    return latest_hist_segment_from_peers
+
+
+def datanode_decentralised_load_fetched_history_into_database(node_home, wipe_on_startup=True):
+    """
+    Load network history into database
+    """
+    if wipe_on_startup:
+        wipe_on_startup = "true"
+    else:
+        wipe_on_startup = "false"
+
+    command = [
+        VEGA_BIN,
+        "datanode",
+        "network-history",
+        "load",
+        "--home",
+        node_home,
+        "--networkhistory.wipe-on-startup=" + wipe_on_startup,
+        "--force",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error loading history segment data for node {output.stderr}"
+    hist_segment_load_status = output.stdout
+    logging.info(f"History segment load for {node_home}: {hist_segment_load_status}")
+    return hist_segment_load_status

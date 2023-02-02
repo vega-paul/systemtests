@@ -136,7 +136,6 @@ def test_restart_from_checkpoint_extra_ersatz(context, require_five_nodes, new_n
 
 
 def set_delegation(context, node_details, target):
-
     # scale it
     target = target * 1000000000000000000
 

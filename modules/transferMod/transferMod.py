@@ -89,7 +89,6 @@ class Transfers:
         transfer_factor="1",
         transfer_number_of_recurrences=None,
     ):
-
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
@@ -135,7 +134,6 @@ class Transfers:
         transfer_number_of_recurrences=None,
         reward_market_list=None,
     ):
-
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
             transfer_end_epoch = transfer_end_epoch
@@ -237,7 +235,6 @@ class Transfers:
     def check_account_balance_from_events(
         self, event_type=None, max_wait=10, market_id=None, account_type=None, balance=None, asset_id=None
     ):
-
         str_balance = str(balance)
         if market_id is None:
             search_list = [account_type, str_balance, asset_id]
