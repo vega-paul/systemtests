@@ -1324,7 +1324,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     )
 
     current_epoch = networkMod.getEpochData().epoch.seq
-    t.transfer_recurring(transfer_start_epoch=current_epoch+1)
+    t.transfer_recurring(transfer_start_epoch=current_epoch + 1)
     utils.pause_until_new_epoch()
     # Wait for at least one transfer to be paid.
     accountsMod.check_account_balances(
@@ -1343,15 +1343,14 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     )
     network.Network.start_network_from_checkpoint(new_cp_file)
 
+    # make sure the epoch length is preserved
     epoch_length2 = networkMod.get_network_param("validators.epoch.length")
-    logging.info(f"EPOCH LENGTH AFTER CHECKPOINT RESTART: {epoch_length2}")
     assert epoch_length == epoch_length2
 
+    # make sure we're in the correct epoch
     cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
     current_epoch = networkMod.getEpochData().epoch.seq
-
-    # make sure we're in the correct epoch
-    if epoch_len <= 10:
+    if epoch_len < 0:
         assert current_epoch == cp_restart_epoch + 1
     else:
         assert current_epoch == cp_restart_epoch
