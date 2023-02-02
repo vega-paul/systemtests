@@ -1,6 +1,7 @@
 import pytest
 import json
 
+import modules.vegacapsule.commands as vegacapsule
 from modules.govMod import governMod
 from modules.govMod.governMod import check_network_param, NetworkParam
 from modules.lnlMod import lnlMod
@@ -55,10 +56,19 @@ def test_network_parameters_queried(context):
         logging.info(f" {key=},  {value=} passed!")
 
 
+@pytest.fixture
+def restore_genesis():
+    genesis = Network.current_network_genesis_as_json()
+    yield
+    genesis["app_state"]["network_parameters_checkpoint_overwrite"] = None
+    genesis_file = lnlMod.store_genesis(genesis)
+    vegacapsule.update_network_with_genesis(genesis_file)
+
+
 @pytest.mark.network_infra
 @pytest.mark.network_params
 @pytest.mark.lnlepochs
-def test_network_parameters_overridden_by_checkpoint(context):
+def test_network_parameters_overridden_by_checkpoint(context, restore_genesis):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
     (unless overridden by LNL checkpoint value). (0054-NETP-001)
