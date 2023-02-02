@@ -307,7 +307,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     logging.info(f"Party/asset balance found actual balance to be {accbal} for {party} {assetId}")
 
 
-def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
+def get_api_accounts(party_id=None, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
         # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
         epoch_data = networkMod.getEpochData()

@@ -247,6 +247,9 @@ def test_datanode_restore_from_dehistory(context, market):
     astsMod.create_asset(context=context)
     marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
     governMod.market(context=context)
+    context["oracle_spec_id"] = marketsTrading.get_market(marketId=context["MarketID"])["tradableInstrument"][
+        "instrument"
+    ]["future"]["dataSourceSpecForSettlementData"]["id"]
 
     input_params = apiMod.get_graphlql_input_parameters(context=context)
 
