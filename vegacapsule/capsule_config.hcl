@@ -538,6 +538,10 @@ EOT
 	[Broker.Socket]
 		Port = 3{{ printf "%02d" .NodeNumber }}5
 		Enabled = true
+		DialTimeout = "5m0s"
+		DialRetryInterval = "5s"
+		SocketQueueTimeout = "3s"
+		MaxSendTimeouts = 10
 	[Broker.File]
 		Enabled = true
 		File = "{{.NodeHomeDir}}/eventlog.evt"
