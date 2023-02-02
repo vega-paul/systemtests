@@ -16,7 +16,6 @@ import logging
 
 @pytest.mark.lnl_create
 def test_lnl_create(context):
-
     output_folder = Path(os.getenv("SYSTEM_TESTS_LNL_STATE", ROOT_DIR + "tests/LNL/system_state"))
 
     lnlMod.clean_output_folder(output_folder)

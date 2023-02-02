@@ -465,7 +465,6 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
     exit_timestamp = None
     # polling until the ban expires
     while time.time() <= now + timeout + 5:
-
         # format information for the log
         fmt = "%Y-%m-%dT%H:%M:%SZ"
         formatted_now = datetime.utcfromtimestamp(now).strftime(fmt)

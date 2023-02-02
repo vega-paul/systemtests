@@ -72,6 +72,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
 # return
 
+
 #
 # @pytest.fixture(scope="module", autouse=True)
 #

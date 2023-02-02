@@ -170,7 +170,6 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
     to_remove = Network.get_node(node_to_demote["id"])
     for node_details in tm_nodes:
-
         submitter = Network.get_node(node_details["id"])
         if submitter.get_ethereum_clef_address() != "":
             # generate a key pair for the clef node to use

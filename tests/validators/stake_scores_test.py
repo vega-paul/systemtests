@@ -19,7 +19,6 @@ from .validator_utils import get_previous_epoch
 @pytest.mark.validators
 @pytest.mark.validators_ranking_scores_stake
 def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_generator):
-
     """
     0069-VCBS-005
     All tendermint nodes have stake score of 0.2
@@ -190,7 +189,6 @@ def assert_stake_score(node_details, node_type, expected_score, exception_ids):
     UNLESS they appear in the exception's id dict where we different score can be given e.g {node_id: different_score}
     """
     for node_detail in node_details:
-
         if node_detail["rewardScore"]["validatorStatus"] != node_type:
             continue
 

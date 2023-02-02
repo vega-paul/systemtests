@@ -32,7 +32,6 @@ def test_lnl_check_next_epoch(
     checkpoint_loaded,
     checkpoint_delegations,
 ):
-
     logging.info("Setting input folder %s" % input_folder)
 
     logging.info("Loading saved data from pre-checkpoint")

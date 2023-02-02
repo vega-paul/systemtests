@@ -13,7 +13,6 @@ api = get_api()
 
 @pytest.mark.testdelegationsmemory
 def test_delegation_memory_limit(context):
-
     # setup stakeholder matrix
     token = network.Token()
     staked_tokens = token.erc20_token_formatter(fixed=10)

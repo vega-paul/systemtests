@@ -34,9 +34,7 @@ def test_run_setup(request, context):
     settings.context = context
     # Do self-delegation (if not testing mainnet) so that performance scores, rewards, etc... work.
     if not MAINNET_TEST_CASE:
-
         for n in networkMod.get_node_details():
-
             # import each nodes wallet into the running wallet service so
             # that we can send transactions to the network as if it were from a node
             ruser, node_wallet_pk = networkMod.wallet_return_token(n["id"])
@@ -223,7 +221,6 @@ def with_delegation_restore(context):
 
 @pytest.fixture
 def require_five_nodes(context):
-
     nodes = networkMod.get_node_details()
     assert (
         len(nodes) == 5
@@ -276,7 +273,6 @@ def require_five_nodes(context):
 
 
 def drop_node(context):
-
     node_detail = networkMod.get_node_details()[-1]
     dropped_node = Network.get_node(node_detail["id"])
     logging.info(f"dropping node {node_detail['id']}: {dropped_node.get_ethereum_clef_address()}")
@@ -378,7 +374,6 @@ def new_node_generator():
     yield _add_new_node
 
     try:
-
         all_nodes = networkMod.get_node_details()
         for node in new_nodes:
             network_node = node["network_node"]

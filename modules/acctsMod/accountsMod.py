@@ -51,7 +51,6 @@ def transfers_subscribe_req():
 
 
 def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None):
-
     for tsub in tstrm:
         txfers = tsub.response.Transfers
         for txfer in txfers:

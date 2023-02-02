@@ -375,7 +375,6 @@ def wait_for_party_positions(
     verified = False
     now = time.time()
     while time.time() <= now + timeout:
-
         if openVolume is not None:
             node_openVolume = GetPartyPosition(context, trader, "openVolume")
             if str(node_openVolume) == str(openVolume):
@@ -1857,7 +1856,6 @@ class Position:
 
     ### Update the position for a given trade volume (signed, -ve is sold volume, +ve is bought) and price and print the record
     def update(self, traded_volume: int, traded_price: int) -> None:
-
         traded_volume = traded_volume * (10**self.position_precision)
         traded_price = traded_price * (10**self.market_precision)
 

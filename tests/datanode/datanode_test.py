@@ -104,13 +104,13 @@ def test_datanode_list_history_segments(context):
         logging.info(f"History Segments retrieved are {history_segments}")
         # Assert if the number history segments retrieved matches the expected count
         # Its possible that the latest histroy segments isn't produced yet - so we may see one less history segment
-        if count_of_history_segments_expected - history_segments.count("from_height") <= 1:
+        if count_of_history_segments_expected - history_segments.count("id:") <= 1:
             assert (
-                count_of_history_segments_expected - history_segments.count("from_height") <= 1
-            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('from_height')}"
+                count_of_history_segments_expected - history_segments.count("id:") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('id:')}"
             assert (
-                count_of_history_segments_expected - history_segments.count("to_height") <= 1
-            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('to_height')}"
+                count_of_history_segments_expected - history_segments.count("previous segment id:") <= 1
+            ), f"Count of history segments don't match, expected {count_of_history_segments_expected}, retrieved {history_segments.count('previous segment id:')}"
             logging.info(f"Found the golden data node with all history segments.")
             all_history_found = True
             break
@@ -431,23 +431,13 @@ def test_datanode_history_segments_are_deterministic(context):
 
 
 def get_history_segment_to_fetch():
-    # Retrieve the current block height to derive a valid history segment
-    stats = networkMod.get_api_statistics()
-    curr_block_height = int(stats.statistics.block_height)
-    # Determine the history segment to fetch
-    # Identify and get the golden datanode detiails and its history segments
-    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
     # Retrieve history segments from golden node
-    history_segments = networkMod.get_history_segments_from_node(golden_node=True, datanode_home=golden_datanode_home)
+    history_segments = networkMod.get_datanode_list_of_all_history_segments()
     logging.info(f"Hist segments are {history_segments}")
-    hist_seg_to_fetch = history_segments[len(history_segments) - 4]
-    hist_seg_to_fetch = hist_seg_to_fetch.replace('"', "")
-    hist_seg_to_fetch = hist_seg_to_fetch.replace("  ", " ")
-    hist_seg_to_fetch = hist_seg_to_fetch.split(" ")
+    hist_segment_count = len(history_segments["segments"])
+    # Grab a random history segment to fetch
+    hist_seg_to_fetch = history_segments["segments"][hist_segment_count - 4]["historySegmentId"]
     logging.info(f"Hist Segment to fetch {hist_seg_to_fetch}")
-    hist_seg_to_fetch = hist_seg_to_fetch[3].split(":")
-    hist_seg_to_fetch = hist_seg_to_fetch[1]
-
     return hist_seg_to_fetch
 
 
@@ -656,4 +646,134 @@ def test_datanode_disconnection(context):
         block_height=curr_block_height,
         vega_time=curr_vega_time,
         conn_status="live",
+    )
+
+
+@pytest.mark.datanode_disconnect_history
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_start_stop_restart_from_network_history(context):
+    """
+    Nodes that have been temporarily disconnected from the network should be able to load the missed history
+    to get back up to the current network height (or most recently produced history) and then be able to start
+    processing new blocks (0076-DANO-024)
+
+    It must be possible to fetch history from the network whilst the node processes new blocks.
+    So for example, if setting up a new Archive node, the node can keep up to date with the network whilst
+    retrieving history all the way back to the first block. Once this is done the node should be able to reconcile
+    the fetched history with that produced whilst the history was being retrieved such that the node will have a
+    full history from the first block all the way to the networks current height. (0076-DANO-025)
+    """
+    # Retrieve the network param to calculate the expected number of history segments
+    dehistory_snapshot_interval = int(networkMod.return_network_param("snapshot.interval.length"))
+
+    # Identify and get the golden datanode details
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+
+    # First create a new datanode from latest network history
+    restored_datanode = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
+
+    restored_datanode_graphql_url = settings.get_restored_datanode_url(
+        datanode_index=restored_datanode.get_index(), service_type="graphql"
+    )
+
+    restored_datanode_client = apiMod.API.get_graphql_client(url=restored_datanode_graphql_url)
+    queries_list = [parties_query, assets_query, markets_query]
+
+    # Check and ensure that the data in both the data nodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+        )
+
+    networkMod.compare_block_heights_across_datanodes(restored_datanode=restored_datanode, block_height_tolerance=50)
+
+    # Now that the datanodes are in sync,disconnect the restored datanode so that it starts to fall behind
+    server = Toxiproxy()
+    proxy = server.get_proxy("datanode-proxy-" + str(restored_datanode.get_index()))
+    proxy.disable()
+
+    # Create some transactions / data
+    astsMod.create_asset(context=context, asset_name="NetworkHist_AssetID", create_new=True)
+    marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
+    governMod.market(context=context, prefix="NetworkHist_MarketID", create_new=True)
+
+    utils.pause_until_new_epoch()
+    curr_block_height = int(networkMod.get_api_statistics().statistics.block_height)
+
+    # Now check that the data in the data nodes are out of sync as the connection has been broken
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query,
+            restored_datanode_client=restored_datanode_client,
+            assert_data_mismatch=True,
+        )
+
+    # Let the golden node produce some additional history segments
+    utils.pause_for_n_blocks(dehistory_snapshot_interval * 3)
+
+    restored_node_block_height_before = int(restored_datanode.statistics(as_json=True).get("blockHeight"))
+    restored_node_hist_segment_count_before = len(restored_datanode.get_list_of_all_history_segments()["segments"])
+
+    # Now that the golden node has produced some history segments and the restored datanode has been stalled
+    # Fetch the newly created history segments into the restored datanode
+    latest_hist_segment_to_fetch = latest_hist_segment_to_fetch = networkMod.get_latest_history_segment_from_peers(
+        datanode_home=golden_datanode_home
+    )
+    history_fetched = network.vega_commands.datanode_decentralised_history_fetch_history_segments(
+        node_home=restored_datanode.get_datanode_home(), history_segment=latest_hist_segment_to_fetch, block_count=10000
+    )
+    restored_node_block_height_after = int(restored_datanode.statistics(as_json=True).get("blockHeight"))
+    restored_node_hist_segment_count_after = len(restored_datanode.get_list_of_all_history_segments()["segments"])
+
+    # Assert that the restored datanode is processing new blocks when fetching network history in the background
+    assert (
+        restored_node_block_height_after > restored_node_block_height_before
+    ), f"Data node not processing new blocks when fetching network history in background Initial Block {restored_node_block_height_before} and After Block {restored_node_block_height_after}"
+
+    # Check that the history segment from golden node are fetched into the restored node
+    assert (
+        restored_node_hist_segment_count_after > restored_node_hist_segment_count_before
+    ), f"History segments not fetched properly, expect {restored_node_hist_segment_count_after} > {restored_node_hist_segment_count_before}"
+
+    # Now stop the datanode and load the fetched history segments
+    restored_datanode.stop()
+    # Wait for a couple of epochs for the datanode to be fully stopped
+    utils.pause_until_new_epoch(no_epochs=2)
+
+    history_load_status = network.vega_commands.datanode_decentralised_load_fetched_history_into_database(
+        node_home=restored_datanode.get_datanode_home(), wipe_on_startup=False
+    )
+
+    # Update datanode config to preserve postgres data
+    networkMod.update_datanode_configs(datanode=restored_datanode, wipe_on_startup=False)
+
+    # Now, re enable the connection between the datanode and core
+    proxy.enable()
+
+    # Now start the datanode and let both the nodes run for some time , then check if they are in sync
+    restored_datanode.start(snapshot="local")
+
+    # Wait for another history segment to be produced
+    utils.pause_for_n_blocks(dehistory_snapshot_interval)
+
+    # Now check if the data in the datanodes are in sync
+    for query in queries_list:
+        apiMod.execute_and_compare_graphql_query_results(
+            query=query, restored_datanode_client=restored_datanode_client, assert_data_match=True
+        )
+
+    networkMod.compare_block_heights_across_datanodes(restored_datanode=restored_datanode, block_height_tolerance=50)
+
+    golden_node_list_of_hist_segments = networkMod.get_datanode_list_of_all_history_segments()
+    restored_node_list_of_hist_segments = restored_datanode.get_list_of_all_history_segments()
+
+    logging.info(f"Golden Node Segments   - {golden_node_list_of_hist_segments}")
+    logging.info(f"Restored Node Segments - {restored_node_list_of_hist_segments}")
+
+    # Now compare the history segments of the restored datanode against the golden node
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
     )
