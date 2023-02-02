@@ -1289,7 +1289,6 @@ def epoch_reset(context):
     utils.reset_epoch(context, "5s")
 
 
-@pytest.mark.lnlepochs
 @pytest.mark.parametrize("epoch_len", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
 def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
     """

@@ -67,7 +67,6 @@ def restore_genesis():
 
 @pytest.mark.network_infra
 @pytest.mark.network_params
-@pytest.mark.lnlepochs
 def test_network_parameters_overridden_by_checkpoint(context, restore_genesis):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
