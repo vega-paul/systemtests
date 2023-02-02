@@ -431,23 +431,13 @@ def test_datanode_history_segments_are_deterministic(context):
 
 
 def get_history_segment_to_fetch():
-    # Retrieve the current block height to derive a valid history segment
-    stats = networkMod.get_api_statistics()
-    curr_block_height = int(stats.statistics.block_height)
-    # Determine the history segment to fetch
-    # Identify and get the golden datanode detiails and its history segments
-    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
     # Retrieve history segments from golden node
-    history_segments = networkMod.get_history_segments_from_node(golden_node=True, datanode_home=golden_datanode_home)
+    history_segments = networkMod.get_datanode_list_of_all_history_segments()
     logging.info(f"Hist segments are {history_segments}")
-    hist_seg_to_fetch = history_segments[len(history_segments) - 4]
-    hist_seg_to_fetch = hist_seg_to_fetch.replace('"', "")
-    hist_seg_to_fetch = hist_seg_to_fetch.replace("  ", " ")
-    hist_seg_to_fetch = hist_seg_to_fetch.split(" ")
+    hist_segment_count = len(history_segments["segments"])
+    # Grab a random history segment to fetch
+    hist_seg_to_fetch = history_segments["segments"][hist_segment_count - 4]["historySegmentId"]
     logging.info(f"Hist Segment to fetch {hist_seg_to_fetch}")
-    hist_seg_to_fetch = hist_seg_to_fetch[3].split(":")
-    hist_seg_to_fetch = hist_seg_to_fetch[1]
-
     return hist_seg_to_fetch
 
 
