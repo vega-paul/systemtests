@@ -2510,16 +2510,22 @@ def get_source_datanode_details():
     raise AssertionError(f"Source datanode not found!!!")
 
 
-def compare_block_heights_across_datanodes(restored_datanode=None, block_height_tolerance=3):
-    # Check that the block height of the restored node is close to the block height of golden node
-    golden_node_block_height = int(get_api_statistics().statistics.block_height)
-    restored_node_block_height = int(restored_datanode.statistics(as_json=True).get("blockHeight"))
-    logging.info(
-        f"Source block height {golden_node_block_height}, restored node block height {restored_node_block_height}"
+def compare_block_heights_across_datanodes(restored_datanode=None, block_height_tolerance=3, wait=30):
+    now = time.time()
+    while time.time() <= now + wait:
+        # Check that the block height of the restored node is close to the block height of golden node
+        golden_node_block_height = int(get_api_statistics().statistics.block_height)
+        restored_node_block_height = int(restored_datanode.statistics(as_json=True).get("blockHeight"))
+        logging.info(
+            f"Source block height {golden_node_block_height}, restored node block height {restored_node_block_height}"
+        )
+        if abs(golden_node_block_height - restored_node_block_height) < block_height_tolerance:
+            return
+        else:
+            time.sleep(1)
+    raise AssertionError(
+        f"Source and restored block heights are far apart after {wait} seconds, {golden_node_block_height} vs {restored_node_block_height}"
     )
-    assert (
-        abs(golden_node_block_height - restored_node_block_height) < block_height_tolerance
-    ), f"Source and restored block heights are far apart, {golden_node_block_height} vs {restored_node_block_height}"
 
 
 def wait_for_restored_datanode_block_height_to_catchup(datanode_home=None, wait=120):
