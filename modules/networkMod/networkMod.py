@@ -2591,10 +2591,10 @@ def ensure_available_stake_and_undelegated(proposers):
     return amounts
 
 
-def delegate_stake_for_default_proposers(force_new=False):
+def delegate_stake_for_default_proposers():
     context = settings.get_context()
     stakeholder_profile = ("valid_proposer", 2, int(token_threshold()))
-    proposers = [r[0] for r in stakeholders(context, stakeholder_type=stakeholder_profile, force_new=force_new)]
+    proposers = [r[0] for r in stakeholders(context, stakeholder_type=stakeholder_profile)]
     ensure_available_stake_and_undelegated(proposers)
     min_stake_for_proposals = int(context[network_params]["spam.protection.delegation.min.tokens"])
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]

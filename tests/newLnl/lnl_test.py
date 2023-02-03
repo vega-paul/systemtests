@@ -1283,14 +1283,8 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
 
 
-@pytest.fixture
-def epoch_reset(context):
-    yield
-    utils.reset_epoch(context, "5s")
-
-
-@pytest.mark.parametrize("epoch_len", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
-def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_reset):
+@pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
+def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     """
     Recurring rewards transfers are not happening again, if restart from checkpoint is in the same epoch,
     but will happen next epoch
@@ -1335,7 +1329,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     checkpoint_binary = network.Network.stop_network_ready_for_checkpoint_restore()
     json_converted_checkpoint = lnlMod.convert_to_json(checkpoint_binary)
     now = int(time.time())
-    updated_expire_time = str((now + epoch_len) * 10**9)
+    updated_expire_time = str((now + offset) * 10**9)
     json_converted_checkpoint["epoch"]["expireTime"] = updated_expire_time
 
     new_cp_file = lnlMod.convert_json_to_checkpoint_new(
@@ -1350,7 +1344,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, epoch_len, epoch_r
     # make sure we're in the correct epoch
     cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
     current_epoch = networkMod.getEpochData().epoch.seq
-    if epoch_len < 0:
+    if offset < 0:
         assert current_epoch == cp_restart_epoch + 1
     else:
         assert current_epoch == cp_restart_epoch
