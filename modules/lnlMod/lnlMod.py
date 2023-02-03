@@ -665,3 +665,32 @@ def sync_with_genesis(node_id):
     genesis_file = store_genesis(genesis)
     commands.update_network_with_genesis(genesis_file)
     logging.info("genesis file is now in sync with validator keys")
+
+
+def convert_json_to_checkpoint_new(checkpoint_binary_file, json_dict):
+    # create a temporary json file used to overwrite the checkpoint
+    os.makedirs(RESUME_CP_DIR, exist_ok=True)
+    json_file = pathlib.Path(f"{RESUME_CP_DIR}/checkpoint-update.json")
+    with open(json_file, "w") as new_file:
+        new_file.write(json.dumps(json_dict))
+    # overwrite checkpoint file with above dictionary
+    checkpoint_filename = checkpoint_binary_file.split("/")[-1]
+    output_filename = pathlib.Path(f"{RESUME_CP_DIR}", checkpoint_filename)
+    output = vegatools(
+        [
+            "checkpoint",
+            "-o",
+            output_filename,
+            "-f",
+            json_file,
+            "-g",
+        ]
+    )
+
+    newhash = output.split("checkpoint is ")[-1].strip("\\n'")
+    filename = pathlib.Path(checkpoint_filename).name
+    filename = "2099" + filename[4:]
+    filename = "-".join(filename.split("-")[:2] + [newhash]) + ".cp"
+    filename = pathlib.Path(RESUME_CP_DIR, filename)
+    os.rename(output_filename, filename)
+    return filename
