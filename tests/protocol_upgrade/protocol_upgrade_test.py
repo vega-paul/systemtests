@@ -1197,7 +1197,7 @@ def check_snapshot_at_block_height(height):
     )
 
     assert (
-        "to_height:" + str(height) in history_segments
+        "to " + str(height) + "," in history_segments
     ), f"expected datanode snapshot at height {height}, but only took snapshots at {history_segments}"
 
 

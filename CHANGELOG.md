@@ -205,3 +205,4 @@
 - [1727](https://github.com/vegaprotocol/system-tests/pull/1727) - Fixed failing test `network_parameters_parameter_data_types`
 - [1739](https://github.com/vegaprotocol/system-tests/pull/1739) - Fixed failing test `network_parameters_parameter_ranges`
 - [1724](https://github.com/vegaprotocol/system-tests/pull/1724) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [1760](https://github.com/vegaprotocol/system-tests/pull/1760) - Upgrade black linter through poetry
