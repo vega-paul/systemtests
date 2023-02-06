@@ -1304,7 +1304,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     trader0_pubkey = context["pubkeys"][traders[0]]
 
     # And some users which have stake delegated, so that they can earn rewards.
-    delegators = networkMod.delegate_stake_for_default_proposers(force_new=True)
+    delegators = networkMod.delegate_stake_for_default_proposers()
 
     # Set up an account which does a recurring transfer to the global reward account
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
