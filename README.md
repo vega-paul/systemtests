@@ -76,8 +76,8 @@ Note the `make rebuild` command (included in `make start-nomad`) will perform th
 
 1. `git pull` on the required repositories
 2. `make cleanup`
-3. Stop nomad terminal (if already running).
-4. `pkill -9 nomad` in the nomad terminal (if previously running)
+3. `Ctrl + C` / `Ctrl + Break` in the nomad terminal - if already running.
+4. `pkill -9 nomad` in the nomad terminal (if previously running).
 5. `make start-nomad` (rebuilds all binaries, and starts nomad)
 6. (New terminal) `make start-network`
 7. Run some tests (see commands below)
