@@ -151,7 +151,7 @@ def test_validator_announce_and_kicked(require_five_nodes, new_node_generator):
 def test_validator_announce_duplicate_nodes(context, require_five_nodes, new_node_generator):
     """
     Node announces using same keys as existing node via announce node command
-    Should be rejected (0069-VCBS-052)
+    Should be rejected (0069-VCBS-060)
     """
 
     node_generator = new_node_generator
