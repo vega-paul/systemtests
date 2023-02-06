@@ -584,11 +584,11 @@ def test_validators_slots_decreased(context, require_five_nodes, new_node_genera
 @pytest.mark.validators
 def test_ersatz_validators_increase(context, require_five_nodes, new_node_generator):
     """
-        Number of Ersatz validators increased (0069-VCBS-058):
-        Set up a network with 4 Tendermint validators, 2 Ersatz Validators
-        (network.validators.ersatz.multipleOfTendermintValidators = 0.5), and 2 pending validators
-        Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.9
-        Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
+    Number of Ersatz validators increased (0069-VCBS-058):
+    Set up a network with 4 Tendermint validators, 2 Ersatz Validators
+    (network.validators.ersatz.multipleOfTendermintValidators = 0.5), and 2 pending validators
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.9
+    Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     """
 
     networkMod.all_nodes_undelegate()
@@ -614,14 +614,13 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
             new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
         )
         networkMod.self_delegate(context, new_node_details["id"], 1000)
-        tm, ez, pnodes = utils.wait_for_node_types(4, 2, i-1)
+        tm, ez, pnodes = utils.wait_for_node_types(4, 2, i - 1)
 
         new_nodes.append(new_node_details)
 
     node_details = networkMod.get_node_details()
     # for idx, node in enumerate(node_details):
     #     networkMod.self_delegate(context, node["id"], (idx + 1) * 100)
-
 
     # log the nodes ranking score, stake score and status
     [
@@ -632,7 +631,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     ]
 
     utils.pause_until_new_epoch()
-
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
