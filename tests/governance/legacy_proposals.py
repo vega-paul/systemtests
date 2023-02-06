@@ -66,7 +66,7 @@ prep_data = Prep_Data()
 #         NewAsset,
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.ENV]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.ENV]["walletserver"])
 #     logging.info("Setup tradersDict")
 #     for trader in traders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
@@ -101,7 +101,7 @@ prep_data = Prep_Data()
 #         grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.ENV]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.ENV]["walletserver"])
 #     for trader in smalltraders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
 #         r = wcli.login(trader, good_pass)
@@ -137,7 +137,7 @@ prep_data = Prep_Data()
 #         grpc_stub_trd, wallet_create_auth, DepositAsset, GenNewWalletKey
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.ENV]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.ENV]["walletserver"])
 #     for trader in mediumtraders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
 #         r = wcli.login(trader, good_pass)

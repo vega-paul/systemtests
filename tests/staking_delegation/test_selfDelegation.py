@@ -2,6 +2,11 @@ import pytest
 from modules.networkMod import networkMod
 from decorators import timefunc
 from modules.vegacapsule import network
+from modules.walletMod import walletsMod
+
+import modules.walletMod
+import settings
+import logging
 
 
 @timefunc

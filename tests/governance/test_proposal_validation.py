@@ -226,7 +226,7 @@ def test_vote_y_tainted_key(context):
     Vote is declined
     0028-GOVE-005
     """
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     trader = marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="tainted")[0]
     assert wcli.login(trader, good_wallet_pass()).status_code == 200
     taint_key = context["pubkeys"][trader]
@@ -253,7 +253,7 @@ def test_proposal_vote_y_taintKey(context):
     """
     proposer = context["threshold_proposer_traders"][0]
     voter_to_taint = context["threshold_proposer_traders"][3]
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     assert wcli.login(voter_to_taint, good_wallet_pass()).status_code == 200
 
     proposal = NetworkParam(

@@ -781,7 +781,7 @@ def test_submit_transaction_grpc(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
@@ -908,7 +908,7 @@ def test_submit_transaction_rest(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)

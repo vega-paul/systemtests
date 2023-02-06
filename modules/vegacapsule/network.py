@@ -53,8 +53,7 @@ class Network:
         logging.info(f"looking for capsule node with ID {node_id}")
         network_nodes = [Node(n) for n in vegacapsule.list_validators() if n["Mode"] == "validator"]
         for n in network_nodes:
-            master_key = vega_commands.get_node_wallet_master_key(n)
-            if node_id == master_key["id"]:
+            if node_id == n.get_node_id():
                 return n
         return None
 

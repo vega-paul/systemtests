@@ -2024,7 +2024,7 @@ def test_AmendPriceTaintedKey(context):
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     wcli.login(traders[0], good_wallet_pass())
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,

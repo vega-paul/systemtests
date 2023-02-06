@@ -347,7 +347,8 @@ def list_wallet_keys(node_details=None):
     wallet_passphrase = get_base_url()["walletpass"]
 
     command = [
-        f"{NETWORK_HOME_PATH}/../vegawallet",
+        VEGA_BIN,
+        "wallet",
         "list",
         "--home",
         f"{NETWORK_HOME_PATH}/wallet",
@@ -356,7 +357,6 @@ def list_wallet_keys(node_details=None):
     ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
-
     assert output.stderr == "", f"Error retrieving keys for the wallet {output.stderr}"
     wallet_keys = json.loads(output.stdout)
     return wallet_keys

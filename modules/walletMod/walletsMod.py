@@ -12,6 +12,7 @@ from modules.networkMod import networkMod
 from modules.vegacapsule import network
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+import settings
 from settings import *
 import logging
 import hashlib
@@ -25,7 +26,18 @@ import random
 import base64
 import json
 
+from .clientv2 import WalletClientV2
+
 api = get_api()
+
+
+def get_wallet_client(url):
+    context = settings.get_context()
+    if context.get("use_wallet_v2", False):
+        return WalletClientV2(
+            url, os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(WALLET_SERVICE_HOME))
+        )
+    return WalletClient(url)
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -48,6 +60,34 @@ class WalletClient(object):
         if self.token == "":
             raise Exception("not logged in")
         return {"Authorization": "Bearer " + self.token}
+
+    def ensure_wallet_with_first_key(self, wname, wpass):
+        """
+        Given the wallet name and password, ensures that the wallet exists
+        and has a single key generated, if not the wallet is created and a
+        key is generated
+        """
+        r = self.login(wname, wpass)
+        if r.status_code != 200:
+            # failed. try creating a wallet
+            r = self.create(wname, wpass)
+            if r.status_code != 200:
+                sys.exit(f"Failed to login or create a wallet: {r}")
+
+        # get list of keypairs
+        r = self.listkeys()
+        if r.status_code != 200:
+            sys.exit("Failed to list wallet keypairs")
+
+        keypairs = r.json()["keys"]
+        if len(keypairs) == 0:
+            # zero keypairs. create one.
+            pubKey = self.generatekey(wpass, [])
+            # print(r.json())
+        else:
+            # one or more keypairs. use the zeroth one.
+            pubKey = keypairs[0]["pub"]
+        return pubKey
 
     def create(self, walletname: str, passphrase: str) -> requests.Response:
         """
@@ -116,13 +156,15 @@ class WalletClient(object):
         url = "{}/api/v1/keys".format(self.url)
         return self._httpsession.get(url, headers=self._header())
 
-    def generatekey(self, passphrase: str, metadata: List[Dict[str, str]]) -> requests.Response:
+    def generatekey(self, passphrase: str, metadata: List[Dict[str, str]]) -> string:
         """
         Generate a new keypair with the given metadata.
         """
         req = {"passphrase": passphrase, "meta": metadata}
         url = "{}/api/v1/keys".format(self.url)
-        return self._httpsession.post(url, headers=self._header(), json=req)
+        r = self._httpsession.post(url, headers=self._header(), json=req)
+        assert r.status_code == 200
+        return r.json()["key"]["pub"]
 
     def signtx(self, tx, pubKey) -> requests.Response:
         """
@@ -545,7 +587,7 @@ class EthereumKeyRotator:
 
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(wname, wpass)
     if r.status_code != 200:
         # sys.exit("Failed to login")
@@ -559,32 +601,10 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
 
 
 def wallet_create_auth(wname, wpass):
-    wallet = WalletClient(get_base_url()["walletserver"])
-    # attempt login
-    r = wallet.login(wname, wpass)
-    if r.status_code != 200:
-        # failed. try creating a wallet
-        r = wallet.create(wname, wpass)
-        if r.status_code != 200:
-            sys.exit(f"Failed to login or create a wallet: {r}")
+    wallet = get_wallet_client(get_base_url()["walletserver"])
 
-    # get list of keypairs
-    r = wallet.listkeys()
-    if r.status_code != 200:
-        sys.exit("Failed to list wallet keypairs")
-
-    keypairs = r.json()["keys"]
-    if len(keypairs) == 0:
-        # zero keypairs. create one.
-        r = wallet.generatekey(wpass, [])
-        if r.status_code != 200:
-            sys.exit("Failed to generate keypair")
-        pubKey = r.json()["key"].get("pub")
-        # print(r.json())
-    else:
-        # one or more keypairs. use the zeroth one.
-        pubKey = keypairs[0]["pub"]
-    return pubKey
+    # the flow for this is different between the V1 and V2 wallet API
+    return wallet.ensure_wallet_with_first_key(wname, wpass)
 
 
 def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
@@ -600,7 +620,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
@@ -626,11 +646,11 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
 
 def GenNewWalletKey(context, trader):
-    wcli = WalletClient(get_base_url()["walletserver"])
+    wcli = get_wallet_client(get_base_url()["walletserver"])
     wcli.login(trader, good_wallet_pass())
     meta = random_metadata()
-    r = wcli.generatekey(good_wallet_pass(), meta)
-    context["pubkeys"][trader] = r.json()["key"].get("pub")
+    pubkey = wcli.generatekey(good_wallet_pass(), meta)
+    context["pubkeys"][trader] = pubkey
     return context["pubkeys"][trader]
 
 
@@ -655,7 +675,7 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.error("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
@@ -684,7 +704,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     # Deliberately change the trader
     trader = context["trader"][1][0]
 
@@ -872,7 +892,7 @@ def get_transaction_signature(context=None, input_data_serialised=None):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = WalletClient(get_base_url()["walletserver"])
+    wcli = get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)

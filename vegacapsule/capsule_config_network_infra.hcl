@@ -19,6 +19,7 @@ EOT
   }
 
   wallet "wallet-1" {
+    token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
 Level = "Info"

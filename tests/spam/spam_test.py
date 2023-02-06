@@ -455,7 +455,7 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -575,7 +575,7 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 

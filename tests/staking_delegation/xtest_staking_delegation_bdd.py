@@ -765,7 +765,7 @@ async def test_validator_self_delegates(context, Delegate_Submission, wallet_sig
     trader = utils.stringRand(10)
     context["pubkeys"][trader] = context["val_pubkey"]
     # passphrase = utils.stringRand(10)
-    # wcli = Wallet.WalletClient(conftest.envs[conftest.ENV]["walletserver"])
+    # wcli = Wallet.get_wallet_client(conftest.envs[conftest.ENV]["walletserver"])
     # r = wcli.create(walletname=trader, passphrase=passphrase)
     # assert r.status_code == 200
     # r = wcli.login(walletname=trader, passphrase=passphrase)

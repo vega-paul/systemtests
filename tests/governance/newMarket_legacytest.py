@@ -85,7 +85,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #         NewAsset,
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.env]["walletserver"])
 #     logging.info("Setup tradersDict")
 #     for trader in traders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
@@ -120,7 +120,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #         grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.env]["walletserver"])
 #     for trader in smalltraders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
 #         r = wcli.login(trader, good_wallet_pass())
@@ -156,7 +156,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #         grpc_stub_trd, wallet_create_auth, DepositAsset, GenNewWalletKey
 # ):
 #     tradersDict = {}
-#     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+#     wcli = Wallet.get_wallet_client(conftest.envs[conftest.env]["walletserver"])
 #     for trader in mediumtraders:
 #         pubKey  = walletsMod.wallet_create_auth(trader, good_wallet_pass())
 #         r = wcli.login(trader, good_wallet_pass())
@@ -1695,7 +1695,7 @@ def test_Vote_Y_TaintedKey(context):
     with the tainted key in the wallet.
     Vote is rejected
     """
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(context["valid_proposer"][0], good_wallet_pass())
     assert r.status_code == 200
     wcli.taintkey(context["walletsPubKeys"][context["valid_proposer"][0]], good_wallet_pass())
@@ -1746,7 +1746,7 @@ def test_SubmitProposalVote_Y_TaintKey(context):
     )
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open")
     assert governMod.SubmitVoteForProposal(context, trader=ruser, propID=prop_id, voteYN="Y")
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(ruser, good_wallet_pass())
     assert r.status_code == 200
     wcli.taintkey(context["walletsPubKeys"][ruser], good_wallet_pass())

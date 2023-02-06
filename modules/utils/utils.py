@@ -917,6 +917,7 @@ def reset_epoch(context, epoch_len="5s"):
 
 
 def inverse_trader_lookup(context, pubkey):
+    logging.info(f"looking for pubkey: {pubkey}")
     try:
         trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
     except StopIteration:
@@ -1251,21 +1252,21 @@ class ThreadWithResult(threading.Thread):
 def create_generic_wallet():
     logging.info("Creating test wallet for all traders")
     recovery_phrase = "testing cherry manage trip absorb logic half number test shed logic purpose"
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.importMnemonic("test_wallets_for_all", get_base_url()["walletpass"], recovery_phrase)
     assert r.status_code == 200
 
 
 def new_trader():
     # generatr randome traderId
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     ruser = stringRand(10)
     pubkey = wcli.generatekey(passphrase=good_wallet_pass(), metadata=[{"name": ruser}])
     return ruser, pubkey
 
 
 def trader_from_pubkey(pubkey):
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     keys = wcli.listkeys()["keys"]
     for k in keys:
         if k["key"] == pubkey:
@@ -1287,11 +1288,11 @@ def find_wallet(party):
 
 
 def check_wallet(wallet, party):
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet, good_wallet_pass())
     if r.status_code == 200:
         try:
-            wallet_pubkey = json.loads(wcli.listkeys().text)["keys"][0]["pub"]
+            wallet_pubkey = json.loads(wcli.listkeys().json())["keys"][0]["pub"]
             if wallet_pubkey == party:
                 return wallet
         except Exception:

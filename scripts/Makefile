@@ -18,6 +18,7 @@ VEGACAPSULE_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin-linux"
 VEGA_BIN_LINUX ?= "${SYSTEM_TEST_DIR}/vega-bin-linux"
 VEGACAPSULE_BIN ?= "${SYSTEM_TEST_DIR}/vegacapsule-bin"
 VEGACAPSULE_CONFIG_FILENAME ?= "${SYSTEM_TEST_DIR}/vegacapsule/capsule_config.hcl"
+TOKEN_PASSPHRASE_FILE ?= ${SYSTEM_TEST_DIR}/vegacapsule/api-token-passphrase-file
 TESTS_DIR ?= "$(WORK_DIR)/networkdata"
 GOBIN ?= ""
 GOPATH ?= $(shell go env GOPATH)
@@ -254,6 +255,8 @@ cleanup: check
 .PHONY: generate-network
 generate-network: check
 	@echo "Generate network: Start"
+	@cp "${TOKEN_PASSPHRASE_FILE}" "${TESTS_DIR}"
+	@ls "${TESTS_DIR}"
 	@if [ ! -e "${NETWORK_HOME_PATH}" ]; then \
 		cd "${TESTS_DIR}" && PATH="${TESTS_DIR}:${PATH}" ./vegacapsule network generate \
 			--config-path ${VEGACAPSULE_CONFIG_FILENAME} \

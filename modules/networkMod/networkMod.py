@@ -1148,7 +1148,7 @@ def delegate_stake_to_nodes(context, delegation_profile, proposers):
 
 def get_validator_details_from_nodewallet():
     # Try logging on to the wallet
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(
         VALIDATOR_CONSTANTS["validator_node0_wallet"], VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     )
@@ -1166,7 +1166,7 @@ def get_validator_details_from_nodewallet():
 
 
 def wallet_return_token(node_id):
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     ruser = utils.stringRand(10)
     network_node = Network.get_node(node_id)
     assert network_node is not None, f"could not find {node_id} in capsule network, cannot import wallet"
@@ -1174,8 +1174,20 @@ def wallet_return_token(node_id):
     node_mnemonic = network_node.get_vega_wallet_recovery_phrase()
     r = wcli.importMnemonic(ruser, get_base_url()["walletpass"], node_mnemonic)
     assert r.status_code == 200, f"Bad wallet response. Response was {r}"
-    key_pairs = wcli.generatekey(get_base_url()["walletpass"], metadata=[]).text
-    pubkey = json.loads(key_pairs)["key"]["pub"]
+
+    # the wallet V1 api will import the wallet and not generate the first key
+    # the wallet V2 needs to use the CLI and does create the fist key so we
+    # first check whether there is a key in the wallet before generating one
+    wcli.login(ruser, get_base_url()["walletpass"])
+    r = wcli.listkeys()
+    assert r.status_code == 200, f"failed to list key after importing wallet"
+
+    keys = r.json()["keys"]
+    if len(keys) == 0:
+        pubkey = wcli.generatekey(get_base_url()["walletpass"], metadata=[])
+    else:
+        pubkey = keys[0]["pub"]
+
     return ruser, pubkey
 
 

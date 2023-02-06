@@ -164,7 +164,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = settings.context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -327,7 +327,7 @@ def test_submit_transactions_more_than_network_param_spam_pow_number_of_tx_per_b
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = settings.context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -612,7 +612,7 @@ def submit_transaction_to_node():
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
