@@ -666,3 +666,162 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
     utils.wait_for_node_types(5, 3, 0)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_increase(context, require_five_nodes, new_node_generator):
+    """
+    Number of Ersatz validators increased (0069-VCBS-058):
+    Set up a network with 4 Tendermint validators, 2 Ersatz Validators
+    (network.validators.ersatz.multipleOfTendermintValidators = 0.5), and 2 pending validators
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.9
+    Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
+    """
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.5",
+    )
+
+    tm, ez, _ = utils.wait_for_node_types(4, 1, 0)
+
+    # announce two nodes and delegate the same amount of tokens as everyone else
+    new_nodes = []
+    node_generator = new_node_generator
+    for i in range(1, 4):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 100 * i)
+        utils.wait_for_node_types(4, 2, i - 1)
+
+        new_nodes.append(new_node_details)
+
+    node_details = networkMod.get_node_details()
+
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore at 4 tendermints with multipleOfTendermintValidators 0.5: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    # sort the list by ranking score float value
+    sorted_ranking_scores = sorted(node_details, key=lambda x: float(x["rankingScore"]["rankingScore"]))
+
+    # get the node id in the sorted list that corresponds to the max ranking score if the validator status is ersatz
+    max_ranking_score_node_id = [
+        node.get("id")
+        for node in sorted_ranking_scores
+        if node.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ][-1]
+    assert [
+        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
+    ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
+
+    utils.pause_until_new_epoch()
+
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.9",
+    )
+
+    node_details = networkMod.get_node_details()
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore at 5 tendermints with multipleOfTendermintValidators 0.9: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    # Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
+    assert [
+        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
+    ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+    utils.wait_for_node_types(5, 3, 0)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_decrease(context, require_five_nodes, new_node_generator):
+    """
+    Number of Ersatz validators decreased (0069-VCBS-054):
+    Set up a network with 5 Tendermint validators, 3 Ersatz Validators (network.validators.ersatz.multipleOfTendermintValidators = 0.5)
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.1
+    Verify that in the following to epoch, all the Ersatz Validators are demoted to pending
+    """
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.75",
+    )
+
+    tm, ez, _ = utils.wait_for_node_types(5, 0, 0)
+
+    # announce two nodes and delegate the same amount of tokens as everyone else
+    new_nodes = []
+    node_generator = new_node_generator
+    for i in range(1, 4):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 100 * i)
+        utils.wait_for_node_types(5, i, 0)
+
+        new_nodes.append(new_node_details)
+
+    node_details = networkMod.get_node_details()
+
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore at 5 tendermints and 3 ersatz with multipleOfTendermintValidators 0.75: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    tm, ez, _ = utils.wait_for_node_types(5, 3, 0)
+
+    utils.pause_until_new_epoch()
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.1",
+    )
+
+    _, _, pn = utils.wait_for_node_types(5, 0, 3)
+
+    node_details = networkMod.get_node_details()
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore at 5 tendermints with 3 pending multipleOfTendermintValidators 0.1: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    assert [e.get('rankingScore').get('status') for e in pn] == 3 * ['VALIDATOR_NODE_STATUS_PENDING']
