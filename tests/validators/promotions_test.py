@@ -824,4 +824,4 @@ def test_ersatz_validators_decrease(context, require_five_nodes, new_node_genera
         for idx, node in enumerate(node_details)
     ]
 
-    assert [e.get('rankingScore').get('status') for e in pn] == 3 * ['VALIDATOR_NODE_STATUS_PENDING']
+    assert [e.get("rankingScore").get("status") for e in pn] == 3 * ["VALIDATOR_NODE_STATUS_PENDING"]
