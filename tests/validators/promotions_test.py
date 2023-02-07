@@ -613,22 +613,31 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         new_node_details["id"] = utils.announce_node_to_pending(
             new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
         )
-        networkMod.self_delegate(context, new_node_details["id"], 1000)
-        tm, ez, pnodes = utils.wait_for_node_types(4, 2, i - 1)
+        networkMod.self_delegate(context, new_node_details["id"], 100 * i)
+        utils.wait_for_node_types(4, 2, i - 1)
 
         new_nodes.append(new_node_details)
 
     node_details = networkMod.get_node_details()
-    # for idx, node in enumerate(node_details):
-    #     networkMod.self_delegate(context, node["id"], (idx + 1) * 100)
 
     # log the nodes ranking score, stake score and status
     [
         logging.info(
-            f"rankingScore test beginning: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}\n"
+            f"rankingScore at 4 tendermints with multipleOfTendermintValidators 0.5: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
         )
         for idx, node in enumerate(node_details)
     ]
+
+    # sort the list by ranking score float value
+    sorted_ranking_scores = sorted(node_details, key=lambda x: float(x["rankingScore"]["rankingScore"]))
+
+    #get the node id in the sorted list that corresponds to the max ranking score if the validator status is ersatz
+    max_ranking_score_node_id = [node.get("id") for node in sorted_ranking_scores if node.get("rankingScore").get('status') == 'VALIDATOR_NODE_STATUS_ERSATZ'][-1]
+    assert [
+               node.get("rankingScore").get("status")
+               for node in node_details
+               if node.get("id") == max_ranking_score_node_id
+           ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
 
     utils.pause_until_new_epoch()
 
@@ -640,4 +649,20 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         valChange="0.9",
     )
 
-    tm, ez, pnodes = utils.wait_for_node_types(5, 3, 0)
+    node_details = networkMod.get_node_details()
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore at 5 tendermints with multipleOfTendermintValidators 0.9: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    #Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
+    assert [
+               node.get("rankingScore").get("status")
+               for node in node_details
+               if node.get("id") == max_ranking_score_node_id
+           ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+    utils.wait_for_node_types(5, 3, 0)
