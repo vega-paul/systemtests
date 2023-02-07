@@ -36,8 +36,8 @@ def get_wallet_client(url):
     if context.get("use_wallet_v1", False):
         return WalletClient(url)
     return WalletClientV2(
-            url, os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(WALLET_SERVICE_HOME))
-        )
+        url, os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(WALLET_SERVICE_HOME))
+    )
 
 
 def random_metadata() -> List[Dict[str, str]]:

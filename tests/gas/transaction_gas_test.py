@@ -16,6 +16,8 @@ from settings import *
 import logging
 import hashlib
 
+pytestmark = pytest.mark.wallet_v1
+
 
 @pytest.fixture(scope="module")
 def setup_transaction_gas_market(context, proposer):

@@ -199,6 +199,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_quantum_is_a_required_parameter(context, proposer):
     """
     quantum is a required parameter (0027-ASSP-004)
@@ -531,6 +532,7 @@ def test_modify_erc20_asset(context, proposer, traders):
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     """
     An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
@@ -638,6 +640,7 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
     """
     A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
@@ -698,6 +701,7 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_closes(context, proposer, traders):
     """
     validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)

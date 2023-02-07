@@ -295,6 +295,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
     """
     0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
@@ -565,6 +566,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_spam_protection_oneoff(context, order_param):
     """
     0057-TRAN-009
@@ -1432,6 +1434,7 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_to_and_from_the_insurance_account(
     context, traders, market, transfer_from_account_type, transfer_to_account_type, error
 ):
@@ -1472,6 +1475,7 @@ def test_transfer_to_and_from_the_insurance_account(
 
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_reject_invalid_transfer(context):
     """
     0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type

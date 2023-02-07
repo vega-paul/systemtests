@@ -524,6 +524,7 @@ def test_oracle_decimals_conversion(
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_reject_data_source_without_active_references(context, o_proposer, liq_prov, oracle_asset, o_traders):
     """
     0045-DSRC-002
@@ -575,6 +576,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014

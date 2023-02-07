@@ -64,6 +64,7 @@ def test_NewFreeFormProposal_Open(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_Empty_Description(context):
     """
     Create a new Free Form Proposal with Empty decsription
@@ -82,6 +83,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_maxsize_check_Description(context):
     """
     A freeform governance proposal with a description field that is empty, or not between 1 and 10,000 characters, will be rejected (0028-GOVE-019)
@@ -101,6 +103,7 @@ def test_NewFreeFormProposal_maxsize_check_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
+@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_With_EnactedTime(context):
     """
     Create a new Free Form Proposal by providing an Enacted time

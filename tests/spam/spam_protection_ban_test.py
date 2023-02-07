@@ -29,6 +29,8 @@ import vega.commands.v1.signature_pb2 as signature_proto
 
 from tests.spam.spam_test import setup_spam_proposer
 
+pytestmark = pytest.mark.wallet_v1
+
 api = get_api()
 
 

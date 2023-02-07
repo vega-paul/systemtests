@@ -1551,9 +1551,13 @@ def stakeholders(
             else:
                 deposit_amount = None
             # type, tokens to issue/stake, eth_account, pubkey, bal deposit
-            processing_list.extend(
-                [(stakeholder_type, tokens_str, None, None, deposit_amount) for st in range(number_stake_holder)]
-            )
+
+            # we setup users before we hit concurrency to help with the fact the vegawallets CLI
+            # isn't thread-safe
+            for _ in range(number_stake_holder):
+                _, pub_wallet = utils.setup_quick_user(context)
+                processing_list.append((stakeholder_type, tokens_str, None, pub_wallet, deposit_amount))
+
         else:
             if (deposit or deposit is None) and existing_stakeholders and asset_to_deposit is not None:
                 # For safety, make sure the stakeholders have some usable funds.
