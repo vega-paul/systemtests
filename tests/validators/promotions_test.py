@@ -13,6 +13,7 @@ from modules.utils import utils
 from modules.govMod import governMod
 from settings import *
 from modules.vegacapsule import network
+from tests.validators.validator_utils import get_epoch
 
 
 @pytest.mark.network_infra
@@ -471,3 +472,109 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
         performance_score != "0"
     ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
     assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_validators_slots_decreased(context, require_five_nodes, new_node_generator):
+    """
+    Number of slots decreased (0069-VCBS-052):
+    Set up a network with 7 Tendermint validators, self-delegate to them
+    (set the parameter network.validators.tendermint.number to 5,
+    set the network.validators.ersatz.multipleOfTendermintValidators parameter to 0 so there are no ersatz validators allowed).
+
+    Decrease the number of tendermint validators to 5.
+
+    Verify that in each of the following two epochs, the validator with the lowest score is demoted to Ersatz validator and an Ersatz validator is demoted to pending
+    """
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0",
+    )
+
+    node_details = networkMod.get_node_details()
+
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore test beginning: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}\n"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    for idx, node in enumerate(node_details):
+        networkMod.self_delegate(context, node["id"], (idx + 1) * 100)
+
+    utils.wait_for_node_types(5, 0, 0)
+
+    governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="3")
+    governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
+
+    utils.pause_until_new_epoch()
+
+    tm, ez, pnodes = utils.wait_for_node_types(4, 0, 1)
+
+    node_details_4_0_1 = networkMod.get_node_details()
+
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore 4,0,1: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}\n"
+        )
+        for idx, node in enumerate(node_details_4_0_1)
+    ]
+
+    # sort the list by ranking score float value
+    nodes_4_0_1_by_ranking_score = sorted(node_details_4_0_1, key=lambda x: float(x["rankingScore"]["rankingScore"]))
+
+    # get the ids of the two nodes with smallest ranking score values
+    min_ids_of_nodes_4_0_1_by_ranking_score = [node.get("id") for node in nodes_4_0_1_by_ranking_score][:2]
+
+    node_id_1st_smallest_ranking_score = min_ids_of_nodes_4_0_1_by_ranking_score[0]
+    node_id_2nd_smallest_ranking_score = min_ids_of_nodes_4_0_1_by_ranking_score[1]
+
+    # verify that the node with the min ranking score is a pending node and the one with second smallest score is still tendermint
+    assert [
+        node.get("rankingScore").get("status")
+        for node in node_details_4_0_1
+        if node.get("id") == node_id_1st_smallest_ranking_score
+    ][0] == "VALIDATOR_NODE_STATUS_PENDING"
+    assert [
+        node.get("rankingScore").get("status")
+        for node in node_details_4_0_1
+        if node.get("id") == node_id_2nd_smallest_ranking_score
+    ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+    networkMod.remove_node_from_multisig_contract(Network.get_node(tm[0]["id"]))
+
+    utils.pause_until_new_epoch()
+
+    utils.wait_for_node_types(3, 0, 2)
+
+    node_details_3_0_2 = networkMod.get_node_details()
+
+    # log the nodes ranking score, stake score and status
+    [
+        logging.info(
+            f"rankingScore 3,0,2: node={idx} - stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, status={node['rankingScore'].get('status')}\n"
+        )
+        for idx, node in enumerate(node_details_3_0_2)
+    ]
+
+    # verify that now the nodes with the smallest 2 ranking scores are pending
+    assert [
+        node.get("rankingScore").get("status")
+        for node in node_details_3_0_2
+        if node.get("id") == node_id_1st_smallest_ranking_score
+    ][0] == "VALIDATOR_NODE_STATUS_PENDING"
+    assert [
+        node.get("rankingScore").get("status")
+        for node in node_details_3_0_2
+        if node.get("id") == node_id_2nd_smallest_ranking_score
+    ][0] == "VALIDATOR_NODE_STATUS_PENDING"

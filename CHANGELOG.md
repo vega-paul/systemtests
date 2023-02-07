@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1693](https://github.com/vegaprotocol/system-tests/pull/1693) - Coverage for governance DSRI 015
+- [1722](https://github.com/vegaprotocol/system-tests/pull/1722) - Coverage for LIQF 016, 017, 018, 021
 - [1700](https://github.com/vegaprotocol/system-tests/pull/1700) - Coverage for governance RSKM 008
 - [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066
 - [1570](https://github.com/vegaprotocol/system-tests/pull/1570) - Coverage for liq monitoring 009 010
@@ -205,4 +207,5 @@
 - [1727](https://github.com/vegaprotocol/system-tests/pull/1727) - Fixed failing test `network_parameters_parameter_data_types`
 - [1739](https://github.com/vegaprotocol/system-tests/pull/1739) - Fixed failing test `network_parameters_parameter_ranges`
 - [1724](https://github.com/vegaprotocol/system-tests/pull/1724) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [1757](https://github.com/vegaprotocol/system-tests/pull/1757) - Additional test for `0069-VCBS-052`
 - [1760](https://github.com/vegaprotocol/system-tests/pull/1760) - Upgrade black linter through poetry
