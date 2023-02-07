@@ -631,13 +631,15 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     # sort the list by ranking score float value
     sorted_ranking_scores = sorted(node_details, key=lambda x: float(x["rankingScore"]["rankingScore"]))
 
-    #get the node id in the sorted list that corresponds to the max ranking score if the validator status is ersatz
-    max_ranking_score_node_id = [node.get("id") for node in sorted_ranking_scores if node.get("rankingScore").get('status') == 'VALIDATOR_NODE_STATUS_ERSATZ'][-1]
+    # get the node id in the sorted list that corresponds to the max ranking score if the validator status is ersatz
+    max_ranking_score_node_id = [
+        node.get("id")
+        for node in sorted_ranking_scores
+        if node.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
+    ][-1]
     assert [
-               node.get("rankingScore").get("status")
-               for node in node_details
-               if node.get("id") == max_ranking_score_node_id
-           ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
+        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
+    ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
 
     utils.pause_until_new_epoch()
 
@@ -658,11 +660,9 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for idx, node in enumerate(node_details)
     ]
 
-    #Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
+    # Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     assert [
-               node.get("rankingScore").get("status")
-               for node in node_details
-               if node.get("id") == max_ranking_score_node_id
-           ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
+    ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
     utils.wait_for_node_types(5, 3, 0)
