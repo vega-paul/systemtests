@@ -129,12 +129,12 @@ def deposit_internal_asset(
                 accBal = utils.formatNumber(accountsMod.GetPartyAccountBal(context, trader_id, "General", asset_id))
             assert (
                 accBal == expected_final_bal
-            ), f"Unable to verify deposit of {amount}, actual {accBal} != expected scaled amount is {expected_final_bal}"
+            ), f"Unable to verify deposit of {amount}, {accBal=} != {expected_final_bal=} {pubKey=}"
             logging.info(f"Deposit confirmed - balance now {expected_final_bal}")
         else:
             return f"Deposit asset: {asset_id} failed {response.text}"
 
-    return pubKey, asset_id, expected_final_bal
+    return pubKey, asset_id, amount
 
 
 def deposit_erc20_asset(
@@ -310,7 +310,7 @@ def create_asset(
     create_new = create_new and not USE_CACHE
     # logging.info(f"Create [Asset] - {asset_name} force create {create_new}")
     if asset_name not in context or create_new:
-        logging.info("Create [Asset] - checking for stakeholders")
+        logging.info(f"Create Asset [{asset_name}] - checking for stakeholders")
         if stakeholder_type_to_use == None:
             stakeholder_type_to_use = "valid_proposer"
         stakeholders = context.get(stakeholder_type_to_use, [])
@@ -322,15 +322,15 @@ def create_asset(
                     int(governMod.token_threshold(type="Asset")),
                 )
             ]
-            logging.info("Create [Asset] - creating stakeholders")
+            logging.info(f"Create Asset [{asset_name}] - creating stakeholders")
             stakeholders = networkMod.stakeholders(
                 context, stakeholder_type, force_new=False, deposit=True, asset_to_deposit=asset_name
             )
-        logging.info(f"Create [Asset] - {stakeholder_type_to_use} stakeholders already available")
+        logging.info(f"Create Asset [{asset_name}] - {stakeholder_type_to_use} stakeholders already available")
         proposer = stakeholders[0][0]
         if not asset_name in context:
-            logging.info("Create [Asset] - in progress")
-            asset = governMod.Asset(**kwargs)
+            logging.info(f"Create Asset [{asset_name}]  - in progress")
+            asset = governMod.Asset(**kwargs, name=asset_name)
             asset.propose(proposer, state=state)
             try:
                 assetId = asset.id
@@ -338,13 +338,13 @@ def create_asset(
                 raise AssertionError(f"Asset proposal failed")
             context[asset_name] = assetId
         else:
-            logging.info(f"Create [Asset] - Asset [{asset_name} found in context")
+            logging.info(f"Create Asset [{asset_name}] - found in context")
         found_asset = context[asset_name]
 
     else:
-        logging.info(f"Create [Asset] - found {context[asset_name]} skip create")
+        logging.info(f"Create Asset [{asset_name}] - found {context[asset_name]} skip create")
         found_asset = context[asset_name]
-    logging.info(f"Create [Asset] - complete {found_asset}")
+    logging.info(f"Create Asset [{asset_name}]  - complete")
     return found_asset
 
 

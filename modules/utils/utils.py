@@ -894,8 +894,9 @@ def reset_epoch(context, epoch_len="5s"):
     Ensures the epoch length is set to the value specified. Returns True if a change was made, and False if the value
     was already set.
     """
-    if not networkMod.get_network_param("validators.epoch.length").network_parameter.value == str(epoch_len):
-        logging.info(f"Resetting epoch length for tests")
+    cur_epoch = networkMod.get_network_param("validators.epoch.length").network_parameter.value
+    if not cur_epoch == str(epoch_len):
+        logging.info(f"Resetting epoch length for tests from {cur_epoch} to {epoch_len}")
         proposer = context["valid_proposer"][0][0] if "valid_proposer" in context else None
         governMod.param_change(
             context,
@@ -1056,7 +1057,6 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
             if key != epoch_param:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
-                logging.info(f"Comparing param {key} : {val} vs {current_val}")
                 if current_val != val:
                     logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)

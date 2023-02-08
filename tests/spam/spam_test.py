@@ -134,7 +134,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     threads = [
         utils.ThreadWithResult(
-            target=networkMod.Delegate_Submission,
+            target=networkMod.submit_delegation_trx,
             args=(
                 settings.context,
                 node_id,
@@ -160,7 +160,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     curr_epoch = networkMod.getEpochData().epoch.seq
     assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
-    response = networkMod.Delegate_Submission(
+    response = networkMod.submit_delegation_trx(
         settings.context,
         node_id,
         delegator,
@@ -185,11 +185,12 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
         delegator_less_than_one_token[2], delegator_less_than_one_token[1]
     )
     node_id = node_details[0]["id"]
-    delegate_resp = networkMod.Delegate_Submission(
+    delegate_resp = networkMod.submit_delegation_trx(
         context=settings.context,
         node_id=node_id,
         trader=delegator_less_than_one_token[0],
         amount=str(tokens_staked),
+        confirm_delegation=False,
         wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}',
     )
 

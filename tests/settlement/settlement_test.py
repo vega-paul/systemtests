@@ -16,9 +16,14 @@ context = None  # Let's not pass context around everywhere.
 
 
 @pytest.fixture(scope="function")
-def traders(context):
+def settlement_traders(context):
     return marketsTrading.traders(
-        context, count=2, deposit=True, trader_type="traders", asset_to_deposit="settlement_asset", new_trader_set=True
+        context,
+        count=2,
+        deposit=True,
+        trader_type="traders",
+        asset_to_deposit="settlement_asset",
+        new_trader_set=True,
     )
 
 
@@ -30,7 +35,7 @@ def asset(context):
 
 @pytest.mark.full
 @pytest.mark.settlement
-def test_settlement_with_simple_oracle(context, proposer, asset, traders):
+def test_settlement_with_simple_oracle(context, proposer, asset, settlement_traders):
     """
     0002-STTL-001
     Open orders are settled when active market receives termination signal/price from oracle.
@@ -38,7 +43,7 @@ def test_settlement_with_simple_oracle(context, proposer, asset, traders):
     0016-PFUT-009 - A market that has already settled and is in trading terminated status never processes any more
     lifecycle events, even if the data source sends more valid data
     """
-    traders = traders[:2]  # Only need two traders for this test
+    traders = settlement_traders[:2]  # Only need two traders for this test
     starting_balances = get_balances(traders, asset=asset)
     starting_margins = get_balances(traders, asset=asset, type="Margin")
     logging.info(f"{starting_margins=}")

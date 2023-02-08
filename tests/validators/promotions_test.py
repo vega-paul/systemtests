@@ -148,7 +148,7 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
 
     # now delegate that stake
     ruser = utils.inverse_trader_lookup(context, pubkey=new_node["pubKey"])
-    networkMod.Delegate_Submission(context, new_node["id"], ruser, str(new_node_stake))
+    networkMod.submit_delegation_trx(context, new_node["id"], ruser, str(new_node_stake))
     utils.pause_until_new_epoch()
 
     logging.info(f"checking that the new node is promoted straight to TM status")
@@ -356,7 +356,7 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
 
         # now delegate what was staked earlier
         ruser = utils.inverse_trader_lookup(context, pubkey=node["pubKey"])
-        networkMod.Delegate_Submission(context, node["id"], ruser, str(scaled_stake), confirm_delegation=False)
+        networkMod.submit_delegation_trx(context, node["id"], ruser, str(scaled_stake), confirm_delegation=False)
 
     return from_epoch
 

@@ -469,10 +469,10 @@ def test_delegations_after_rotation(context):
 
     logging.info("self undelegating after key-rotation")
     ruser = utils.inverse_trader_lookup(context, node_detail["pubKey"])
-    networkMod.undelegate_Submission(context, node_id, ruser, str(scaled_to_delegate))
+    networkMod.submit_undelegation_trx(context, node_id, ruser, str(scaled_to_delegate))
 
     logging.info(f"delegating to another node with node_id {other_node['id']}")
-    networkMod.Delegate_Submission(context, other_node["id"], ruser, str(scaled_to_delegate))
+    networkMod.submit_delegation_trx(context, other_node["id"], ruser, str(scaled_to_delegate))
 
 
 @pytest.mark.network_infra
@@ -545,7 +545,7 @@ def test_rewards_after_rotation(context):
     logging.info(f"transfering {str(to_transfer)} out of {str(pre_rotation_balance)}")
 
     t = transferMod.Transfers(
-        transfer_from_account=wallet_name,
+        transfer_submitter=wallet_name,
         transfer_to_account=vega_rotator.rotate_to,
         transfer_to_account_type="General",
         transfer_asset=vega_asset_id,

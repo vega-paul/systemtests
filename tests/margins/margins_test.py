@@ -7,6 +7,7 @@ from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.govMod.governMod import Market
 from modules.marketTrad import marketsTrading
+from modules.networkMod import networkMod
 from modules.networkMod.networkMod import get_network_param
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import limit_order_submit
@@ -1545,16 +1546,16 @@ def test_api_returns_margin_levels(context):
 
 @pytest.mark.market_updates
 @pytest.mark.full
-def test_margins_after_scaling_factors_updated(context, setup_margins):
+def test_margins_after_scaling_factors_updated(context, trader, proposer, market):
     """
     Whenever the market.margin.scalingFactors network parameter is updated via governance,
     when margin calculations are next triggered and margin balances re-evaluated for any party,
     the new scaling factors are applied (there is no need to recalculate margins on an update)
     (0010-MARG-018)
     """
-    asset = context["AssetID"]
-    market_id = context["MarketID"]
 
+    market_id = context["MarketID"]
+    asset = context["AssetID"]
     margin_account_type = "Margin"
 
     # Get the Market

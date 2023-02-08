@@ -12,7 +12,6 @@ from modules.marketTrad.marketsTrading import (
     wait_for_market_terminated,
     wait_for_market_settled,
     get_market,
-    wait_for_market_state,
 )
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -43,7 +42,7 @@ def o_proposer(
     prop = o_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -307,7 +306,7 @@ def test_oracle_update(context, o_proposer, liq_prov, o_traders, oracle_asset):
     stakeholder2 = networkMod.stakeholders(context)
     proposer2 = stakeholder2[0][0]
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[proposer2], asset=a)
 
     # update market with a different key and filter
     updated_market = UpdateMarket(

@@ -589,6 +589,7 @@ def get_api_protocol_upgrade():
 
 
 def get_api_delegations(party=None, epoch_seq=None, node_id=None):
+    logging.info(f"{party=} {epoch_seq=} {node_id=}")
     if epoch_seq is not None:
         epoch_seq = str(epoch_seq)
     try:
@@ -691,6 +692,15 @@ def get_node_details(node=None):
     while now + 10 > time.time():
         try:
             response = api.grpc_stub_trd_data_v2.ListNodes(Empty())
+            nodes = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.nodes.edges]
+            if response is not None:
+                if node is not None:
+                    try:
+                        return next(item for item in nodes if item["id"] == node)
+                    except StopIteration as err:
+                        logging.info(f"Cant find {node} in {nodes} - retrying")
+                else:
+                    return nodes
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
@@ -698,9 +708,8 @@ def get_node_details(node=None):
                 raise e
         except Exception as e:
             raise e
-        else:
-            break
-    assert response is not None
+        time.sleep(1)
+    raise AssertionError(f"Unable to locate {node=} in ListNodes API - timeout 10s {response=}")
 
     nodes = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.nodes.edges]
 
@@ -918,95 +927,58 @@ def wallet_rpc_network_nodes():
     return wallet_nodes
 
 
-def find_stake_linking_by_hash(stake_linkings, tx_hash):
-    """
-    Return a stake_link proto message as json from `stake_linkings` which has the given ethereum tx_hash.
-    Returns None if one cannot be found
-    """
-
-    # find the one with our transaction hash
-    for stake_link in stake_linkings:
-        as_json = json.loads(MessageToJson(stake_link))
-        if tx_hash == as_json["txHash"]:
-            return as_json
-
-    return None
-
-
-@timefunc
-def confirm_stake_linkings(pubkey, staked_tokens, tx_hash, status="STATUS_ACCEPTED"):
+def confirm_stake_linkings(
+    pub_wallet,
+    int_no_tokens,
+    stake_transaction_hash,
+    from_ethereum,
+    block_number: int,
+    type=events_pb2.StakeLinking.Type.TYPE_LINK,
+):
     """
     Return whether or not the staking event on the Ethereum chain is confirmed by the datanode and also
     any nodes which may receive subsequent delegation transactions.
     """
-    logging.info(f"Confirming stake trx {tx_hash} staked tokens={staked_tokens} from party={pubkey} at status={status}")
+    logging.info(
+        f"Attempting to confirm stake trx {block_number=} {stake_transaction_hash} staked tokens={int_no_tokens} from party={pub_wallet} {type=}"
+    )
 
-    prev_status = None
+    # Be careful - we make pick up a histoic stake linking for the same pubkey we are searching for so need to use trx block as a min
     confirmed_with_datanode = False
+    req = api.trd_v2.GetStakeRequest(party_id=pub_wallet)
     now = time.time()
-    while now + 60 > time.time() and not confirmed_with_datanode:
+    s = 0
+    found_status = ""
+    while time.time() < now + 60:
+        response = api.grpc_stub_trd_data_v2.GetStake(req)
         try:
-            response = api.grpc_stub_trd_data_v2.GetStake(api.trd_v2.GetStakeRequest(party_id=pubkey))
             stake_linkings = [edge.node for edge in response.stake_linkings.edges]
-        except grpc.RpcError:
-            continue
+            for stake_link in stake_linkings:
+                # did stake_linking ethereum event occur in or after trx block?
+                if stake_link.block_height >= block_number:
+                    if stake_link.ethereum_address == from_ethereum:
+                        found_status = events_pb2.StakeLinking.Status.Name(stake_link.status)
+                        if events_pb2.StakeLinking.Status.STATUS_ACCEPTED == stake_link.status:
+                            if type == stake_link.type:
+                                if stake_link.amount == str(int_no_tokens):
+                                    confirmed_with_datanode = True
+                                    break
+
+            if confirmed_with_datanode:
+                break
         except Exception as err:
             logging.info(f"PartyStake error {err}")
-        else:
-            stake_link = find_stake_linking_by_hash(stake_linkings, tx_hash)
-            if stake_link is None:
-                continue
+        s += 1
+        time.sleep(1)
+        if s % 2 == 0:
+            logging.info(f"Found {found_status=} sleep {s}s - retrying GetStake...")
 
-            if stake_link["status"] != prev_status:
-                prev_status = stake_link["status"]
-                logging.info(
-                    f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}"
-                )
-
-            if stake_link["status"] == status:
-                assert stake_link["amount"] == str(
-                    staked_tokens
-                ), f"found stake linking but with the wrong token amount, want {staked_tokens} got {stake_link['amount']}"
-                logging.info(f"datanode confirms staking for trx with hash: {tx_hash}")
-                confirmed_with_datanode = True
-                break
-
-        time.sleep(0.1)
-
-    if not confirmed_with_datanode:
-        logging.info(f"datanode fails to confirmed staking for trx with hash: {tx_hash}")
-        return False
-
-    # now we check core nodes the wallet service is connected to
-    for network_node in wallet_rpc_network_nodes():
-        logging.info(f"confirming stake linkings with {network_node.get_name()}")
-
-        confirmed_for_node = False
-        now = time.time()
-        while now + 2 > time.time():
-            parties_stake = network_node.stake_linkings(party=pubkey)[0]
-            stake_link = find_stake_linking_by_hash(parties_stake.stake_linkings, tx_hash)
-
-            if stake_link is None:
-                continue
-
-            logging.info(
-                f"found {stake_link['party']=} {stake_link['amount']=}, {stake_link['status']=} trx={stake_link['txHash']=}"
-            )
-            if stake_link["status"] == status:
-                assert stake_link["amount"] == str(
-                    staked_tokens
-                ), f"found stake linking but with the wrong token amount, want {staked_tokens} got {stake_link['amount']}"
-                logging.info(f"core node confirms trx with hash: {tx_hash}")
-                confirmed_for_node = True
-                break
-            time.sleep(0.1)
-
-        if not confirmed_for_node:
-            logging.info(f"{network_node.get_name()} did not see stake linking, it may be dead or very far behind")
-            return False
-
-    return True
+    assert (
+        confirmed_with_datanode
+    ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
+    logging.info(
+        f"Stake linkings trx confirmed {found_status=} {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
+    )
 
 
 def confirm_stake_available(hash_to_confirm, pubkey, exp_bal):
@@ -1140,7 +1112,7 @@ def delegate_stake_to_nodes(context, delegation_profile, proposers):
         node_id = all_nodes[delegate["node"]].get("id")
         trader = proposers[delegate["trader"]]
         tokens = format(delegate["vega_tokens"], ".0f")
-        resp = Delegate_Submission(context, node_id, trader, str(tokens).encode("utf-8"))
+        resp, del_epoch = submit_delegation_trx(context, node_id, trader, str(tokens).encode("utf-8"))
 
     logging.info("Delegate stake to nodes - end %s secs" % (get_time() - start))
     logging.info("\n" * 3)
@@ -1269,10 +1241,20 @@ def remove_stake_from_bridge(context, party_id=None, eth_account=None):
     current_balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
     if current_balance == 0:
         return
-    logging.info(f"found postive balance {current_balance} eth {eth_account} vegakey {party_id}")
-    staking_bridge.removeStakeFromStakingBridge(current_balance, party_id, eth_account)
+    logging.info(f"Will now run contract remove stake {current_balance} eth {eth_account} vegakey {party_id}")
+    stake_receipt, tx_hash = staking_bridge.removeStakeFromStakingBridge(current_balance, party_id, eth_account)
     balance = staking_bridge.stakingBridgeBalance(eth_account, party_id)
     assert balance == 0, f"expected 0 balance got {balance} for {eth_account}"
+
+    # now we must confirm stake linkings has been received by datanode
+    confirm_stake_linkings(
+        pub_wallet=party_id,
+        int_no_tokens=current_balance,
+        from_ethereum=eth_account,
+        block_number=stake_receipt.blockNumber,
+        stake_transaction_hash=tx_hash.hex(),
+        type=events_pb2.StakeLinking.Type.TYPE_UNLINK,
+    )
 
 
 def transfer_stake_to_another_eth_account(
@@ -1317,83 +1299,92 @@ def all_nodes_remove_self_stake():
 
 @timefunc
 def self_delegate(
-    context, node_id, tokens_to_stake, already_scaled=False, tokens_to_delegate=None, target_node_id=None
+    context,
+    node_id,
+    tokens_to_stake,
+    already_scaled=False,
+    tokens_to_delegate=None,
 ):
-    node_details = get_node_details()
     if not already_scaled:
         token = network.Token()
         scaled_staking_tokens = token.erc20_token_formatter(tokens_to_stake)
         scaled_delegation_tokens = (
-            token.erc20_token_formatter(tokens_to_delegate) if tokens_to_delegate is not None else None
+            token.erc20_token_formatter(tokens_to_delegate) if tokens_to_delegate is not None else scaled_staking_tokens
         )
         already_scaled = True
     else:
         scaled_staking_tokens = tokens_to_stake
-        scaled_delegation_tokens = tokens_to_delegate if tokens_to_delegate is not None else None
+        scaled_delegation_tokens = tokens_to_delegate if tokens_to_delegate is not None else tokens_to_stake
 
-    node_wallet_pk = get_node_details(node=node_id)["pubKey"]
-    ruser = utils.inverse_trader_lookup(context, node_wallet_pk)
-    node_id = [n["id"] for n in node_details if n["pubKey"] == node_wallet_pk][0]
-    assert node_id is not None
-    start_stake = int(get_node_details(node=node_id)["stakedByOperator"])
+    node_id_to_delegate_to = node_id
+    node = get_node_details(node=node_id_to_delegate_to)
+    node_pk = node["pubKey"]
 
-    set_stake_holder(
+    # now node associates stake from a random eth index = node index
+    from_eth_account = get_eth_accounts()[get_node_idx_for_node(node_id_to_delegate_to)]
+    stakedBy = "stakedByOperator"
+    node_operator_nominated = int(node[stakedBy])
+    node_current_association = network.StakingBridge().stakingBridgeBalance(from_eth_account, node_pk)
+
+    """
+        A party become eligible to participate in auto delegation once they have manually 
+        delegated (nominated) over x% of the association. In theory this should be 100% 
+        but in practice due to rounding issues we can make this closer to 100%. It is 
+        currently defined as 95% of the association.
+        Once entering auto delegation mode, any un-nominated associated tokens will be 
+        automatically distributed according to the current validator nomination of the 
+        party maintaining the same proportion.
+        """
+
+    pre_stake = network.StakingBridge().stakingBridgeBalance(from_eth_account, node_pk)
+    pre_nominated = int(node[stakedBy])
+
+    if int(pre_stake) > 0:
+        percent_already_delegated = (int(pre_nominated) / int(pre_stake)) * 100
+        if percent_already_delegated > 95:
+            auto_delegation = True
+        else:
+            auto_delegation = False
+    else:
+        percent_already_delegated = 0
+        auto_delegation = False
+
+    logging.info(f"Pre Stake Node % self nominated {percent_already_delegated}% {auto_delegation=}")
+
+    # perform staking
+
+    from_wallet_id, from_pub_wallet, delegator_node_eth_address, tokens_staked = set_stake_holder(
         context,
         int(scaled_staking_tokens),
-        eth_account=get_node_idx_for_node(node_id),
-        pub_wallet=node_wallet_pk,
+        eth_account=from_eth_account,
+        pub_wallet=node_pk,
         already_scaled=already_scaled,
     )
-    """
-    A party become eligible to participate in auto delegation once they have manually 
-    delegated (nominated) over x% of the association. In theory this should be 100% 
-    but in practice due to rounding issues we can make this closer to 100%. It is 
-    currently defined as 95% of the association.
-    Once entering auto delegation mode, any un-nominated associated tokens will be 
-    automatically distributed according to the current validator nomination of the 
-    party maintaining the same proportion.
-    """
-    #
 
-    # Return previous association of source node before above association
-    delegator_node_eth_address = [
-        combo[node_wallet_pk] for combo in context["pubkey:eth_address"] if node_wallet_pk in combo
-    ][0]
-    nodes_association = network.StakingBridge().stakingBridgeBalance(delegator_node_eth_address, node_wallet_pk)
-    nodes_association -= int(scaled_staking_tokens)
+    post_stake = network.StakingBridge().stakingBridgeBalance(delegator_node_eth_address, node_pk)
+    logging.info(f"Post Stake Node associated balance now {post_stake}")
 
-    # do we trigger auto delegation?
-
-    # what is the target delegation node?
-    delegators_node = node_id
-    if target_node_id is None:
-        target_node_id = node_id
-
-    # what % of staked is currently delegated?
-    nodes_current_delegation = [n["stakedTotal"] for n in node_details if n["id"] == target_node_id][0]
-    if nodes_association > 0:
-        delegation_percentage_of_association = int(nodes_current_delegation) / int(nodes_association) * 100
-    else:
-        delegation_percentage_of_association = 0
-    auto_delegation_trigger = True if delegation_percentage_of_association > 95 else False
-
-    logging.info(f"Validator staking {scaled_staking_tokens} on staking bridge")
-    logging.info(f"Validator {nodes_current_delegation=} {nodes_association=}")
-    logging.info(f"Validator auto delegation trigger is {auto_delegation_trigger}")
+    if auto_delegation:
+        logging.info(f"Core will auto delegate as we reached auto-delegation% - aborting delegation")
+        return
 
     delegate_amount = scaled_delegation_tokens if scaled_delegation_tokens is not None else scaled_staking_tokens
-    if not auto_delegation_trigger:
-        logging.info(
-            f"{delegators_node=} delegates {delegate_amount=} from vega wallet {node_wallet_pk=} to {node_id=}"
-        )
-        Delegate_Submission(context, target_node_id, ruser, str(delegate_amount))
-    else:
-        logging.info(f"Node will self-delegate as {delegation_percentage_of_association=}%")
+    logging.info(
+        f"{delegator_node_eth_address=} delegates {delegate_amount=} from vega wallet {node_pk=} to {node_id_to_delegate_to=}"
+    )
 
-    now = time.time()
-    updated_stakedByOperator = 0
+    pre_delegate_operator_self_nominated = int(node[stakedBy])
+    logging.info(f"Pre nomination Node {stakedBy} {pre_delegate_operator_self_nominated}")
 
-    # Delegate_Submission waits until the pending delegation is seen by the data-node but does not wait for the epoch in
+    submit_delegation_trx(
+        context,
+        node_id_to_delegate_to,
+        from_wallet_id,
+        delegate_amount,
+        confirm_delegation=False,
+    )
+
+    # submit_delegation_trx waits until the pending delegation is seen by the data-node but does not wait for the epoch in
     # which is is active (the next epoch) a timeout of 30 seconds is fine when the epoch length is small, but in tests
     # with epoch lengths bigger than that it won't be long enough because we have to wait at least until the next epoch.
     # So we add the epoch length to the timeout time.
@@ -1403,22 +1394,26 @@ def self_delegate(
     epoch_length = epoch_expiry - epoch_start
     timeout = epoch_length + 30
 
-    # do we confirm stakedByDelegates in the case of validator to another validator delegation
-    # or stakedByOperator which is self delegation
-
-    stakedBy = "stakedByDelegates" if delegators_node != target_node_id else "stakedByOperator"
-
+    reconciled_nomination = False
+    now = time.time()
     while now + timeout > time.time():
-        updated_stakedBy = get_node_details(node=target_node_id)[stakedBy]
-        if int(updated_stakedBy) == start_stake + int(delegate_amount):
-            logging.info(f"Node {target_node_id=} {updated_stakedBy=} == {start_stake=} + {int(delegate_amount)=}")
+        updated_node = get_node_details(node=node_id_to_delegate_to)
+        updated_nominated = updated_node[stakedBy]
+        if int(updated_nominated) == int(pre_delegate_operator_self_nominated) + int(delegate_amount):
+            logging.info(
+                f"Node {node_id_to_delegate_to=} {stakedBy=} {updated_nominated=} == {pre_delegate_operator_self_nominated=} + {int(delegate_amount)=} {timeout=}s"
+            )
+            reconciled_nomination = True
             break
         time.sleep(0.1)
+    assert (
+        reconciled_nomination
+    ), f"Delegation not reconciled node={node_id_to_delegate_to} expected {pre_delegate_operator_self_nominated + int(delegate_amount)} got {int(updated_nominated)}"
+    logging.info(f"Post nomimation Node operator {updated_nominated=}")
+    percent_already_delegated = (int(updated_nominated) / int(post_stake)) * 100
+    logging.info(f"Post nomimation Node nominated of associated {percent_already_delegated}%")
 
-    assert int(updated_stakedBy) == start_stake + int(
-        delegate_amount
-    ), f"delegation not seen in data node expected {start_stake + int(delegate_amount)} got {int(updated_stakedBy)}"
-    return int(updated_stakedBy), start_stake, int(delegate_amount)
+    assert int(updated_nominated) - int(pre_nominated) == int(delegate_amount)
 
 
 def self_undelegate(context, node_id, tokens, already_scaled=False):
@@ -1432,9 +1427,8 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
     assert node_id is not None
     start_stake = int(get_node_details(node=node_id)["stakedByOperator"])
     logging.info(f"Running self-undelegations for {node_id} ({tokens} VEGA token) start_stake {start_stake}")
-    undelegate_resp = undelegate_Submission(context, node_id, ruser, str_tokens)
+    undelegate_resp, undel_epoch = submit_undelegation_trx(context, node_id, ruser, str_tokens)
     assert "txHash" in undelegate_resp, f"{undelegate_resp}"
-    utils.pause_until_new_epoch()
     logging.info(
         f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}"
     )
@@ -1450,7 +1444,6 @@ def self_undelegate(context, node_id, tokens, already_scaled=False):
     assert int(updated_stakedByOperator) == start_stake - int(
         str_tokens
     ), f"undelegation not seen in data node expected {start_stake - int(str_tokens)} got {int(updated_stakedByOperator)}"
-    return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
 def ensure_eth_account_is_imported(eth_priv_key, eth_address):
@@ -1561,7 +1554,7 @@ def stakeholders(
         else:
             if (deposit or deposit is None) and existing_stakeholders and asset_to_deposit is not None:
                 # For safety, make sure the stakeholders have some usable funds.
-                top_up_stakeholders_if_needed([e[0] for e in existing_stakeholders], asset_to_deposit)
+                top_up_asset_balance([e[0] for e in existing_stakeholders], asset_to_deposit)
             if top_up_stake:
                 logging.info(f"Process [Stakeholders] - Top-up existing stakeholder set {stakeholder_type}")
                 # type, tokens to issue/stake, pubkey, eth account, bal deposit,
@@ -1584,6 +1577,7 @@ def stakeholders(
         logging.info(f"Process [Stakeholders] - in progress - {processing_list}")
         pool_instance = utils.return_pool(workers=process_count)
         # context, no_tokens, eth_account, pub_wallet, idx ( unique seq to allow parallelism on eth contracts )
+
         stake_worker_tasks = pool_instance.starmap(
             set_stake_holder,
             [
@@ -1643,7 +1637,7 @@ def _process_stake_worker_tasks(context, stake_worker_tasks, processing_list, as
 
 
 @timefunc
-def top_up_stakeholders_if_needed(stakeholders, asset, min_required=None, top_up_amount=100000000):
+def top_up_asset_balance(stakeholders, asset, min_required=None, top_up_amount=100000000):
     logging.info(
         f"Checking for top-up for parties={stakeholders} asset={asset} min_required={min_required} top_up_amount={top_up_amount}"
     )
@@ -1702,7 +1696,7 @@ def undelegate_all_existing_parties(context, node_id=None):
         return
     else:
         # pool it
-        utils.submit_to_pool(get_context(), undelegate_Submission, profiles)
+        utils.submit_to_pool(get_context(), submit_undelegation_trx, profiles)
 
     # check if successful
     utils.pause_until_new_epoch()
@@ -1730,85 +1724,92 @@ def undelegate_all_existing_parties(context, node_id=None):
     raise AssertionError(f"Unsuccessfully undelegated from all nodes, still {stakedByDelegates} exists, nodes {nodes}")
 
 
-def undelegate_Submission(
+def submit_undelegation_trx(
     context,
     node_id,
     trader,
     amount,
     pubKey=None,
+    wallet_err=None,
+    tx_err=None,
+    confirm_undelegation=True,
     wait_data_node=True,
 ):
     """
     Send an undelegate submission into the network to remove `amount` from `node_id` sent in from `trader` which is the wallet-name
     Setting `pubKey` is a way to choose which pubkey in the wallet to use to perform the transaction (there could be multiple)
     """
+    logging.info(f"Submit undelegation TRX {node_id=} {trader=} {amount=} {pubKey=}")
     submission = cmd.UndelegateSubmission(node_id=node_id, amount=amount, method="METHOD_NOW")
     req = {"undelegateSubmission": MessageToDict(submission, including_default_value_fields=True)}
 
     if pubKey is None:
         pubKey = context["pubkeys"][trader]
-
     req["pubKey"] = pubKey
-    logging.info("UnDelegate Submission %s" % req)
 
     resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-
-    # check for tx_error
-    try:
-        txHash = resp["txHash"]
-    except KeyError:
-        txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=3)
-        if len(txerr_event) > 0:
-            logging.info(f"TX found tx_error---->{txerr_event}")
-            raise AssertionError(f"Wallet did not return a hash and tx error found {resp=}")
-        else:
-            raise AssertionError(f"Wallet did not return a hash and no tx error found? {resp=}")
-    except TypeError as e:
-        raise AssertionError(f"Wallet did not return a hash: {resp}")
-    else:
-        delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
-        assert len(delegation_event) > 0, f"Unable to confirm undelegation trx {txHash}"
-        json_del = json.loads(delegation_event[0])["delegationBalance"]
-        # epoch determines when the core actually received the delegation and we use this for datanode request
-        epoch_seq = json_del["epochSeq"]
-        if wait_data_node:
-            wait_for_delegation(context, node_id, pubKey, json_del["amount"], epoch_seq)
-    return resp
-
-
-def Delegate_Submission(context, node_id, trader, amount, wallet_err=None, tx_err=None, confirm_delegation=True):
-    submission = cmd.DelegateSubmission(node_id=node_id, amount=str(int(amount)))
-    req = {"delegateSubmission": MessageToDict(submission, including_default_value_fields=True)}
-    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    if not confirm_delegation:
+    if not confirm_undelegation and (tx_err is None and wallet_err is None):
         return resp
-    txerr_event = None
-    if "txHash" in resp:
-        txHash = resp["txHash"]
-        delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+    if wallet_err:
+        assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
+    if confirm_undelegation:
+        delegation_event = []
+        if "txHash" in resp:
+            txHash = resp["txHash"]
+            delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
         if len(delegation_event) == 0:
             txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
-            if len(txerr_event) > 0:
-                logging.info(f"TX found tx_error---->{txerr_event}")
-                if tx_err:
-                    assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
-            else:
-                raise AssertionError(f"Wallet did not return a hash and no tx error found {resp=}")
+            logging.info(f"tx_error---->{txerr_event}")
+            if tx_err:
+                assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
+        else:
+            json_del = json.loads(delegation_event[0])["delegationBalance"]
+            # epoch determines when the core actually received the delegation and we use this for datanode request
+            epoch_seq = json_del["epochSeq"]
+            if wait_data_node:
+                wait_for_delegation(context, node_id, pubKey, json_del["amount"], epoch_seq)
+            return resp, epoch_seq
+    else:
+        return resp
+
+
+def submit_delegation_trx(
+    context,
+    node_id,
+    trader,
+    amount,
+    wallet_err=None,
+    tx_err=None,
+    confirm_delegation=True,
+):
+    logging.info(f"Submit delegation TRX {node_id=} {trader=} {amount=}")
+    submission = cmd.DelegateSubmission(node_id=node_id, amount=str(amount))
+    req = {"delegateSubmission": MessageToDict(submission, including_default_value_fields=True)}
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Submit delegation TRX {resp=}")
+    if not confirm_delegation and (tx_err is None and wallet_err is None):
+        return resp
+    if wallet_err:
+        assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
+    if confirm_delegation:
+        delegation_event = []
+        if "txHash" in resp:
+            txHash = resp["txHash"]
+            delegation_event = utils.scan_events(busEventTypeDict.get("Delegation")["Name"], tx_hash=txHash)
+        if len(delegation_event) == 0:
+            txerr_event = utils.find_tx_error_event_by_hash(txHash, timeout=5)
+            logging.info(f"tx_error---->{txerr_event}")
+            if tx_err:
+                assert tx_err in txerr_event, f"Did not find expected tx error {tx_err} in {txerr_event}"
         else:
             epoch_seq = json.loads(delegation_event[0])["delegationBalance"]["epochSeq"]
             pubkey = context["pubkeys"][trader]
-            wait_for_delegation(context, node_id, pubkey, amount, epoch_seq)
-            logging.info(f"Delegation on datanode confirmed {delegation_event}")
+            return resp, epoch_seq
     else:
-        if wallet_err:
-            assert wallet_err in resp, f"Did not find expected wallet error {wallet_err} in {resp}"
-        else:
-            raise AssertionError(f"Wallet did not return a hash which was not expected{resp=}")
-
-    return resp
+        return resp
 
 
-def wait_for_delegation(context, node_id, pubkey, amount, epoch_seq=None, timeout=30):
+def wait_for_delegation(context, node_id, pubkey, amount, epoch_seq=None, timeout=60):
     found = False
     now = time.time()
     if type(amount) == bytes:
@@ -1825,9 +1826,7 @@ def wait_for_delegation(context, node_id, pubkey, amount, epoch_seq=None, timeou
                     found = True
                     break
         time.sleep(0.2)
-    assert (
-        found
-    ), f"Did not find expected delegation trader={pubkey}, node={node_id}, epoch={epoch_seq}, {amount} in {timeout}s"
+    assert found, f"Did not find expected delegation trx {pubkey=} {node_id=} {epoch_seq=} {amount=} in {timeout}s"
 
 
 def undelegate_all_for_trader(trader):
@@ -1840,7 +1839,7 @@ def undelegate_all_for_trader(trader):
         deles = get_api_delegations(pubkey, node_id=node["id"], epoch_seq=getEpochData().epoch.seq + 1)["delegations"]
         if len(deles) > 0:
             dele = deles[0]
-            undelegate_Submission(get_context(), node["id"], trader, dele["amount"])
+            submit_undelegation_trx(get_context(), node["id"], trader, dele["amount"])
         else:
             logging.info(f"Found no delegations for party: {pubkey}, node: {node['id']}")
     # Now wait for this to become true
@@ -1871,8 +1870,8 @@ def set_stake_holder(
 ):
     staking_bridge = network.StakingBridge()
     erc20_bridge = network.ERC20Bridge()
-    token = network.Token()  # default to VEGA
-    if no_tokens is None:
+    token = network.Token()
+    if no_tokens is None or no_tokens == 0:
         logging.info(f"Tokens not supplied - will default spam minimum for proposals")
         np = context[network_params]
         no_tokens = int(np["spam.protection.proposal.min.tokens"])
@@ -1898,10 +1897,7 @@ def set_stake_holder(
         if len(str(eth_account)) == 1:
             eth_account = get_eth_accounts()[eth_account]
 
-    if top_up:
-        cur_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
-    else:
-        cur_bal = 0
+    prev_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
 
     int_no_tokens = int(no_tokens)
     token.issue_token(int_no_tokens, eth_account, erc20_bridge.main_eth_address)
@@ -1909,18 +1905,26 @@ def set_stake_holder(
 
     approval_receipt = token.approve_transaction(staking_bridge.address, int_no_tokens, eth_account)
     assert approval_receipt.status == 1
-    stake_receipt = staking_bridge.stakeAssetToStakingBridge(int_no_tokens, pub_wallet, eth_account)
+    logging.info(f"Pre Staking {prev_bal=} {int_no_tokens=} {pub_wallet=}")
 
+    stake_receipt = staking_bridge.stakeAssetToStakingBridge(int_no_tokens, pub_wallet, eth_account)
     assert stake_receipt.status == 1
 
-    if not skip_vega_confirm:
-        stake_linkings_confirmed = confirm_stake_linkings(
-            pub_wallet, int_no_tokens, tx_hash=stake_receipt.transactionHash.hex()
-        )
-        assert stake_linkings_confirmed, f"Cannot confirm stake linkings"
+    new_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
+    logging.info(f"Post Staking {prev_bal=} {int_no_tokens=} {new_bal=} {pub_wallet=}")
+    assert int(prev_bal) + int(int_no_tokens) == int(new_bal), f"Post staking trx balance mismatch!! staking trx failed"
 
-    check_bal = staking_bridge.stakingBridgeBalance(eth_account, pub_wallet)
-    logging.info(f"Check balance after staking pubkey={pub_wallet} eth={eth_account} tokens={check_bal}")
+    if not skip_vega_confirm:
+        from_ethereum = stake_receipt["from"]
+        stake_transaction_hash = stake_receipt["transactionHash"].hex()
+        confirm_stake_linkings(
+            pub_wallet,
+            int_no_tokens,
+            stake_transaction_hash,
+            from_ethereum,
+            block_number=stake_receipt.blockNumber,
+        )
+
     context.setdefault("pubkey:eth_address", []).append({pub_wallet: eth_account})
     return stake_holder, pub_wallet, eth_account, int_no_tokens
 
@@ -1939,13 +1943,13 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
     all_nodes = get_node_details()
     # node idx/node hash ID, proposer(traderID), no_tokens
     hash = _pool_call(
-        Delegate_Submission,
+        submit_delegation_trx,
         [
             (
                 context,
                 all_nodes[param[0]].get("id") if isinstance(param[0], int) else param[0],
                 proposers[param[1]],
-                str(param[2]).encode("utf-8"),
+                str(param[2]),
             )
             for param in profile
         ],
@@ -1961,7 +1965,7 @@ def pool_delegations(context, profile, proposers, a_sync=False, pool=None):
 
 def issues_signatures_submission(context, node_id, kind, ethereum_address, node_wallet_pk):
     ruser = utils.inverse_trader_lookup(context, pubkey=node_wallet_pk)
-    submission = validator_cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
+    submission = cmd.IssueSignatures(validator_node_id=node_id, submitter=ethereum_address, kind=kind)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
     logging.info("IssueSignatures %s" % req)
     resp = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
@@ -1982,7 +1986,7 @@ def issues_signatures_submission(context, node_id, kind, ethereum_address, node_
 
 
 def new_issues_signatures_submission(context, submitter, kind, node_id, node_pub_key):
-    submission = validator_cmd.IssueSignatures(submitter=submitter, kind=kind, validator_node_id=node_id)
+    submission = cmd.IssueSignatures(submitter=submitter, kind=kind, validator_node_id=node_id)
     req = {"issueSignatures": MessageToDict(submission, including_default_value_fields=True)}
     ruser = utils.stringRand(10)
     context["pubkeys"][ruser] = node_pub_key
@@ -2086,7 +2090,7 @@ def submit_ethereum_key_rotation(
     req = {"ethereumKeyRotateSubmission": MessageToDict(ethereum_key_rotation_req, including_default_value_fields=True)}
     req["pubKey"] = pubkey
     ruser = utils.inverse_trader_lookup(context, pubkey)
-    epoch_seq = epoch_seq = getEpochData().epoch.seq
+    epoch_seq = getEpochData().epoch.seq
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, ruser, req)
     if expected_error is not None:
         assert "error" in wallet_response

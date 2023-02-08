@@ -1280,15 +1280,45 @@ def test_opening_auction_too_much_opening_volume_decrease_match(context):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     _, to_shrink_id = ordersMod.limit_order_submit(
-        context, market=market_id, side="Buy", price=1000, trader=trader1, size=20, tforce="GTC", confirm_order=True
+        context,
+        market=market_id,
+        side="Buy",
+        price=1000,
+        trader=trader1,
+        size=20,
+        tforce="GTC",
+        confirm_order=True,
     )
 
-    # check its still in opening auction
-    state = marketsTrading.get_market_data(marketId=_market.id, marketData="marketTradingMode")
-    assert state == "TRADING_MODE_OPENING_AUCTION"
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Sell",
+        price=1000,
+        size=20,
+        trader=trader2,
+        tforce="GTC",
+    )
+
+    ordersMod.limit_order_submit(
+        context,
+        market=market_id,
+        side="Sell",
+        price=1200,
+        trader=trader1,
+        tforce="GTC",
+        confirm_order=True,
+    )
+
+    check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_OPENING_AUCTION")
 
     ordersMod.amend_order(
-        context, market_id, trader=trader1, orderId=to_shrink_id, sizeDelta=-19.9, confirm_amendment=True
+        context,
+        market_id,
+        trader=trader1,
+        orderId=to_shrink_id,
+        sizeDelta=-19.9,
+        confirm_amendment=True,
     )
     check_market_events_for_trading_mode(market_id, trading_mode="TRADING_MODE_CONTINUOUS")
 
