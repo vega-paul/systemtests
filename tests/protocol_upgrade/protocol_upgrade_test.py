@@ -110,7 +110,7 @@ def proposer(
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -914,7 +914,7 @@ def test_protocol_upgrade_promotions_demotions(context, new_node_generator):
     assert (
         networkMod.get_api_statistics().statistics.block_height < upgrade_block_height
     ), f"upgrade occurred before we could get ready"
-
+    utils.pause_until_new_epoch()
     tm, ez, _ = utils.wait_for_node_types(6, 1, 0)
     assert new_nodes[1].get_node_id() in {n["id"] for n in tm}
     assert new_nodes[0].get_node_id() in {n["id"] for n in ez}
@@ -1075,7 +1075,7 @@ def test_end_of_epoch_processes_after_protocol_upgrade(context):
     # setup a recurring transfer between two traders that will be executed at the end of the epoch
     accountsMod.check_account_balances([traders[0], traders[1]], start_balances=[balance, "0"], asset=vega_asset_id)
     t = transferMod.Transfers(
-        transfer_from_account=traders[0],
+        transfer_submitter=traders[0],
         transfer_to_account=trader1_pubkey,
         transfer_to_account_type="General",
         transfer_asset=vega_asset_id,
@@ -1350,7 +1350,7 @@ def test_active_and_pending_delegations_persist(context):
     # delegate for the third one, so that we have a pending delegation change.
     epoch = networkMod.get_api_epoch_data()["seq"]
     deles_before_pending = networkMod.get_api_delegations()["delegations"]
-    networkMod.Delegate_Submission(
+    networkMod.submit_delegation_trx(
         context,
         trader=proposers[2],
         node_id=nodes[0].get_node_id(),

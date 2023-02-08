@@ -235,7 +235,7 @@ start-nomad: \
 .PHONY: cleanup
 cleanup: check
 	@echo "Cleanup: Start"
-	@cd "${TESTS_DIR}" && ./vegacapsule network destroy --home-path "${NETWORK_HOME_PATH}/" 2> /dev/null || echo "Network already stopped"
+	@cd "${TESTS_DIR}" && ./vegacapsule network destroy --home-path "${NETWORK_HOME_PATH}/" || echo "Network already stopped"
 	@sleep 2
 	@pkill -9 vega || echo "No vega orphan is running"
 	@pkill -9 visor || echo "No visor orphan is running"

@@ -188,6 +188,8 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
         c += 1
         if c % 10 == 0:
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
+            actual_diffs = [b - d for b, d in zip(start_balances, new_balances)]
+            logging.info(f"Actual diffs are {actual_diffs}")
     assert expected_balances == new_balances
 
 

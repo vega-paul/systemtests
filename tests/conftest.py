@@ -138,6 +138,12 @@ def fix_token_instance(context):
 
 
 @pytest.fixture(scope="function")
+def check_epoch_30s(context):
+    logging.info(f"Test requirment - check epoch is 30s if not set it")
+    utils.reset_epoch(context, "30s")
+
+
+@pytest.fixture(scope="function")
 def traders(
     context,
 ):
@@ -164,7 +170,6 @@ def asset(context):
 
 @pytest.fixture(scope="function")
 def market(context):
-    logging.info("Called prep market fixture...")
     return governMod.market(context, reset=True)
 
 
@@ -188,7 +193,7 @@ def proposer(
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -428,7 +433,7 @@ def new_node_generator():
                 # tries to check that `stakedByOperator` is not zero it asserts because it can't find the node
                 # to check it
                 ruser = utils.inverse_trader_lookup(context, pubkey=node_details["pubKey"])
-                networkMod.undelegate_Submission(context, node_details["id"], ruser, str(n_staked_total))
+                networkMod.submit_undelegation_trx(context, node_details["id"], ruser, str(n_staked_total))
 
         for node in new_nodes:
             node_detail = node["details"]

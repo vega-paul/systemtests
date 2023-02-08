@@ -2,8 +2,8 @@ import json
 import time
 from data_node.api.v2 import trading_data_pb2 as trd_v2
 from google.protobuf.json_format import MessageToDict
-
 from modules.assetsMod import astsMod
+from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from vega.commands.v1 import commands_pb2 as cmd
 
@@ -22,7 +22,7 @@ class Transfers:
 
     def __init__(
         self,
-        transfer_from_account=None,
+        transfer_submitter=None,
         transfer_from_account_type="General",
         transfer_to_account=None,
         transfer_to_account_type="General",
@@ -34,21 +34,12 @@ class Transfers:
         transfer_end_epoch=None,
         transfer_fee_factor=None,
         txHash=None,
-        recurring=None,
-        wallet_response=None
-        # transfer_factor=None,
+        recurring=False,
+        wallet_response=None,
     ):
         self.txHash = None
-        self.recurring = False
+        self.recurring = recurring
         self.context = get_context()
-        if transfer_from_account is not None:
-            assert (
-                transfer_from_account in self.context["pubkeys"]
-            ), "Will not be able to set up this transfer. Don't have pubkey associated with this account."
-            self.transfer_from_account = transfer_from_account
-        else:
-            self.transfer_from_account = self.context["trader"][0][0]
-
         self.transfer_from_account_type = accTypeDict.get(transfer_from_account_type)["Name"]
         self.transfer_to_account = transfer_to_account
         self.transfer_to_account_type = accTypeDict.get(transfer_to_account_type)["Name"]
@@ -67,6 +58,31 @@ class Transfers:
         self.transfer_fee_factor = transfer_fee_factor
         self.wallet_response = wallet_response
 
+        # test supplied subitter to use
+        if transfer_submitter is None:
+            if "transfer_submitter" not in self.context:
+                transfer_submitter = marketsTrading.traders(
+                    self.context,
+                    deposit=True,
+                    update_balance=True,
+                    trader_type="transfer_submitters",
+                )[0]
+                # Fees are paid from 'transfer from asset' so top up with default amount and also some VEGA
+                deposit_asset_id_tokens = 2000
+                from modules.vegacapsule.network import Token, ERC20Bridge
+
+                ERC20Bridge().erc20_deposits(
+                    self.context,
+                    Token(),
+                    transfer_submitter,
+                    networkMod.get_eth_accounts()[8],
+                    deposit_asset_id_tokens,
+                )
+                context["transfer_submitter"] = transfer_submitter
+            self.transfer_submitter = self.context["transfer_submitter"]
+        else:
+            self.transfer_submitter = transfer_submitter
+
     def transfer_oneoff(self, transfer_deliver_on=None, different_keys=False, different_traders=False):
         transfer_req = cmd.Transfer(
             from_account_type=self.transfer_from_account_type,
@@ -80,6 +96,7 @@ class Transfers:
         resp = self.submit_transfer(
             transfer_req=transfer_req, different_keys=different_keys, different_traders=different_traders
         )
+        self.response = resp
         return resp
 
     def transfer_recurring(
@@ -105,25 +122,8 @@ class Transfers:
             ),
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
-        assert "txHash" in resp
-        self.tx_hash = resp["txHash"]
-        search_list = [
-            f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
-            f'"to":"{self.transfer_to_account}',
-            f'"toAccountType":"{self.transfer_to_account_type}',
-            f'"asset":"{self.transfer_asset}',
-            f'"status":"STATUS_PENDING',
-            f'"amount":"{self.transfer_amount}',
-            f'txHash":"{self.tx_hash}',
-        ]
-        if self.transfer_start_epoch:
-            search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
-        transfer_events = utils.scan_events(
-            busEventTypeDict.get("Transfer")["Name"],
-            search_list=search_list,
-        )
-        assert len(transfer_events) == 1
-        self.transfer_id = json.loads(transfer_events[0])["transfer"]["id"]
+        self.response = resp
+        self.transfer_verify()
         return resp
 
     def transfer_recurring_with_dispatch_strategy(
@@ -133,6 +133,8 @@ class Transfers:
         transfer_factor="1",
         transfer_number_of_recurrences=None,
         reward_market_list=None,
+        asset_for_metric=None,
+        failure_expected=False,
     ):
         if transfer_number_of_recurrences is not None:
             transfer_end_epoch = transfer_start_epoch + transfer_number_of_recurrences
@@ -162,30 +164,51 @@ class Transfers:
                 end_epoch=transfer_end_epoch,
                 factor=transfer_factor,
                 dispatch_strategy=vega_pb2.DispatchStrategy(
-                    asset_for_metric=self.context["AssetID"], metric=metric_type, markets=reward_market_list
+                    asset_for_metric=asset_for_metric, metric=metric_type, markets=reward_market_list
                 ),
             ),
         )
         resp = self.submit_transfer(transfer_req=transfer_req)
-        assert "txHash" in resp
-        self.tx_hash = resp["txHash"]
-        search_list = [
-            f'"from":"{self.context["pubkeys"][self.transfer_from_account]}"',
-            f'"to":"{self.transfer_to_account}',
-            f'"toAccountType":"{self.transfer_to_account_type}',
-            f'"asset":"{self.transfer_asset}',
-            f'"status":"STATUS_PENDING',
-            f'"amount":"{self.transfer_amount}',
-            f'txHash":"{self.tx_hash}',
-        ]
-        if self.transfer_start_epoch:
-            search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
+        self.response = resp
+        if not failure_expected:
+            self.transfer_verify()
+        else:
+            assert "txHash" not in self.response, f"Expected transfer failure but found txHash {self.response}"
+        return resp
+
+    def transfer_verify(self, status=None, txHash=None):
+        logging.info(f"Scanning for Transfer event")
+        assert "txHash" in self.response
+        self.tx_hash = self.response["txHash"]
+        if txHash is not None:
+            search_list = [txHash]
+        else:
+            if status is not None:
+                search_status = status
+            else:
+                search_status = "STATUS_PENDING"
+            search_list = [
+                f'"from":"{self.context["pubkeys"][self.transfer_submitter]}"',
+                f'"to":"{self.transfer_to_account}',
+                f'"toAccountType":"{self.transfer_to_account_type}',
+                f'"asset":"{self.transfer_asset}',
+                f'"status":"{search_status}',
+                f'"amount":"{self.transfer_amount}',
+                f'txHash":"{self.tx_hash}',
+            ]
+            if self.transfer_start_epoch:
+                search_list.append('"recurring":{"startEpoch":"' + f"{self.transfer_start_epoch}")
         transfer_events = utils.scan_events(
             busEventTypeDict.get("Transfer")["Name"],
             search_list=search_list,
+            rows_reqd=1,
         )
-        assert len(transfer_events) == 1
-        return resp
+        if len(transfer_events) == 0:
+            assert len(transfer_events) > 0, f"no transfer events found for {search_list=}"
+        if len(transfer_events) > 1:
+            raise AssertionError(f"Expected only STATUS_PENDING transfer event - found {transfer_events}")
+        self.transfer_id = json.loads(transfer_events[0])["transfer"]["id"]
+        logging.info(f"Transfer STATUS_PENDING event found")
 
     def transfer_cancel(self, transfer_id=None):
         if transfer_id is None:
@@ -199,17 +222,17 @@ class Transfers:
             "transfer": MessageToDict(transfer_req, including_default_value_fields=True),
         }
         logging.info(f"Wallet Transfer Req is {req}")
-        logging.info(f"Transfer From Trader is {self.transfer_from_account}")
+        logging.info(f"Submitter is {self.transfer_submitter} {self.context['pubkeys'][self.transfer_submitter]}")
         if different_keys:
             wallet_response = walletsMod.wallet_sign_submit_txn_v2_same_trader_different_pubkey(
-                self.context, self.transfer_from_account, req
+                self.context, self.transfer_submitter, req
             )
         elif different_traders:
             wallet_response = walletsMod.wallet_sign_submit_txn_v2_different_trader_different_pubkey(
-                self.context, self.transfer_from_account, req
+                self.context, self.transfer_submitter, req
             )
         else:
-            wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
+            wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_submitter, req)
 
         if "txHash" in wallet_response:
             self.txHash = wallet_response["txHash"]
@@ -224,8 +247,8 @@ class Transfers:
             "cancelTransfer": MessageToDict(transfer_req, including_default_value_fields=True),
         }
         logging.info(f"Wallet Transfer Req is {req}")
-        logging.info(f"Transfer From Trader is {self.transfer_from_account}")
-        wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_from_account, req)
+        logging.info(f"Submitter {self.transfer_submitter}")
+        wallet_response = walletsMod.wallet_sign_submit_txn_v2(self.context, self.transfer_submitter, req)
         if "txHash" in wallet_response:
             self.txHash = wallet_response["txHash"]
         else:
@@ -233,8 +256,20 @@ class Transfers:
         return wallet_response
 
     def check_account_balance_from_events(
-        self, event_type=None, max_wait=10, market_id=None, account_type=None, balance=None, asset_id=None
+        self,
+        event_type=None,
+        max_wait=10,
+        market_id=None,
+        account_type=None,
+        balance=None,
+        asset_id=None,
+        add_precision=False,
     ):
+        if add_precision:
+            str_balance = str(astsMod.scale_to_asset_decimal_places(asset=asset_id, amount=int(balance)))
+        else:
+            str_balance = str(balance)
+
         str_balance = str(balance)
         if market_id is None:
             search_list = [account_type, str_balance, asset_id]
@@ -265,7 +300,7 @@ class Transfers:
         amount = astsMod.scale_to_asset_decimal_places(asset=asset_id, amount=amount)
         self.transfer_amount = int(part / total_parts * amount)
 
-    def transfer_to_reward_account(self, reward_market_list=None):
+    def transfer_to_reward_account(self, reward_market_list=None, asset_for_metric=None, failure_expected=False):
         self.transfer_amount = astsMod.scale_to_asset_decimal_places(
             asset=self.transfer_asset, amount=self.transfer_amount
         )
@@ -281,15 +316,23 @@ class Transfers:
                 asset_id=self.transfer_asset,
             )
         else:
-            # ensure we roll to a new epoch before every recurring test where we get the start and end
-            utils.pause_until_new_epoch()
-            epoch = networkMod.getEpochData()
-            start_epoch = epoch.epoch.seq
+            if asset_for_metric is None:
+                asset_for_metric = self.context["AssetID"]
+
+            epoch_data = networkMod.getEpochData()
+            reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+            logging.info(f"{reward_epoch_expiry_time - time.time()}s left until epoch expires")
+            if reward_epoch_expiry_time - time.time() < 5:
+                logging.info(f"Less than 5s left so we pause until new epoch to submit transfer in new epoch")
+                utils.pause_until_new_epoch()
+            curr_epoch = networkMod.getEpochData().epoch.seq
             self.transfer_recurring_with_dispatch_strategy(
-                transfer_start_epoch=start_epoch,
+                transfer_start_epoch=curr_epoch,
                 transfer_number_of_recurrences=3,
                 transfer_factor="1",
                 reward_market_list=reward_market_list,
+                asset_for_metric=asset_for_metric,
+                failure_expected=failure_expected,
             )
 
 

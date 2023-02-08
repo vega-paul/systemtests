@@ -194,7 +194,7 @@ EOT
 		"market.value.windowLength": "60s",
 		"network.validators.tendermint.number": "5",
 		"network.validators.multisig.numberOfSigners": "5",
-		"snapshot.interval.length": "52",
+		"snapshot.interval.length": "22",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",

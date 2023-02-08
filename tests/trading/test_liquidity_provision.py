@@ -13,10 +13,21 @@ import settings
 
 @pytest.fixture(autouse=True)
 def setup(context):
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
+        valChange="0.3",
+    )
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
     governMod.market(context, create_new=True)
     settings.context = context
+    yield
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
+        valChange="0.3",
+    )
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -31,9 +42,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 @pytest.mark.liquidity
 @pytest.mark.full
-def test_NewLargeShapesProportions(
-    context,
-):
+def test_NewLargeShapesProportions(context):
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
@@ -71,7 +80,7 @@ def test_NewLargeShapesProportions(
         fee="0.2",
         buyshape=buy_shape,
         sellshape=sell_shape,
-        ref=utils.stringRand(10),
+        ref="rejected_due_to_fee",
     )
 
     assert result.get("txHash") != ""
@@ -963,12 +972,11 @@ def test_max_fee_factor(
     )
 
     assert result.get("txHash") != ""
-
+    lp_party_order = marketsTrading.GetLiqProvOrders(
+        context, marketId=market, partyId=ruser2, max_wait=20, expected_count=1
+    )
+    assert lp_party_order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_REJECTED"
     ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key2, only_first=False, expected_events=0)
-
-    lp_pre = marketsTrading.GetLiqProvOrders(context, partyId=ruser2, marketId=market)
-    assert len(lp_pre["liquidityProvisions"]["edges"]) == 1
-    assert lp_pre["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_REJECTED"
 
     #########################################################
     #       Check new order on the limit is fine            #
@@ -1537,17 +1545,12 @@ def test_lp_buy_shape_limits(
     lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=0)
     assert lp_ob_orders is None
 
-    # check that the number of LPs in the market has increased from before
-    # This is because although the LP in invalid , the LP orders are created
+    # check that the number of LPs in the market remains 2
+    # the active LP and the rejected attempt with the invalid shape
     all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    assert (
-        len([node.get("node").get("partyId") for node in all_lp_for_market.get("liquidityProvisions").get("edges")])
-        == 2
-    )
-    # Check and ensure that the LP provision from above has been REJECTED
-    for node in all_lp_for_market.get("liquidityProvisions").get("edges"):
-        if node.get("node").get("partyId") == pub_key:
-            assert node.get("node").get("status") == "STATUS_REJECTED"
+    assert sorted(
+        [node.get("node").get("status") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]
+    ) == ["STATUS_ACTIVE", "STATUS_REJECTED"]
 
     # now submit a valid shape
     buy_shape = buy_shape[:-1]
@@ -1566,12 +1569,11 @@ def test_lp_buy_shape_limits(
     lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=6)
     assert len(lp_ob_orders) == 6
 
-    # we expect to have now 2 LPs in the market + 1 LP which is REJECTED
+    # we expect to have now 2 LPs in the market + previous rejected
     all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    assert (
-        len([node.get("node").get("partyId") for node in all_lp_for_market.get("liquidityProvisions").get("edges")])
-        == 3
-    )
+    assert sorted(
+        [node.get("node").get("status") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]
+    ) == ["STATUS_ACTIVE", "STATUS_ACTIVE", "STATUS_REJECTED"]
 
     # increase the max to 4
     governMod.param_change(context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="4")
@@ -1601,12 +1603,11 @@ def test_lp_buy_shape_limits(
     )
     assert len(lp_ob_orders) == 7  # 4 buys 3 sells
 
-    # we expect to have LPs from 3 parties now + 1 LP which is REJECTED
+    # we expect to have LPs from 3 parties now + rejected
     all_lp_for_market = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    assert (
-        len([node.get("node").get("partyId") for node in all_lp_for_market.get("liquidityProvisions").get("edges")])
-        == 4
-    )
+    assert sorted(
+        [node.get("node").get("status") for node in all_lp_for_market.get("liquidityProvisions").get("edges")]
+    ) == ["STATUS_ACTIVE", "STATUS_ACTIVE", "STATUS_ACTIVE", "STATUS_REJECTED"]
 
     # decrease the max to 2
     governMod.param_change(context, keyChange="market.liquidityProvision.shapes.maxSize", valChange="2")

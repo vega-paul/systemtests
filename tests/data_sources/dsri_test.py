@@ -25,7 +25,7 @@ def dsri_proposer(
     dsri_available_stakeholders,
 ):
     prop = dsri_available_stakeholders[0][0]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset="AssetID")
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset="AssetID")
     return prop
 
 
@@ -195,7 +195,7 @@ def test_update_oracle_type_and_check_outdated_oracle_keys_dont_apply(
     # wait for the first 10/20 seconds to make sure termination failed
     if time_delta > 0:
         with pytest.raises(AssertionError):
-            marketsTrading.wait_for_market_terminated(_market.id)
+            marketsTrading.wait_for_market_terminated(_market.id, timeout=10)
 
     # now wait the second 10/20 more seconds for termination by vega time of the market
     marketsTrading.wait_for_market_terminated(_market.id, timeout=20)

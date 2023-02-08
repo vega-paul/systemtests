@@ -1,11 +1,6 @@
 import math
-import random
-import sys
 import time
 import pytest
-import grpc
-import json
-from decimal import *
 
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
@@ -15,11 +10,8 @@ from settings import *
 from modules.utils import utils
 from modules.govMod import governMod
 from google.protobuf.empty_pb2 import Empty
-from google.protobuf.json_format import MessageToDict
-from data_node.api.v2 import trading_data_pb2 as trd_v2
 from modules.vegacapsule.network import Network
-from modules.vegacapsule import vega_commands, network
-from modules.acctsMod.accountsMod import list_accounts
+from modules.vegacapsule import network
 from modules.apiMod.apiMod import get_api
 
 api = get_api()
@@ -59,7 +51,7 @@ def validator_rewards_setup(context):
 
 
 @pytest.mark.network_infra
-@pytest.mark.trading_rewards
+@pytest.mark.trading_network_infra_rewards
 def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_generator, market):
     """
     Test to satisfy Acceptance Criteria
@@ -72,21 +64,21 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     """
     # First set the networkMod params
     # Reset networkMod param to something reasonable
-    # networkMod.all_nodes_self_delegate(context, tokens=10)
 
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
     logging.info(f"Starting reward balance {current_balance=}")
     mvs = int(networkMod.get_network_param("reward.staking.delegation.minimumValidatorStake").network_parameter.value)
-    node_details = networkMod.get_node_details()
     tokens_above_min_validator_stake = 3.45
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+
+    node_details = networkMod.get_node_details()
+
     for n in node_details:
         # undelegate the self delegated
         n_staked_total = int(n["stakedByOperator"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
-        # Delegate pre-determined nuber of tokens to each node
+        assert n_staked_total == 0, f"Found a 'stakedByOperator' balance for {n} expected 0"
         networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # set an appropriate reward split
@@ -97,7 +89,7 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     # spin up and announce three new nodes and make them ersatz
     logging.info(f"ersatz validator setup...")
     node_generator = new_node_generator
-    utils.reset_epoch(context, epoch_len="80s")
+    utils.reset_epoch(context, epoch_len="30s")
 
     # spin up and announce a new node and make it ersatz
     for node_no in range(1, 2):
@@ -111,6 +103,7 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     utils.wait_for_node_types(5, 1, 0)
 
     epoch_seq = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
 
     logging.info(f"pre funding global epoch {epoch_seq}")
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=33)
@@ -177,17 +170,20 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     market_threshold1 = marketsTrading.calculate_market_threshold_value(market_id=market)
     assert market_cumulative_trade_volume1 > market_threshold1
     logging.info(f"{market_cumulative_trade_volume1=} > {market_threshold1=}")
-
+    rewards_epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
     logging.info(f"post roll epoch {networkMod.getEpochData().epoch.seq}")
-    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
-    logging.info(f"List of trades for {market=} is {market_trades}")
+    market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
+    logging.info(f"List of trades for {market=} is {market_trades1}")
 
     # epoch_seq_orders = networkMod.getEpochData().epoch.seq
     # Each validator and delegator receives appropriate share of the 100000
     # Iterate through the node details and ensure reward payouts are made
     rewardMod.verify_validator_staking_pos_rewards(
-        epoch=epoch_seq, transfer_asset=vega_asset_id, global_reward_bal=reward_bal, trades=market_trades
+        epoch=rewards_epoch_seq,
+        transfer_asset=vega_asset_id,
+        transfer_amnt=[],
+        global_reward_bal=reward_bal,
     )
 
 
@@ -206,18 +202,15 @@ def test_rewards_minimum_validator_stake(context):
     scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
     assert scaled_token > min_validator_stake
 
+    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
+
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+
     # First get Node details
     node_details = networkMod.get_node_details()
-
-    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
-    for n in node_details:
-        # undelegate the self delegated
-        n_staked_total = int(n["stakedByOperator"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
-        # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # Now that the delegations are done , wait for a fresh epoch
     # for the delegations to be updated
@@ -314,23 +307,21 @@ def test_rewards_validator_delegation_share(context):
     token = network.Token()
     scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
 
+    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
+
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+
     # First get Node details
     node_details = networkMod.get_node_details()
-
-    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
-    for n in node_details:
-        n_staked_total = int(n["stakedByOperator"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
-        # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
 
     # Make sure there are delegations from users
     tokens_to_delegate = str(1500000000000000000)
     i = 0
     for n in node_details:
-        networkMod.Delegate_Submission(
+        networkMod.submit_delegation_trx(
             context=context, node_id=n["id"], trader=context["rewards_trader"][i][0], amount=tokens_to_delegate
         )
         i += 1
@@ -561,7 +552,12 @@ def test_rewards_five_validator_tm_ersatz_pending(context, require_five_nodes):
     for n in node_details:
         if int(n["stakedByOperator"]) == 0:
             to_delegate = int(networkMod.return_network_param("spam.protection.delegation.min.tokens"))
-            networkMod.self_delegate(context, n["id"], to_delegate)
+            networkMod.self_delegate(
+                context,
+                node_id=n["id"],
+                tokens_to_stake=to_delegate,
+                already_scaled=True,
+            )
 
     # Get the number of signers on the multisig contract
     node = Network.get_node(node_details[0]["id"])
@@ -675,19 +671,16 @@ def test_rewards_five_validator_no_multisig_for_ersatz(context, require_five_nod
     token = network.Token()
     scaled_token = token.erc20_token_formatter(fixed=tokens_above_min_validator_stake)
 
+    # ensure clean slate, no total delegations and nothing on the staking bridge
+    networkMod.undelegate_all_existing_parties(context)
+    networkMod.all_nodes_undelegate()
+    networkMod.all_nodes_remove_self_stake()
+    networkMod.all_nodes_self_delegate(context, tokens=tokens_above_min_validator_stake)
+
+    # Get the number of signers on the multisig contract
     # First get Node details
     node_details = networkMod.get_node_details()
 
-    # Iterate through the node details and ensure same number of tokens are delegated to all nodes
-    for n in node_details:
-        n_staked_total = int(n["stakedByOperator"])
-        if n_staked_total > 0:
-            # Un delegate all the tokens from the node
-            networkMod.self_undelegate(context, n["id"], n_staked_total, already_scaled=True)
-        # Delegate pre-determined nuber of tokens to each node
-        networkMod.self_delegate(context, n["id"], tokens_above_min_validator_stake)
-
-    # Get the number of signers on the multisig contract
     node = Network.get_node(node_details[0]["id"])
     multisig_valid_signers = network.MultiSigControlContract.get_valid_signer_count()
 
@@ -1065,11 +1058,13 @@ def get_validator_score(node_details, node_id, totalStake, minVal, numVall, comp
 
 
 def submit_delegation(context, delegated_tokens, node_id, stake_holder):
-    resp = networkMod.Delegate_Submission(context, node_id, stake_holder, str(delegated_tokens).encode("utf-8"))
+    resp, epoch = networkMod.submit_delegation_trx(
+        context, node_id, stake_holder, str(delegated_tokens).encode("utf-8")
+    )
     if "errors" in resp:
         return False
     pk = context["pubkeys"][stake_holder]
-    logging.info(f"{pk} Delegated {delegated_tokens} to node {node_id}")
+    logging.info(f"{pk} Delegated {delegated_tokens} to {node_id=} {epoch=}")
     return
 
 
@@ -1093,7 +1088,7 @@ def undelegate_all_delegator_delegations(context=None, amount=None):
     i = 0
     for n in node_details:
         n_staked_by_delegator = int(n["stakedByDelegates"])
-        networkMod.undelegate_Submission(
+        networkMod.submit_undelegation_trx(
             context=context, node_id=n["id"], trader=context["rewards_trader"][i][0], amount=amount
         )
         i += 1

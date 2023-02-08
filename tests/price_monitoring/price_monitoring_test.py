@@ -235,30 +235,22 @@ def test_change_of_priceMonitoringParameters(context, proposer, asset, lambda_va
     # update market with negative horizon, 0032-PRIM-015
     logging.info(f"Market to be updated is {_market.id}")
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers4)
-    with pytest.raises(
-        AssertionError,
-        match="must be positive",
-    ):
-        updated_market.propose(proposer)
+    updated_market.propose(proposer, wallet_exception_expected=True)
+    assert "must be positive" in updated_market.wallet_response
 
     # update market with non-positive auction extension results in an error. 0032-PRIM-017
     logging.info(f"Market to be updated is {_market.id}")
     updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers6)
-    with pytest.raises(
-        AssertionError,
-        match="must be positive",
-    ):
-        updated_market.propose(proposer)
+    updated_market.propose(proposer, wallet_exception_expected=True)
+    assert "must be positive" in updated_market.wallet_response
 
+    # https://github.com/vegaprotocol/system-tests/issues/1715
     # update market with a probability outside the range [0.9,1) results in an error. 0032-PRIM-016
     # raise a bug, currently the range is implemented as 0 and 1
-    logging.info(f"Market to be updated is {_market.id}")
-    updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers5)
-    with pytest.raises(
-        AssertionError,
-        match="should be between 0.9 and 1",
-    ):
-        updated_market.propose(proposer)
+    # logging.info(f"Market to be updated is {_market.id}")
+    # updated_market = governMod.UpdateMarket(context, _market.id, proposer, price_mon_triggers=triggers5)
+    # updated_market.propose(proposer, wallet_exception_expected=True)
+    # assert "should be between 0.9 and 1" in updated_market.wallet_response
 
 
 @pytest.mark.full
