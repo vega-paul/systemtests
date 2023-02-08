@@ -106,8 +106,8 @@ class WalletClientV2(object):
         logging.info(f"finding long-lived api-token for: {wallet_name}")
         output = self.__call_cli(cmd)
         if output.returncode != 0:
-            logging.info(f"error: {output.stderr}")
-            assert False, f"failed to list api tokens for {wallet_name} via CLI"
+            logging.info(f"failed to check if long-lived token exists: {output.stderr}")
+            assert False, f"failed to list api tokens for {wallet_name} via CLI {output.stderr}"
 
         jout = json.loads(output.stdout)
         for data in jout["tokens"]:
@@ -117,6 +117,23 @@ class WalletClientV2(object):
 
         logging.info("did not find an api-token")
         return None
+
+    def _wait_for_token_loaded(self, wallet_name, max_time=5):
+        """
+        The wallet service has a file-system watcher that checks for new API tokens being
+        created and updates the service's view. Under lots of parallelisation it can take
+        time for the wallet to have a chance to lock and update. So we gently try to list-keys
+        using the new token until it lets us
+        """
+        self.login(wallet_name, "")  # passphrase doesn't matter, its a v1-ism
+        now = time.time()
+        while time.time() < now + max_time:
+            r = self.listkeys()
+            if r.status_code == 200:
+                logging.info(f"api key {self.token} for wallet {wallet_name} loaded by service")
+                return
+            time.sleep(0.1)
+        assert False, f"wallet service never loaded {self.token} for wallet {wallet_name}"
 
     def _create_api_token(self, wallet_name):
         logging.info(f"creating api-token for wallet: {wallet_name}")
@@ -150,6 +167,8 @@ class WalletClientV2(object):
         jout = json.loads(output.stdout)
         WalletClientV2._tokens[wallet_name] = jout["token"]
         logging.info(f"created api-token: {jout['token']} {wallet_name}")
+
+        self._wait_for_token_loaded(wallet_name)
 
     def login(self, walletname: str, passphrase: str) -> requests.Response:
         logging.info(f"logging in to: {walletname}")
@@ -204,7 +223,7 @@ class WalletClientV2(object):
         r = self._request(data)
 
         if r.status_code != 200:
-            logging.info(f"failed: {r.json()}")
+            logging.info(f"list keys failed: {r.json()}")
             return r
 
         # make it look like a V1 response while we're in the state where we are using both
@@ -253,8 +272,9 @@ class WalletClientV2(object):
         if output.returncode == 0:
             key = json.loads(output.stdout)["publicKey"]
             logging.info(f"generated: {key}")
+            return key
 
-        assert False, f"failed to create key for wallet {wallet_name} via CLI: {output.stderr}"
+        assert False, f"failed to create key for wallet {wallet_name} via CLI: {output.stderr} {output.stdout}"
 
     def signtx(self, req, pubKey) -> requests.Response:
         """
@@ -312,6 +332,7 @@ class WalletClientV2(object):
         pubKey must be a hex-encoded string.
         """
 
+        pubKey = req["pubKey"]
         # the V2 api request input does not need the propagate or pubkey fields
         # so we copy the dict and remove them
         cpy = copy.deepcopy(req)
@@ -346,10 +367,6 @@ class WalletClientV2(object):
         logging.info(f"response: {r.json()}")
 
         if r.json().get("error"):
-            # it won't look exactly like the V1 error but it'll be close?
-            payload = r.json()
-            payload["errors"] = payload["error"]["message"] + ":" + payload["error"]["data"]
-            r._content = str.encode(json.dumps(payload))
             return r
 
         # make it look like the old response

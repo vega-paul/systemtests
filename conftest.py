@@ -318,12 +318,12 @@ def all_test_setup_teardown(request, context):
     request.node.failed = False
     last_log_lines = get_last_log_lines()
 
-    set_wallet_v2 = False
-    if request.node.get_closest_marker("wallet_v2"):
-        logging.info("test is using V2 wallet")
-        # put in the context that we want to use V2
-        set_wallet_v2 = True
-        context["use_wallet_v2"] = True
+    restore_wallet_version = False
+    if request.node.get_closest_marker("wallet_v1"):
+        logging.info("test is using V1 wallet")
+        # put in the context that we want to use V1
+        restore_wallet_version = True
+        context["use_wallet_v1"] = True
 
     yield
     test_start_time = time.time()
@@ -332,9 +332,9 @@ def all_test_setup_teardown(request, context):
     logging.info(st_start)
     logging.info("*" * len(st_start))
 
-    if set_wallet_v2:
-        logging.info("switching back to V1 wallet")
-        context["use_wallet_v2"] = False
+    if restore_wallet_version:
+        logging.info("switching back to V2 wallet")
+        context["use_wallet_v1"] = False
         # put in the context that we want to use V1 again
 
     if request.node.failed:

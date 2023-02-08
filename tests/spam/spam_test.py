@@ -16,6 +16,7 @@ from decorators import timefunc
 import random
 import base64
 
+pytestmark = pytest.mark.wallet_v1
 
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
 

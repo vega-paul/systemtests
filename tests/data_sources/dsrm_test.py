@@ -260,6 +260,7 @@ def test_oracles_can_be_signed_with_multiple_keys(
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
     """
     0045-DSRC-013

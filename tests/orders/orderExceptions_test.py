@@ -12,6 +12,8 @@ from modules.walletMod import walletsMod
 from settings import *
 
 
+pytestmark = pytest.mark.wallet_v1
+
 traders = []
 for n in range(8):
     traders.append(utils.stringRand(10))

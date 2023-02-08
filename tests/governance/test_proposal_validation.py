@@ -219,6 +219,7 @@ def test_vote_twice_y_same_user(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_vote_y_tainted_key(context):
     """
     Votes Yes on an Open New proposal,
@@ -243,6 +244,7 @@ def test_vote_y_tainted_key(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_proposal_vote_y_taintKey(context):
     """
     Votes Yes on an Open New proposal,
@@ -320,6 +322,7 @@ def test_vote_add_stake_before_vote_close(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_vote_yn_No_funds_proposal(context):
     """
     New proposal has 1 Yes Vote and 1 No Vote.
@@ -356,6 +359,7 @@ def test_vote_yn_No_funds_proposal(context):
 
 
 @pytest.mark.npnew
+@pytest.mark.wallet_v1
 def test_InvalidEnactTime(context):
     """
     Submits New proposal where closingTime is
@@ -401,6 +405,7 @@ def test_InvalidAuctionDuration(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_Vote_No_Stake_OpenProposal(context):
     """
     PartyId with no stake votes No and Yes on an Open New proposal.
@@ -433,6 +438,7 @@ def test_Vote_No_Stake_OpenProposal(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_Vote_No_Stake_AddFunds(context):
     """
     PartyId with no stake votes No on an Open New proposal.
@@ -513,6 +519,7 @@ def test_ProposeMarketWithdrawTokens(context, fix_staking_bridge_instance):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_VoteInvalidProposalID(context):
     """
     Vote is submitted on non-existing Proposal Id.
@@ -1205,6 +1212,7 @@ def test_erc20_asset_vote_y_under_min_tokens(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_erc20_asset_InvalidEnactTime(context):
     """
     Submits New erc20 asset proposal where closingTime is
@@ -1239,6 +1247,7 @@ def test_erc20_asset_InvalidEnactTime(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_erc20_close_time_too_soon(context):
     """
     New erc20 asset proposal has Closed time to close to
