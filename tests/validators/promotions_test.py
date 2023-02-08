@@ -739,9 +739,11 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for idx, node in enumerate(node_details)
     ]
 
+    utils.wait_for_node_types(5, 3, 0)
+
     # Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     assert [
         node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
-    utils.wait_for_node_types(5, 3, 0)
+
