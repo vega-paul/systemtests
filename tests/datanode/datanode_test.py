@@ -833,6 +833,9 @@ def test_datanode_start_stop_restart_from_network_history(context):
     # Now start the datanode and let both the nodes run for some time , then check if they are in sync
     restored_datanode.start(snapshot="local")
 
+    # Wait for the datanode to start up properly
+    networkMod.wait_for_datanode(datanode=restored_datanode)
+
     # Wait for another history segment to be produced
     utils.pause_for_n_blocks(dehistory_snapshot_interval)
 
