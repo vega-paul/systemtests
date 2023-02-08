@@ -745,5 +745,3 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     assert [
         node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
-
-
