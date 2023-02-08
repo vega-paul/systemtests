@@ -3226,7 +3226,7 @@ def test_updating_the_network_parameter_rewards_marketCreationQuantumMultiple(co
 @pytest.mark.full
 @pytest.mark.graphql_frontend_queries
 @pytest.mark.dehistory
-def test_graphql_queries(context):
+def test_graphql_queries(context, market, traders):
     # Create a new data node from dehistory using latest segment and let it begin processing new blocks
     new_dehistory_datanode = networkMod.add_datanode(
         context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
@@ -3254,7 +3254,7 @@ def test_graphql_queries(context):
         size=1,
         price=960,
         side="Buy",
-        trader=context["trader"][0][0],
+        trader=context["traders"][0],
         tforce="GTC",
     )
     context["order_id"] = ord_id_buy
