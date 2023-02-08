@@ -691,10 +691,6 @@ def test_datanode_data_retention_policies(context):
     # Manually trigger the database data retention job to run
     utils.trigger_database_data_retention_job(datanode_index=datanode_lite.get_index())
 
-    # Wait for maybe 30 secs to make sure the retention job has completed running
-    # TODO: Added for troubleshooting , remove once done
-    time.sleep(30)
-
     # Now check if the data has been deleted form the history tables
     utils.check_datanode_history_tables_row_count(
         golden_dn_index=golden_datanode_index, restored_dn_index=datanode_lite.get_index(), zero_row_count=True
