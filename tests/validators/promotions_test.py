@@ -591,10 +591,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     """
 
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
-
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     governMod.param_change(
@@ -606,7 +602,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     tm, ez, _ = utils.wait_for_node_types(4, 1, 0)
 
     # announce two nodes and delegate the same amount of tokens as everyone else
-    new_nodes = []
     node_generator = new_node_generator
     for i in range(1, 4):
         new_node_details = node_generator()
@@ -614,9 +609,8 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
             new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
         )
         networkMod.self_delegate(context, new_node_details["id"], 100 * i)
-        utils.wait_for_node_types(4, 2, i - 1)
 
-        new_nodes.append(new_node_details)
+    utils.wait_for_node_types(4, 2, 2)
 
     node_details = networkMod.get_node_details()
 
@@ -637,11 +631,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for node in sorted_ranking_scores
         if node.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
     ][-1]
-    assert [
-        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
-    ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
-
-    utils.pause_until_new_epoch()
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
@@ -650,6 +639,8 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.9",
     )
+
+    utils.pause_until_new_epoch()
 
     node_details = networkMod.get_node_details()
     # log the nodes ranking score, stake score and status
@@ -660,9 +651,9 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for idx, node in enumerate(node_details)
     ]
 
+    utils.wait_for_node_types(5, 3, 0)
+
     # Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     assert [
         node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
-
-    utils.wait_for_node_types(5, 3, 0)

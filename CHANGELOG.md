@@ -211,3 +211,4 @@
 - [1757](https://github.com/vegaprotocol/system-tests/pull/1757) - Additional test for `0069-VCBS-052`
 - [1760](https://github.com/vegaprotocol/system-tests/pull/1760) - Upgrade black linter through poetry
 - [1771](https://github.com/vegaprotocol/system-tests/pull/1771) - Test for `0069-VCBS-058`
+- [1773](https://github.com/vegaprotocol/system-tests/pull/1773) - Test for `0069-VCBS-054`
