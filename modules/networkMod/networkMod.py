@@ -2448,7 +2448,15 @@ def update_datanode_configs(datanode=None, to_segment=None, fetch_timeout=None, 
     datanode.write_datanode_config(new_cfg=dehistory_datanode_config)
 
 
-def wait_for_datanode_to_start(datanode_home=None, wait=360, expect_failure=False, failure_message=None):
+def update_datanode_data_retention_config_value(datanode=None, retention_period="standard"):
+    datanode_config = datanode.read_datanode_config()
+    datanode_config["SQLStore"]["DisableMinRetentionPolicyCheckForUseInSysTestsOnly"] = True
+    datanode_config["SQLStore"]["RetentionPeriod"] = retention_period
+    # Save the config change
+    datanode.write_datanode_config(new_cfg=datanode_config)
+
+
+def wait_for_datanode_to_start(datanode_home=None, wait=180, expect_failure=False, failure_message=None):
     now = time.time()
     while time.time() <= now + wait:
         try:
@@ -2627,18 +2635,29 @@ def get_history_segments_of_all_datanodes():
         logging.info(f"DeHistory Segments of datanode {n.get_name()} are {history_segments}")
 
 
-def add_datanode(context, datanode_start_block=None, core_node_start_block=None):
+def add_datanode(
+    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+):
     logging.info("Calling create datanode 5 times")
     datanode = add_and_wait_for_datanode(
-        context=context, datanode_start_block=datanode_start_block, core_node_start_block=core_node_start_block
+        context=context,
+        datanode_start_block=datanode_start_block,
+        core_node_start_block=core_node_start_block,
+        datanode_type=datanode_type,
+        retention_period=retention_period,
     )
     return datanode
 
 
-def add_and_wait_for_datanode(context, datanode_start_block=None, core_node_start_block=None):
+def add_and_wait_for_datanode(
+    context, datanode_start_block=None, core_node_start_block=None, datanode_type=None, retention_period="1 day"
+):
     for i in range(5):
         logging.info(f"Attempting adding and starting datanode - {i}")
         datanode = Network.add_node(mode="full")
+        if datanode_type is not None:
+            update_datanode_data_retention_config_value(datanode=datanode, retention_period=retention_period)
+
         # Set the dehistory configs
         if datanode_start_block == "FROM_LATEST":
             update_datanode_configs(datanode=datanode)
