@@ -24,8 +24,13 @@ def wait_for_lpo_status_active(context, party_id, market_id, timeout=10):
     now = time.time()
     while time.time() < now + timeout:
         try:
-            order = marketsTrading.GetLiqProvOrders(context, partyId=party_id, marketId=market_id)
-            assert order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+            order = marketsTrading.GetLiqProvOrders(
+                context, partyId=party_id, marketId=market_id
+            )
+            assert (
+                order["liquidityProvisions"]["edges"][0]["node"]["status"]
+                == "STATUS_ACTIVE"
+            )
             return
         except:
             time.sleep(1)
@@ -59,17 +64,25 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     must respect the new amount and those not meeting the new minimum will be rejected.
     """
     # retrieve the current quantum and multiplier and calculate the minimum LP stake
-    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
+    settlement_asset_quantum = int(
+        astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"]
+    )
 
     min_lp_quantum_multiple = int(
-        networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
+        networkMod.return_network_param(
+            "market.liquidityProvision.minLpStakeQuantumMultiple"
+        )
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
     # create a market in auction mode with no liquidity
     market = governMod.Market(context, proposer)
     market.propose(proposer)
     ordersMod.reset_market(
-        context, market.id, state_reqd="TRADING_MODE_MONITORING_AUCTION", submit_liquidity=False, keep_orders=True
+        context,
+        market.id,
+        state_reqd="TRADING_MODE_MONITORING_AUCTION",
+        submit_liquidity=False,
+        keep_orders=True,
     )
 
     # create two liquidity providers
@@ -107,9 +120,15 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True)
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    ordersMod.reset_market(
+        context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True
+    )
+    lp_orders_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[0], marketId=market.id
+    )
+    lp_orders_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
@@ -121,9 +140,13 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         quantum_increase_factor * min_lp_quantum_multiple,
     )
     new_min_lp_quantum_multiple = int(
-        networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
+        networkMod.return_network_param(
+            "market.liquidityProvision.minLpStakeQuantumMultiple"
+        )
     )
-    assert new_min_lp_quantum_multiple / min_lp_quantum_multiple == quantum_increase_factor
+    assert (
+        new_min_lp_quantum_multiple / min_lp_quantum_multiple == quantum_increase_factor
+    )
     new_min_lp_stake = settlement_asset_quantum * new_min_lp_quantum_multiple
 
     # create two new liquidity providers
@@ -162,14 +185,22 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     wait_for_lpo_status_active(context, new_lps[1], market.id)
 
     # check that previous LPs remain unchanged
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    lp_orders_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[0], marketId=market.id
+    )
+    lp_orders_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
     # check that new LPs adhere to the raised minimum
-    lp_orders_new_0 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[0], marketId=market.id)
-    lp_orders_new_1 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[1], marketId=market.id)
+    lp_orders_new_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=new_lps[0], marketId=market.id
+    )
+    lp_orders_new_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=new_lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_new_0)
     assert lp_order_is_active(lp_orders_new_1)
 
@@ -199,7 +230,11 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
     # set the distribution time step
     logging.info("changing timestep...")
-    governMod.param_change(context, keyChange="market.liquidity.providers.fee.distributionTimeStep", valChange="60s")
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.providers.fee.distributionTimeStep",
+        valChange="60s",
+    )
     # wait half the step time and add some liquidity
     time.sleep(29)
     # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
@@ -217,10 +252,38 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     # now place some orders to generate trades
     order_profile_dict = [
-        {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Sell", "trader": trd2, "tforce": "GTC"},
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait for next timestep and check balances
@@ -228,10 +291,38 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     # place the same orders again to generate more LP fees
     order_profile_dict = [
-        {"market": market.id, "size": 5, "price": 1000, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1000, "side": "Sell", "trader": trd2, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Buy", "trader": trd1, "tforce": "GTC"},
-        {"market": market.id, "size": 5, "price": 1005, "side": "Sell", "trader": trd2, "tforce": "GTC"},
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
@@ -241,3 +332,174 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     diff1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2 = balance_lp1_upd3 - balance_lp1_upd2
     assert diff2 / diff1 < 2.5
+
+
+@pytest.mark.full
+@pytest.mark.fees
+@pytest.mark.feebalances
+def test_LP_fee(context, proposer):
+    """
+    change of tau.scaling should change probability of trading, hence change LP score and how the LP fees are split between LPs.
+    once tau.scaling is changed, with the same amount of cumulated LP fee should be split differently (0034-PROB-006)
+    this scenario contains 4 steps:
+    1. setup market, make LP commitment, and move the market to condinous trading mode
+    2. setup tau.scaling to 1, place a trade, check LP fees which is split between lp1 and lp2 (fee_lp1_1, fee_lp2_1)
+    3. setup tau.scaling to 100, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
+    4. compare fee_lp1_1 and fee_lp1_2, they should be different
+    """
+    # create a new market
+    market = governMod.Market(context, proposer)
+    market.propose(proposer)
+    ordersMod.reset_market(context, market.id)
+
+    # create two traders and two liquidity providers
+    trd1, trd2, lp1, lp2 = marketsTrading.traders(
+        context,
+        count=4,
+        deposit=True,
+        update_balance=True,
+        new_trader_set=True,
+        trader_type="traders_and_LPs",
+    )
+    balance_lp1 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2 = accountsMod.get_balances(traders=[lp2])[0]
+    # set the distribution time step
+    logging.info("changing timestep...")
+    governMod.param_change(
+        context,
+        keyChange="market.liquidity.providers.fee.distributionTimeStep",
+        valChange="0s",
+    )
+    # wait half the step time and add some liquidity
+    # time.sleep(30)
+    # provide the same amount of liquidity at half the distribution timestep with the second new LP to compare
+    ordersMod.ProvideLiquidity(
+        context,
+        market.id,
+        lp1,
+        commitment=2_000_000,
+        fee=0.005,
+        already_scaled=False,
+        buyshape=[[2, "bestBidPrice", 100]],
+        sellshape=[[13, "bestOfferPrice", 100]],
+    )
+
+    ordersMod.ProvideLiquidity(
+        context,
+        market.id,
+        lp2,
+        commitment=2_000_000,
+        fee=0.005,
+        already_scaled=False,
+        buyshape=[[2, "bestBidPrice", 3]],
+        sellshape=[[13, "bestOfferPrice", 3]],
+    )
+
+    # accountsMod.wait_for_balance_not(balance_lp1, lp1, wait=100)
+    # accountsMod.wait_for_balance_not(balance_lp2, lp2, wait=100)
+
+    balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
+    # now place some orders to generate trades
+
+    governMod.param_change(
+        context, "market.liquidity.probabilityOfTrading.tau.scaling", "1"
+    )
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+    ]
+    time.sleep(10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=100)
+
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # wait for next timestep and check balances
+
+    governMod.param_change(
+        context, "market.liquidity.probabilityOfTrading.tau.scaling", "100"
+    )
+    balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
+    # place the same orders again to generate more LP fees
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1000,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Buy",
+            "trader": trd1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 5,
+            "price": 1005,
+            "side": "Sell",
+            "trader": trd2,
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+    # wait one more timestep and check balances
+    time.sleep(10)
+    balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
+    # calculate differences and measure the proportion
+    diff1_lp1 = balance_lp1_upd2 - balance_lp1_upd1
+    diff2_lp1 = balance_lp1_upd3 - balance_lp1_upd2
+    diff1_lp2 = balance_lp2_upd2 - balance_lp2_upd1
+    diff2_lp2 = balance_lp2_upd3 - balance_lp2_upd2
+    assert diff2_lp1 != diff1_lp1
+    assert diff2_lp2 != diff1_lp2
+
+    logging.info(f"LP1 trading fee after 1st trade is {diff1_lp1}")
+    logging.info(f"LP1 trading fee after 2nd trade is {diff2_lp1}")
+    logging.info(f"LP2 trading fee after 1st trade is {diff1_lp2}")
+    logging.info(f"LP2 trading fee after 2nd trade is {diff2_lp2}")
