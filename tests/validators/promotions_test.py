@@ -702,16 +702,10 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
 
     governMod.param_change(
         context=context,
-        keyChange="reward.staking.delegation.minimumValidatorStake",
-        valChange="0",
-    )
-    governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
-    governMod.param_change(
-        context=context,
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
-        valChange="0.9",
+        valChange="0.5",
     )
-    utils.reset_epoch(context, epoch_len="5s")
+
     node_generator = new_node_generator
 
     for i in range(1, 5):
@@ -723,16 +717,6 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
         )
         networkMod.self_delegate(context, new_node_details["id"], 500)
 
-    _, _, pnodes = utils.wait_for_node_types(5, 4, 0)
-
-    governMod.param_change(
-        context=context,
-        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
-        valChange="0.5",
-    )
-    utils.pause_until_new_epoch()
-
-    logging.info("checking that the ersatz node with lowest score has been demoted to pending")
     _, _, pnodes = utils.wait_for_node_types(5, 2, 2)
 
     governMod.param_change(
@@ -740,8 +724,37 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.9",
     )
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 2 pending validators are promoted to ersatz")
+    _, _, pnodes = utils.wait_for_node_types(5, 4, 0)
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.1",
+    )
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 4 ersatz validators are demoted to pending")
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 4)
 
     utils.pause_until_new_epoch()
 
-    logging.info("checking that the ersatz node are back to 4")
-    utils.wait_for_node_types(5, 4, 0)
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.5",
+    )
+
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 2 pending validators are promoted to ersatz")
+    utils.wait_for_node_types(5, 2, 0)
+
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2")
+    utils.wait_for_node_types(5, 2, 0)
+
+
