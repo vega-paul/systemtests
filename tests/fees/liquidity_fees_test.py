@@ -332,6 +332,8 @@ def test_distribution_time_step_affects_liq_fee(context, proposer):
     diff1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2 = balance_lp1_upd3 - balance_lp1_upd2
     assert diff2 / diff1 < 2.5
+    logging.info(f"LP1 trading fee after 1st trade is {diff1}")
+    logging.info(f"LP1 trading fee after 2nd trade is {diff2}")
 
 
 @pytest.mark.full
@@ -380,8 +382,8 @@ def test_LP_fee(context, proposer):
         commitment=2_000_000,
         fee=0.005,
         already_scaled=False,
-        buyshape=[[2, "bestBidPrice", 100]],
-        sellshape=[[13, "bestOfferPrice", 100]],
+        buyshape=[[100, "bestBidPrice", 10]],
+        sellshape=[[100, "bestOfferPrice", 1]],
     )
 
     ordersMod.ProvideLiquidity(
@@ -391,8 +393,8 @@ def test_LP_fee(context, proposer):
         commitment=2_000_000,
         fee=0.005,
         already_scaled=False,
-        buyshape=[[2, "bestBidPrice", 3]],
-        sellshape=[[13, "bestOfferPrice", 3]],
+        buyshape=[[5, "bestBidPrice", 10]],
+        sellshape=[[5, "bestOfferPrice", 1]],
     )
 
     # accountsMod.wait_for_balance_not(balance_lp1, lp1, wait=100)
