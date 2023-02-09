@@ -657,3 +657,37 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     assert [
         node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_decrease(context, require_five_nodes, new_node_generator):
+    """
+    Number of Ersatz validators decreased (0069-VCBS-054)
+    Setup a network with 5 Tendermint validators, 3 Ersatz Validators (network.validators.ersatz.multipleOfTendermintValidators = 0.5)
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.1
+    Verify that in the following to epoch, all the Ersatz Validators are demoted to pending
+
+    """
+
+    node_generator = new_node_generator
+
+    # spin up and announce three new nodes and make them ersatz
+    for _ in range(0, 3):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 1)
+
+    # wait until we have the configuration we expect
+    utils.pause_until_new_epoch()
+    utils.wait_for_node_types(5, 3, 0)
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.1",
+    )
+    utils.pause_until_new_epoch()
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 3)
