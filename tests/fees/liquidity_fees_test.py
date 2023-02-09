@@ -472,6 +472,8 @@ def test_LP_fee(context, proposer):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
     time.sleep(10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=100)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
     # calculate differences and measure the proportion
