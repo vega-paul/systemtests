@@ -754,7 +754,7 @@ def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generat
 
     utils.pause_until_new_epoch()
 
-    logging.info("Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2")
+    logging.info(
+        "Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2"
+    )
     utils.wait_for_node_types(5, 2, 0)
-
-
