@@ -873,3 +873,29 @@ def datanode_decentralised_load_fetched_history_into_database(node_home, wipe_on
     hist_segment_load_status = output.stdout
     logging.info(f"History segment load for {node_home}: {hist_segment_load_status}")
     return hist_segment_load_status
+
+
+def datanode_vegatools_database_compare(node_home, datanode_url=None):
+    """
+    Compare data node data against core snapshot
+    """
+    snapshot_path = node_home + "/state/node/snapshots/"
+    datanode_url = datanode_url.replace("http://", "")
+    command = [
+        VEGATOOLS_BIN,
+        "difftool",
+        "-s",
+        snapshot_path,
+        "-d",
+        f"{datanode_url}",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    logging.info(f"Datanode data diff output for {node_home}: {output}")
+
+    assert (
+        "Error: mismatch between core and datanode: success=false" not in output.stderr
+    ), f"Error running vegatools difftool for node {output.stderr}"
+    logging.info(f"Datanode data diff status for {node_home}: {output.stdout}")
+    return output.stdout
