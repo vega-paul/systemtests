@@ -41,6 +41,7 @@ USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
+VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
 # Need to know where vega binary lives to be able to use VEGACAPSULE.
 sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
 VEGACAPSULE_NET_ADDR = os.getenv("VEGACAPSULE_NET_ADDR", "")

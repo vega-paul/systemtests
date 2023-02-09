@@ -857,3 +857,34 @@ def test_datanode_start_stop_restart_from_network_history(context):
     networkMod.compare_history_segments_across_nodes(
         source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
     )
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7482")
+@pytest.mark.datanode_core_datadiff
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_compare_restored_datanode_data_against_core(context, market, asset, traders):
+    """
+    Data produced in the core snapshots aligns with the data-node data proving that what is returned by data-node
+    matches core state at any given block height (0076-DANO-004)
+    """
+    # Create a new datanode from block zero
+    datanode_from_block_zero = networkMod.add_datanode(context=context)
+
+    # Create another datanode from the latest network history and core snapshot
+    datanode_from_latest_snapshot = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
+
+    # Now that the two datanodes have been created
+    # stop the core node as vegatools diff tool will only work if the node is stopped to access the snapshot
+    # and then compare the restored datanode data against core by running the vegatools diff command
+    datanode_from_block_zero.stop()
+
+    # Now , run the vegatools diff command
+    restored_datanode_grpc_url = settings.get_restored_datanode_url(
+        datanode_index=datanode_from_latest_snapshot.get_index(), service_type="grpc"
+    )
+    datanode_diff_results = network.vega_commands.datanode_vegatools_database_compare(
+        node_home=datanode_from_block_zero.get_vega_home(), datanode_url=restored_datanode_grpc_url
+    )
