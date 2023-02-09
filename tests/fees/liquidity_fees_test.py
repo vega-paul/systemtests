@@ -397,16 +397,16 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
         },
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
@@ -423,16 +423,16 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
         },
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
@@ -454,16 +454,16 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Buy",
             "trader": trd1,
             "tforce": "GTC",
         },
         {
             "market": market.id,
-            "size": 5,
-            "price": 1000,
+            "size": 2,
+            "price": 976,
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
