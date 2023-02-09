@@ -697,7 +697,15 @@ def test_ersatz_validators_decrease(context, require_five_nodes, new_node_genera
 @pytest.mark.validators
 def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generator):
     """
-    Number of Ersatz validators Erratic (0069-VCBS-055)
+    Number of Ersatz validators Erratic (0069-VCBS-055):
+    Setup a network with 5 Tendermint validators, 2 Ersatz Validators (network.validators.ersatz.multipleOfTendermintValidators = 0.5), and 2 pending validators
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.9
+    Verify that in the next epoch the 2 pending validators are promoted to ersatz
+    Change network.validators.ersatz.multipleOfTendermintValidators to 0.1
+    Verify that in the next epoch the 4 ersatz validators are demoted to pending
+    Two epochs later, change network.validators.ersatz.multipleOfTendermintValidators to 0.5
+    Verify that in the next epoch the 2 pending validators are promoted to ersatz
+    Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2
     """
 
     governMod.param_change(
