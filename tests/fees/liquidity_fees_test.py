@@ -393,6 +393,8 @@ def test_LP_fee(context, proposer):
         buyshape=[[5, "bestBidPrice", 3]],
         sellshape=[[5, "bestOfferPrice", 3]],
     )
+    balance_lp1_upd0 = accountsMod.get_balances(traders=[lp1])[0]
+    balance_lp2_upd0 = accountsMod.get_balances(traders=[lp2])[0]
     # make a trade to set up mark price
     order_profile_dict = [
         {
@@ -412,6 +414,9 @@ def test_LP_fee(context, proposer):
             "tforce": "GTC",
         },
     ]
+    time.sleep(10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=100)
 
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
