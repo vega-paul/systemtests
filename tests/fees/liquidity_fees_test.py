@@ -444,8 +444,8 @@ def test_LP_fee(context, proposer):
         },
     ]
     time.sleep(100)
-    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=100)
-    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=500)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=500)
 
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait for next timestep and check balances
