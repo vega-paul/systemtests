@@ -64,7 +64,6 @@ def test_NewFreeFormProposal_Open(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_Empty_Description(context):
     """
     Create a new Free Form Proposal with Empty decsription
@@ -78,7 +77,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
     # Proposal with NO description provided - proposal created with null description
     proposal = governMod.FreeFormProposal(context, proposer, voter, description="")
     proposal.propose(proposer=proposer, wallet_exception_expected=True, state="Declined")
-    assert proposal.wallet_exception == '{"errors":{"proposal_submission.rationale.description":["is required"]}}'
+    assert "proposal_submission.rationale.description (is required)" in proposal.wallet_exception
 
 
 @pytest.mark.freeformproposals
