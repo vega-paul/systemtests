@@ -575,7 +575,6 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.wallet_v1
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014
@@ -614,13 +613,12 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     wait_for_market_terminated(_market.id)
 
     # try duplicating termination and see that it gets rejected
-    resp = oracle.send_message({oracle.termination_key_name: "True"})
-    logging.info(f"RESPONSE TERM\n{resp}")
-    assert '"error":"there are no subscribes to the oracle data"' in resp
+    msg = oracle.send_message({oracle.termination_key_name: "True"})
+    assert "there are no subscribes to the oracle data" in msg['error']['data']
 
     # try settling with the wrong filters and see that it gets rejected
-    resp2 = oracle.send_message({oracle.settlement_key_name: "11"})
-    assert '"error":"there are no subscribes to the oracle data"' in resp2
+    msg = oracle.send_message({oracle.settlement_key_name: "11"})
+    assert "there are no subscribes to the oracle data" in msg['error']['data']
 
     # throw in some repetetitive messages to be ignored/rejected
     oracle.send_message({oracle.settlement_key_name: "100"})

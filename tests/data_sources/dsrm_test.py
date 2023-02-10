@@ -260,7 +260,6 @@ def test_oracles_can_be_signed_with_multiple_keys(
 
 @pytest.mark.full
 @pytest.mark.oracles
-@pytest.mark.wallet_v1
 def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
     """
     0045-DSRC-013
@@ -290,8 +289,8 @@ def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_propos
     # update oracle with wrong pubkey
     oracle.public_key = context["pubkeys"][traders[1]]
     # try to terminate market and catch the error from wallet
-    oracle_response = oracle.send_message({oracle.termination_key_name: "True"})
-    assert '{"error":"wallet does not exist"}' in oracle_response
+    msg = oracle.send_message({oracle.termination_key_name: "True"})
+    assert "no one listens to the public keys that signed this oracle data" in msg["error"]["data"]
     # make sure market is still active
     wait_for_market_state(_market.id, "STATE_ACTIVE")
 
