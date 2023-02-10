@@ -83,7 +83,6 @@ def test_NewFreeFormProposal_Empty_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_maxsize_check_Description(context):
     """
     A freeform governance proposal with a description field that is empty, or not between 1 and 10,000 characters, will be rejected (0028-GOVE-019)
@@ -95,10 +94,7 @@ def test_NewFreeFormProposal_maxsize_check_Description(context):
     desc = "A" * 20001
     proposal = governMod.FreeFormProposal(context, proposer, voter, description=desc)
     proposal.propose(proposer=proposer, wallet_exception_expected=True)
-    assert (
-        '{"errors":{"proposal_submission.rationale.description":["must not exceed 20000 characters"]}}'
-        in proposal.wallet_response
-    )
+    assert "proposal_submission.rationale.description (must not exceed 20000 characters)" in proposal.wallet_response
 
 
 @pytest.mark.freeformproposals
