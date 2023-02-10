@@ -64,7 +64,11 @@ def test_create_new_wallet_v2(context):
     0022-AUTH-001
     As a user, I can create a new account on the Wallet service
     """
-    wcli = wc2(get_base_url()["walletserver"], os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(WALLET_SERVICE_HOME)))
+    wcli = wc2(
+        get_base_url()["walletserver"],
+        os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)),
+        os.path.normpath(str(WALLET_SERVICE_HOME)),
+    )
 
     wallet_name = utils.stringRand(10)
     # pubKey = Wallet.wallet_create_auth(user, good_wallet_pass())
@@ -72,7 +76,6 @@ def test_create_new_wallet_v2(context):
     # New wallet has been created , now log on to wallet and retrieve keys
     wallet = wcli.create(wallet_name, "")
     assert wallet.status_code == 200
-
 
 
 @pytest.mark.smoke

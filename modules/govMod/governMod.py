@@ -1885,7 +1885,11 @@ class Oracle:
         req = {"oracleDataSubmission": MessageToDict(msg, including_default_value_fields=True)}
         logging.info("Sending oracle data message %s" % message)
         # wallet v2 config
-        wcli = wc2(settings.get_base_url()["walletserver"], os.path.normpath(str(settings.API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(settings.WALLET_SERVICE_HOME)))
+        wcli = wc2(
+            settings.get_base_url()["walletserver"],
+            os.path.normpath(str(settings.API_TOKEN_PASSPHRASE_FILE)),
+            os.path.normpath(str(settings.WALLET_SERVICE_HOME)),
+        )
         pubkey_str = wcli.ensure_wallet_with_first_key(pubkey, "")
         resp = wcli.signtx_v2(req, pubkey_str)
         return resp.json()
