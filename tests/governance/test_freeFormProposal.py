@@ -99,7 +99,6 @@ def test_NewFreeFormProposal_maxsize_check_Description(context):
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
-@pytest.mark.wallet_v1
 def test_NewFreeFormProposal_With_EnactedTime(context):
     """
     Create a new Free Form Proposal by providing an Enacted time
@@ -117,5 +116,5 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     proposal.propose(proposer=proposer, wallet_exception_expected=True)
 
     assert (
-        '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not supported"]}}' in proposal.wallet_response
+        'proposal_submission.terms.enactment_timestamp (is not supported)' in proposal.wallet_response
     )
