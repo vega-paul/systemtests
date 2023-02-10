@@ -13,6 +13,8 @@ GatewayEnabled = true
   Level = "Info"
   Port = 3{{ printf "%02d" .NodeNumber }}7
   CoreNodeGRPCPort = 3{{ printf "%02d" .NodeNumber }}2
+  [API.RateLimit]
+    Enabled = false
 
 [Pprof]
   Level = "Info"
@@ -28,12 +30,15 @@ GatewayEnabled = true
     Port = 3{{ printf "%02d" .NodeNumber }}8
   [Gateway.REST]
     Port = 3{{ printf "%02d" .NodeNumber }}9
+  [Gateway.RateLimit]
+    Enabled = false
 
 [Metrics]
   Level = "Info"
   Timeout = "5s"
   Port = 2{{ printf "%02d" (add .NodeNumber 10) }}2
-  Enabled = false
+  Enabled = true
+
 [Broker]
   Level = "Info"
   UseEventFile = false
