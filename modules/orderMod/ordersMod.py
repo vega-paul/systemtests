@@ -1876,7 +1876,17 @@ def batch_transaction_submit(
 
     req = {"batchMarketInstructions": MessageToDict(submission, including_default_value_fields=True)}
 
-    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    # wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    from modules.walletMod.clientv2 import WalletClientV2 as wc2
+    import os
+    wcli = wc2(
+        settings.get_base_url()["walletserver"],
+        os.path.normpath(str(settings.API_TOKEN_PASSPHRASE_FILE)),
+        os.path.normpath(str(settings.WALLET_SERVICE_HOME)),
+    )
+    pubkey_str = wcli.ensure_wallet_with_first_key(trader, "")
+    resp = wcli.signtx_v2(req, pubkey_str)
+    wallet_response = resp.json()
     if "txHash" not in wallet_response:
         return wallet_response
 

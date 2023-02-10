@@ -318,7 +318,6 @@ def test_batch_price_cant_use_double_margin(context, marketId):
 
 @pytest.mark.full
 @pytest.mark.batch_instructions
-@pytest.mark.wallet_v1
 def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     """
     0074-BTCH-007
@@ -370,7 +369,7 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     response = ordersMod.batch_transaction_submit(
         context, trader=context["traders"][3], create_orders=[order_sub, order_sub2, order_sub3, order_sub4]
     )
-    assert "market batch instructions too big" in response
+    assert "market batch instructions too big" in response["error"]["data"]
 
 
 @pytest.mark.full
