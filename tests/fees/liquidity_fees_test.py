@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import time
 import pytest
+import math
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -563,6 +564,12 @@ def test_LP_fee(context, proposer):
         f"LP fee split 2nd trade is {(balance_lp1_upd3-balance_lp1_upd2) / (balance_lp2_upd3-balance_lp2_upd2)}"
     )
 
-    assert (balance_lp1_upd2 - balance_lp1_upd1) / (
-        balance_lp2_upd2 - balance_lp2_upd1
-    ) != (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+    assert (
+        math.abs(
+            (balance_lp1_upd2 - balance_lp1_upd1)
+            / (balance_lp2_upd2 - balance_lp2_upd1)
+            - (balance_lp1_upd3 - balance_lp1_upd2)
+            / (balance_lp2_upd3 - balance_lp2_upd2)
+        )
+        > 1e-16
+    )
