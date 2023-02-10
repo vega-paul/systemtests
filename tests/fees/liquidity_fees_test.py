@@ -487,8 +487,7 @@ def test_LP_fee(context, proposer):
     diff2_lp1 = balance_lp1_upd3 - balance_lp1_upd2
     diff1_lp2 = balance_lp2_upd2 - balance_lp2_upd1
     diff2_lp2 = balance_lp2_upd3 - balance_lp2_upd2
-    assert diff2_lp1 != diff1_lp1
-    assert diff2_lp2 != diff1_lp2
+    assert diff1_lp1 / diff1_lp2 != diff2_lp1 / diff2_lp2
 
     logging.info(f"LP1 trading fee after 1st trade is {diff1_lp1}")
     logging.info(f"LP1 trading fee after 2nd trade is {diff2_lp1}")
