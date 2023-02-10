@@ -531,16 +531,9 @@ def test_LP_fee(context, proposer):
     accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=50)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
-    # calculate differences and measure the how the LP fees are split
-    diff1_lp1 = balance_lp1_upd2 - balance_lp1_upd1
-    diff2_lp1 = balance_lp1_upd3 - balance_lp1_upd2
-    diff1_lp2 = balance_lp2_upd2 - balance_lp2_upd1
-    diff2_lp2 = balance_lp2_upd3 - balance_lp2_upd2
 
-    logging.info(f"LP1 trading fee after 1st trade is {diff1_lp1}")
-    logging.info(f"LP1 trading fee after 2nd trade is {diff2_lp1}")
-    logging.info(f"LP2 trading fee after 1st trade is {diff1_lp2}")
-    logging.info(f"LP2 trading fee after 2nd trade is {diff2_lp2}")
+    # calculate differences and measure the how the LP fees are split
+
     logging.info(f"LP1 account before 0st trade is {balance_lp1_upd0}")
     logging.info(f"LP1 account before 1st trade is {balance_lp1_upd1}")
     logging.info(f"LP1 account before 2nd trade is {balance_lp1_upd2}")
@@ -550,4 +543,26 @@ def test_LP_fee(context, proposer):
     logging.info(f"LP2 account before 2nd trade is {balance_lp2_upd2}")
     logging.info(f"LP2 account before 3rd trade is {balance_lp2_upd3}")
 
-    assert diff1_lp1 / diff1_lp2 != diff2_lp1 / diff2_lp2
+    logging.info(
+        f"LP1 trading fee after 1st trade is {balance_lp1_upd2-balance_lp1_upd1}"
+    )
+    logging.info(
+        f"LP1 trading fee after 2nd trade is {balance_lp1_upd3-balance_lp1_upd2}"
+    )
+    logging.info(
+        f"LP2 trading fee after 1st trade is {balance_lp2_upd2-balance_lp2_upd1}"
+    )
+    logging.info(
+        f"LP2 trading fee after 2nd trade is {balance_lp2_upd3-balance_lp2_upd2}"
+    )
+
+    logging.info(
+        f"LP fee split 1st trade is {(balance_lp1_upd2-balance_lp1_upd1) / (balance_lp2_upd2-balance_lp2_upd1)}"
+    )
+    logging.info(
+        f"LP fee split 2nd trade is {(balance_lp1_upd3-balance_lp1_upd2) / (balance_lp2_upd3-balance_lp2_upd2)}"
+    )
+
+    assert (balance_lp1_upd2 - balance_lp1_upd1) / (
+        balance_lp2_upd2 - balance_lp2_upd1
+    ) != (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
