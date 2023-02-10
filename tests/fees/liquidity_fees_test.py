@@ -350,7 +350,23 @@ def test_LP_fee(context, proposer):
     4. compare fee_lp1_1 and fee_lp1_2, they should be different
     """
     # create a new market
-    market = governMod.Market(context, proposer)
+    # market = governMod.Market(context, proposer)
+    market = governMod.Market(
+        context,
+        proposer,
+        rmod_ravp=0.000001,
+        rmodp_mu=0,
+        rmodp_sgm=1.0,
+        rmod_tau=0.001,
+        rmodp_r=0,
+        lp_price_range="1",
+        price_mon_triggers={
+            "horizon": 360000,
+            "auctionExtension": 1,
+            "probability": "0.99",
+        },
+    )
+
     market.propose(proposer)
     ordersMod.reset_market(context, market.id)
 
@@ -449,7 +465,7 @@ def test_LP_fee(context, proposer):
     accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=50)
 
     governMod.param_change(
-        context, "market.liquidity.probabilityOfTrading.tau.scaling", "100"
+        context, "market.liquidity.probabilityOfTrading.tau.scaling", "500"
     )
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
@@ -489,3 +505,11 @@ def test_LP_fee(context, proposer):
     logging.info(f"LP1 trading fee after 2nd trade is {diff2_lp1}")
     logging.info(f"LP2 trading fee after 1st trade is {diff1_lp2}")
     logging.info(f"LP2 trading fee after 2nd trade is {diff2_lp2}")
+    logging.info(f"LP1 account before 0st trade is {balance_lp1_upd0}")
+    logging.info(f"LP1 account before 1st trade is {balance_lp1_upd1}")
+    logging.info(f"LP1 account before 2nd trade is {balance_lp1_upd2}")
+    logging.info(f"LP1 account before 3rd trade is {balance_lp1_upd3}")
+    logging.info(f"LP2 account before 0st trade is {balance_lp2_upd0}")
+    logging.info(f"LP2 account before 1st trade is {balance_lp2_upd1}")
+    logging.info(f"LP2 account before 2nd trade is {balance_lp2_upd2}")
+    logging.info(f"LP2 account before 3rd trade is {balance_lp2_upd3}")
