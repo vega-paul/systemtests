@@ -219,7 +219,7 @@ def test_vote_twice_y_same_user(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
+@pytest.mark.wallet_v1  # tainted key is not implemented yet
 def test_vote_y_tainted_key(context):
     """
     Votes Yes on an Open New proposal,
@@ -244,7 +244,7 @@ def test_vote_y_tainted_key(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
+@pytest.mark.wallet_v1  # tainted key is not implemented yet
 def test_proposal_vote_y_taintKey(context):
     """
     Votes Yes on an Open New proposal,
@@ -322,7 +322,6 @@ def test_vote_add_stake_before_vote_close(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_vote_yn_No_funds_proposal(context):
     """
     New proposal has 1 Yes Vote and 1 No Vote.
@@ -352,14 +351,13 @@ def test_vote_yn_No_funds_proposal(context):
         vote_wallet_exception={"2": True},
     )
     assert (
-        proposal.vote_wallet_exception
-        == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
+        "party has insufficient associated governance tokens in their staking account to submit votes"
+        in proposal.vote_wallet_exception
     )
     assert governMod.CheckFinalProposalState(context, "", "Declined", propId=proposal.id, max_wait=60)
 
 
 @pytest.mark.npnew
-@pytest.mark.wallet_v1
 def test_InvalidEnactTime(context):
     """
     Submits New proposal where closingTime is
@@ -376,10 +374,7 @@ def test_InvalidEnactTime(context):
         enactTimeOffset=19,
     )
     proposal.propose(proposer, state="Declined", wallet_exception_expected=True)
-    assert (
-        proposal.wallet_response
-        == '{"errors":{"proposal_submission.terms.closing_timestamp":["cannot be after enactment time"]}}'
-    )
+    assert "proposal_submission.terms.closing_timestamp (cannot be after enactment time)" in proposal.wallet_response
 
 
 @pytest.mark.full
@@ -405,7 +400,6 @@ def test_InvalidAuctionDuration(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_Vote_No_Stake_OpenProposal(context):
     """
     PartyId with no stake votes No and Yes on an Open New proposal.
@@ -438,7 +432,6 @@ def test_Vote_No_Stake_OpenProposal(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_Vote_No_Stake_AddFunds(context):
     """
     PartyId with no stake votes No on an Open New proposal.
@@ -519,7 +512,6 @@ def test_ProposeMarketWithdrawTokens(context, fix_staking_bridge_instance):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_VoteInvalidProposalID(context):
     """
     Vote is submitted on non-existing Proposal Id.
@@ -533,7 +525,7 @@ def test_VoteInvalidProposalID(context):
     proposal.propose(proposer, state="Open")
     proposal.id = "P9999999999-9999999999"
     proposal.vote(voter1, vote_profile=None, vote_closure_time=10, vote_wallet_exception={"0": True})
-    assert proposal.vote_wallet_exception == '{"errors":{"vote_submission.proposal_id":["should be a valid vega ID"]}}'
+    assert "vote_submission.proposal_id (should be a valid vega ID)" in proposal.vote_wallet_exception
 
 
 @pytest.mark.full
@@ -1212,7 +1204,6 @@ def test_erc20_asset_vote_y_under_min_tokens(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_erc20_asset_InvalidEnactTime(context):
     """
     Submits New erc20 asset proposal where closingTime is
@@ -1236,12 +1227,7 @@ def test_erc20_asset_InvalidEnactTime(context):
     erc20_asset.propose(
         proposer, closeTimeOffSec=20, enactTimeOffSec=19, state="Declined", wallet_exception_expected=True
     )
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.closing_timestamp")[0]
-        == "cannot be after enactment time"
-    )
+    assert "cannot be after enactment time" in erc20_asset.current_proposal.wallet_response
 
 
 @pytest.mark.full

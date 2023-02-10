@@ -114,6 +114,4 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     )
     proposal.propose(proposer=proposer, wallet_exception_expected=True)
 
-    assert (
-        'proposal_submission.terms.enactment_timestamp (is not supported)' in proposal.wallet_response
-    )
+    assert "proposal_submission.terms.enactment_timestamp (is not supported)" in proposal.wallet_response

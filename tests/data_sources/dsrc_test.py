@@ -614,11 +614,11 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
 
     # try duplicating termination and see that it gets rejected
     msg = oracle.send_message({oracle.termination_key_name: "True"})
-    assert "there are no subscribes to the oracle data" in msg['error']['data']
+    assert "there are no subscribes to the oracle data" in msg["error"]["data"]
 
     # try settling with the wrong filters and see that it gets rejected
     msg = oracle.send_message({oracle.settlement_key_name: "11"})
-    assert "there are no subscribes to the oracle data" in msg['error']['data']
+    assert "there are no subscribes to the oracle data" in msg["error"]["data"]
 
     # throw in some repetetitive messages to be ignored/rejected
     oracle.send_message({oracle.settlement_key_name: "100"})

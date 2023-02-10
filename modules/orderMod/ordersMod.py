@@ -1880,6 +1880,7 @@ def batch_transaction_submit(
     # wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     from modules.walletMod.clientv2 import WalletClientV2 as wc2
     import os
+
     wcli = wc2(
         settings.get_base_url()["walletserver"],
         os.path.normpath(str(settings.API_TOKEN_PASSPHRASE_FILE)),
