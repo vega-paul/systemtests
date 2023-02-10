@@ -379,8 +379,8 @@ def test_LP_fee(context, proposer):
         commitment=2_000_000,
         fee=0.005,
         already_scaled=False,
-        buyshape=[[5, "bestBidPrice", 100]],
-        sellshape=[[5, "bestOfferPrice", 100]],
+        buyshape=[[5, "bestBidPrice", 50]],
+        sellshape=[[5, "bestOfferPrice", 50]],
     )
 
     ordersMod.ProvideLiquidity(
@@ -395,7 +395,8 @@ def test_LP_fee(context, proposer):
     )
     balance_lp1_upd0 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd0 = accountsMod.get_balances(traders=[lp2])[0]
-    # make a trade to set up mark price
+
+    # make a trade to initialise a mark price
     order_profile_dict = [
         {
             "market": market.id,
@@ -415,9 +416,8 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # time.sleep(50)
-    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=100)
-    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=50)
 
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
@@ -425,7 +425,7 @@ def test_LP_fee(context, proposer):
     governMod.param_change(
         context, "market.liquidity.probabilityOfTrading.tau.scaling", "1"
     )
-    # place the same orders again to generate more LP fees
+    # place the same orders(to keep the mark price the same) again to generate more LP fees
     order_profile_dict = [
         {
             "market": market.id,
@@ -445,18 +445,15 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    # time.sleep(50)
-    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=500)
-    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=500)
-
-    # wait for next timestep and check balances
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=50)
 
     governMod.param_change(
         context, "market.liquidity.probabilityOfTrading.tau.scaling", "100"
     )
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
-    # place the same orders again to generate more LP fees
+    # place the same orders(to keep the mark price the same) again to generate more LP fees
     order_profile_dict = [
         {
             "market": market.id,
@@ -477,12 +474,11 @@ def test_LP_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
-    # time.sleep(100)
-    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=100)
-    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=100)
+    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=50)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
-    # calculate differences and measure the proportion
+    # calculate differences and measure the how the LP fees are split
     diff1_lp1 = balance_lp1_upd2 - balance_lp1_upd1
     diff2_lp1 = balance_lp1_upd3 - balance_lp1_upd2
     diff1_lp2 = balance_lp2_upd2 - balance_lp2_upd1
