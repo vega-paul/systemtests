@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import time
 import pytest
-import math
 
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -565,7 +564,7 @@ def test_LP_fee(context, proposer):
     )
 
     assert (
-        math.abs(
+        abs(
             (balance_lp1_upd2 - balance_lp1_upd1)
             / (balance_lp2_upd2 - balance_lp2_upd1)
             - (balance_lp1_upd3 - balance_lp1_upd2)
