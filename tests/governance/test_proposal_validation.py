@@ -1233,7 +1233,6 @@ def test_erc20_asset_InvalidEnactTime(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
-@pytest.mark.wallet_v1
 def test_erc20_close_time_too_soon(context):
     """
     New erc20 asset proposal has Closed time to close to
@@ -1267,12 +1266,7 @@ def test_erc20_close_time_too_soon(context):
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
-    )
+    assert "cannot be after or equal to closing time" in erc20_asset.current_proposal.wallet_response
 
 
 @pytest.mark.full
