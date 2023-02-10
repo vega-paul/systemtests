@@ -51,6 +51,9 @@ from settings import (
     proposalErrDict,
     USE_CACHE,
 )
+from modules.walletMod.clientv2 import WalletClientV2 as wc2
+import os
+
 
 api = get_api()
 
@@ -1881,8 +1884,14 @@ class Oracle:
         )
         req = {"oracleDataSubmission": MessageToDict(msg, including_default_value_fields=True)}
         logging.info("Sending oracle data message %s" % message)
-        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
-        return resp
+        # wallet v2 config
+        wcli = wc2(settings.get_base_url()["walletserver"], os.path.normpath(str(settings.API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(settings.WALLET_SERVICE_HOME)))
+        pubkey_str = wcli.ensure_wallet_with_first_key(pubkey, "")
+        resp = wcli.signtx_v2(req, pubkey_str)
+        return resp.json()
+        # todo: adapt for both wallets
+        # resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        # return resp
 
     def send_settlement_data(
         self, price, precision=None, already_scaled=False, pubkey=None, source=OracleSource.ORACLE_SOURCE_JSON

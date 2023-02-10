@@ -331,8 +331,8 @@ class WalletClientV2(object):
 
         pubKey must be a hex-encoded string.
         """
-
-        pubKey = req["pubKey"]
+        if req.get("pubKey", False):
+            pubKey = req["pubKey"]
         # the V2 api request input does not need the propagate or pubkey fields
         # so we copy the dict and remove them
         cpy = copy.deepcopy(req)
