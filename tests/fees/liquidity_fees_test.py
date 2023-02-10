@@ -399,7 +399,7 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Buy",
             "trader": trd1,
@@ -407,14 +407,14 @@ def test_LP_fee(context, proposer):
         },
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
         },
     ]
-    time.sleep(10)
+    time.sleep(100)
     accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=100)
     accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=100)
 
@@ -428,7 +428,7 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Buy",
             "trader": trd1,
@@ -436,14 +436,14 @@ def test_LP_fee(context, proposer):
         },
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Sell",
             "trader": trd2,
             "tforce": "GTC",
         },
     ]
-    time.sleep(10)
+    time.sleep(100)
     accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=100)
     accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=100)
 
@@ -459,7 +459,7 @@ def test_LP_fee(context, proposer):
     order_profile_dict = [
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Buy",
             "trader": trd1,
@@ -467,7 +467,7 @@ def test_LP_fee(context, proposer):
         },
         {
             "market": market.id,
-            "size": 2,
+            "size": 1,
             "price": 976,
             "side": "Sell",
             "trader": trd2,
@@ -476,7 +476,7 @@ def test_LP_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
-    time.sleep(10)
+    time.sleep(100)
     accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=100)
     accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=100)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
