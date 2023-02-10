@@ -412,6 +412,43 @@ def test_LP_fee(context, proposer):
     balance_lp1_upd0 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd0 = accountsMod.get_balances(traders=[lp2])[0]
 
+    # submit some limit orders from LP
+    order_profile_dict = [
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 900,
+            "side": "Buy",
+            "trader": lp1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 1200,
+            "side": "Sell",
+            "trader": lp1,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 950,
+            "side": "Buy",
+            "trader": lp2,
+            "tforce": "GTC",
+        },
+        {
+            "market": market.id,
+            "size": 10,
+            "price": 1050,
+            "side": "Sell",
+            "trader": lp2,
+            "tforce": "GTC",
+        },
+    ]
+    ordersMod.submit_limit_orders_to_pool(order_profile_dict)
+
     # make a trade to initialise a mark price
     order_profile_dict = [
         {
@@ -499,7 +536,6 @@ def test_LP_fee(context, proposer):
     diff2_lp1 = balance_lp1_upd3 - balance_lp1_upd2
     diff1_lp2 = balance_lp2_upd2 - balance_lp2_upd1
     diff2_lp2 = balance_lp2_upd3 - balance_lp2_upd2
-    assert diff1_lp1 / diff1_lp2 != diff2_lp1 / diff2_lp2
 
     logging.info(f"LP1 trading fee after 1st trade is {diff1_lp1}")
     logging.info(f"LP1 trading fee after 2nd trade is {diff2_lp1}")
@@ -513,3 +549,5 @@ def test_LP_fee(context, proposer):
     logging.info(f"LP2 account before 1st trade is {balance_lp2_upd1}")
     logging.info(f"LP2 account before 2nd trade is {balance_lp2_upd2}")
     logging.info(f"LP2 account before 3rd trade is {balance_lp2_upd3}")
+
+    assert diff1_lp1 / diff1_lp2 != diff2_lp1 / diff2_lp2
