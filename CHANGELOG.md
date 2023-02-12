@@ -213,3 +213,4 @@
 - [1771](https://github.com/vegaprotocol/system-tests/pull/1771) - Test for `0069-VCBS-058`
 - [1789](https://github.com/vegaprotocol/system-tests/pull/1789) - Test for `0069-VCBS-054`
 - [1791](https://github.com/vegaprotocol/system-tests/pull/1791) - Test for `0069-VCBS-055`
+- [1800](https://github.com/vegaprotocol/system-tests/pull/1800) - Fix for `0069-VCBS-042`
