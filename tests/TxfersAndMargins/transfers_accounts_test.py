@@ -309,7 +309,6 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
-@pytest.mark.wallet_v1
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
     """
     0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
@@ -340,7 +339,7 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
     else:
         transfer_resp = transfers.transfer_oneoff(different_traders=True)
         assert (
-            '{"error":"couldn\'t sign transaction: the public key does not exist"}' in transfer_resp
+            "the public key is not allowed to be used" in transfer_resp
         ), f"Expected error in transfer response but received {transfer_resp}"
         expected_bal = 0
 
@@ -586,7 +585,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
-@pytest.mark.wallet_v1
+# @pytest.mark.wallet_v1
 def test_transfer_spam_protection_oneoff(context, order_param):
     """
     0057-TRAN-009
@@ -1536,12 +1535,9 @@ def test_transfer_to_and_from_the_insurance_account(
 
 @pytest.mark.full
 @pytest.mark.transfers
-@pytest.mark.wallet_v1
-def test_reject_invalid_transfer(context):
-    """
-    0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type
-    """
-    invalid_types = [
+@pytest.mark.parametrize(
+    "invalid_type",
+    [
         "Margin",
         "Infra",
         "Liquidity",
@@ -1553,18 +1549,21 @@ def test_reject_invalid_transfer(context):
         "Reward_MarketProposer",
         "Insurance",
         "Settlement",
-    ]
+    ],
+)
+def test_reject_invalid_transfer(context, invalid_type):
+    """
+    0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type
+    """
+    transfers = transferMod.Transfers(
+        transfer_submitter=context["trader"][0][0],
+        transfer_from_account_type="General",
+        transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
+        transfer_to_account_type=invalid_type,
+        transfer_amount=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200),
+    )
 
-    for tp in invalid_types:
-        transfers = transferMod.Transfers(
-            transfer_submitter=context["trader"][0][0],
-            transfer_from_account_type="General",
-            transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
-            transfer_to_account_type=tp,
-            transfer_amount=astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1200),
-        )
-
-        transfer_response = transfers.transfer_oneoff()
-        assert "txHash" not in transfer_response
-        assert "errors" in transfer_response
-        assert "account type is not valid for one off transfer" in transfer_response
+    transfer_response = transfers.transfer_oneoff()
+    assert "txHash" not in transfer_response
+    assert "error" in transfer_response
+    assert "account type is not valid for one off transfer" in transfer_response
