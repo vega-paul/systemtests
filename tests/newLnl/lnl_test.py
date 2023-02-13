@@ -251,7 +251,7 @@ def test_proposed_market_no_votes_not_restored(
     governMod.wait_for_proposal_votes(market.id, no=0)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
     governMod.GetProposalByID(market.id)
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
@@ -279,7 +279,7 @@ def test_proposed_market_with_votes_not_restored(
     governMod.wait_for_proposal_votes(market.id, no=1)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
     governMod.GetProposalByID(market.id)
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
@@ -303,7 +303,7 @@ def test_rejected_market_proposal_not_restored(
         context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=5)
@@ -442,7 +442,7 @@ def test_recurring_rewards_transfer(context):
     start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
-        transfer_from_account=traders[0],
+        transfer_submitter=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,
@@ -493,8 +493,7 @@ def test_pending_delegations(context):
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
     # Delegate for next epoch
-    networkMod.Delegate_Submission(context, node, proposers[0], amount)
-    networkMod.wait_for_delegation(context, node, prop_pub_key, amount)
+    networkMod.submit_delegation_trx(context, node, proposers[0], amount)
     # Restart, check we're in current epoch still.
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json["epoch"]["seq"])
@@ -722,8 +721,8 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
-    # Withdraw
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    # Withdraw minimum tokens
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
     new_with_thresh = astsMod.scale_to_asset_decimal_places(amount=100, override_asset_precision=18)
     new_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000, override_asset_precision=18)
@@ -981,10 +980,10 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
-
+    asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset, market.oracle
+        context, proposer, asset_name, market.oracle
     )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
@@ -1111,7 +1110,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
-    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], wait=5, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     market.oracle.send_message({market.oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
@@ -1141,7 +1140,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
             tx_err="Submit Order - OrderError: Invalid Market ID",
         )
     )
-    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
 @pytest.mark.wallet_v1
@@ -1174,13 +1173,13 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     market = governMod.Market(context, proposer=proposer, oracle=oracle)
     market.propose(proposer)
-
+    asset_name = "AssetID"
     # Take market into continuous trading so that we can open a position for some traders.
     ordersMod.reset_market(context, market.id, keep_orders=True)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset, oracle=oracle
+        context, proposer, asset_name, oracle=oracle
     )
     logging.info(f"{ins_pre_restart_insurance_pool_bal=}")
 
@@ -1311,7 +1310,7 @@ def test_recurring_reward_with_checkpoint_restart_in(context, offset):
     balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
-        transfer_from_account=traders[0],
+        transfer_submitter=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,

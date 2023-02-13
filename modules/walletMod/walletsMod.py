@@ -1,16 +1,11 @@
 import requests
-import sys
-import random
-import uuid
 import string
 from typing import Any, Dict, List
 
 from modules.utils import utils
 from modules.vegacapsule import vega_commands
-from modules.vegacapsule import commands
 from modules.networkMod import networkMod
 from modules.vegacapsule import network
-from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 import settings
 from settings import *
@@ -440,7 +435,7 @@ class VegaKeyRotator:
         undelegate = self.previous_node_details["stakedByOperator"]
         wallet_name = utils.inverse_trader_lookup(context, self.rotate_to)
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
-        networkMod.undelegate_Submission(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
+        networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
 
         node_idx = networkMod.get_node_idx_for_node(self.master_key)
         eth_account = networkMod.get_eth_accounts()[node_idx]
@@ -602,7 +597,6 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
 
 def wallet_create_auth(wname, wpass):
     wallet = get_wallet_client(get_base_url()["walletserver"])
-
     # the flow for this is different between the V1 and V2 wallet API
     return wallet.ensure_wallet_with_first_key(wname, wpass)
 
@@ -627,7 +621,6 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         return r.text
     else:
         stats = networkMod.get_api_statistics()
-        logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         trx_epoch = networkMod.getEpochData().epoch.seq
 
         if check_only:
@@ -636,7 +629,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
             r = wallet.signtx_v2(req, context["pubkeys"][trader])
         logging.info(f"TRX request {r.request.body}")
         logging.info(
-            f"TRX submitted in epoch {trx_epoch} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}"
+            f"TRX submitted in epoch {trx_epoch} block {stats.statistics.block_height} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}"
         )
         logging.info(f"TRX response {r.text}")
         if r.status_code != 200:

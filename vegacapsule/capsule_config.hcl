@@ -64,13 +64,15 @@ EOT
       cmd = "postgres"
       args = ["-c", "max_connections=201",
               "-c", "timescaledb.telemetry_level=off",
-              "-c", "timescaledb.max_background_workers=16"
+              "-c", "timescaledb.max_background_workers=100",
+              "-c", "max_worker_processes=100"
               ]
 
       env = {
         POSTGRES_USER="vega"
         POSTGRES_PASSWORD="vega"
         POSTGRES_DBS="vega0,vega1,vega2,vega3,vega4,vega5,vega6,vega7,vega8,vega9,vega10,vega11,vega12"
+        TS_TUNE_NUM_CPUS="4"
       }
       static_port {
         value = 5532
@@ -192,7 +194,7 @@ EOT
 		"market.value.windowLength": "60s",
 		"network.validators.tendermint.number": "5",
 		"network.validators.multisig.numberOfSigners": "5",
-		"snapshot.interval.length": "52",
+		"snapshot.interval.length": "22",
 		"governance.proposal.freeform.minClose": "5s",
 		"governance.proposal.freeform.requiredParticipation": "0.00000015",
         "limits.assets.proposeEnabledFrom": "2021-12-17T14:34:26Z",

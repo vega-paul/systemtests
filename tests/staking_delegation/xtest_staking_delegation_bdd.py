@@ -443,11 +443,11 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
 
 @when("we submit the delegation to a party and node in the network for <delegated_tokens>")
 def test_submit_delegation_command(
-    Delegate_Submission, context, staked_amount, delegated_tokens, erc20_token_formatter, fix_token_instance
+    submit_delegation_trx, context, staked_amount, delegated_tokens, erc20_token_formatter, fix_token_instance
 ):
     node_details = context["nodes"]
     context["delegated_tokens"] = erc20_token_formatter(fix_token_instance, fixed=delegated_tokens)
-    resp = Delegate_Submission(
+    resp = submit_delegation_trx(
         node_details.get("id"), context["trader"], str(context["delegated_tokens"]).encode("utf-8")
     )
     if "errors" in resp:
@@ -556,7 +556,7 @@ def test_delegations_endpoint(get_api_delegations, context):
 
 @then("using <undelegate_tokens> submit a undelegate command to a party and node in the network")
 def test_submit_undelegate(
-    undelegate_Submission,
+    submit_undelegation_trx,
     context,
     get_node_details,
     grpc_stub_trd_data,
@@ -571,7 +571,7 @@ def test_submit_undelegate(
             node_details = n
             break
     tokens = str(erc20_token_formatter(fix_token_instance, fixed=undelegate_tokens))
-    resp = undelegate_Submission(node_details.get("id"), context["trader"], tokens.encode("utf-8"))
+    resp = submit_undelegation_trx(node_details.get("id"), context["trader"], tokens.encode("utf-8"))
     if "errors" in resp:
         return False
     context["undelegated_tokens"] = tokens
@@ -756,7 +756,7 @@ def test_stake_validator(
 
 
 @given("validator self-delegates to their node")
-async def test_validator_self_delegates(context, Delegate_Submission, wallet_sign_submit_txn_v2):
+async def test_validator_self_delegates(context, submit_delegation_trx, wallet_sign_submit_txn_v2):
     node_id = context["validator_node"].get("id")
     amount = context["val_tokens"]
     bytes_amount = str(amount).encode("utf-8")

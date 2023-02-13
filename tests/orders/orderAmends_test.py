@@ -19,14 +19,14 @@ from modules.apiMod.apiMod import get_api
 api = get_api()
 
 
-@pytest.fixture(autouse=True, scope="module")
+@pytest.fixture(autouse=True, scope="function")
 def setup(context):
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
     governMod.market(context, create_new=True)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def traders(context):
     return marketsTrading.traders(context, count=5)
 

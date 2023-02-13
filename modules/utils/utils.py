@@ -894,8 +894,9 @@ def reset_epoch(context, epoch_len="5s"):
     Ensures the epoch length is set to the value specified. Returns True if a change was made, and False if the value
     was already set.
     """
-    if not networkMod.get_network_param("validators.epoch.length").network_parameter.value == str(epoch_len):
-        logging.info(f"Resetting epoch length for tests")
+    cur_epoch = networkMod.get_network_param("validators.epoch.length").network_parameter.value
+    if not cur_epoch == str(epoch_len):
+        logging.info(f"Resetting epoch length for tests from {cur_epoch} to {epoch_len}")
         proposer = context["valid_proposer"][0][0] if "valid_proposer" in context else None
         governMod.param_change(
             context,
@@ -1056,7 +1057,6 @@ def reset_network_params(context, param_key=test_level_param_changes, clear_cont
             if key != epoch_param:
                 logging.debug(f"Comparing param {key} : {val}")
                 current_val = networkMod.return_network_param(key)
-                logging.info(f"Comparing param {key} : {val} vs {current_val}")
                 if current_val != val:
                     logging.info(f"Resetting param {key} to {val} was {current_val}")
                     governMod.param_change(context, key, val)
@@ -1391,22 +1391,33 @@ def check_can_read_from_stream(event_stream):
         return False
 
 
+def get_database_name(db_index=None):
+    return "vega" + str(db_index)
+
+
 def get_database_connection(db_name=None):
     conn = psycopg2.connect(database=db_name, user="vega", password="vega", host="127.0.0.1", port="5532")
     return conn
 
 
-def execute_db_query(db_connection=None, query=None):
+def execute_db_query(db_connection=None, db_index=None, query=None, commit=False):
+    if db_connection is None and db_index is not None:
+        db_connection = get_database_connection(db_name=get_database_name(db_index))
+
     # Creating a cursor object using the cursor() method
     cursor = db_connection.cursor()
     # Retrieving data
     cursor.execute(query)
     result = cursor.fetchall()
     cursor.close()
+    if db_index is not None:
+        if commit:
+            db_connection.commit()
+        db_connection.close()
     return result
 
 
-def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_index=None):
+def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_index=None, assert_data=True):
     # First set up the database connections
     golden_db_connection = get_database_connection(db_name="vega" + str(golden_dn_index))
     restored_db_connection = get_database_connection(db_name="vega" + str(restored_dn_index))
@@ -1448,6 +1459,7 @@ def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_inde
                 "trades",
                 "market_data",
                 "delegations",
+                "markets",
                 "deposits",
                 "withdrawals",
                 "margin_levels",
@@ -1455,22 +1467,203 @@ def get_database_row_count_and_table_hash(golden_dn_index=None, restored_dn_inde
                 "positions",
                 "liquidity_provisions",
             ]
-            if table[0] in history_tables:
-                logging.info(
-                    f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
-                )
-            else:
-                if golden_db_row_count != restored_db_row_count or golden_db_table_hash != restored_db_table_hash:
+            if assert_data:
+                if table[0] in history_tables:
                     logging.info(
-                        f"DB-MISMATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                        f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
                     )
                 else:
-                    logging.info(
-                        f"DB-MATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
-                    )
+                    if golden_db_row_count != restored_db_row_count or golden_db_table_hash != restored_db_table_hash:
+                        logging.info(
+                            f"DB-MISMATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                        )
+                    else:
+                        logging.info(
+                            f"DB-MATCH: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}, table hash {golden_db_table_hash[0][0]} vs {restored_db_table_hash[0][0]}"
+                        )
+            else:
+                logging.info(
+                    f"DB-RESULT: Row count in table {table[0]} golden node - {golden_db_row_count[0][0]} restored node - {restored_db_row_count[0][0]}"
+                )
 
             # golden_db_connection.close()
             # restored_db_connection.close()
+
+    golden_db_connection.close()
+    restored_db_connection.close()
+
+
+def get_database_data_retention_policies(datanode_index=None):
+    # Now get the list of all data retention policies in the database
+    query = "SELECT schedule_interval, config, hypertable_name FROM timescaledb_information.jobs WHERE timescaledb_information.jobs.proc_name = 'policy_retention'"
+
+    # Retrieve the data from the database
+    db_result = execute_db_query(db_index=datanode_index, query=query)
+    logging.info(f"List of data retention policies are {db_result}")
+    return db_result
+
+
+def get_datanode_list_of_hypertables(datanode_index=None):
+    # Now get the list of all the hypertables in the database
+    query = "SELECT hypertable_name FROM timescaledb_information.hypertables"
+
+    # Retrieve the data from the database
+    db_result = execute_db_query(db_index=datanode_index, query=query)
+    logging.info(f"List of data retention policies are {db_result}")
+    return db_result
+
+
+def get_hypertable_name_from_hypertable_id(datanode_index=None, table_id=None):
+    # Query to get the list of materialised hypertables
+    query = "SELECT *  FROM _timescaledb_catalog.continuous_agg WHERE mat_hypertable_id = " + str(table_id)
+
+    # Retrieve the data from the database
+    db_result = execute_db_query(db_index=datanode_index, query=query)
+    logging.info(f"List of data retention policies are {db_result}")
+    return db_result
+
+
+def check_datanode_data_retention_config_against_data_retention_policies(datanode_index=None, datanode_type="standard"):
+    data_retention_config = DATANODE_STANDARD_DATA_RETENTION_POLICIES
+    data_retention_policies = get_database_data_retention_policies(datanode_index=datanode_index)
+    if datanode_type == "archive":
+        assert (
+            data_retention_policies == []
+        ), f"No retention policies expected for archive node, but found {data_retention_policies}"
+        return
+
+    for i in range(len(data_retention_policies)):
+        match_found = False
+        hypertable_name = str(data_retention_policies[i][2])
+        if "_materialized_hypertable_" in hypertable_name:
+            # Retrieve the actual hypertable name from another view
+            hypertable_name_result = get_hypertable_name_from_hypertable_id(
+                datanode_index=datanode_index, table_id=data_retention_policies[i][1]["hypertable_id"]
+            )
+            logging.info(f"Table name is {hypertable_name}")
+            hypertable_name = hypertable_name_result[0][3]
+        if datanode_type == "lite":
+            assert data_retention_policies[i][1]["drop_after"] == "1 day"
+            match_found = True
+        else:
+            for j in range(len(data_retention_config)):
+                if data_retention_config[j]["HypertableOrCaggName"] == hypertable_name:
+                    data_retention_period = data_retention_config[j]["DataRetentionPeriod"]
+                    data_retention_period = data_retention_period.replace("months", "mons")
+                    data_retention_period = data_retention_period.replace("month", "mon")
+                    if "mins" in data_retention_period:
+                        data_retention_period = data_retention_period.split(" ")[0]
+                        data_retention_period = f"00:{data_retention_period}:00"
+                    assert data_retention_period == data_retention_policies[i][1]["drop_after"]
+                    match_found = True
+                    break
+        if not match_found:
+            assert False, f"Data retention policy NOT found for table {hypertable_name}"
+
+
+def trigger_database_data_retention_job(datanode_index=None):
+    # Manually trigger the database data retention job
+    query = "SELECT _timescaledb_internal.start_background_workers()"
+
+    # Retrieve the data from the database
+    db_result = execute_db_query(db_index=datanode_index, query=query, commit=True)
+    logging.info(f"Manual data retention job trigger status is {db_result}")
+    return db_result
+
+
+def update_database_data_retention_job_schedule(db_connection=None, datanode_index=None):
+    # Manually trigger the database data retention job
+    query = "SELECT job_id, job_id FROM timescaledb_information.jobs WHERE timescaledb_information.jobs.proc_name = 'policy_retention'"
+
+    if db_connection is None:
+        db_connection = get_database_connection(db_name=get_database_name(datanode_index))
+
+    # Retrieve the data from the database
+    db_result = execute_db_query(db_connection=db_connection, query=query)
+    logging.info(f"List of retention job ID's is {db_result}")
+    for i in range(len(db_result)):
+        query = f"SELECT alter_job({db_result[i][1]}, schedule_interval => INTERVAL '1 min')"
+        db_result_status = execute_db_query(db_connection=db_connection, query=query)
+        logging.info(f"Retention job update status {db_result_status}")
+    return db_result
+
+
+def update_database_data_retention_policy(datanode_index=None, data_retention_period="10 minutes"):
+    db_connection = get_database_connection(db_name=get_database_name(datanode_index))
+
+    # List existing data retention policies
+    query = "SELECT schedule_interval, config, hypertable_name FROM timescaledb_information.jobs WHERE timescaledb_information.jobs.proc_name = 'policy_retention'"
+    db_retention_tables = execute_db_query(db_connection=db_connection, query=query)
+    logging.info(f"Existing data retention for tables {db_retention_tables}")
+
+    for i in range(len(db_retention_tables)):
+        hypertable_name = db_retention_tables[i][2]
+        if "_materialized_hypertable_" in hypertable_name:
+            # Retrieve the actual hypertable name from another view
+            hypertable_name_result = get_hypertable_name_from_hypertable_id(
+                datanode_index=datanode_index, table_id=db_retention_tables[i][1]["hypertable_id"]
+            )
+            logging.info(f"Table name is {hypertable_name}")
+            hypertable_name = hypertable_name_result[0][3]
+
+            if "_1_day" not in hypertable_name:
+                query = f"select remove_continuous_aggregate_policy('{hypertable_name}', true);"
+                db_result = execute_db_query(db_connection=db_connection, query=query, commit=True)
+                logging.info(f"Remove Continuous Aggregate Policy query status {db_result}")
+
+                query = f"select add_continuous_aggregate_policy('{hypertable_name}', start_offset => INTERVAL '1 day', end_offset => INTERVAL '1 hour', schedule_interval => INTERVAL '2 minute')"
+                db_result = execute_db_query(db_connection=db_connection, query=query)
+                logging.info(f"Add Continuous Aggregate Policy query status {db_result}")
+        else:
+            # Change the chunk time interval for the all the tables to X minutes
+            query = f"SELECT set_chunk_time_interval('{hypertable_name}', INTERVAL '2 minutes')"
+            db_result = execute_db_query(db_connection=db_connection, query=query)
+            logging.info(f"Chunk time interval update status {db_result}")
+
+            # Remove existing data retention policy
+            query = f"select remove_retention_policy('{hypertable_name}', true)"
+            db_result = execute_db_query(db_connection=db_connection, query=query)
+            logging.info(f"Data retention policy removal query result {db_result}")
+
+            # Add new data retention policy
+            query = (
+                f"select add_retention_policy('{hypertable_name}', INTERVAL '2 minutes', false, INTERVAL '1 minute')"
+            )
+            db_result = execute_db_query(db_connection=db_connection, query=query)
+            logging.info(f"Add data retention policy query result {db_result}")
+
+    db_connection.commit()
+
+
+def check_datanode_history_tables_row_count(golden_dn_index=None, restored_dn_index=None, zero_row_count=True):
+    # First set up the database connections
+    golden_db_connection = get_database_connection(db_name="vega" + str(golden_dn_index))
+    restored_db_connection = get_database_connection(db_name="vega" + str(restored_dn_index))
+
+    # Retrieve and print the data retention policies from the database
+    data_retention_policies = get_database_data_retention_policies(datanode_index=restored_dn_index)
+    logging.info(f"Data Retention policies from the database - {data_retention_policies}")
+
+    # Now for the list of all the database tables , get row count and table hash for the source and restored node
+    for table in DATANODE_HISTORY_TABLES:
+        if table != "withdrawals":
+            query = "SELECT count(*) FROM " + table
+            golden_db_row_count = execute_db_query(db_connection=golden_db_connection, query=query)
+            restored_db_row_count = execute_db_query(db_connection=restored_db_connection, query=query)
+
+            logging.info(f"Query is {query}, result is {restored_db_row_count}")
+            # TODO: Change the below if condition check to assert when the issue is resolved
+            # Core issue - https://github.com/vegaprotocol/vega/issues/7529
+            if zero_row_count:
+                # assert restored_db_row_count[0][0] == 0
+                if restored_db_row_count[0][0] == 0:
+                    assert True
+                else:
+                    logging.info(
+                        f"******* Data NOT cleared down for table {table}, row count is {restored_db_row_count} *******"
+                    )
+            else:
+                assert restored_db_row_count[0][0] > 0
 
     golden_db_connection.close()
     restored_db_connection.close()

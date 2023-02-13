@@ -30,14 +30,6 @@ data_selectors = api.get_yaml(f"{ROOT_DIR}/tests/API/", "grpc-rest-bindings.yml"
 def dehistory_test_setup(context):
     context["restored_datanodes"] = []
     # Add 2 nodes as at the start so that there are adequate ipfs peers and the datanode ipfs network is robust
-    # dn_from_block_zero_1 = Network.add_node(mode="full")
-    # dn_from_block_zero_1.start()
-    # networkMod.wait_for_datanode(datanode=dn_from_block_zero_1)
-    #
-    # dn_from_block_zero_2 = Network.add_node(mode="full")
-    # dn_from_block_zero_2.start()
-    # networkMod.wait_for_datanode(datanode=dn_from_block_zero_2)
-
     dn_from_block_zero_1 = networkMod.add_datanode(context=context)
     dn_from_block_zero_2 = networkMod.add_datanode(context=context)
 
@@ -649,6 +641,91 @@ def test_datanode_disconnection(context):
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7529")
+@pytest.mark.datanode_data_retention
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_data_retention_policies(context):
+    """
+    Lite nodes should have enough state to provide the current state of: Assets, Parties, Accounts, Balances,
+    Live Orders, Network Limits, Nodes, Delegations, Markets, Margin Levels, Network Parameters, Positions,
+    Liquidity Provisions (0076-DANO-026)
+    Standard nodes should retain data in accordance with the configured data retention policy (0076-DANO-027)
+    Archival nodes should retain all data from the height at which they joined the network (0076-DANO-028)
+    """
+
+    # Create a new lite datanode and check the retention policies
+    datanode_lite = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        datanode_type="lite",
+        retention_period="1 day",
+    )
+
+    # The lite datanode node should have lite retention policies applied i.e. 1 day
+    utils.check_datanode_data_retention_config_against_data_retention_policies(
+        datanode_index=datanode_lite.get_index(), datanode_type="lite"
+    )
+
+    # Now update the data retention policy to 2 minutes for testing purposes
+    # Else we will have to wait for 1 day for the data to be deleted
+    utils.update_database_data_retention_policy(
+        datanode_index=datanode_lite.get_index(), data_retention_period="2 minutes"
+    )
+
+    # Create some transactions / data
+    astsMod.create_asset(context=context, asset_name="DeHist_AssetID", create_new=True)
+    marketsTrading.traders(context=context, count=2, deposit=True, update_balance=True, new_trader_set=True)
+    governMod.market(context=context, create_new=True)
+
+    # Check and ensure data is available in the history tables
+    golden_datanode_index, golden_datanode_home = networkMod.get_source_datanode_details()
+    utils.check_datanode_history_tables_row_count(
+        golden_dn_index=golden_datanode_index, restored_dn_index=datanode_lite.get_index(), zero_row_count=False
+    )
+
+    # Wait for the data retention period - 2+1 mins in this case
+    time.sleep(60 * 3)
+
+    # Manually trigger the database data retention job to run
+    utils.trigger_database_data_retention_job(datanode_index=datanode_lite.get_index())
+
+    # Now check if the data has been deleted form the history tables
+    utils.check_datanode_history_tables_row_count(
+        golden_dn_index=golden_datanode_index, restored_dn_index=datanode_lite.get_index(), zero_row_count=True
+    )
+
+    # Now that the data has been purged from the history tables , check if the datanodes are in sync
+    # by checking if the history segments produced by the golden and restored nodes are the same
+    golden_node_list_of_hist_segments = networkMod.get_datanode_list_of_all_history_segments()
+    restored_node_list_of_hist_segments = datanode_lite.get_list_of_all_history_segments()
+
+    # Now compare the history segments of the restored datanode against the golden node
+    networkMod.compare_history_segments_across_nodes(
+        source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
+    )
+
+    # The golden node should have standard data retention policies applied
+    utils.check_datanode_data_retention_config_against_data_retention_policies(
+        datanode_index=golden_datanode_index, datanode_type="standard"
+    )
+
+    # Create an archive node and make sure no retention policies are applied
+    datanode_archive = networkMod.add_datanode(
+        context=context,
+        datanode_start_block="FROM_LATEST",
+        core_node_start_block="FROM_OLD_SNAPSHOT",
+        datanode_type="archive",
+        retention_period="forever",
+    )
+
+    # The archive datanode node should not have retention policies applied i.e. forever
+    utils.check_datanode_data_retention_config_against_data_retention_policies(
+        datanode_index=datanode_archive.get_index(), datanode_type="archive"
+    )
+
+
 @pytest.mark.datanode_disconnect_history
 @pytest.mark.full
 @pytest.mark.network_history
@@ -756,6 +833,9 @@ def test_datanode_start_stop_restart_from_network_history(context):
     # Now start the datanode and let both the nodes run for some time , then check if they are in sync
     restored_datanode.start(snapshot="local")
 
+    # Wait for the datanode to start up properly
+    networkMod.wait_for_datanode(datanode=restored_datanode)
+
     # Wait for another history segment to be produced
     utils.pause_for_n_blocks(dehistory_snapshot_interval)
 
@@ -776,4 +856,35 @@ def test_datanode_start_stop_restart_from_network_history(context):
     # Now compare the history segments of the restored datanode against the golden node
     networkMod.compare_history_segments_across_nodes(
         source_hist_segments=golden_node_list_of_hist_segments, target_hist_segments=restored_node_list_of_hist_segments
+    )
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/7482")
+@pytest.mark.datanode_core_datadiff
+@pytest.mark.full
+@pytest.mark.network_history
+def test_datanode_compare_restored_datanode_data_against_core(context, market, asset, traders):
+    """
+    Data produced in the core snapshots aligns with the data-node data proving that what is returned by data-node
+    matches core state at any given block height (0076-DANO-004)
+    """
+    # Create a new datanode from block zero
+    datanode_from_block_zero = networkMod.add_datanode(context=context)
+
+    # Create another datanode from the latest network history and core snapshot
+    datanode_from_latest_snapshot = networkMod.add_datanode(
+        context=context, datanode_start_block="FROM_LATEST", core_node_start_block="FROM_OLD_SNAPSHOT"
+    )
+
+    # Now that the two datanodes have been created
+    # stop the core node as vegatools diff tool will only work if the node is stopped to access the snapshot
+    # and then compare the restored datanode data against core by running the vegatools diff command
+    datanode_from_block_zero.stop()
+
+    # Now , run the vegatools diff command
+    restored_datanode_grpc_url = settings.get_restored_datanode_url(
+        datanode_index=datanode_from_latest_snapshot.get_index(), service_type="grpc"
+    )
+    datanode_diff_results = network.vega_commands.datanode_vegatools_database_compare(
+        node_home=datanode_from_block_zero.get_vega_home(), datanode_url=restored_datanode_grpc_url
     )

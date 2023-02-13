@@ -309,7 +309,6 @@ def all_module_setup_teardown(request, context):
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
-# @timefunc
 def all_test_setup_teardown(request, context):
     st = f"Setup Function {request.node.name}"
     logging.info("*" * len(st))
