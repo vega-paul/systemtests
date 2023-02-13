@@ -198,7 +198,7 @@ def test_validator_delegated_without_self_stake_or_self_delegate(context):
     pool = utils.return_pool(workers=node_count)
     for idx, d in enumerate(stakeholders):
         stake_holder, pub_wallet, eth_account, tokens = d
-        pool.apply_async(networkMod.Delegate_Submission, (context, node_details[idx]["id"], stake_holder, tokens))
+        pool.apply_async(networkMod.submit_delegation_trx, (context, node_details[idx]["id"], stake_holder, tokens))
 
     pool.close()
     pool.join()

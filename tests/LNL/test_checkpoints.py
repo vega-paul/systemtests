@@ -314,7 +314,6 @@ def check_epoch(epoch):
 
 
 def check_new_checkpoint(balances, delegates, broken_party_totals):
-
     # Checkpoints should be taken every 5 minutes. Wait up to 6 for the file to appear...
     timeout = 60 * 6
     start = time.time()

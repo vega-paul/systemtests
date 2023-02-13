@@ -51,7 +51,6 @@ def transfers_subscribe_req():
 
 
 def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=None):
-
     for tsub in tstrm:
         txfers = tsub.response.Transfers
         for txfer in txfers:
@@ -189,6 +188,8 @@ def check_account_balances(traders, start_balances, diff=None, wait=0, asset=Non
         c += 1
         if c % 10 == 0:
             logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
+            actual_diffs = [b - d for b, d in zip(start_balances, new_balances)]
+            logging.info(f"Actual diffs are {actual_diffs}")
     assert expected_balances == new_balances
 
 
@@ -307,7 +308,7 @@ def WaitUpdatePartyAccountBal(context, party=None, accType=None, assetId=None, e
     logging.info(f"Party/asset balance found actual balance to be {accbal} for {party} {assetId}")
 
 
-def get_api_accounts(party_id, type=None, asset=None, market=None, epoch_safe=False):
+def get_api_accounts(party_id=None, type=None, asset=None, market=None, epoch_safe=False):
     if epoch_safe:
         # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
         epoch_data = networkMod.getEpochData()

@@ -47,7 +47,7 @@ def dsrm_proposer(
     prop = dsrm_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -169,7 +169,7 @@ def test_oracle_from_settled_market(context, dsrm_proposer, liq_prov, dsrm_trade
     stakeholder2 = networkMod.stakeholders(context, force_new=True)
     proposer2 = stakeholder2[0][0]
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[proposer2], asset=a)
 
     oracle2 = governMod.Oracle(
         context=context,
@@ -260,6 +260,7 @@ def test_oracles_can_be_signed_with_multiple_keys(
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_oracle_messages_signed_with_wrong_key_are_rejected(context, dsrm_proposer, liq_prov, dsrm_traders, dsrm_asset):
     """
     0045-DSRC-013

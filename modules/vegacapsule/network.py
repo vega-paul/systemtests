@@ -53,8 +53,7 @@ class Network:
         logging.info(f"looking for capsule node with ID {node_id}")
         network_nodes = [Node(n) for n in vegacapsule.list_validators() if n["Mode"] == "validator"]
         for n in network_nodes:
-            master_key = vega_commands.get_node_wallet_master_key(n)
-            if node_id == master_key["id"]:
+            if node_id == n.get_node_id():
                 return n
         return None
 
@@ -164,7 +163,6 @@ class Network:
 
     @staticmethod
     def start_network():
-
         for n in Network.list_nodes():
             # ensure all snapshot options are off, we can't statesync in if the network is starting up
             tm_config = n.read_tm_config()
@@ -234,7 +232,6 @@ class Network:
     def node_up(network_node):
         """Returns whether the networkMod is up, available, and ready to be interacted with."""
         try:
-
             stats = network_node.statistics(as_json=True)
             logging.info(stats)
             status_in_stats = "status" in stats
@@ -622,6 +619,16 @@ class Node:
         if as_json:
             response = json.loads(MessageToJson(response))
         return response
+
+    def get_most_recent_history_segment(self):
+        stub = self.datanode_connection()
+        response = stub.GetMostRecentNetworkHistorySegment(Empty())
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+
+    def get_list_of_all_history_segments(self):
+        stub = self.datanode_connection()
+        response = stub.ListAllNetworkHistorySegments(Empty())
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
 
     def wait_until_ready(self):
         """
@@ -1293,7 +1300,6 @@ class ERC20Bridge:
         expected_status="STATUS_FINALIZED",
         withdraw_retry=False,
     ):
-
         logging.info("erc20 Token withdrawals for users - start")
         if "str" in str(type(token)):
             token = Token(token)
@@ -1347,7 +1353,6 @@ class ERC20Bridge:
         already_scaled=False,
         withdraw_retry=False,
     ):
-
         function_start_time = time.time()
         amount = token.erc20_token_formatter(fixed=amount) if not already_scaled else amount
         asset_id = self.get_vega_asset_id(token.address)
@@ -1844,7 +1849,6 @@ class NodeDropper:
 
     def restore_all_nodes(self):
         for dropped_node in self.dropped_nodes:
-
             # restore network to how it was by adding it to the contract again
             networkMod.add_node_to_multisig_contract(dropped_node[0])
 

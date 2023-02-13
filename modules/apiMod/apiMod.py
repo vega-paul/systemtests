@@ -1,4 +1,7 @@
+import time
 import urllib.parse
+
+import aiohttp.client_exceptions
 import grpc
 import logging
 import sys
@@ -133,15 +136,18 @@ class API:
         # Select your transport with a defined url endpoint
         transport = AIOHTTPTransport(url=url)
         # Create a GraphQL client using the defined transport
-        client = Client(transport=transport, fetch_schema_from_transport=False)
-        return client
+        for i in range(5):
+            try:
+                client = Client(transport=transport, fetch_schema_from_transport=False)
+                return client
+            except aiohttp.client_exceptions.ClientConnectorError as error:
+                logging.info(f"Unable to create graphql client connection, error details {error}")
+                time.sleep(1)
+        assert False, f"Unable to create graphql client connection, error details {error}"
 
     def execute_graphql_query(query=None, input_params=None, restored_datanode=None, client=None, restored_client=None):
         if client is None:
-            # Select your transport with a defined url endpoint
-            transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
-            # Create a GraphQL client using the defined transport
-            client = Client(transport=transport, fetch_schema_from_transport=False)
+            client = API.get_graphql_client(url=get_base_url()["data_gql_node"])
 
         input_query = query
         query = gql(query)
@@ -310,6 +316,14 @@ def get_graphql_queries_from_file():
         "query ExplorerSettlementAssetForMarket($id: ID!) { market(id: $id)",
         "query ExplorerSettlementAssetForMarket($marketId: ID!) { market(id: $marketId)",
     )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerProposal($id: ID!) { proposal(id: $id)",
+        "query ExplorerProposal($proposalId: ID!) { proposal(id: $proposalId)",
+    )
+    graphql_queries = graphql_queries.replace(
+        "query ExplorerOracleSpecById($id: ID!) { oracleSpec(oracleSpecId: $id)",
+        "query ExplorerOracleSpecById($oracleSpecId: ID!) { oracleSpec(oracleSpecId: $oracleSpecId)",
+    )
     # Now split the string to produce the individual queries
     graphql_queries = graphql_queries.split("query ")
     return graphql_queries
@@ -371,6 +385,7 @@ def get_graphlql_input_parameters(context=None):
         "assetId": context["AssetID"],
         "proposalId": context["MarketID"],
         "orderId": context["order_id"],
+        "oracleSpecId": context["oracle_spec_id"],
     }
 
     input_params = get_graphql_input_param_values(param_dict=input_params)
@@ -399,6 +414,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
             "nodeId": "SomeNodeID",
             "orderId": "SomeOrderID",
             "proposalType": "TYPE_NEW_MARKET",
+            "oracleSpecId": "SomeOracleSpecId",
         }
 
     if param_dict is not None:
@@ -413,6 +429,7 @@ def get_graphql_input_param_values(input_param_values=None, param_key=None, para
         for n in node_details:
             input_param_values["nodeId"] = n["id"]
             break
+
     return input_param_values
 
 

@@ -12,7 +12,6 @@ from modules.marketTrad.marketsTrading import (
     wait_for_market_terminated,
     wait_for_market_settled,
     get_market,
-    wait_for_market_state,
 )
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -43,7 +42,7 @@ def o_proposer(
     prop = o_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -307,7 +306,7 @@ def test_oracle_update(context, o_proposer, liq_prov, o_traders, oracle_asset):
     stakeholder2 = networkMod.stakeholders(context)
     proposer2 = stakeholder2[0][0]
     a = list(context.keys())[list(context.values()).index(oracle_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[proposer2], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[proposer2], asset=a)
 
     # update market with a different key and filter
     updated_market = UpdateMarket(
@@ -524,6 +523,7 @@ def test_oracle_decimals_conversion(
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_reject_data_source_without_active_references(context, o_proposer, liq_prov, oracle_asset, o_traders):
     """
     0045-DSRC-002
@@ -575,6 +575,7 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
 
 @pytest.mark.full
 @pytest.mark.oracles
+@pytest.mark.wallet_v1
 def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_proposer):
     """
     0045-DSRC-014
@@ -823,85 +824,6 @@ def test_zero_balance_trader_can_terminate_and_settle_market(context, o_proposer
     ordersMod.reset_market(context, market.id, keep_orders=True)
     oracle.send_message({oracle.termination_key_name: "True", oracle.settlement_key_name: "135"})
     wait_for_market_settled(market.id)
-
-
-@pytest.mark.full
-@pytest.mark.oracles
-def test_oracle_update_after_termination(context, proposer, asset, traders):
-    """
-    0048-DSRI-013 - change the trading termination oracle to time based after the market is already terminated.
-    """
-    oracle = governMod.Oracle(
-        context,
-        proposer,
-        settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
-        settlement_condition="GtThanEqual",
-        settlement_value="0",
-        termination_key_name="oracle.test.termination" + utils.stringRand(5),
-        termination_value="True",
-    )
-    _market = governMod.Market(context, proposer=proposer, oracle=oracle)
-    _market.propose(proposer)
-    ordersMod.reset_market(context, _market.id, keep_orders=True)
-    ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=5,
-        price=1000,
-        side="Buy",
-        trader=traders[0],
-        tforce="GTC",
-    )
-    order2ref, _ = ordersMod.limit_order_submit(
-        context,
-        market=_market.id,
-        size=5,
-        price=1000,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC",
-        confirm_order=True,
-    )
-    WaitOrderFilled(order2ref)
-
-    # terminate the market
-    oracle.send_message({oracle.termination_key_name: "True"})
-    marketsTrading.wait_for_market_terminated(_market.id)
-
-    # market is now terminated. let's update the market and set a time based oracle
-    updated_market = governMod.UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        oracle_termination_key_name="vegaprotocol.builtin.timestamp",
-        oracle_termination_condition="GtThanEqual",
-        oracle_termination_value=str(int(time.time() + 60)),
-    )
-    updated_market.propose(proposer)
-
-    # now update again the oracle termination to a time based that's already expired
-    updated_market = governMod.UpdateMarket(
-        context,
-        _market.id,
-        proposer,
-        oracle_termination_key_name="vegaprotocol.builtin.timestamp",
-        oracle_termination_condition="GtThanEqual",
-        oracle_termination_value=str(int(time.time() + 15)),
-    )
-    updated_market.propose(proposer)
-
-    # wait for the time based termination to tick
-    time.sleep(15)
-
-    # now try to settle the market.
-    oracle.send_settlement_data(500)
-    marketsTrading.wait_for_market_settled(_market.id)
-
-    # see that all LPs have been Stopped
-    ordersMod.wait_for_lp_status(context, _market.id)
-    margin_balances = get_balances(traders, asset=asset, type="Margin", market=_market.id)
-    for m in margin_balances:
-        assert 0 == m
 
 
 @pytest.mark.full

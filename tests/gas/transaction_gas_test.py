@@ -16,6 +16,8 @@ from settings import *
 import logging
 import hashlib
 
+pytestmark = pytest.mark.wallet_v1
+
 
 @pytest.fixture(scope="module")
 def setup_transaction_gas_market(context, proposer):
@@ -155,7 +157,6 @@ def test_transaction_gas_no_overfill(setup_transaction_gas_market):
 
 class GasManager:
     def __init__(self, market_id=None):
-
         context = settings.context
         networkMod.stakeholders(context)
         self.sender = context["valid_proposer"][0][0]
@@ -310,7 +311,6 @@ class GasManager:
             logging.info(f"all order transactions fell between {min(order_heights)} and {max(order_heights)}")
 
         if max_orders_per_block is not None:
-
             fullest_block = 0  # the max number of orders we save in the fullest block had
             for block in set(order_heights):
                 n_orders = order_heights.count(block)
@@ -336,7 +336,6 @@ class GasManager:
             assert len(shared_blocks) > 0, f"expected order and proposals to share block, but they did not"
 
         if max_txn_per_block is not None:
-
             fullest_block = 0  # the number of transactions the fullest block had
             first_block, last_block = min(proposal_heights + order_heights), max(proposal_heights + order_heights)
             logging.info(
@@ -384,7 +383,6 @@ def send_transactions(context, sender, n_proposals, n_orders, market_id):
 
     # send the two transaction types in one after each other to ensure a good mix
     for i in range(0, max(n_proposals, n_orders)):
-
         if i < n_proposals:
             # we need to increase closeTimeOffset because we are intentionally making transactions that will be placed in later
             # blocks due to maxGas
@@ -446,7 +444,6 @@ def calculate_expected_order_gas():
     n_pegged_orders = 0
     orders = ordersMod.GetOrdersByParty(None)["orders"]
     for o in orders:
-
         if o["status"] != "STATUS_ACTIVE":
             continue
 

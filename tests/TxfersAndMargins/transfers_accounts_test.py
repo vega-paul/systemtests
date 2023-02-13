@@ -91,7 +91,10 @@ def test_transfer_general_to_general_oneoff(context, order_param):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
-        transfer_asset=context["AssetID"], transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount)
+        transfer_submitter=transfer_from_account,
+        transfer_asset=context["AssetID"],
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
     )
 
     transfer_resp = transfers.transfer_oneoff(deliver_on)
@@ -158,7 +161,11 @@ def test_transfer_oneoff_immediate(context):
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
 
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     transfers.transfer_oneoff()
 
     # Check Account Balance of the to account
@@ -179,7 +186,7 @@ def test_transfer_oneoff_delayed(context):
     As a user I can transfer funds from a general account I control to an other party's general account.
     """
     # Set up the users
-
+    transfer_from_account = context["trader"][0][0]
     transfer_to_account = context["pubkeys"][context["no_balance_trader"][0]]
     logging.info(f"Transfer To Acc is {transfer_to_account}")
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1346)
@@ -187,7 +194,11 @@ def test_transfer_oneoff_delayed(context):
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     deliver_on = calendar.timegm(time.gmtime()) + 20
     transfers.transfer_oneoff(transfer_deliver_on=deliver_on)
 
@@ -245,7 +256,10 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
-        transfer_to_account=transfer_to_account, transfer_to_account_type="Reward", transfer_amount=str(transfer_amount)
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_to_account_type="Reward",
+        transfer_amount=str(transfer_amount),
     )
     if order_param[0] == "Delayed":
         deliver_on = calendar.timegm(time.gmtime()) + transfer_delay_time
@@ -295,6 +309,7 @@ def test_transfer_general_to_rewards_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_param):
     """
     0057-TRAN-005, 0022-AUTH-010, 0022-AUTH-011
@@ -314,7 +329,11 @@ def test_transfer_oneoff_immediate_different_keys_for_signing(context, order_par
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
 
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     if order_param[0] == "SameTrader":
         transfer_resp = transfers.transfer_oneoff(different_keys=True)
         expected_bal = transfer_amount
@@ -405,6 +424,7 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
     # All set - perform the transfer
     # From a margin account to a general account - should fail
     transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
         transfer_from_account_type="Margin",
         transfer_to_account=transfer_to_account,
         transfer_amount=str(transfer_amount),
@@ -503,6 +523,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
         transfer_from_account_type="General",
         transfer_to_account=transfer_to_account,
         transfer_amount=str(transfer_amount),
@@ -565,6 +586,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_spam_protection_oneoff(context, order_param):
     """
     0057-TRAN-009
@@ -604,6 +626,7 @@ def test_transfer_spam_protection_oneoff(context, order_param):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
         transfer_from_account_type="General",
         transfer_to_account=transfer_to_account,
         transfer_amount=str(transfer_amount),
@@ -617,8 +640,8 @@ def test_transfer_spam_protection_oneoff(context, order_param):
     # Wait for the start of the new epoch
     utils.pause_until_new_epoch()
     for i in range(5):
-        logging.info(f"Tranfer Number {i}")
-        response = transfers.transfer_oneoff(deliver_on)
+        logging.info(f"Transfer Number {i}")
+        response = transfers.transfer_oneoff(deliver_on, failure_expected="spam")
     txn_hash = response["txHash"]
 
     if order_param[0] == "Delayed":
@@ -646,6 +669,8 @@ def test_transfer_spam_protection_oneoff(context, order_param):
         governMod.param_change(
             context, "spam.protection.maxUserTransfersPerEpoch", np_spam_max_user_transfers_per_epoch
         )
+    yield
+    governMod.param_change(context, "spam.protection.maxUserTransfersPerEpoch", 20)
 
 
 @pytest.mark.full
@@ -664,7 +689,9 @@ def test_transfer_oneoff_delayed_cancelled(context):
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount="900")
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account, transfer_to_account=transfer_to_account, transfer_amount="900"
+    )
     deliver_on = calendar.timegm(time.gmtime()) + 100
     # Submit the request for the delayed transfer
     transfers.transfer_oneoff(transfer_deliver_on=deliver_on)
@@ -716,7 +743,11 @@ def test_transfer_recurring(context):
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 2
@@ -805,7 +836,11 @@ def test_transfer_recurring_decreasing_amount(context):
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
 
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
 
@@ -945,7 +980,11 @@ def test_transfer_recurring_indefinite(context):
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 2
@@ -1052,7 +1091,11 @@ def test_cancel_recurring_transfer_due_to_amount_falling_below_min_transfer_quan
     start_epoch = epoch.epoch.seq + 1
 
     # Submit the recurring transfer
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     transfers.transfer_recurring(
         transfer_start_epoch=start_epoch, transfer_factor=str(transfer_factor), transfer_number_of_recurrences=100
     )
@@ -1129,7 +1172,11 @@ def test_cancel_recurring_transfer(context):
     start_epoch = epoch.epoch.seq + 1
 
     # Submit the recurring transfer
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
 
     # Wait for one epoch and make sure the transfer has started
@@ -1198,7 +1245,9 @@ def test_cancel_recurring_transfer_before_start_epoch(context):
     accountsMod.WaitUpdatePartyAccountBal(
         context=context, party=context["no_balance_trader"][0], accType="General", assetId=context["AssetID"], expbal=0
     )
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount="1000")
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account, transfer_to_account=transfer_to_account, transfer_amount="1000"
+    )
     epoch = networkMod.getEpochData()
     logging.info(f"Current Epoch is {epoch.epoch.seq}")
     start_epoch = epoch.epoch.seq + 10
@@ -1262,7 +1311,11 @@ def test_cancel_recurring_transfer_due_to_insufficient_funds(context):
     start_epoch = epoch.epoch.seq + 1
 
     # Submit the recurring transfer
-    transfers = transferMod.Transfers(transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount))
+    transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
+    )
     transfers.transfer_recurring(transfer_start_epoch=start_epoch, transfer_number_of_recurrences=100)
 
     # Wait for one epoch and make sure the transfer has started
@@ -1369,6 +1422,7 @@ def test_transfer_general_to_rewards_oneoff_vega(context, order_param):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
+        transfer_submitter=transfer_from_account,
         transfer_to_account=transfer_to_account,
         transfer_asset=vega_asset_id,
         transfer_to_account_type="Reward",
@@ -1432,6 +1486,7 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 )
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_transfer_to_and_from_the_insurance_account(
     context, traders, market, transfer_from_account_type, transfer_to_account_type, error
 ):
@@ -1455,23 +1510,33 @@ def test_transfer_to_and_from_the_insurance_account(
     transfer_amount = astsMod.scale_to_asset_decimal_places(asset=context["AssetID"], amount=1)
 
     transfers = transferMod.Transfers(
-        transfer_from_account=transfer_from_account,
+        transfer_submitter=transfer_from_account,
         transfer_from_account_type=transfer_from_account_type,
         transfer_to_account=transfer_to_account,
         transfer_to_account_type=transfer_to_account_type,
         transfer_amount=str(transfer_amount),
     )
+
     transfer_response = transfers.transfer_oneoff()
 
-    txn_hash = transfer_response["txHash"]
-
-    assert error in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash], tmout=time.time() + 10)
-    ), f"Transfer error not found in TX_ERROR event"
+    if transfer_from_account_type == "Insurance":
+        assert "txHash" in transfer_response
+        txn_hash = transfer_response["txHash"]
+        error = "Transfer Funds - unsupported from account type"
+        assert error in str(
+            utils.scan_events(
+                busEventTypeDict.get("TxErrEvent")["Name"],
+                search_list=[txn_hash],
+                tmout=time.time() + 10,
+            )
+        ), f"Transfer error not found in TX_ERROR event"
+    else:
+        assert "account type is not valid for one off transfer" in transfer_response
 
 
 @pytest.mark.full
 @pytest.mark.transfers
+@pytest.mark.wallet_v1
 def test_reject_invalid_transfer(context):
     """
     0057-TRAN-059 party should be unable to transfer funds to any of the below account with a to account of a regular party and a special account type
@@ -1492,7 +1557,7 @@ def test_reject_invalid_transfer(context):
 
     for tp in invalid_types:
         transfers = transferMod.Transfers(
-            transfer_from_account=context["trader"][0][0],
+            transfer_submitter=context["trader"][0][0],
             transfer_from_account_type="General",
             transfer_to_account=context["pubkeys"][context["no_balance_trader"][0]],
             transfer_to_account_type=tp,

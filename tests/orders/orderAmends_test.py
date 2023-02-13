@@ -19,14 +19,14 @@ from modules.apiMod.apiMod import get_api
 api = get_api()
 
 
-@pytest.fixture(autouse=True, scope="module")
+@pytest.fixture(autouse=True, scope="function")
 def setup(context):
     marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="whales")
     marketsTrading.traders(context, count=5, deposit=True, new_trader_set=True)
     governMod.market(context, create_new=True)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def traders(context):
     return marketsTrading.traders(context, count=5)
 
@@ -2024,7 +2024,7 @@ def test_AmendPriceTaintedKey(context):
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     wcli.login(traders[0], good_wallet_pass())
     ord_ref_1, ord_id_1 = ordersMod.limit_order_submit(
         context,

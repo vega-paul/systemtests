@@ -309,7 +309,6 @@ def all_module_setup_teardown(request, context):
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
-# @timefunc
 def all_test_setup_teardown(request, context):
     st = f"Setup Function {request.node.name}"
     logging.info("*" * len(st))
@@ -317,12 +316,25 @@ def all_test_setup_teardown(request, context):
     logging.info("*" * len(st))
     request.node.failed = False
     last_log_lines = get_last_log_lines()
+
+    restore_wallet_version = False
+    if request.node.get_closest_marker("wallet_v1"):
+        logging.info("test is using V1 wallet")
+        # put in the context that we want to use V1
+        restore_wallet_version = True
+        context["use_wallet_v1"] = True
+
     yield
     test_start_time = time.time()
     st_start = f"Teardown Function {request.node.name} {test_start_time}s"
     logging.info("*" * len(st_start))
     logging.info(st_start)
     logging.info("*" * len(st_start))
+
+    if restore_wallet_version:
+        logging.info("switching back to V2 wallet")
+        context["use_wallet_v1"] = False
+        # put in the context that we want to use V1 again
 
     if request.node.failed:
         logging.info("Saving logs for failed test")

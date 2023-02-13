@@ -219,6 +219,7 @@ def test_vote_twice_y_same_user(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_vote_y_tainted_key(context):
     """
     Votes Yes on an Open New proposal,
@@ -226,7 +227,7 @@ def test_vote_y_tainted_key(context):
     Vote is declined
     0028-GOVE-005
     """
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     trader = marketsTrading.traders(context, count=1, deposit=True, new_trader_set=True, trader_type="tainted")[0]
     assert wcli.login(trader, good_wallet_pass()).status_code == 200
     taint_key = context["pubkeys"][trader]
@@ -243,6 +244,7 @@ def test_vote_y_tainted_key(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_proposal_vote_y_taintKey(context):
     """
     Votes Yes on an Open New proposal,
@@ -253,7 +255,7 @@ def test_proposal_vote_y_taintKey(context):
     """
     proposer = context["threshold_proposer_traders"][0]
     voter_to_taint = context["threshold_proposer_traders"][3]
-    wcli = walletsMod.WalletClient(get_base_url()["walletserver"])
+    wcli = walletsMod.get_wallet_client(get_base_url()["walletserver"])
     assert wcli.login(voter_to_taint, good_wallet_pass()).status_code == 200
 
     proposal = NetworkParam(
@@ -320,6 +322,7 @@ def test_vote_add_stake_before_vote_close(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_vote_yn_No_funds_proposal(context):
     """
     New proposal has 1 Yes Vote and 1 No Vote.
@@ -356,6 +359,7 @@ def test_vote_yn_No_funds_proposal(context):
 
 
 @pytest.mark.npnew
+@pytest.mark.wallet_v1
 def test_InvalidEnactTime(context):
     """
     Submits New proposal where closingTime is
@@ -401,6 +405,7 @@ def test_InvalidAuctionDuration(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_Vote_No_Stake_OpenProposal(context):
     """
     PartyId with no stake votes No and Yes on an Open New proposal.
@@ -433,6 +438,7 @@ def test_Vote_No_Stake_OpenProposal(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_Vote_No_Stake_AddFunds(context):
     """
     PartyId with no stake votes No on an Open New proposal.
@@ -451,19 +457,27 @@ def test_Vote_No_Stake_AddFunds(context):
         context,
         keyChange="spam.protection.max.votes",
         valChange=context[network_params]["spam.protection.max.votes"],
-        closeTimeOffset=50,
-        enactTimeOffset=52,
+        closeTimeOffset=60,
+        enactTimeOffset=62,
     )
     proposal.propose(proposer, state="Open")
-    proposal.vote(voter_profile=[voter1], vote_profile=["N"], vote_closure_time=10, vote_wallet_exception={"0": True})
-    assert (
-        "party has insufficient associated governance tokens in their staking account to submit votes"
-        in proposal.vote_wallet_exception
+    proposal.vote(
+        voter_profile=[voter1],
+        vote_profile=["N"],
+        vote_closure_time=10,
+        vote_exception_expected={"0": True},
+        confirm_vote=True,
     )
+    assert "vote requires more tokens than the party has" in proposal.tx_error
 
     logging.info(f"Now topping up VEGA stake for voter party {context['no_tokens_increasing'][0][0]}")
     stake_holder_profiles = [("no_tokens_increasing", 1, governMod.token_threshold(type="NetworkParam"))]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
+    networkMod.stakeholders(
+        context,
+        stakeholder_type=stake_holder_profiles,
+        top_up_stake=True,
+        deposit=False,
+    )
     utils.pause_until_new_epoch()
     proposal.log_balance(context["no_tokens_increasing"][0][0])
     logging.info(f"Submitting vote again after stake topped up for party {context['no_tokens_increasing'][0][0]}")
@@ -513,6 +527,7 @@ def test_ProposeMarketWithdrawTokens(context, fix_staking_bridge_instance):
 
 @pytest.mark.full
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_VoteInvalidProposalID(context):
     """
     Vote is submitted on non-existing Proposal Id.
@@ -1205,6 +1220,7 @@ def test_erc20_asset_vote_y_under_min_tokens(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_erc20_asset_InvalidEnactTime(context):
     """
     Submits New erc20 asset proposal where closingTime is
@@ -1239,6 +1255,7 @@ def test_erc20_asset_InvalidEnactTime(context):
 @pytest.mark.full
 @pytest.mark.erc20
 @pytest.mark.proposals
+@pytest.mark.wallet_v1
 def test_erc20_close_time_too_soon(context):
     """
     New erc20 asset proposal has Closed time to close to

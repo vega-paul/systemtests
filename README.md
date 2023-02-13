@@ -75,12 +75,14 @@ Note the `make rebuild` command (included in `make start-nomad`) will perform th
 ### Typical workflow
 
 1. `git pull` on the required repositories
-2. Stop nomad terminal (if already running).
-3. `pkill -9 nomad` in the nomad terminal (if previously running)
-4. `make cleanup`
+2. `make cleanup`
+3. `Ctrl + C` / `Ctrl + Break` in the nomad terminal - if already running.
+4. `pkill -9 nomad` in the nomad terminal (if previously running).
 5. `make start-nomad` (rebuilds all binaries, and starts nomad)
 6. (New terminal) `make start-network`
 7. Run some tests (see commands below)
+
+Important: If you have previously had a running network, `make cleanup` MUST be run before killing nomad, otherwise you risk leaking processes on your computer, and gradually grinding it to a halt.
 
 Typically, steps 1-6 are required to be rerun if any of the binaries change, or in case of a really "broken" network, or for troubleshooting issues. Often, steps 4 & 6 will be sufficient to restart the network if no binaries have changed. If nothing has changed, often, many tests may be run on the same network, although this will depend on the specific test.  
 

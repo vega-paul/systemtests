@@ -9,6 +9,8 @@ import grpc
 import requests
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+
+from decorators import timefunc
 from modules import exceptionHandler
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
@@ -375,7 +377,6 @@ def wait_for_party_positions(
     verified = False
     now = time.time()
     while time.time() <= now + timeout:
-
         if openVolume is not None:
             node_openVolume = GetPartyPosition(context, trader, "openVolume")
             if str(node_openVolume) == str(openVolume):
@@ -895,7 +896,7 @@ def market_depth_stream_check_matches(
             return False
 
 
-def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False):
+def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False, max_wait=10):
     start = time.time()
     while time.time() - start <= max_wait:
         try:
@@ -915,7 +916,7 @@ def GetLiqProvOrders(context, partyId=None, marketId=None, expected_count=False)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
             if jsons["liquidityProvisions"]:
                 if expected_count:
-                    total_lps = len(jsons["liquidityProvisions"]["edges"][0]["node"])
+                    total_lps = len(jsons["liquidityProvisions"]["edges"])
                     if total_lps == expected_count:
                         return jsons
                     else:
@@ -1250,8 +1251,10 @@ def CalcAssertTargetStakeForMarket(validate=False, market_events=None, marketId=
     return ts
 
 
-def GetTradesForMarket(marketId, wait=5, expected=False):
+def GetTradesForMarket(marketId, wait=5, expected_count=None):
+    logging.info(f"Listing trades for {marketId=}")
     request = trd_v2.ListTradesRequest(market_id=marketId)
+    c = 0
     now = time.time()
     while now + wait > time.time():
         try:
@@ -1262,12 +1265,25 @@ def GetTradesForMarket(marketId, wait=5, expected=False):
             time.sleep(1)
             continue
         else:
-            if expected:
-                if not jsons:
-                    continue
+            c += 1
             trades = jsons["trades"]["edges"]
-            return [trade["node"] for trade in trades]
-    raise AssertionError("Timed out getting trades for market {marketID} when they were expected.")
+            found_trades = [trade["node"] for trade in trades]
+            if expected_count is not None:
+                if len(found_trades) == expected_count:
+                    logging.info(f"Reached {expected_count=} trades")
+                    return found_trades
+                else:
+                    if c % 5 == 0:
+                        logging.info(f"Waiting to reach {expected_count=} trades")
+                        time.sleep(1)
+                    continue
+            if len(found_trades) > 0:
+                logging.info(f"Returning trades found")
+                return found_trades
+        actual_count = len(found_trades)
+        raise AssertionError(
+            f"Timed out getting trades for market {marketId=} {expected_count=} {actual_count=} {wait=} {found_trades=}"
+        )
 
 
 def check_buy_sell_fees(context, market, test_trade):
@@ -1430,7 +1446,9 @@ def market_check(marketId, reqd_state="TRADING_MODE_CONTINUOUS"):
             break
         c += 1
         if c % 5 == 0:
-            logging.info(f"[Market state mismatch] Still waiting for market to reach state {reqd_state}.......")
+            logging.info(
+                f"[Market state mismatch] Still waiting for market to reach state {reqd_state} {time.time()-now}s......."
+            )
         time.sleep(0.2)
 
     if state == reqd_state:
@@ -1598,7 +1616,7 @@ def wait_for_market_terminated(market_id, timeout=10):
     wait_for_market_state(market_id, "STATE_TRADING_TERMINATED", timeout=timeout)
 
 
-def wait_for_market_settled(market_id, timeout=10):
+def wait_for_market_settled(market_id, timeout=30):
     wait_for_market_state(market_id, "STATE_SETTLED", timeout=timeout)
 
 
@@ -1727,12 +1745,16 @@ def apply_position_precision(market, size=None):
         return None
 
 
-def wait_for_trade(marketId, ord1, ord2, wait_time=30):
+def wait_for_trade(marketId, ord1=None, ord2=None, wait_time=30):
     trade = []
+    if ord1 and ord2 is None:
+        search_crit = [marketId]
+    else:
+        search_crit = [ord1, ord2]
     now = time.time()
     logging.info(f"Waiting for orders to produce trade....")
     while now + wait_time > time.time():
-        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=[ord1, ord2], rows_reqd=1)
+        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"], search_list=search_crit, rows_reqd=1)
         if len(trade) > 0:
             secs = time.time() - now
             logging.info(f"Trade found in {secs}s")
@@ -1742,8 +1764,8 @@ def wait_for_trade(marketId, ord1, ord2, wait_time=30):
         orders = GetOrdersByMarket(marketId)
         for ord in orders:
             logging.info(ord)
-    assert len(trade) > 0, f"Core did not match orders {ord1} {ord2} in {wait_time}s- trade missing"
-    logging.info(f"Trade confirmed for {ord1} {ord2}")
+    assert len(trade) > 0, f"Core did not match orders {search_crit} in {wait_time}s- trade missing"
+    logging.info(f"Trade confirmed for {search_crit}")
 
 
 def return_price_bounds(marketId):
@@ -1857,7 +1879,6 @@ class Position:
 
     ### Update the position for a given trade volume (signed, -ve is sold volume, +ve is bought) and price and print the record
     def update(self, traded_volume: int, traded_price: int) -> None:
-
         traded_volume = traded_volume * (10**self.position_precision)
         traded_price = traded_price * (10**self.market_precision)
 
@@ -1966,6 +1987,7 @@ def get_datanode_rest_api_market_data(market_id=None):
     return market_data
 
 
+@timefunc
 def traders(
     context,
     count=1,

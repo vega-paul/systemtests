@@ -1,17 +1,13 @@
 import requests
-import sys
-import random
-import uuid
 import string
 from typing import Any, Dict, List
 
 from modules.utils import utils
 from modules.vegacapsule import vega_commands
-from modules.vegacapsule import commands
 from modules.networkMod import networkMod
 from modules.vegacapsule import network
-from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+import settings
 from settings import *
 import logging
 import hashlib
@@ -25,7 +21,18 @@ import random
 import base64
 import json
 
+from .clientv2 import WalletClientV2
+
 api = get_api()
+
+
+def get_wallet_client(url):
+    context = settings.get_context()
+    if context.get("use_wallet_v1", False):
+        return WalletClient(url)
+    return WalletClientV2(
+        url, os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)), os.path.normpath(str(WALLET_SERVICE_HOME))
+    )
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -48,6 +55,34 @@ class WalletClient(object):
         if self.token == "":
             raise Exception("not logged in")
         return {"Authorization": "Bearer " + self.token}
+
+    def ensure_wallet_with_first_key(self, wname, wpass):
+        """
+        Given the wallet name and password, ensures that the wallet exists
+        and has a single key generated, if not the wallet is created and a
+        key is generated
+        """
+        r = self.login(wname, wpass)
+        if r.status_code != 200:
+            # failed. try creating a wallet
+            r = self.create(wname, wpass)
+            if r.status_code != 200:
+                sys.exit(f"Failed to login or create a wallet: {r}")
+
+        # get list of keypairs
+        r = self.listkeys()
+        if r.status_code != 200:
+            sys.exit("Failed to list wallet keypairs")
+
+        keypairs = r.json()["keys"]
+        if len(keypairs) == 0:
+            # zero keypairs. create one.
+            pubKey = self.generatekey(wpass, [])
+            # print(r.json())
+        else:
+            # one or more keypairs. use the zeroth one.
+            pubKey = keypairs[0]["pub"]
+        return pubKey
 
     def create(self, walletname: str, passphrase: str) -> requests.Response:
         """
@@ -116,13 +151,15 @@ class WalletClient(object):
         url = "{}/api/v1/keys".format(self.url)
         return self._httpsession.get(url, headers=self._header())
 
-    def generatekey(self, passphrase: str, metadata: List[Dict[str, str]]) -> requests.Response:
+    def generatekey(self, passphrase: str, metadata: List[Dict[str, str]]) -> string:
         """
         Generate a new keypair with the given metadata.
         """
         req = {"passphrase": passphrase, "meta": metadata}
         url = "{}/api/v1/keys".format(self.url)
-        return self._httpsession.post(url, headers=self._header(), json=req)
+        r = self._httpsession.post(url, headers=self._header(), json=req)
+        assert r.status_code == 200
+        return r.json()["key"]["pub"]
 
     def signtx(self, tx, pubKey) -> requests.Response:
         """
@@ -213,13 +250,15 @@ class VegaKeyRotator:
     """
 
     def __init__(self, network_node):
-
         # the node that will have its key rotated
         logging.info(
             f"vega key rotation setup for {network_node.get_name()} chosen for vega key rotation with nodeid {network_node.get_node_id()}"
         )
         self.network_node = network_node
         self.master_key = network_node.get_node_id()
+
+        stats = networkMod.get_api_statistics()
+        self.chain_id = stats.statistics.chain_id
 
     def _refresh(self):
         """
@@ -230,7 +269,33 @@ class VegaKeyRotator:
         self.rotate_to = None
         self.target_block = None
 
-    def rotate_to_new_key(self, block_offset=5, wait_until_target=True):
+    def rotate_to_previous_key(self, previous_key, block_offset=5):
+        # Get the block height to set the key rotation transaction target block height
+        stats = networkMod.get_api_statistics()
+        curr_block_height = int(stats.statistics.block_height)
+        self.target_block = curr_block_height + block_offset
+        chain_id = stats.statistics.chain_id
+
+        self.rotate_to = previous_key
+        self.rotate_from = networkMod.get_node_details(self.network_node.get_node_id())["pubKey"]
+
+        logging.info(
+            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
+        )
+        res = vega_commands.rotate_node_wallet_key(
+            self.network_node,
+            old_pubkey=self.rotate_from,
+            new_pubkey=self.rotate_to,
+            target_height=self.target_block,
+            tx_height=curr_block_height,
+            chain_id=self.chain_id,
+        )
+
+        tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+        logging.info(f"txerror {tx_error}")
+        assert tx_error
+
+    def rotate_to_new_key(self, block_offset=5, target_block=None, wait_until_target=True, expected_error=None):
         """
         Perform the Vega-key rotation workflow asserting things along the way. `block_offset` is the number of blocks into the future
         where the rotation will take place
@@ -238,6 +303,7 @@ class VegaKeyRotator:
         self._refresh()
         context = get_context()
 
+        logging.info(f"starting key rotation for {self.network_node.get_name()}, nodeid: {self.master_key}")
         self.previous_node_details = networkMod.get_node_details(node=self.master_key)
         self.rotate_from = self.previous_node_details["pubKey"]
 
@@ -245,6 +311,26 @@ class VegaKeyRotator:
         wallet_keys = vega_commands.generate_node_wallet_key(self.network_node)
         self.rotate_to = wallet_keys["publicKey"]
         logging.info(f"generated new vega key in wallet {self.rotate_to}")
+
+        if expected_error:
+            # because we expect and error we're not going to isolate/import the new key otherwise
+            # the nodes key will be left out of sync, we just submit the txn and wait for
+            # the error
+            stats = networkMod.get_api_statistics()
+            curr_block_height = int(stats.statistics.block_height)
+            res = vega_commands.rotate_node_wallet_key(
+                self.network_node,
+                old_pubkey=self.rotate_from,
+                new_pubkey=self.rotate_to,
+                target_height=curr_block_height + block_offset,
+                tx_height=curr_block_height,
+                chain_id=self.chain_id,
+            )
+            tx_error = utils.find_tx_error_event_by_hash(res["transactionHash"])
+            logging.info(f"txerror {tx_error}")
+            assert tx_error
+            assert expected_error in tx_error
+            return
 
         # Next isolate the key to a separate wallet - standard security practice
         isolated_wallet, pp_file = vega_commands.isolate_node_wallet_key(self.network_node, self.rotate_to)
@@ -256,19 +342,20 @@ class VegaKeyRotator:
         # Get the block height to set the key rotation transaction target block height
         stats = networkMod.get_api_statistics()
         curr_block_height = int(stats.statistics.block_height)
-        self.target_block = curr_block_height + block_offset
-        chain_id = stats.statistics.chain_id
+
+        # use target block if supplied otherwise use offset
+        self.target_block = target_block if target_block else curr_block_height + block_offset
 
         logging.info(
-            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
+            f"using wallet to send in rotate transaction to network: target-block {self.target_block}, chainid {self.chain_id} rotate_to {self.rotate_to} rotate_from {self.rotate_from}"
         )
-        vega_commands.rotate_node_wallet_key(
+        res = vega_commands.rotate_node_wallet_key(
             self.network_node,
             old_pubkey=self.rotate_from,
             new_pubkey=self.rotate_to,
             target_height=self.target_block,
             tx_height=curr_block_height,
-            chain_id=chain_id,
+            chain_id=self.chain_id,
         )
 
         # update the wallet in the wallet-service too so that we can send transcations from this node
@@ -280,21 +367,37 @@ class VegaKeyRotator:
         context["pubkeys"][wallet_name] = self.rotate_to
 
         # import the old key into the wallet service under as a different wallet so we can still use it from the context
+        # we may have rotated more than once so we keep generating (up to 10 times) to find key n-1
         wallet, node_wallet_pk = networkMod.wallet_return_token(self.master_key)
-        context["pubkeys"][wallet] = node_wallet_pk
+        logging.info(f"start {node_wallet_pk} looking for {self.rotate_from}")
+        for _ in range(0, 10):
+            context["pubkeys"][wallet] = node_wallet_pk
+            if node_wallet_pk == self.rotate_from:
+                break
+            node_wallet_pk = GenNewWalletKey(context, wallet)
+            logging.info(f"now have {node_wallet_pk}")
         assert (
             node_wallet_pk == self.rotate_from
-        ), f"tried to create a wallet for the old key, expected {self.rotate_from} got {node_wallet_pk}"
+        ), f"tried to create a wallet for the old key, but reached index 10, expected {self.rotate_from} got {node_wallet_pk}"
 
         if wait_until_target:
-            logging.info(f"waiting until target block {self.target_block}...")
-            utils.pause_for_n_blocks(n_blocks=None, target_block=self.target_block)
-            vega_commands.reload_node_wallet(self.network_node, chain="vega")
+            self.wait_until_target_and_reload()
+
+    def wait_until_target_and_reload(self):
+        """
+        After a call to `self.rotate_to_new_key()` use this function to wait until the target
+        block has been reached and reload the wallet with the new key
+        """
+        assert self.target_block is not None, f"key-rotation command has not been send"
+        logging.info(f"{self.network_node.get_name()} waiting until target block {self.target_block}...")
+        utils.pause_for_n_blocks(n_blocks=None, target_block=self.target_block)
+        vega_commands.reload_node_wallet(self.network_node, chain="vega")
 
     def confirm_rotation_events(self):
         """
         Check the events we expect to be sent were, and that the datanode has been updated accordingly
         """
+        logging.info(f"{self.network_node.get_name()} confirming rotation events")
         networkMod.check_key_rotation_from_events(
             event_type="KeyRotation",
             node_id=self.master_key,
@@ -332,7 +435,7 @@ class VegaKeyRotator:
         undelegate = self.previous_node_details["stakedByOperator"]
         wallet_name = utils.inverse_trader_lookup(context, self.rotate_to)
         logging.info(f"undelegating {undelegate} from old public key {self.rotate_from}")
-        networkMod.undelegate_Submission(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
+        networkMod.submit_undelegation_trx(context, self.master_key, wallet_name, undelegate, pubKey=self.rotate_from)
 
         node_idx = networkMod.get_node_idx_for_node(self.master_key)
         eth_account = networkMod.get_eth_accounts()[node_idx]
@@ -352,7 +455,6 @@ class EthereumKeyRotator:
     """
 
     def __init__(self, network_node):
-
         # the node that will have its key rotated
         logging.info(
             f"vega key rotation setup for {network_node.get_name()} chosen for vega key rotation with nodeid {network_node.get_node_id()}"
@@ -480,7 +582,7 @@ class EthereumKeyRotator:
 
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(wname, wpass)
     if r.status_code != 200:
         # sys.exit("Failed to login")
@@ -494,32 +596,9 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
 
 
 def wallet_create_auth(wname, wpass):
-    wallet = WalletClient(get_base_url()["walletserver"])
-    # attempt login
-    r = wallet.login(wname, wpass)
-    if r.status_code != 200:
-        # failed. try creating a wallet
-        r = wallet.create(wname, wpass)
-        if r.status_code != 200:
-            sys.exit(f"Failed to login or create a wallet: {r}")
-
-    # get list of keypairs
-    r = wallet.listkeys()
-    if r.status_code != 200:
-        sys.exit("Failed to list wallet keypairs")
-
-    keypairs = r.json()["keys"]
-    if len(keypairs) == 0:
-        # zero keypairs. create one.
-        r = wallet.generatekey(wpass, [])
-        if r.status_code != 200:
-            sys.exit("Failed to generate keypair")
-        pubKey = r.json()["key"].get("pub")
-        # print(r.json())
-    else:
-        # one or more keypairs. use the zeroth one.
-        pubKey = keypairs[0]["pub"]
-    return pubKey
+    wallet = get_wallet_client(get_base_url()["walletserver"])
+    # the flow for this is different between the V1 and V2 wallet API
+    return wallet.ensure_wallet_with_first_key(wname, wpass)
 
 
 def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
@@ -535,14 +614,13 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.info(f"Failed to login to wallet {trader=} {r.status_code} {r.text}")
         return r.text
     else:
         stats = networkMod.get_api_statistics()
-        logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         trx_epoch = networkMod.getEpochData().epoch.seq
 
         if check_only:
@@ -551,7 +629,7 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
             r = wallet.signtx_v2(req, context["pubkeys"][trader])
         logging.info(f"TRX request {r.request.body}")
         logging.info(
-            f"TRX submitted in epoch {trx_epoch} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}"
+            f"TRX submitted in epoch {trx_epoch} block {stats.statistics.block_height} status {r.status_code} {r.reason} signed by trader/pubkey {trader}/{req['pubKey']}"
         )
         logging.info(f"TRX response {r.text}")
         if r.status_code != 200:
@@ -561,11 +639,11 @@ def wallet_sign_submit_txn_v2(context, trader, req, check_only=False):
 
 
 def GenNewWalletKey(context, trader):
-    wcli = WalletClient(get_base_url()["walletserver"])
+    wcli = get_wallet_client(get_base_url()["walletserver"])
     wcli.login(trader, good_wallet_pass())
     meta = random_metadata()
-    r = wcli.generatekey(good_wallet_pass(), meta)
-    context["pubkeys"][trader] = r.json()["key"].get("pub")
+    pubkey = wcli.generatekey(good_wallet_pass(), meta)
+    context["pubkeys"][trader] = pubkey
     return context["pubkeys"][trader]
 
 
@@ -590,7 +668,7 @@ def wallet_sign_submit_txn_v2_same_trader_different_pubkey(context, trader, req)
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     r = wallet.login(trader, passw)
     if r.status_code != 200:
         logging.error("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
@@ -619,7 +697,7 @@ def wallet_sign_submit_txn_v2_different_trader_different_pubkey(context, trader,
         passw = VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"]
     else:
         passw = good_wallet_pass()
-    wallet = WalletClient(get_base_url()["walletserver"])
+    wallet = get_wallet_client(get_base_url()["walletserver"])
     # Deliberately change the trader
     trader = context["trader"][1][0]
 
@@ -807,7 +885,7 @@ def get_transaction_signature(context=None, input_data_serialised=None):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = WalletClient(get_base_url()["walletserver"])
+    wcli = get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)

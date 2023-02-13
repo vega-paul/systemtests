@@ -347,7 +347,8 @@ def list_wallet_keys(node_details=None):
     wallet_passphrase = get_base_url()["walletpass"]
 
     command = [
-        f"{NETWORK_HOME_PATH}/../vegawallet",
+        VEGA_BIN,
+        "wallet",
         "list",
         "--home",
         f"{NETWORK_HOME_PATH}/wallet",
@@ -356,7 +357,6 @@ def list_wallet_keys(node_details=None):
     ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
-
     assert output.stderr == "", f"Error retrieving keys for the wallet {output.stderr}"
     wallet_keys = json.loads(output.stdout)
     return wallet_keys
@@ -593,18 +593,31 @@ def rotate_node_wallet_key(
     ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
-
+    logging.info(f"output: {output}")
     key_rotation_txn = json.loads(output.stdout)
     key_rotation_txn = key_rotation_txn["encodedTransaction"]
 
     # Submit the Transaction
     node_address = get_base_url()["core_grpc_node"]
 
-    command = [VEGA_BIN, "wallet", "raw_transaction", "send", "--node-address", node_address, key_rotation_txn]
+    command = [
+        VEGA_BIN,
+        "wallet",
+        "raw_transaction",
+        "send",
+        "--output",
+        "json",
+        "--node-address",
+        node_address,
+        key_rotation_txn,
+    ]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    logging.info(f"output: {output}")
 
     assert output.stderr == "", f"Error submitting key rotation transaction for the node {output.stderr}"
+    res = output.stdout.splitlines()[-1]
+    return json.loads(res)
 
 
 def announce_node(node, from_epoch):
@@ -752,7 +765,7 @@ def datanode_decentralised_history_list_history_segments(node_home):
     Return History Segments available for the datanode
     """
 
-    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home]
+    command = [VEGA_BIN, "datanode", "network-history", "show", "--home", node_home, "-s"]
     logging.info(" ".join(command))
     output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
     if "datanode must be running for this command to work" not in output.stderr:
@@ -789,3 +802,100 @@ def datanode_decentralised_history_list_active_peers(node_home):
     active_peers_for_node = output.stdout
     logging.info(f"Active Peers for datanode {node_home}: {active_peers_for_node}")
     return active_peers_for_node
+
+
+def datanode_initialise(node_home, datanode_type="lite"):
+    """
+    Initialise a new datanode
+    """
+    node_statistics = networkMod.get_api_statistics()
+    chain_id = node_statistics.statistics.chain_id
+
+    if datanode_type == "standard":
+        command = [VEGA_BIN, "datanode", "init", chain_id, "-f", "--home", node_home]
+    else:
+        command = [VEGA_BIN, "datanode", "init", chain_id, f"--{datanode_type}", "-f", "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error initialising datanode {output.stderr}"
+    dn_init_output = output.stdout
+    logging.info(f"Datanode init output {node_home}: {dn_init_output}")
+    return dn_init_output
+
+
+def datanode_decentralised_history_latest_history_segment_from_peers(node_home):
+    """
+    Return latest history segment from active peers available for the datanode
+    """
+
+    command = [
+        VEGA_BIN,
+        "datanode",
+        "network-history",
+        "latest-history-segment-from-peers",
+        "--home",
+        node_home,
+        "--output=json",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error retrieving latest history segment from active peers for node {output.stderr}"
+    latest_hist_segment_from_peers = output.stdout
+    logging.info(f"latest history segment for peer {node_home}: {latest_hist_segment_from_peers}")
+    return latest_hist_segment_from_peers
+
+
+def datanode_decentralised_load_fetched_history_into_database(node_home, wipe_on_startup=True):
+    """
+    Load network history into database
+    """
+    if wipe_on_startup:
+        wipe_on_startup = "true"
+    else:
+        wipe_on_startup = "false"
+
+    command = [
+        VEGA_BIN,
+        "datanode",
+        "network-history",
+        "load",
+        "--home",
+        node_home,
+        "--networkhistory.wipe-on-startup=" + wipe_on_startup,
+        "--force",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error loading history segment data for node {output.stderr}"
+    hist_segment_load_status = output.stdout
+    logging.info(f"History segment load for {node_home}: {hist_segment_load_status}")
+    return hist_segment_load_status
+
+
+def datanode_vegatools_database_compare(node_home, datanode_url=None):
+    """
+    Compare data node data against core snapshot
+    """
+    snapshot_path = node_home + "/state/node/snapshots/"
+    datanode_url = datanode_url.replace("http://", "")
+    command = [
+        VEGATOOLS_BIN,
+        "difftool",
+        "-s",
+        snapshot_path,
+        "-d",
+        f"{datanode_url}",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    logging.info(f"Datanode data diff output for {node_home}: {output}")
+
+    assert (
+        "Error: mismatch between core and datanode: success=false" not in output.stderr
+    ), f"Error running vegatools difftool for node {output.stderr}"
+    logging.info(f"Datanode data diff status for {node_home}: {output.stdout}")
+    return output.stdout

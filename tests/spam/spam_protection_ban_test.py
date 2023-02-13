@@ -29,6 +29,8 @@ import vega.commands.v1.signature_pb2 as signature_proto
 
 from tests.spam.spam_test import setup_spam_proposer
 
+pytestmark = pytest.mark.wallet_v1
+
 api = get_api()
 
 
@@ -48,9 +50,6 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
     Linking too many transactions to the same block is detected and leads to a blocking of that account
     (if the increasing difficulty is turned off) (0072-SPPW-003)
     """
-
-    # Create a trader to pump in the orders
-    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type="valid_proposer")
 
     spam_pow_transaction_per_block = 2
     governMod.param_change(
@@ -118,7 +117,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
         ban_duration=ban_duration,
         epoch_length=epoch_length,
         ban_timestamp=ban_timestamp,
-        proposer=settings.context["valid_proposer"][0][0],
+        proposer=settings.context["spam_proposer"][0][0],
     )
 
 
@@ -164,7 +163,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_on(
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = settings.context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -327,7 +326,7 @@ def test_submit_transactions_more_than_network_param_spam_pow_number_of_tx_per_b
     # Log in to the spam trader's wallet ready to sign transactions
     wallet_name = settings.context["spam_trader_1"][0]
     pub_key = context["pubkeys"][wallet_name]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -465,7 +464,6 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
     exit_timestamp = None
     # polling until the ban expires
     while time.time() <= now + timeout + 5:
-
         # format information for the log
         fmt = "%Y-%m-%dT%H:%M:%SZ"
         formatted_now = datetime.utcfromtimestamp(now).strftime(fmt)
@@ -608,12 +606,12 @@ def submit_transaction_to_node():
     input_data_serialised = chain_id_bytes + input_data.SerializeToString()
 
     # Generate a valid Signature from one of the wallets available
-    wallet_name = settings.context["valid_proposer"][0][0]
-    pub_key = settings.context["valid_proposer"][0][1]
+    wallet_name = settings.context["spam_proposer"][0][0]
+    pub_key = settings.context["spam_proposer"][0][1]
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)

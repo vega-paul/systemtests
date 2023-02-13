@@ -143,7 +143,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     new_node = node_generator()
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     ruser = utils.inverse_trader_lookup(context, pubkey=new_node["pubKey"])
-    networkMod.Delegate_Submission(context, new_node["id"], ruser, "7000000000000000000")
+    networkMod.submit_delegation_trx(context, new_node["id"], ruser, "7000000000000000000")
     utils.pause_until_new_epoch()
 
     logging.info(f"checking that {node_to_demote['id']} was demoted and {new_node['id']} was promoted")
@@ -170,7 +170,6 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     # all existing tendermint validators should be able to remove the demoted node so check that they can request signatures
     to_remove = Network.get_node(node_to_demote["id"])
     for node_details in tm_nodes:
-
         submitter = Network.get_node(node_details["id"])
         if submitter.get_ethereum_clef_address() != "":
             # generate a key pair for the clef node to use

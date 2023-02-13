@@ -108,7 +108,6 @@ def test_validators_ranking_scores_stake(context, with_delegation_restore):
 
     node_details = networkMod.get_node_details()
     for node in node_details:
-
         if node["pubKey"] == undelegated:
             assert node["rankingScore"]["stakeScore"] == "0"
             continue

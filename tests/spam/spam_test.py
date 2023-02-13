@@ -16,6 +16,7 @@ from decorators import timefunc
 import random
 import base64
 
+pytestmark = pytest.mark.wallet_v1
 
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
 
@@ -133,7 +134,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     threads = [
         utils.ThreadWithResult(
-            target=networkMod.Delegate_Submission,
+            target=networkMod.submit_delegation_trx,
             args=(
                 settings.context,
                 node_id,
@@ -159,7 +160,7 @@ def test_reject_max_delegation(delegator_more_than_spam):
 
     curr_epoch = networkMod.getEpochData().epoch.seq
     assert curr_epoch == start_epoch, f"Cannot continue test - epoch has rolled {start_epoch} {curr_epoch}"
-    response = networkMod.Delegate_Submission(
+    response = networkMod.submit_delegation_trx(
         settings.context,
         node_id,
         delegator,
@@ -184,11 +185,12 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
         delegator_less_than_one_token[2], delegator_less_than_one_token[1]
     )
     node_id = node_details[0]["id"]
-    delegate_resp = networkMod.Delegate_Submission(
+    delegate_resp = networkMod.submit_delegation_trx(
         context=settings.context,
         node_id=node_id,
         trader=delegator_less_than_one_token[0],
         amount=str(tokens_staked),
+        confirm_delegation=False,
         wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}',
     )
 
@@ -455,7 +457,7 @@ def test_submitting_multiple_transactions_reusing_proof_of_work_are_rejected(con
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -575,7 +577,7 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
     # Log in to wallet ready to sign transactions
     wallet_name = context["valid_proposer"][0][0]
     pub_key = context["valid_proposer"][0][1]
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
 
@@ -773,7 +775,6 @@ def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_ti
     timeout = ban_duration + 5
 
     while time.time() <= now + timeout:
-
         proposal_response = governMod.just_propose_market(
             context,
             proposer,

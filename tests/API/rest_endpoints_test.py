@@ -368,16 +368,12 @@ def test_network_limits_endpoint(context):
     assert len(network_limits) > 0, f"{network_limits=} is an empty dict"
     assert network_limits.get("canProposeMarket") is not None, f'{network_limits.get("canProposeMarket")=} is null'
     assert network_limits.get("canProposeAsset") is not None, f'{network_limits.get("canProposeAsset")=} is null'
-    assert network_limits.get("bootstrapFinished") is not None, f'{network_limits.get("bootstrapFinished")=} is null'
     assert (
         network_limits.get("proposeMarketEnabled") is not None
     ), f'{network_limits.get("proposeMarketEnabled")=} is null'
     assert (
         network_limits.get("proposeAssetEnabled") is not None
     ), f'{network_limits.get("proposeAssetEnabled")=} is null'
-    assert (
-        network_limits.get("bootstrapBlockCount") is not None
-    ), f'{network_limits.get("bootstrapBlockCount")=} is null'
     assert network_limits.get("genesisLoaded") is not None, f'{network_limits.get("genesisLoaded")=} is null'
     assert (
         network_limits.get("proposeMarketEnabledFrom") is not None
@@ -1107,7 +1103,7 @@ def test_node_signatures_endpoint(context):
 def test_positions_endpoint(context):
     party_id = utils.trader_lookup(context["traders"][0])
 
-    positions_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListPositions"])
+    positions_url = urllib.parse.urljoin(api_v2_url, selectors["datanode.api.v2.TradingDataService.ListAllPositions"])
     filtered_positions_url = positions_url + f"?partyId={party_id}"
     response = api.get_rest(rest_base_url=rest_base_url, urls=[filtered_positions_url])
     positions = response.json().get("positions")
@@ -1146,7 +1142,10 @@ def test_transfers_endpoint(context):
 
     # All set - perform the transfer
     transfers = transferMod.Transfers(
-        transfer_asset=context["AssetID"], transfer_to_account=transfer_to_account, transfer_amount=str(transfer_amount)
+        transfer_submitter=transfer_from_account,
+        transfer_asset=context["AssetID"],
+        transfer_to_account=transfer_to_account,
+        transfer_amount=str(transfer_amount),
     )
 
     deliver_on = None

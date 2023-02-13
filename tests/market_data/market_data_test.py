@@ -12,7 +12,7 @@ from modules.networkMod import networkMod
 from modules.marketTrad.marketsTrading import wait_for_market_settled, wait_for_market_terminated
 
 from modules.orderMod import ordersMod
-from modules.orderMod.ordersMod import cancel_order, limit_order_submit, cancel_all_market_orders
+from modules.orderMod.ordersMod import limit_order_submit, cancel_all_market_orders
 from modules.utils import utils
 
 api = apiMod.get_api()
@@ -39,7 +39,7 @@ def dsrm_proposer(
     prop = dsrm_available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(dsrm_asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -154,11 +154,24 @@ def test_market_data_multiple_orders(context, traders):
     ]
     utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
 
-    # Wait for market orders by side and price
-    marketsTrading.wait_for_orders_count(market_id, exp_count=3, order_side="SIDE_BUY", order_price="90000000")
+    marketsTrading.wait_for_orders_count(
+        market_id,
+        exp_count=3,
+        order_side="SIDE_BUY",
+        order_price="90000000",
+        timeout=20,
+    )
+    marketsTrading.wait_for_orders_count(
+        market_id,
+        exp_count=3,
+        order_side="SIDE_SELL",
+        order_price="120000000",
+        timeout=20,
+    )
 
     # Wait for market updates
     marketsTrading.wait_for_market_data_update(market_id, "bestBidVolume", "1500000")
+    marketsTrading.wait_for_market_data_update(market_id, "bestOfferVolume", "1500000")
 
     # Get the newly created market data
     current_market_data = marketsTrading.get_market_data(market_id)

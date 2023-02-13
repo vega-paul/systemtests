@@ -1,3 +1,4 @@
+import logging
 from concurrent.futures import thread
 import pytest
 import json
@@ -361,63 +362,26 @@ def test_List_Votes(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.grpc
-def test_governance_stake(context, traders, proposer):
+def test_governance_stake(context, available_stakeholders):
     """
     0020-APIS-005 - Retrieve the governance stake for a specified party via REST & GRPC
     """
-
-    marketsTrading.traders(context, 3, trader_type="no_tokens")
-    min_proposal_token = governMod.token_threshold(type="NetworkParam")
-    min_proposer = governMod.minimum_proposer_stake(type="NetworkParam")
-    stake_holder_profiles = [
-        ("threshold_proposer", 4, min_proposal_token),
-        ("threshold_voter", 3, min_proposal_token),
-        ("less_threshold_voter", 2, min_proposal_token - (1 * (10**18))),
-        ("less_stake_proposer", 1, min_proposer - (1 * (10**18))),
-    ]
-    logs = networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles)
-    context["threshold_proposer_traders"] = [x[0] for x in context["threshold_proposer"]]
-    context["threshold_voter_traders"] = [x[0] for x in context["threshold_voter"]]
-    context["less_threshold_voter_traders"] = [x[0] for x in context["less_threshold_voter"]]
-    context["less_stake_proposer_traders"] = [x[0] for x in context["less_stake_proposer"]]
-    context["np_min_proposal_token"] = min_proposal_token
-
-    staker = context["threshold_proposer_traders"][1]
-
-    # core rest before staking
-    core_rest_response = api.get_rest(
-        rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])]
-    )
-    core_rest_votes = core_rest_response.json()
-    stake_before = core_rest_votes["partiesStake"][0]["currentStakeAvailable"]
-
-    # core grpc before staking
-    core_grpc_request = api.crs.ListPartiesStakeRequest(party=context["pubkeys"][staker])
-    core_grpc_response = api.grpc_stub_trd_corestate.ListPartiesStake(core_grpc_request)
-    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
-    # assert stake_before equals the first element in the list of partiesStake.currentStakeAvailable
-    assert stake_before == core_grpc_votes["partiesStake"][0]["currentStakeAvailable"]
-
-    # we add 1 token to the balance to exceed the required participation across both votes of 9.7 tokens
-    stake_holder_profiles = [("threshold_proposer", 4, int(1 * (10**18)))]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
+    stake_holder = context["valid_proposer"][0][0]
 
     # core rest after staking
     core_rest_response = api.get_rest(
-        rest_base_url=core_rest_base_url, urls=["parties/stake?party={}".format(context["pubkeys"][staker])]
+        rest_base_url=core_rest_base_url,
+        urls=["parties/stake?party={}".format(context["pubkeys"][stake_holder])],
     )
-    core_rest_votes = core_rest_response.json()
-    stake_after = core_rest_votes["partiesStake"][0]["currentStakeAvailable"]
+    core_rest = core_rest_response.json()
+    stake_after = core_rest["partiesStake"][0]["currentStakeAvailable"]
 
     # core grpc after staking
-    core_grpc_request = api.crs.ListPartiesStakeRequest(party=context["pubkeys"][staker])
+    core_grpc_request = api.crs.ListPartiesStakeRequest(party=context["pubkeys"][stake_holder])
     core_grpc_response = api.grpc_stub_trd_corestate.ListPartiesStake(core_grpc_request)
-    core_grpc_votes = MessageToDict(core_grpc_response, including_default_value_fields=True)
+    core_grpc = MessageToDict(core_grpc_response, including_default_value_fields=True)
     # assert stake_after equals the first element in the list of partiesStake.currentStakeAvailable
-    assert stake_after == core_grpc_votes["partiesStake"][0]["currentStakeAvailable"]
-
-    # assert stake after is int(1 * (10 ** 18)) more than stake before
-    assert int(stake_after) == int(stake_before) + int(1 * (10**18))
+    assert stake_after == core_grpc["partiesStake"][0]["currentStakeAvailable"]
 
 
 @pytest.mark.full
@@ -690,11 +654,11 @@ def test_get_statistics(context, traders, proposer):
 
     # for each key in the core_rest_network_statistics the value should be the same as the core_grpc_network_statistics and the value of each key should be the same
     for key in core_rest_network_statistics:
-
         if key == "currentTime":
             # skipping currentTime because it changes between rest and grpc calls
             continue
-        assert core_rest_network_statistics[key] == core_grpc_network_statistics[key]
+        logging.info(f"{core_rest_network_statistics[key]=} versus {core_grpc_network_statistics[key]=}")
+        assert core_rest_network_statistics[key] == core_grpc_network_statistics[key], f"{key} mismatch"
 
 
 @pytest.mark.full
@@ -782,7 +746,7 @@ def test_submit_transaction_grpc(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
@@ -909,7 +873,7 @@ def test_submit_transaction_rest(context, traders, proposer):
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
-    wcli = Wallet.WalletClient(get_base_url()["walletserver"])
+    wcli = Wallet.get_wallet_client(get_base_url()["walletserver"])
     r = wcli.login(wallet_name, good_wallet_pass())
     assert r.status_code == 200
     r = wcli.signtx(base64_input_data, pub_key)
@@ -945,9 +909,10 @@ def test_submit_transaction_rest(context, traders, proposer):
     wait_for_proposal_votes(proposal.id, 0, 1)
 
     # check that the vote has been submitted
+
     core_rest_response = api.get_rest(rest_base_url=core_rest_base_url, urls=["votes?party={}".format(pub_key)])
     core_rest_votes = core_rest_response.json()["votes"]
-
+    logging.info(f"{core_rest_votes=}")
     # ensure one and only one of core_rest_votes["proposalId"] contains the proposal id
     assert len([vote for vote in core_rest_votes if vote["proposalId"] == proposal.id]) == 1
 

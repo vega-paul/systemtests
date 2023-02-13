@@ -9,6 +9,8 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [1693](https://github.com/vegaprotocol/system-tests/pull/1693) - Coverage for governance DSRI 015
+- [1722](https://github.com/vegaprotocol/system-tests/pull/1722) - Coverage for LIQF 016, 017, 018, 021
 - [1700](https://github.com/vegaprotocol/system-tests/pull/1700) - Coverage for governance RSKM 008
 - [1598](https://github.com/vegaprotocol/system-tests/pull/1598) - Coverage for governance 064 065 066
 - [1570](https://github.com/vegaprotocol/system-tests/pull/1570) - Coverage for liq monitoring 009 010
@@ -201,4 +203,13 @@
 - [1665](https://github.com/vegaprotocol/system-tests/pull/1665) - Additional test coverage for `0072-SPPW-spam-protection-PoW.md`
 - [1646](https://github.com/vegaprotocol/system-tests/pull/1646) - Additional withdrawal spam tests for `0062-SPAM-spam_protection.md`
 - [1688](https://github.com/vegaprotocol/system-tests/pull/1688) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
-
+- [1714](https://github.com/vegaprotocol/system-tests/pull/1714) - Coverage for `PRIM-011`, `PRIM-013`, `PRIM-015`, `PRIM-016`, `PRIM-017`
+- [1727](https://github.com/vegaprotocol/system-tests/pull/1727) - Fixed failing test `network_parameters_parameter_data_types`
+- [1739](https://github.com/vegaprotocol/system-tests/pull/1739) - Fixed failing test `network_parameters_parameter_ranges`
+- [1724](https://github.com/vegaprotocol/system-tests/pull/1724) - Additional test coverage for `0075-PLUP-protocol_upgrades.md`
+- [1748](https://github.com/vegaprotocol/system-tests/pull/1748) - Additional test coverage for `0056-REWA-rewards_overview.md`
+- [1757](https://github.com/vegaprotocol/system-tests/pull/1757) - Additional test for `0069-VCBS-052`
+- [1760](https://github.com/vegaprotocol/system-tests/pull/1760) - Upgrade black linter through poetry
+- [1771](https://github.com/vegaprotocol/system-tests/pull/1771) - Test for `0069-VCBS-058`
+- [1789](https://github.com/vegaprotocol/system-tests/pull/1789) - Test for `0069-VCBS-054`
+- [1791](https://github.com/vegaprotocol/system-tests/pull/1791) - Test for `0069-VCBS-055`

@@ -72,7 +72,7 @@ def test_propose_new_erc20_token(context, proposer, traders):
     erc20_asset.list_asset()
     # Now deposit some tokens for this asset
     erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey, amount=trader_deposit)
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
 
 @pytest.mark.full
@@ -182,7 +182,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     astsMod.deposit_assets_by_profile(deposit_profile)
     market = governMod.Market(context, proposer=proposer, assetId=erc20_asset.vega_asset_id)
     market.propose(proposer, state="Enacted")
-    # Put in enough orders to cause the market to leave opening auction and produce one trader.
+    # Put in enough orders to cause the market to leave opening auction and produce one trade.
     balances = accountsMod.get_balances(traders[0:2], asset=erc20_asset.vega_asset_id, market=market.id)
     order_profile_dict = [
         {"market": market.id, "size": 1, "price": 1000, "side": "Buy", "trader": traders[0], "tforce": "GTC"},
@@ -194,11 +194,12 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
 
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_quantum_is_a_required_parameter(context, proposer):
     """
     quantum is a required parameter (0027-ASSP-004)
@@ -503,7 +504,7 @@ def test_modify_erc20_asset(context, proposer, traders):
     # Wait for one of the orders to fill so that the balances have stabilised for the withdrawal call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
 
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
     # Attempt to deposit an amount beyond the old lifetimeLimit, but less than new. Should work.
     astsMod.deposit_assets_by_profile(
         [
@@ -531,6 +532,7 @@ def test_modify_erc20_asset(context, proposer, traders):
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     """
     An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
@@ -638,6 +640,7 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
     """
     A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
@@ -698,6 +701,7 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 
 @pytest.mark.full
 @pytest.mark.erc20
+@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_closes(context, proposer, traders):
     """
     validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)

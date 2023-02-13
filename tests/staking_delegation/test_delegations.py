@@ -13,7 +13,6 @@ api = get_api()
 
 @pytest.mark.testdelegationsmemory
 def test_delegation_memory_limit(context):
-
     # setup stakeholder matrix
     token = network.Token()
     staked_tokens = token.erc20_token_formatter(fixed=10)
@@ -60,9 +59,11 @@ def test_delegation_memory_limit(context):
     for submit in range(no_of_epochs):
         logging.info("Epoch %s" % api.grpc_stub_trd_data_v2.GetEpoch(Empty()).epoch.seq)
         for d in range(no_of_delegations):
-            resp = networkMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode("utf-8"))
+            resp, del_epoch = networkMod.submit_delegation_trx(
+                context, node_id, trader, str(staked_tokens).encode("utf-8")
+            )
             if "txHash" not in resp:
-                logging.info("Delegate_Submission returned an error %s" % resp)
+                logging.info("submit_delegation_trx returned an error %s" % resp)
                 return False
         utils.pause_until_new_epoch()  # roll epoch
 

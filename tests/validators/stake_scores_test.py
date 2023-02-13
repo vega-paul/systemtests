@@ -1,25 +1,24 @@
 """
 Test set for validator reward stake scores
 """
+import time
 
 from modules.networkMod import networkMod
 import math
 import pytest
 from modules.utils import utils
 from modules.govMod import governMod
-from modules.vegacapsule import network
 from settings import *
 from modules.vegacapsule.network import Network
 
 
-from .validator_utils import get_previous_epoch
+from .validator_utils import get_epoch
 
 
 @pytest.mark.network_infra
 @pytest.mark.validators
 @pytest.mark.validators_ranking_scores_stake
 def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_generator):
-
     """
     0069-VCBS-005
     All tendermint nodes have stake score of 0.2
@@ -52,11 +51,12 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
 
     networkMod.self_delegate(context, new_node["id"], 5, already_scaled=False)
     utils.wait_for_node_types(5, 1, 0)
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()
 
     logging.info("0069-VCBS-005 all tendermint stake scores are 0.2")
-    epoch_data = get_previous_epoch()
-    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.2, {})
+
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_TENDERMINT", 0.2, {})
 
     logging.info("0069-VCBS-008 tendermint anti-whaling")
     tm_nodes, _, _ = utils.wait_for_node_types(5, 1, 0)
@@ -65,31 +65,27 @@ def test_validators_ranking_scores_stake(context, require_five_nodes, new_node_g
     logging.info(f"making the whale {chosen_node['id']}")
     networkMod.self_delegate(context, chosen_node["id"], 5)
     utils.pause_until_new_epoch()
-    epoch_data = get_previous_epoch()
-    assert_stake_score(
-        epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.1818181818181818, {chosen_node["id"]: 0.2}
-    )
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_TENDERMINT", 0.1818181818181818, {chosen_node["id"]: 0.2})
 
     logging.info("0069-VCBS-009 tendermint FULL anti-whaling")
     networkMod.self_delegate(context, chosen_node["id"], 95)
     utils.pause_until_new_epoch()
-    epoch_data = get_previous_epoch()
-    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {})
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {})
 
     # change optimalStakeMultiplier from 3 to 1 meaning that large penalty kicks in when stake is the optimal stake
     governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "1.0")
     utils.pause_until_new_epoch()
-    epoch_data = get_previous_epoch()
-    assert_stake_score(
-        epoch_data["validators"], "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0}
-    )
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_TENDERMINT", 0.0666666666666666, {chosen_node["id"]: 0})
 
     # change optimalStakeMultiplier from 1 to 3.5 meaning that the large penalty doesn't kick in more than 3.5 times the optimal stake
     governMod.param_change(context, "reward.staking.delegation.optimalStakeMultiplier", "3.5")
     utils.pause_until_new_epoch()
-    epoch_data = get_previous_epoch()
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
     assert_stake_score(
-        epoch_data["validators"],
+        epoch_seq,
         "VALIDATOR_NODE_STATUS_TENDERMINT",
         0.0666666666666666,
         {chosen_node["id"]: 0.1666666667},
@@ -120,21 +116,21 @@ def test_validators_ersatz_no_whaling(context, require_five_nodes, new_node_gene
     utils.wait_for_node_types(3, 2, 0)
 
     logging.info("0069-VCBS-006 All ersatz validators have stake score of 0.5")
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()  # ensure a fresh epoch worth of scores
 
-    epoch_data = get_previous_epoch()
-    logging.info(f"checking reward scores for epoch {epoch_data['seq']}")
-    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_ERSATZ", 0.5, {})
+    logging.info(f"checking reward scores for epoch {epoch_seq}")
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_ERSATZ", 0.5, {})
 
     logging.info("0069-VCBS-007 No antiwhaling for ersatz stake score")
     _, ez_nodes, _ = utils.wait_for_node_types(3, 2, 0)
     the_chosen_node = ez_nodes[0]
     networkMod.self_undelegate(context, the_chosen_node["id"], 40, already_scaled=False)
+    epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()
 
-    epoch_data = get_previous_epoch()
-    logging.info(f"checking reward scores for epoch {epoch_data['seq']}")
-    assert_stake_score(epoch_data["validators"], "VALIDATOR_NODE_STATUS_ERSATZ", 0.9, {the_chosen_node["id"]: 0.1})
+    logging.info(f"checking reward scores for epoch {epoch_seq}")
+    assert_stake_score(epoch_seq, "VALIDATOR_NODE_STATUS_ERSATZ", 0.9, {the_chosen_node["id"]: 0.1})
 
 
 @pytest.mark.network_infra
@@ -184,24 +180,38 @@ def test_validators_node_joining(context, require_five_nodes, new_node_generator
         ), f"expected a 0.2 stake but got {node['rankingScore']['stakeScore']} node_id: {node['id']}"
 
 
-def assert_stake_score(node_details, node_type, expected_score, exception_ids):
+def assert_stake_score(seq, node_type, expected_score, exception_ids):
     """
     Assert the stake scores for the nodes of type `node_type` have the stake score of `expected_score`
     UNLESS they appear in the exception's id dict where we different score can be given e.g {node_id: different_score}
     """
-    for node_detail in node_details:
+    matched_stakescore = False
+    stake_score = None
+    timeout = 10
+    now = time.time()
+    while now + timeout > time.time() and not matched_stakescore:
+        node_details = get_epoch(seq=int(seq))["validators"]
+        for node_detail in node_details:
+            try:
+                if node_detail["rewardScore"]["validatorStatus"] != node_type:
+                    continue
 
-        if node_detail["rewardScore"]["validatorStatus"] != node_type:
-            continue
+                logging.info(f"reward score for {node_detail['id']}: {node_detail['rewardScore']}")
+                stake_score = node_detail["rewardScore"]["rawValidatorScore"]
 
-        logging.info(f"reward score for {node_detail['id']}: {node_detail['rewardScore']}")
-        stake_score = node_detail["rewardScore"]["rawValidatorScore"]
+                if node_detail["id"] in exception_ids:
+                    expected_score = exception_ids[node_detail["id"]]
 
-        expected_stake_score = expected_score
+                if math.isclose(float(expected_score), float(stake_score)):
+                    matched_stakescore = True
+            except KeyError:
+                logging.info(f"rewardScore still missing - get_epoch API not ready {node_detail=}")
+                break
 
-        if node_detail["id"] in exception_ids:
-            expected_stake_score = exception_ids[node_detail["id"]]
-
-        assert math.isclose(
-            float(expected_stake_score), float(stake_score)
-        ), f"expected stake score of {node_detail['id']} to be {expected_stake_score}, got {stake_score}"
+        time.sleep(1)
+        logging.info(
+            f"Stake scores still not matching epoch={seq} {expected_score=} {stake_score=} - slept 1s - will retry"
+        )
+    assert (
+        matched_stakescore
+    ), f"expected stake score of {node_detail['id']} to be {expected_score}  after {timeout}secs epoch={seq}"

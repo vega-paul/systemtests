@@ -251,7 +251,7 @@ def test_proposed_market_no_votes_not_restored(
     governMod.wait_for_proposal_votes(market.id, no=0)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
     governMod.GetProposalByID(market.id)
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
@@ -279,7 +279,7 @@ def test_proposed_market_with_votes_not_restored(
     governMod.wait_for_proposal_votes(market.id, no=1)
     # Confirm we can see the prop before the restart. Get the balance of the proposer (should have paid for proposal)
     governMod.GetProposalByID(market.id)
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance includes original deposit + LP commitment - this is what is returned to proposer
     network.Network.restart_network_from_checkpoint()
     # Funds returned. Proposal gone.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=30)
@@ -303,7 +303,7 @@ def test_rejected_market_proposal_not_restored(
         context, proposer=proposer, liqProv=liq_prov, closeTimeOffset=20, enactTimeOffset=3 * 24 * 60 * 60
     )
     market.propose(proposer, state="Open")
-    new_balance = accountsMod.wait_for_balance_not(starting_balance, proposer)
+    # new balance bond includes original deposit + LP commitment - this is what is returned to proposer
     # Wait for the proposal to be rejected.
     governMod.wait_for_proposal_state(market.id, state="STATE_DECLINED", wait=25)  # closeTimeOffset + safety.
     accountsMod.check_account_balances([proposer], [starting_balance], wait=5)
@@ -442,7 +442,7 @@ def test_recurring_rewards_transfer(context):
     start_epoch = networkMod.getEpochData().epoch.seq + 1
     accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
     t = transferMod.Transfers(
-        transfer_from_account=traders[0],
+        transfer_submitter=traders[0],
         transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
         transfer_to_account_type="Reward",
         transfer_asset=vega_asset_id,
@@ -493,8 +493,7 @@ def test_pending_delegations(context):
     # Set epoch length to 1 min to give us time to delegate, then restart from checkpoint before dele is active.
     utils.reset_epoch(context, "1m")  # Longer epoch easier to work with for rewards.
     # Delegate for next epoch
-    networkMod.Delegate_Submission(context, node, proposers[0], amount)
-    networkMod.wait_for_delegation(context, node, prop_pub_key, amount)
+    networkMod.submit_delegation_trx(context, node, proposers[0], amount)
     # Restart, check we're in current epoch still.
     cp_json = network.Network.restart_network_from_checkpoint()
     restart_epoch = int(cp_json["epoch"]["seq"])
@@ -722,8 +721,8 @@ def test_erc20_asset_remembered_in_checkpoint(context, proposer, traders):
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
-    # Withdraw
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    # Withdraw minimum tokens
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
     new_with_thresh = astsMod.scale_to_asset_decimal_places(amount=100, override_asset_precision=18)
     new_life_limit = astsMod.scale_to_asset_decimal_places(amount=10000, override_asset_precision=18)
@@ -981,10 +980,10 @@ def test_terminated_or_settled_market_before_checkpoint_is_not_resurrected(conte
     accountsMod.wait_for_balance_not(start_balances[3], traders[3], asset=asset)
     new_general_balances = accountsMod.get_balances(traders[:4], asset=asset)
     new_margin_balances = accountsMod.get_balances(traders[:4], type="Margin", market=market.id)
-
+    asset_name = "AssetID"
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset, market.oracle
+        context, proposer, asset_name, market.oracle
     )
     pre_restart_insurance_pool_bal = accountsMod.GetMarketAcctBal(marketId=market.id, acctype="Insurance", asset=asset)
     logging.info(f"{pre_restart_insurance_pool_bal=} {ins_pre_restart_insurance_pool_bal=}")
@@ -1111,7 +1110,7 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
 
-    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-895770704, -3056797216], wait=5, asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     market.oracle.send_message({market.oracle.termination_key_name: "True"})
     marketsTrading.wait_for_market_terminated(market.id)
@@ -1141,9 +1140,10 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
             tx_err="Submit Order - OrderError: Invalid Market ID",
         )
     )
-    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], asset=asset)
+    accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
+@pytest.mark.wallet_v1
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore
@@ -1173,13 +1173,13 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     market = governMod.Market(context, proposer=proposer, oracle=oracle)
     market.propose(proposer)
-
+    asset_name = "AssetID"
     # Take market into continuous trading so that we can open a position for some traders.
     ordersMod.reset_market(context, market.id, keep_orders=True)
 
     # supply current market oracle to insurance market allowing termination of both markets from one trx
     ins_market_id, ins_pre_restart_insurance_pool_bal = ordersMod.fund_insurance_bal_by_closeout(
-        context, proposer, asset, oracle=oracle
+        context, proposer, asset_name, oracle=oracle
     )
     logging.info(f"{ins_pre_restart_insurance_pool_bal=}")
 
@@ -1281,3 +1281,85 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
 
     resp = oracle.send_message({oracle.settlement_key_name: "130"})
     assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
+
+
+@pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
+def test_recurring_reward_with_checkpoint_restart_in(context, offset):
+    """
+    Recurring rewards transfers are not happening again, if restart from checkpoint is in the same epoch,
+    but will happen next epoch
+    """
+    # Set a long epoch length to be updated at checkpoint restart
+    utils.reset_epoch(context, "60s")
+    epoch_length = networkMod.get_network_param("validators.epoch.length")
+    logging.info(f"EPOCH LENGTH BEFORE CHECKPOINT RESTART: {epoch_length}")
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    transfer_amount = 1 * 10**18
+    transfer_cost = 1001 * 10**15  # 0.001 fee on top of trade.
+
+    # Set up a user which can fund the transfer.
+    traders = marketsTrading.traders(
+        context, count=1, trader_type="after_cp_curr_next_epoch", asset_to_deposit=None, new_trader_set=True
+    )
+    trader0_pubkey = context["pubkeys"][traders[0]]
+
+    # And some users which have stake delegated, so that they can earn rewards.
+    delegators = networkMod.delegate_stake_for_default_proposers()
+
+    # Set up an account which does a recurring transfer to the global reward account
+    balance = networkMod.deposit_vega_in_pubkey(trader0_pubkey, tokens=1000, wait_for_balance=True)
+    accountsMod.check_account_balances([traders[0]], start_balances=[balance], asset=vega_asset_id)
+    t = transferMod.Transfers(
+        transfer_submitter=traders[0],
+        transfer_to_account=GLOBAL_REWARDS_ACCOUNT_NUMBER,
+        transfer_to_account_type="Reward",
+        transfer_asset=vega_asset_id,
+        transfer_amount=str(transfer_amount),
+    )
+
+    current_epoch = networkMod.getEpochData().epoch.seq
+    t.transfer_recurring(transfer_start_epoch=current_epoch + 1)
+    utils.pause_until_new_epoch()
+    # Wait for at least one transfer to be paid.
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost], asset=vega_asset_id, wait=100
+    )
+
+    # Now restart from checkpoint and update epoch length to fall into current or next epoch as per epoch_len value
+    checkpoint_binary = network.Network.stop_network_ready_for_checkpoint_restore()
+    json_converted_checkpoint = lnlMod.convert_to_json(checkpoint_binary)
+    now = int(time.time())
+    updated_expire_time = str((now + offset) * 10**9)
+    json_converted_checkpoint["epoch"]["expireTime"] = updated_expire_time
+
+    new_cp_file = lnlMod.convert_json_to_checkpoint_new(
+        checkpoint_binary_file=checkpoint_binary, json_dict=json_converted_checkpoint
+    )
+    network.Network.start_network_from_checkpoint(new_cp_file)
+
+    # make sure the epoch length is preserved
+    epoch_length2 = networkMod.get_network_param("validators.epoch.length")
+    assert epoch_length == epoch_length2
+
+    # make sure we're in the correct epoch
+    cp_restart_epoch = int(json_converted_checkpoint["epoch"]["seq"])
+    current_epoch = networkMod.getEpochData().epoch.seq
+    if offset < 0:
+        assert current_epoch == cp_restart_epoch + 1
+    else:
+        assert current_epoch == cp_restart_epoch
+        # Confirm no more transfers are happening, except the one we already have on the stream
+        transferMod.get_transfer_requests_for_party(trader0_pubkey, is_from=True, expected_no_of_transfers=1)
+
+    accountsMod.wait_for_balances_greater([traders[0]], [0], asset=vega_asset_id, wait=100)
+    # make sure rewards are paid again in the new epoch and trader balance is deducted accordingly
+    accountsMod.check_account_balances(
+        [traders[0]], start_balances=[balance], diff=[-transfer_cost * 2], asset=vega_asset_id, wait=100
+    )
+    # Check the state one last time to be really sure.
+    transferMod.get_transfer_requests_for_party(
+        trader0_pubkey, is_from=True, expected_no_of_transfers=2, expected_status="STATUS_PENDING"
+    )
+    # Check rewards were being paid out.
+    lnlMod.check_rewards_new_lnl(json_converted_checkpoint, delegators)
+    t.transfer_cancel()

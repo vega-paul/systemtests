@@ -1,6 +1,7 @@
 import pytest
 import json
 
+import modules.vegacapsule.commands as vegacapsule
 from modules.govMod import governMod
 from modules.govMod.governMod import check_network_param, NetworkParam
 from modules.lnlMod import lnlMod
@@ -55,9 +56,18 @@ def test_network_parameters_queried(context):
         logging.info(f" {key=},  {value=} passed!")
 
 
+@pytest.fixture
+def restore_genesis():
+    genesis = Network.current_network_genesis_as_json()
+    yield
+    genesis["app_state"]["network_parameters_checkpoint_overwrite"] = None
+    genesis_file = lnlMod.store_genesis(genesis)
+    vegacapsule.update_network_with_genesis(genesis_file)
+
+
 @pytest.mark.network_infra
 @pytest.mark.network_params
-def test_network_parameters_overridden_by_checkpoint(context):
+def test_network_parameters_overridden_by_checkpoint(context, restore_genesis):
     """
     All network parameter set in genesis.json can be queried and the values returned are the correct ones
     (unless overridden by LNL checkpoint value). (0054-NETP-001)
@@ -143,6 +153,7 @@ def test_network_parameters_blockchains_ethereumConfig(context):
 )
 @pytest.mark.network_infra
 @pytest.mark.network_params
+@pytest.mark.wallet_v1
 def test_network_parameters_blockchains_ethereum_config_restricted(context, key_to_replace, value_to_replace):
     """
     For blockchains.ethereumConfig set in genesis.json a governance proposal to change this parameter
@@ -343,6 +354,7 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
+@pytest.mark.wallet_v1
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal
@@ -791,7 +803,7 @@ def test_network_parameters_parameter_ranges(context):
             "param_string": "network.validators.multisig.numberOfSigners",
             "new_lower_value": None,
             "new_upper_value": "501",
-            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501",
+            "error_details": "unable to validate network.validators.multisig.numberOfSigners: expect <= 500 got 501, expect <= 5 (network.validators.tendermint.number * 1) got 501",
         },
         {
             "param_string": "network.validators.tendermint.number",
@@ -904,14 +916,22 @@ def test_network_parameters_parameter_ranges(context):
     all_tests_error_details_passed = False not in rejection_error_details
 
     assert (
-        all_tests_rejection_reason_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[0] for x in result_threads if not x[0].get("passed")], rejection_reason_results
+        all_tests_error_details_passed
+    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
+        [
+            f'actual_error_details: {x[1]["actual_error_details"]} != expected_error_details: {x[1]["expected_error_details"]}'
+            for x in result_threads
+            if not x[1].get("passed")
+        ]
     )
     assert (
-        all_tests_error_details_passed
-    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}. This are the overall tests results: {}".format(
-        [x[1] for x in result_threads if not x[0].get("passed")], rejection_error_details
+        all_tests_rejection_reason_passed
+    ), "The following tests marked with 'passed': False have failed meaning the param change was not rejected.: {}.".format(
+        [
+            f'actual_rejection_reason: {x[0]["actual_rejection_reason"]} != expected_rejection_reason: {x[0]["expected_rejection_reason"]}'
+            for x in result_threads
+            if not x[1].get("passed")
+        ]
     )
 
 
@@ -1002,8 +1022,7 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
     ), f"Market proposal didnt take the market.liquidity.targetstake.triggering.ratio value"
 
     # update network param to a safe value that will keep market continuous after trade
-    # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="1")
+    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0.2")
     # create some open interest to potentially trigger a liquidity auction
     order_profile_dict = [
         {"market": market.id, "size": 51_000, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},

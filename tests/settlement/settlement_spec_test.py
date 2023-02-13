@@ -50,7 +50,7 @@ def proposer(
     prop = available_stakeholders[0][0]
     # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
     a = list(context.keys())[list(context.values()).index(asset)]
-    networkMod.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    networkMod.top_up_asset_balance(stakeholders=[prop], asset=a)
     return prop
 
 
@@ -212,7 +212,6 @@ def test_balance_adjustment_by_market_status(context, proposer, settlement_trade
     wait_for_balances_greater(traders, [0, 0], type="Margin", asset=asset, market=_market.id)
 
     if desired_market_state == "regular":
-
         # margins will change after termination for active market so we need to wait until theny change
         accountsMod.wait_for_balance_not(buy_margin_pre_trade_termination, traders[0], "Margin", asset=asset)
         accountsMod.wait_for_balance_not(sell_margin_pre_trade_termination, traders[1], "Margin", asset=asset)
@@ -454,7 +453,6 @@ def test_collateral_taken_from(context, proposer, settlement_traders, asset, sou
     expected_buyer_account_balance = buy_initial_balance + profit + maker_fee
     # 0002-STTL-006
     if source == "margin_only":
-
         check_account_balances(
             traders,
             [buy_initial_balance, sell_initial_balance],

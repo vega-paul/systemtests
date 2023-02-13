@@ -35,7 +35,7 @@ from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
-from modules.vegacapsule import network
+from modules.vegacapsule.network import Token, ERC20Bridge, StakingBridge
 from modules.walletMod import walletsMod
 from settings import (
     get_context,
@@ -149,7 +149,7 @@ class Proposal:
         proposer,
         voter_profile=None,
         ref=None,
-        vote_profile="Y",
+        vote_profile=None,
         state="Enacted",
         confirm_vote=False,
         no_vote=False,
@@ -235,8 +235,6 @@ class Proposal:
             # move reqd_event_state to end state
             self.reqd_event_state = utils.proposalStateDict[reqd_state].get("Name")
             logging.info(f"Proposal process will continue until required state {self.reqd_event_state} is found")
-            if voter_profile is None:
-                voter_profile = [proposer]
             self.vote(
                 voter_profile,
                 vote_profile,
@@ -273,8 +271,8 @@ class Proposal:
 
     def vote(
         self,
-        voter_profile,
-        vote_profile,
+        voter_profile=None,
+        vote_profile="Y",
         vote_closure_time=0,
         confirm_vote=False,
         vote_exception_expected=None,
@@ -289,6 +287,8 @@ class Proposal:
         True - we expect a TX Error to occur so return to caller
         False - default - no TX Error expected  - raise error
         """
+        if voter_profile is None:
+            voter_profile = [self.proposer]
 
         if vote_wallet_exception is None:
             vote_wallet_exception = {}
@@ -371,7 +371,7 @@ class Proposal:
 
     def log_balance(self, submitter_id):
         threshold = token_threshold(type(self).__name__)
-        staking_bridge = network.StakingBridge()
+        staking_bridge = StakingBridge()
         pubkey = self.context["pubkeys"][submitter_id]
         try:
             eth_address = [combo[pubkey] for combo in self.context["pubkey:eth_address"] if pubkey in combo][0]
@@ -432,6 +432,7 @@ class Proposal:
             else:
                 self.vote_wallet_exception = self.wallet_response
             if wallet_exception_expected is False:
+                logging.info(f"{self.submission=}")
                 raise AssertionError(f"Unexpected wallet/core response {self.wallet_response=}")
             else:
                 logging.info(f"Wallet exception maybe expected and we found <{self.wallet_exception}>")
@@ -548,7 +549,6 @@ def just_submit_vote(context, id, voter, vote_yn):
 
 
 class NetworkParam(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, keyChange=None, valChange=None):
@@ -573,7 +573,6 @@ class NetworkParam(Proposal):
 
 
 class UpdateMarket(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(
@@ -888,7 +887,6 @@ class FreeFormProposal(Proposal):
 
 
 class Market(Proposal):
-
     _needs_validation_timestamp = False
 
     def __init__(
@@ -920,6 +918,7 @@ class Market(Proposal):
         triggering_ratio="",  # core default
         auction_extension=1,  # core default
         lp_price_range=1.0,
+        lp_provider=None,
     ):
         super().__init__()
         self.lp_price_range = lp_price_range
@@ -929,6 +928,7 @@ class Market(Proposal):
         self.enactTimeOffset = enactTimeOffset
         self.assetId = assetId
         self.proposer = proposer
+        self.lp_provider = lp_provider
         self.rmod_ravp = rmod_ravp
         self.rmodp_r = rmodp_r
         self.rmodp_sgm = rmodp_sgm
@@ -1010,6 +1010,7 @@ class Market(Proposal):
         vote_exception_expected=None,
         submit_only=False,
     ):
+        self.proposer = proposer
         super().propose(
             proposer,
             voter_profile,
@@ -1026,7 +1027,7 @@ class Market(Proposal):
         )
         if self.reqd_event_state not in ["STATE_DECLINED", "STATE_REJECTED"] and not self.spam_expected:
             if not self.exception and not self.wallet_exception and not self.submit_only:
-                logging.info(f"Proposal Enacted - now submitting liquidity provision orders")
+                logging.info(f"Proposal Enacted - now submitting liquidity provision order")
                 # only submit liquidity if required state is not a rejection or decline
                 self.submit_liquidity_provision()
                 return
@@ -1059,11 +1060,15 @@ class Market(Proposal):
     def submit_liquidity_provision(self):
         logging.info(f"[{type(self).__name__.upper()}] submitting liquidity provision {self.id}")
         asset_name = next((key for key, value in self.context.items() if value == self.assetId))
-        networkMod.top_up_stakeholders_if_needed([self.proposer], asset=asset_name)
+
+        # setup/topup lp_provider if provided
+        lp_provider = self.lp_provider if self.lp_provider is not None else self.proposer
+        networkMod.top_up_asset_balance([lp_provider], asset=asset_name)
+
         return ordersMod.ProvideLiquidity(
             context=self.context,
             marketId=self.id,
-            trader=self.proposer,
+            trader=lp_provider,
             commitment=str(self.cmt_amnt),
             fee=self.lpfee,
             buyshape=self.lp_buys,
@@ -1109,7 +1114,6 @@ class BaseAssetProposal(Proposal):
         raise NotImplementedError("Must implement this function in subclass")
 
     def generate_submission(self):
-
         sub = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + self.closeTimeOffset,
@@ -1395,7 +1399,7 @@ class ERC20Asset(BaseAsset):
             context_name = "ERC20Asset_" + utils.stringRand(6)
         self.context_name = context_name
         if self.contract_address:
-            self.token = network.Token(erc20_token=self.sym, contract_address=contract_address)
+            self.token = Token(erc20_token=self.sym, contract_address=contract_address)
             asset = astsMod.get_asset_by_id(vega_asset_id)
             # We were given the address for a token vega already knows about, load details.
             if asset:
@@ -1424,7 +1428,7 @@ class ERC20Asset(BaseAsset):
             total_supply=self.totalSupply,
             faucet_amount=self.faucet_amount,
         )
-        self.token = network.Token(erc20_token=self.name, contract_instance=token)
+        self.token = Token(erc20_token=self.name, contract_instance=token)
         self.deployer_eth = get_w3().eth.accounts[0]
         self.contract_address = tx_receipt.contractAddress
 
@@ -1433,7 +1437,7 @@ class ERC20Asset(BaseAsset):
         List the asset on the bridge contract, collecting the bundle from vega first.
         """
         bundle, nonce = self.wait_for_signature_bundle()
-        bridge = network.ERC20Bridge()
+        bridge = ERC20Bridge()
         bridge.list_asset(
             asset_source=self.contract_address,
             vega_asset_id=self.vega_asset_id,
@@ -1467,7 +1471,7 @@ class ERC20Asset(BaseAsset):
         Sets the asset limits on the smart contract (i.e: Updates an asset after an update asset proposal in vega).
         """
         bundle, nonce = self.wait_for_signature_bundle(update=True)
-        bridge = network.ERC20Bridge()
+        bridge = ERC20Bridge()
         bridge.set_asset_limits(
             asset_source=self.contract_address,
             lifetime_limit=self.lifetime_limit,
@@ -1543,7 +1547,13 @@ class ERC20Asset(BaseAsset):
         assert len(bundle) > 2, f"Bad list asset bundle: {result}"
         return bundle, nonce
 
-    def deposit_asset(self, vega_pubkey, amount, from_eth_acc=None, add_precision=True, wallet_id=None):
+    def deposit_asset(
+        self,
+        vega_pubkey,
+        amount,
+        from_eth_acc=None,
+        add_precision=True,
+    ):
         """
         Makes an ERC20 deposit to the asset bridge, for the supplied vega wallet, from the supplied eth account (or
         the account used to deploy the contract if not specified). By default, adds decimal precision to listed amount.
@@ -1551,32 +1561,28 @@ class ERC20Asset(BaseAsset):
         if from_eth_acc is None:
             from_eth_acc = get_w3().eth.accounts[
                 0
-            ]  # Account we deploy the contract with by default, which is given tokens.
+            ]  # Account we deploy the contract with by default, which is given tokens
+        if add_precision:
+            amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id, amount=amount)
         logging.info(
             f"Depositing {amount} of asset {self.vega_asset_id} to vega wallet: {vega_pubkey} from eth account: {from_eth_acc}"
         )
-        if add_precision:
-            amount = astsMod.scale_to_asset_decimal_places(asset=self.vega_asset_id, amount=amount)
-        if wallet_id is None:
-            wallet_id = utils.inverse_trader_lookup(get_context(), pubkey=vega_pubkey)
-
-        balance_before = accountsMod.get_balances([wallet_id], asset=self.vega_asset_id)[0]
+        trader = utils.inverse_trader_lookup(get_context(), pubkey=vega_pubkey)
+        balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
         logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
-        bridge = network.ERC20Bridge()
+        bridge = ERC20Bridge()
         bridge.erc20_deposit_workflow(
             self.token,
             wallet_public_key=vega_pubkey,
             test_eth_account=from_eth_acc,
             no_of_tokens_to_mint_override=amount,
         )
-        accountsMod.check_account_balances(
-            [wallet_id], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id
-        )
+        accountsMod.check_account_balances([trader], [balance_before], diff=[amount], wait=60, asset=self.vega_asset_id)
 
     def withdraw_asset(
         self,
         from_vega_wallet,
-        amount,
+        amount=None,
         to_eth_acc=None,
         add_precision=True,
         withdraw_retry=False,
@@ -1586,6 +1592,14 @@ class ERC20Asset(BaseAsset):
         Makes an ERC20 withdrawal via the asset bridge, from the supplied vega wallet, to the supplied eth account (or
         the account used to deploy the contract if not specified). By default adds decimal precision to listed amount.
         """
+
+        # if no amount supplied then use the minimum withdrawal amount from NP
+        if amount is None:
+            asset_quantum = int(astsMod.get_asset_by_id(asset=self.vega_asset_id)["details"]["quantum"])
+            get_quantum_multiple = networkMod.get_network_param(key="spam.protection.minimumWithdrawalQuantumMultiple")
+            amount = int(get_quantum_multiple.network_parameter.value) * asset_quantum
+            logging.info(f"erc20 asset withdrawal - no amount supplied will use spam minimum {amount}")
+
         if to_eth_acc is None:
             to_eth_acc = get_w3().eth.accounts[
                 0
@@ -1598,9 +1612,9 @@ class ERC20Asset(BaseAsset):
         trader = utils.inverse_trader_lookup(get_context(), pubkey=from_vega_wallet)
 
         balance_before = accountsMod.get_balances([trader], asset=self.vega_asset_id)[0]
-        logging.info(f"Vega PK starting balance for asset {self.vega_asset_id}: {balance_before}")
-        bridge = network.ERC20Bridge()
-        withdrawal_response = bridge.erc20_withdrawals(
+        logging.info(f"Trader starting balance for asset {self.vega_asset_id}: {balance_before}")
+        bridge = ERC20Bridge()
+        withdrawal_logs = bridge.erc20_withdrawals(
             get_context(),
             self.token,
             trader=trader,
@@ -1610,14 +1624,14 @@ class ERC20Asset(BaseAsset):
             expected_status=expected_status,
             withdraw_retry=withdraw_retry,
         )
-        if "STATUS_REJECTED" in withdrawal_response:
-            # return back withdrawalId for further testing if needed
-            return withdrawal_response
+        if expected_status != "STATUS_FINALIZED":
+            assert expected_status in withdrawal_logs
+            return withdrawal_logs
 
         accountsMod.check_account_balances(
             [trader], [balance_before], diff=[-amount], wait=60, asset=self.vega_asset_id
         )
-        return withdrawal_response
+        return withdrawal_logs
 
     def propose(self, *args, **kwargs):
         self.current_proposal = ERC20AssetProposal(
@@ -1720,7 +1734,6 @@ def UpdateNetworkParam(
     voter = [voter] if not type(voter) == list else voter
     prop_retry = 0
     while prop_retry <= max_prop_retry:
-
         prop_retry += 1
 
         now = time.time()
@@ -1901,18 +1914,27 @@ def CreateOracleSpecforTradingTerm(
     fltr.key.name = termination_key_name
     fltr.key.type = oraclePropKeyType.get(termination_fltr_key_type)["Val"]
     fltrs = [fltr]
-    pubkeys = []
-    if isinstance(trader, list):
-        for each in trader:
-            pubkeys.append(context["pubkeys"][each])
-    else:
-        pubkeys.append(context["pubkeys"][trader])
-    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
-
-    data_source_spec_config = data_source.DataSourceSpecConfiguration(signers=signers, filters=fltrs)
+    data_source_spec_config = build_signers_for_data_source_spec(context, trader, fltrs)
     external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
     orclSpecForTradingTermination = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForTradingTermination
+
+
+def build_signers_for_data_source_spec(context, trader, fltrs):
+    pubkeys = []
+    eth_address = []
+    if isinstance(trader, list):
+        for each in trader:
+            if each == "coinbase":
+                eth_address = [context["pubkeys"][each]]
+            else:
+                pubkeys.append(context["pubkeys"][each])
+    else:
+        pubkeys.append(context["pubkeys"][trader])
+    signers_pk = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
+    signers_eth = [data.Signer(eth_address=data.ETHAddress(address=eth)) for eth in eth_address]
+    data_source_spec_config = data_source.DataSourceSpecConfiguration(signers=signers_pk + signers_eth, filters=fltrs)
+    return data_source_spec_config
 
 
 def CreateOracleSpecForSettPrice(
@@ -1930,15 +1952,7 @@ def CreateOracleSpecForSettPrice(
     fltr.key.type = oraclePropKeyType.get(settlement_fltr_key_type)["Val"]
     fltr.key.number_decimal_places = int(settlement_number_decimal_places)
     fltrs = [fltr]
-    pubkeys = []
-    if isinstance(trader, list):
-        for each in trader:
-            pubkeys.append(context["pubkeys"][each])
-    else:
-        pubkeys.append(context["pubkeys"][trader])
-    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
-
-    data_source_spec_config = data_source.DataSourceSpecConfiguration(signers=signers, filters=fltrs)
+    data_source_spec_config = build_signers_for_data_source_spec(context, trader, fltrs)
     external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
     orclSpecForSettlementData = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForSettlementData
@@ -2007,7 +2021,9 @@ class OpenOracle:
         bindings.trading_termination_property = self.termination_key_name
         return bindings
 
-    def send_message(self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE):
+    def send_message(
+        self, message: dict, pubkey: str = None, source=OracleSource.ORACLE_SOURCE_OPEN_ORACLE, expected_failure=False
+    ):
         # The default pubkey will be the first one passed into the oracle definition
         if not pubkey:
             if isinstance(self.public_key, str):
@@ -2021,8 +2037,11 @@ class OpenOracle:
             payload=payload,
         )
         req = {"oracleDataSubmission": MessageToDict(msg, including_default_value_fields=True)}
-        logging.info("Sending oracle data message: %s" % message)
+        logging.info(f"Sending oracle msg {message=}")
         resp = walletsMod.wallet_sign_submit_txn_v2(self.context, pubkey, req)
+        logging.info(f"Received wallet {resp=}")
+        if not expected_failure:
+            assert "txHash" in resp, f"Did not find txhash in oracle msg wallet response and {expected_failure=}"
         return resp
 
 
@@ -2037,15 +2056,7 @@ def create_settlement_oracle_spec(context, trader, some_filter):
         fltr.key.type = oraclePropKeyType.get(key_type)["Val"]
         spec_filters.append(fltr)
 
-    pubkeys = []
-    if isinstance(trader, list):
-        for each in trader:
-            pubkeys.append(context["pubkeys"][each])
-    else:
-        pubkeys.append(context["pubkeys"][trader])
-    signers = [data.Signer(pub_key=data.PubKey(key=pubkey)) for pubkey in pubkeys]
-
-    data_source_spec_config = data_source.DataSourceSpecConfiguration(signers=signers, filters=spec_filters)
+    data_source_spec_config = build_signers_for_data_source_spec(context, trader, spec_filters)
     external_source_config = data_source.DataSourceDefinitionExternal(oracle=data_source_spec_config)
     orclSpecForSettlementData = data_source.DataSourceDefinition(external=external_source_config)
     return orclSpecForSettlementData
@@ -2520,7 +2531,7 @@ def wait_for_proposal_votes(prop_id, no=0, yes=0, wait=5):
             break
         logging.info(f"Did not find expected number of proposal votes.")
         time.sleep(0.2)
-    logging.info(f"Found {len(prop['data']['no'])} no and {len(prop['data']['no'])} no votes.")
+    logging.info(f"Found {len(prop['data']['no'])} no votes and {len(prop['data']['yes'])} yes votes.")
     assert len(prop["data"]["no"]) == no and len(prop["data"]["yes"]) == yes
 
 
@@ -2555,7 +2566,7 @@ def minimum_proposer_stake(type="NetworkParam"):
 
 
 def token_threshold(type="NetworkParam"):
-    token = network.Token()
+    token = Token()
     total_supply = token.totalSupply()
     rp = 0
     if type == "NetworkParam":
@@ -2573,7 +2584,6 @@ def token_threshold(type="NetworkParam"):
 
 
 def param_change(context, keyChange, valChange, proposer=None, voter=None, reset_param=True, **kwargs):
-
     if proposer is None:
         logging.info(f"No proposer supplied for param_change? so will have to generate stakeholders....")
         networkMod.stakeholders(context)
