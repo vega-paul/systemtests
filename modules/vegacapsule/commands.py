@@ -95,14 +95,18 @@ def remove_validator(to_remove):
     assert not output.returncode
 
 
-def start_node(to_start):
+def start_node(to_start, vega_binary_path=None):
     """
     Start the given node
     parameters:
         to_start(Node): node to start
+        vega_binary_path:  Vega binary to use to start
     """
 
     command = [VEGACAPSULE_BIN, "nodes", "start", "--name", to_start, "--home-path", str(NETWORK_HOME_PATH)]
+    if vega_binary_path:
+        command.extend(["--vega-binary", vega_binary_path])
+
     output = _subprocess_run(command)
 
     logging.info(output.stdout)
