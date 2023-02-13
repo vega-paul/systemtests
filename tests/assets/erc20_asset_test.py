@@ -199,8 +199,11 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
-def test_quantum_is_a_required_parameter(context, proposer):
+@pytest.mark.parametrize('quantum, message', [
+    ("", "is required"),
+    (0, "must be positive"),
+    (-1, "must be positive")])
+def test_quantum_is_a_required_parameter(context, proposer, quantum, message):
     """
     quantum is a required parameter (0027-ASSP-004)
     Every asset must specify quantum and this must be an integer strictly greater than 0 (0040-ASSF-008)
@@ -218,28 +221,10 @@ def test_quantum_is_a_required_parameter(context, proposer):
     # Create the token in ganache
     erc20_asset.deploy_contract()
     # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    erc20_asset.quantum = ""
+    erc20_asset.quantum = quantum
     erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
     assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["is required"]}}'
-        in erc20_asset.current_proposal.wallet_exception
-    )
-
-    # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
-    erc20_asset.quantum = 0
-    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
-    assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}'
-        in erc20_asset.current_proposal.wallet_exception
-    )
-
-    # Override quantum param in asset submission. Setting to empty string is the same as not including.
-    """ quantum must be an integer strictly greater than 0 (0027-ASSP-019) """
-    erc20_asset.quantum = -1
-    erc20_asset.propose(proposer, state="Rejected", wallet_exception_expected=True)
-    assert (
-        '{"errors":{"proposal_submission.terms.change.new_asset.changes.quantum":["must be positive"]}}'
+        f'proposal_submission.terms.change.new_asset.changes.quantum ({message})'
         in erc20_asset.current_proposal.wallet_exception
     )
 
@@ -577,34 +562,19 @@ def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     erc20_asset.deploy_contract()
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.name")[0]
-        == "is required"
-    )
+    assert "proposal_submission.terms.change.new_asset.changes.name (is required)" in erc20_asset.current_proposal.wallet_response
 
     erc20_asset.sym = ""
     erc20_asset.name = test_asset_name
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.symbol")[0]
-        == "is required"
-    )
+    assert "proposal_submission.terms.change.new_asset.changes.symbol (is required)" in erc20_asset.current_proposal.wallet_response
 
     erc20_asset.decimals = 0
     erc20_asset.sym = test_asset_code
 
     erc20_asset.propose(proposer, wallet_exception_expected=True)
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.change.new_asset.changes.decimals")[0]
-        == "is required"
-    )
+    assert "proposal_submission.terms.change.new_asset.changes.decimals (is required)" in erc20_asset.current_proposal.wallet_response
 
 
 @pytest.mark.full
