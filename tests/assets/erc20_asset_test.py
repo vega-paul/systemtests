@@ -517,7 +517,6 @@ def test_modify_erc20_asset(context, proposer, traders):
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_name_and_code(context, proposer, traders):
     """
     An ERC20 proposal must provide a name and that name must exactly equal the name of the ERC20 token on the target chain (0027-ASSP-010)
@@ -610,7 +609,6 @@ def test_erc20_asset_proposal_name_and_code_do_not_match(context, proposer, trad
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(context, proposer, traders):
     """
     A new ERC20 proposal that passes node validation but is does not pass normal governance rules is rejected (0027-ASSP-015)
@@ -640,12 +638,7 @@ def test_erc20_asset_proposal_passes_node_validation_does_not_pass_governance(co
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
-    )
+    assert "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time" in erc20_asset.current_proposal.wallet_response
 
 
 @pytest.mark.full
@@ -671,7 +664,6 @@ def test_erc20_asset_proposal_passes_governance_does_not_pass_node_validation(co
 
 @pytest.mark.full
 @pytest.mark.erc20
-@pytest.mark.wallet_v1
 def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_closes(context, proposer, traders):
     """
     validationTimestamp must occur after the governance proposal opens voting, and before it closes (0027-ASSP-017)
@@ -697,12 +689,7 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
-    )
+    assert "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time" in erc20_asset.current_proposal.wallet_response
 
     # Create a proposal with closeTimeOffSec<validTimeOffSec
     erc20_asset.propose(
@@ -718,12 +705,7 @@ def test_erc20_asset_proposal_validation_occurs_voting_opens_and_before_it_close
     logging.info(
         f'Wallet exception f{erc20_asset.current_proposal.wallet_response} for erc20 asset id {context["AssetID"]} with state {erc20_asset.current_proposal.reqd_event_state}'
     )
-    assert (
-        json.loads(erc20_asset.current_proposal.wallet_response)
-        .get("errors")
-        .get("proposal_submission.terms.validation_timestamp")[0]
-        == "cannot be after or equal to closing time"
-    )
+    assert "proposal_submission.terms.validation_timestamp (cannot be after or equal to closing time" in erc20_asset.current_proposal.wallet_response
 
     # Create a proposal with validTimeOffSec=-1
     """ validationTimestamp must be provided and in the future for all new ERC20 asset proposals (0027-ASSP-018) """
