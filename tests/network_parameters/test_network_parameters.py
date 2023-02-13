@@ -350,7 +350,6 @@ def test_network_parameters_market_monitor_price_default_param(context):
 
 @pytest.mark.full
 @pytest.mark.network_params
-@pytest.mark.wallet_v1
 def test_network_parameters_parameter_data_types(context):
     """
     For each of the remaining parameter whether set in genesis.json or in a governance proposal

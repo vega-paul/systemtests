@@ -27,7 +27,7 @@ from modules.utils import tendermint
 
 api = get_api()
 
-# pytestmark = pytest.mark.wallet_v1
+pytestmark = pytest.mark.wallet_v1
 
 
 @pytest.fixture(autouse=True, scope="module")
