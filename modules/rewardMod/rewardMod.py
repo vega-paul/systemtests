@@ -99,6 +99,7 @@ def verify_validator_staking_pos_rewards(
     trades: list = None,
     markets: list = None,
     global_reward_bal=0,
+    maker_fund=0,
     already_scaled=True,
 ):
     """
@@ -338,7 +339,7 @@ def verify_validator_staking_pos_rewards(
         # calculate maker fee contribution split for each market and
         # build search criteria ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES
 
-        if global_reward_bal > 0:
+        if maker_fund > 0:
             assert type(trades) == list
 
             # total maker fees across all trades by market
@@ -361,7 +362,7 @@ def verify_validator_staking_pos_rewards(
                 m, p = m_p.split("/")
                 contribution = total_maker_fee_by_market[m_p] / (total_maker_fees)
                 if contribution > 0:
-                    payment = global_reward_bal * contribution
+                    payment = maker_fund * contribution
                     logging.info(
                         f"Transfer/maker_fee/Interim calc 'ACCOUNT_TYPE_REWARD_MAKER_RECEIVED_FEES' {epoch=} {m=} {p=} {transfer_asset=} {transfer_amnt=} {contribution=} {payment=}"
                     )
@@ -440,11 +441,12 @@ def verify_reward_payment(reward_epoch, reward_payouts, reward_payouts_events):
         rewarded_type = nr["rewardType"]
         rewarded_amount = nr["amount"]
         rewarded_asset = nr["asset"]
-        rewarded_market = nr["market"] if "market" in nr else None
+        rewarded_market = nr["market"] if "market" in nr else "!"
         matched_event = False
+
+        logging.info(f"Checking calcd event {nr}")
         for rew_ev in reward_payouts_events:
             json_event = json.loads(rew_ev)["rewardPayout"]
-
             reward_epoch_event = int(json_event["epochSeq"])
             if reward_epoch_event != reward_epoch:
                 continue
@@ -463,8 +465,6 @@ def verify_reward_payment(reward_epoch, reward_payouts, reward_payouts_events):
 
             if "market" in json_event:
                 rewarded_market_event = json_event["market"]
-                if rewarded_market is None:
-                    continue
                 if rewarded_market_event != rewarded_market:
                     continue
             else:
@@ -482,6 +482,7 @@ def verify_reward_payment(reward_epoch, reward_payouts, reward_payouts_events):
             break
         if not matched_event:
             logging.info(f"***Reward failed to reconcile {nr}")
+            logging.info(f"Couldnt find {nr} with event {reward_payouts_events}")
         else:
             found_calculated += 1
 

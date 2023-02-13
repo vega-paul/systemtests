@@ -132,7 +132,6 @@ def limit_order_submit(
         Get_Order_ByRef(ord_ref)
     else:
         set_last_order(ord_ref)
-    logging.info(f"return_params: {return_params=}")
     return return_params
 
 

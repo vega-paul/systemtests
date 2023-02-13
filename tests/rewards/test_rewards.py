@@ -52,7 +52,7 @@ def validator_rewards_setup(context):
 
 @pytest.mark.network_infra
 @pytest.mark.trading_network_infra_rewards
-def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_generator, market):
+def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_generator):
     """
     Test to satisfy Acceptance Criteria
     0061-REWP-007 - Rewards from trading fees are calculated and distributed
@@ -64,6 +64,9 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     """
     # First set the networkMod params
     # Reset networkMod param to something reasonable
+
+    governMod.market(context=context, prefix="MarketID1", create_new=True)
+    market = context["MarketID1"]
 
     vega_asset_id = networkMod.return_VEGA_asset_details()[1]
     current_balance = rewardMod.get_api_asset_reward_pool(asset=vega_asset_id)
@@ -102,88 +105,55 @@ def test_rewards_from_trading_fees_calculated_and_distributed(context, new_node_
     # wait until we have the configuration we expect
     utils.wait_for_node_types(5, 1, 0)
 
-    epoch_seq = networkMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch()
+    fund_global_epoch_seq = networkMod.getEpochData().epoch.seq
 
-    logging.info(f"pre funding global epoch {epoch_seq}")
+    logging.info(f"EPOCH 1 - funding global epoch {fund_global_epoch_seq}")
     reward_bal = rewardMod.fund_global_reward_account(context=context, token_amount=33)
-    logging.info(f"post funding global epoch {networkMod.getEpochData().epoch.seq}")
-    # epoch_seq_funded = networkMod.getEpochData().epoch.seq
-    governMod.market(context=context, prefix="MarketID1", create_new=True)
-    market = context["MarketID1"]
+
     order_profile_dict = [
         {
             "market": market,
-            "size": 2,
-            "price": 100,
-            "side": "Sell",
-            "trader": context["rewards_trader"][0][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 2,
-            "price": 100,
+            "size": 100,
+            "price": 970,
             "side": "Buy",
             "trader": context["rewards_trader"][1][0],
             "tforce": "GTC",
+            "confirm_order": False,
         },
         {
             "market": market,
-            "size": 3,
-            "price": 90,
+            "size": 100,
+            "price": 970,
             "side": "Sell",
             "trader": context["rewards_trader"][0][0],
             "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 3,
-            "price": 90,
-            "side": "Buy",
-            "trader": context["rewards_trader"][1][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 5,
-            "price": 80,
-            "side": "Sell",
-            "trader": context["rewards_trader"][0][0],
-            "tforce": "GTC",
-        },
-        {
-            "market": market,
-            "size": 5,
-            "price": 80,
-            "side": "Buy",
-            "trader": context["rewards_trader"][1][0],
-            "tforce": "GTC",
+            "confirm_order": False,
         },
     ]
     order_list = utils.submit_to_pool(context, limit_order_submit, order_profile_dict)
-    marketsTrading.wait_for_trade(market, order_list[0][1], order_list[5][1])
-    marketsTrading.wait_for_trade(market, order_list[1][1], order_list[4][1])
-    marketsTrading.wait_for_trade(market, order_list[2][1], order_list[3][1])
+    assert (
+        len(marketsTrading.get_trade_for_orders(order_list, wait_time=20)) == 1
+    ), f"Failed to confirm 1 trade from 2 orders submitted"
     logging.info(f"post trades epoch {networkMod.getEpochData().epoch.seq}")
     market_cumulative_trade_volume1 = marketsTrading.get_market_cumulative_trade_volume(market_id=market)
     market_threshold1 = marketsTrading.calculate_market_threshold_value(market_id=market)
     assert market_cumulative_trade_volume1 > market_threshold1
     logging.info(f"{market_cumulative_trade_volume1=} > {market_threshold1=}")
-    rewards_epoch_seq = networkMod.getEpochData().epoch.seq
-    utils.pause_until_new_epoch()
-    logging.info(f"post roll epoch {networkMod.getEpochData().epoch.seq}")
-    market_trades1 = marketsTrading.get_trade_for_orders(orders=order_list)
-    logging.info(f"List of trades for {market=} is {market_trades1}")
+    trading_rewards_epoch_seq = networkMod.getEpochData().epoch.seq
 
-    # epoch_seq_orders = networkMod.getEpochData().epoch.seq
+    utils.pause_until_new_epoch()
+
+    logging.info(f"EPOCH 2 - {networkMod.getEpochData().epoch.seq}")
+
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     # Each validator and delegator receives appropriate share of the 100000
     # Iterate through the node details and ensure reward payouts are made
     rewardMod.verify_validator_staking_pos_rewards(
-        epoch=rewards_epoch_seq,
+        epoch=fund_global_epoch_seq,
         transfer_asset=vega_asset_id,
-        transfer_amnt=[],
         global_reward_bal=reward_bal,
+        trades=market_trades,
     )
 
 

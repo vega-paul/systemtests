@@ -588,16 +588,47 @@ def get_api_protocol_upgrade():
     return upgrade_proposals
 
 
-def get_api_delegations(party=None, epoch_seq=None, node_id=None):
+def get_api_delegations(party=None, epoch_seq=None, node_id=None, fetch_all_pages=False):
     logging.info(f"{party=} {epoch_seq=} {node_id=}")
     if epoch_seq is not None:
         epoch_seq = str(epoch_seq)
+
+    result = []
+    has_next_page = False
+    end_cursor = None
     try:
-        if party is not None or epoch_seq is not None or node_id is not None:
-            request = api.trd_v2.ListDelegationsRequest(party_id=party, epoch_id=epoch_seq, node_id=node_id)
-        else:
-            request = api.trd_v2.ListDelegationsRequest()
-        response = api.grpc_stub_trd_data_v2.ListDelegations(request)
+        while len(result) == 0 or has_next_page:
+            pagination = None
+            if fetch_all_pages and end_cursor is not None and has_next_page:
+                pagination = {
+                    "after": end_cursor,
+                }
+
+            if party is not None or epoch_seq is not None or node_id is not None:
+                request = api.trd_v2.ListDelegationsRequest(
+                    party_id=party, epoch_id=epoch_seq, node_id=node_id, pagination=pagination
+                )
+            else:
+                request = api.trd_v2.ListDelegationsRequest(pagination=pagination)
+            response = api.grpc_stub_trd_data_v2.ListDelegations(request)
+
+            assert response is not None
+            if response.delegations.page_info is not None:
+                has_next_page = response.delegations.page_info.has_next_page
+                end_cursor = response.delegations.page_info.end_cursor
+            else:
+                end_cursor = None
+                has_next_page = False
+
+            delegations = [
+                MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges
+            ]
+
+            result.extend(delegations)
+
+            if not fetch_all_pages:
+                break
+
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -605,10 +636,8 @@ def get_api_delegations(party=None, epoch_seq=None, node_id=None):
             raise e
     except Exception as e:
         raise e
-    assert response is not None
 
-    delegations = [MessageToDict(edge.node, including_default_value_fields=True) for edge in response.delegations.edges]
-    return {"delegations": delegations}
+    return {"delegations": result}
 
 
 def get_api_core_snapshots():

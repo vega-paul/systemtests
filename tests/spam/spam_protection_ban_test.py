@@ -51,9 +51,6 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
     (if the increasing difficulty is turned off) (0072-SPPW-003)
     """
 
-    # Create a trader to pump in the orders
-    marketsTrading.traders(settings.context, count=1, deposit=True, trader_type="valid_proposer")
-
     spam_pow_transaction_per_block = 2
     governMod.param_change(
         context=settings.context,
@@ -120,7 +117,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
         ban_duration=ban_duration,
         epoch_length=epoch_length,
         ban_timestamp=ban_timestamp,
-        proposer=settings.context["valid_proposer"][0][0],
+        proposer=settings.context["spam_proposer"][0][0],
     )
 
 
@@ -609,8 +606,8 @@ def submit_transaction_to_node():
     input_data_serialised = chain_id_bytes + input_data.SerializeToString()
 
     # Generate a valid Signature from one of the wallets available
-    wallet_name = settings.context["valid_proposer"][0][0]
-    pub_key = settings.context["valid_proposer"][0][1]
+    wallet_name = settings.context["spam_proposer"][0][0]
+    pub_key = settings.context["spam_proposer"][0][1]
 
     # Generate the signature for the input data
     base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
