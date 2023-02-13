@@ -1017,8 +1017,7 @@ def test_market_triggering_ratio_update_affects_auction_entry(context, proposer,
     ), f"Market proposal didnt take the market.liquidity.targetstake.triggering.ratio value"
 
     # update network param to a safe value that will keep market continuous after trade
-    # The liquidity monitoring auction is triggered when total_stake < c_1 x target_stake
-    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="1")
+    governMod.param_change(context, keyChange="market.liquidity.targetstake.triggering.ratio", valChange="0.2")
     # create some open interest to potentially trigger a liquidity auction
     order_profile_dict = [
         {"market": market.id, "size": 51_000, "price": 1000, "side": "Buy", "trader": tr1, "tforce": "GTC"},

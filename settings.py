@@ -41,6 +41,7 @@ USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 WALLET_SERVICE_HOME = pathlib.Path(NETWORK_HOME_PATH, "wallet")
 VEGACAPSULE_BIN = os.getenv("VEGACAPSULE_BIN", f"{ROOT_DIR}/vegacapsule-bin")
 VEGA_BIN = os.getenv("VEGA_BIN", f"{NETWORK_HOME_PATH}/../vega")
+VEGATOOLS_BIN = os.getenv("VEGATOOLS_BIN", f"{NETWORK_HOME_PATH}/../vegatools")
 # Need to know where vega binary lives to be able to use VEGACAPSULE.
 sys.path.insert(0, str(pathlib.Path(VEGA_BIN).parent.resolve().absolute()))
 VEGACAPSULE_NET_ADDR = os.getenv("VEGACAPSULE_NET_ADDR", "")
@@ -49,6 +50,47 @@ INVALID_TEST_ASSET_ID = "7c7045405979ca4287a0ac733bf76b2b180ddfacbd3f8750956ad91
 INVALID_TEST_PROPOSAL_ID = "b87b72b13c426cabb4fe929586dfd5eb3dd3b30ed0461269afc10679e2254d"
 VEGAWALLET_BIN = f"{NETWORK_HOME_PATH}/.."
 GLOBAL_REWARDS_ACCOUNT_NUMBER = "0000000000000000000000000000000000000000000000000000000000000000"
+DATANODE_HISTORY_TABLES = [
+    "blocks",
+    "balances",
+    "ledger",
+    "orders",
+    "trades",
+    "market_data",
+    "delegations",
+    "markets",
+    "deposits",
+    "withdrawals",
+    "margin_levels",
+    "checkpoints",
+    "positions",
+    "liquidity_provisions",
+]
+DATANODE_STANDARD_DATA_RETENTION_POLICIES = [
+    {"HypertableOrCaggName": "balances", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "checkpoints", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "conflated_balances", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "delegations", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "ledger", "DataRetentionPeriod": "6 months"},
+    {"HypertableOrCaggName": "orders", "DataRetentionPeriod": "1 month"},
+    {"HypertableOrCaggName": "trades", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "trades_candle_1_minute", "DataRetentionPeriod": "1 month"},
+    {"HypertableOrCaggName": "trades_candle_5_minutes", "DataRetentionPeriod": "1 month"},
+    {"HypertableOrCaggName": "trades_candle_15_minutes", "DataRetentionPeriod": "1 month"},
+    {"HypertableOrCaggName": "trades_candle_1_hour", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "trades_candle_6_hours", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "trades_candle_1_day", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "market_data", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "margin_levels", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "conflated_margin_levels", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "positions", "DataRetentionPeriod": "7 days"},
+    {"HypertableOrCaggName": "conflated_positions", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "liquidity_provisions", "DataRetentionPeriod": "1 day"},
+    {"HypertableOrCaggName": "markets", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "deposits", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "withdrawals", "DataRetentionPeriod": "1 year"},
+    {"HypertableOrCaggName": "blocks", "DataRetentionPeriod": "1 year"},
+]
 
 
 # Override solc_binary path before we attempt to import it in networkMod.

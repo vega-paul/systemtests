@@ -804,6 +804,26 @@ def datanode_decentralised_history_list_active_peers(node_home):
     return active_peers_for_node
 
 
+def datanode_initialise(node_home, datanode_type="lite"):
+    """
+    Initialise a new datanode
+    """
+    node_statistics = networkMod.get_api_statistics()
+    chain_id = node_statistics.statistics.chain_id
+
+    if datanode_type == "standard":
+        command = [VEGA_BIN, "datanode", "init", chain_id, "-f", "--home", node_home]
+    else:
+        command = [VEGA_BIN, "datanode", "init", chain_id, f"--{datanode_type}", "-f", "--home", node_home]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    assert output.stderr == "", f"Error initialising datanode {output.stderr}"
+    dn_init_output = output.stdout
+    logging.info(f"Datanode init output {node_home}: {dn_init_output}")
+    return dn_init_output
+
+
 def datanode_decentralised_history_latest_history_segment_from_peers(node_home):
     """
     Return latest history segment from active peers available for the datanode
@@ -853,3 +873,29 @@ def datanode_decentralised_load_fetched_history_into_database(node_home, wipe_on
     hist_segment_load_status = output.stdout
     logging.info(f"History segment load for {node_home}: {hist_segment_load_status}")
     return hist_segment_load_status
+
+
+def datanode_vegatools_database_compare(node_home, datanode_url=None):
+    """
+    Compare data node data against core snapshot
+    """
+    snapshot_path = node_home + "/state/node/snapshots/"
+    datanode_url = datanode_url.replace("http://", "")
+    command = [
+        VEGATOOLS_BIN,
+        "difftool",
+        "-s",
+        snapshot_path,
+        "-d",
+        f"{datanode_url}",
+    ]
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+
+    logging.info(f"Datanode data diff output for {node_home}: {output}")
+
+    assert (
+        "Error: mismatch between core and datanode: success=false" not in output.stderr
+    ), f"Error running vegatools difftool for node {output.stderr}"
+    logging.info(f"Datanode data diff status for {node_home}: {output.stdout}")
+    return output.stdout

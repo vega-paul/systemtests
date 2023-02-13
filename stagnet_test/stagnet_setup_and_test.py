@@ -154,8 +154,8 @@ def ensure_wallets_delegated(wallet_dict):
             continue
         nodes = random.choices(all_nodes, k=2)  # Delegate between two nodes.
         n1_tokens = random.randint(0, 10) * 10**17
-        networkMod.Delegate_Submission(context, nodes[0].get("id"), id, str(n1_tokens))
-        networkMod.Delegate_Submission(context, nodes[1].get("id"), id, str((1 * 10**18) - n1_tokens))
+        networkMod.submit_delegation_trx(context, nodes[0].get("id"), id, str(n1_tokens))
+        networkMod.submit_delegation_trx(context, nodes[1].get("id"), id, str((1 * 10**18) - n1_tokens))
 
 
 def validators_self_delegate():
@@ -166,7 +166,7 @@ def validators_self_delegate():
         no_tokens = 3000 * 10**18
         for node in all_nodes:
             if node.get("pubKey") == pubkey:
-                networkMod.Delegate_Submission(context, node.get("id"), id, str(no_tokens))
+                networkMod.submit_delegation_trx(context, node.get("id"), id, str(no_tokens))
 
 
 def approve_tokens(no_tokens=100 * 10**18):
@@ -219,7 +219,7 @@ def set_recurring_vega_transfer():
     vega_asset_id = return_stagnet_erc20_asset_id()[1]
     transfer_amount = 2 * 10**18
     transfers = transferMod.Transfers(
-        transfer_from_account="stagnet_transfer_wallet2",
+        transfer_submitter="stagnet_transfer_wallet2",
         transfer_to_account=transfer_to_account,
         transfer_asset=vega_asset_id,
         transfer_to_account_type="Reward",
@@ -260,7 +260,7 @@ def cancel_transfer(id):
     vega_asset_id = return_stagnet_erc20_asset_id()[1]
     transfer_amount = 2 * 10**18
     t = transferMod.Transfers(
-        transfer_from_account="stagnet_transfer_wallet2",
+        transfer_submitter="stagnet_transfer_wallet2",
         transfer_to_account=transfer_to_account,
         transfer_asset=vega_asset_id,
         transfer_to_account_type="Reward",

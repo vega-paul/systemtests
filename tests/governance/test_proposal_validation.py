@@ -450,19 +450,27 @@ def test_Vote_No_Stake_AddFunds(context):
         context,
         keyChange="spam.protection.max.votes",
         valChange=context[network_params]["spam.protection.max.votes"],
-        closeTimeOffset=50,
-        enactTimeOffset=52,
+        closeTimeOffset=60,
+        enactTimeOffset=62,
     )
     proposal.propose(proposer, state="Open")
-    proposal.vote(voter_profile=[voter1], vote_profile=["N"], vote_closure_time=10, vote_wallet_exception={"0": True})
-    assert (
-        "party has insufficient associated governance tokens in their staking account to submit votes"
-        in proposal.vote_wallet_exception
+    proposal.vote(
+        voter_profile=[voter1],
+        vote_profile=["N"],
+        vote_closure_time=10,
+        vote_exception_expected={"0": True},
+        confirm_vote=True,
     )
+    assert "vote requires more tokens than the party has" in proposal.tx_error
 
     logging.info(f"Now topping up VEGA stake for voter party {context['no_tokens_increasing'][0][0]}")
     stake_holder_profiles = [("no_tokens_increasing", 1, governMod.token_threshold(type="NetworkParam"))]
-    networkMod.stakeholders(context, stakeholder_type=stake_holder_profiles, top_up_stake=True, deposit=False)
+    networkMod.stakeholders(
+        context,
+        stakeholder_type=stake_holder_profiles,
+        top_up_stake=True,
+        deposit=False,
+    )
     utils.pause_until_new_epoch()
     proposal.log_balance(context["no_tokens_increasing"][0][0])
     logging.info(f"Submitting vote again after stake topped up for party {context['no_tokens_increasing'][0][0]}")

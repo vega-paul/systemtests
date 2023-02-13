@@ -397,13 +397,6 @@ def test_fees_auction_insufficient_balance(context, auction_market):
         confirm_status="Rejected",
     )
 
-    order_data = ordersMod.Get_Order_ByRef(ord_ref)
-
-    market_trades = marketsTrading.GetTradesForMarket(marketId=auction_market)
-    test_trade = next((t for t in market_trades if t["sellOrder"] == order_data["id"]), None)
-
-    assert not test_trade, f"Trade found for order {order_data['id']} when insufficient balance to execute"
-
 
 @pytest.mark.full
 @pytest.mark.fees

@@ -151,6 +151,7 @@ def check_network_params(network_params):
         "validator.performance.scaling.factor",  # https://github.com/vegaprotocol/vega/commit/113a3ed62baf92efae92a60de81e3c9d9a9c34b3
         "market.liquidity.stakeToCcyVolume",  # https://github.com/vegaprotocol/vega/issues/7232
         "spam.protection.minimumWithdrawalQuantumMultiple",  # https://github.com/vegaprotocol/vega/pull/7301
+        "spam.protection.minMultisigUpdates",  # https://github.com/vegaprotocol/vega/pull/7471
     ]
 
     # With that done, we can compare, and keep a list of the different params
@@ -222,7 +223,7 @@ def check_active_delegates(delegates, broken_party_totals):
     logging.info("Checking delegates.")
     # Request only the data for this epoch.
     current_epoch = networkMod.getEpochData().epoch.seq
-    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num)["delegations"]
+    live_delegates = networkMod.get_api_delegations(epoch_seq=epoch_num, fetch_all_pages=True)["delegations"]
 
     # Log how many we found. Assert that was correct later, since the logging about what we did find might be helpful.
     logging.info(f"Delegates found on networkMod: {len(live_delegates)}")
@@ -279,9 +280,18 @@ def check_pending_and_auto_delegates(delegates, broken_party_totals):
         for pending in delegates["pending"]:
             if pending["epochSeq"] == current_epoch:
                 pending["epochSeq"] = str(int(current_epoch) + 1)
+
     # Now compare the lists.
     if "pending" in delegates:
-        assert not json_compare(delegates["pending"], after_checkpoint_load_json["delegate"]["pending"])
+        delegates_before_load = sorted(
+            delegates["pending"], key=lambda set: (set["party"] + set["node"] + set["amount"])
+        )
+        delegates_after_load = sorted(
+            after_checkpoint_load_json["delegate"]["pending"],
+            key=lambda set: (set["party"] + set["node"] + set["amount"]),
+        )
+        assert not json_compare(delegates_before_load, delegates_after_load)
+
     difference = set(delegates["autoDelegation"]).difference(
         set(after_checkpoint_load_json["delegate"]["autoDelegation"])
     )
@@ -325,8 +335,10 @@ def check_new_checkpoint(balances, delegates, broken_party_totals):
     with open(new_checkpoint_path, "r") as checkpoint_file:
         after_checkpoint_load_json = json.load(checkpoint_file)
 
-    balance1 = balances.sort(key=lambda set: (set["party"] + set["asset"]))
-    balance2 = after_checkpoint_load_json["collateral"]["balances"].sort(key=lambda set: (set["party"] + set["asset"]))
+    balance1 = sorted(balances, key=lambda set: (set["party"] + set["asset"]))
+    balance2 = sorted(
+        after_checkpoint_load_json["collateral"]["balances"], key=lambda set: (set["party"] + set["asset"])
+    )
     assert balance1 == balance2
 
 

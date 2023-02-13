@@ -143,7 +143,7 @@ def test_multisig_scores_swap_with_sigs(context, require_five_nodes, new_node_ge
     new_node = node_generator()
     new_node["id"] = utils.announce_node_to_pending(new_node["network_node"], new_node["pubKey"], new_node["index"])
     ruser = utils.inverse_trader_lookup(context, pubkey=new_node["pubKey"])
-    networkMod.Delegate_Submission(context, new_node["id"], ruser, "7000000000000000000")
+    networkMod.submit_delegation_trx(context, new_node["id"], ruser, "7000000000000000000")
     utils.pause_until_new_epoch()
 
     logging.info(f"checking that {node_to_demote['id']} was demoted and {new_node['id']} was promoted")

@@ -1,4 +1,7 @@
+import time
 import urllib.parse
+
+import aiohttp.client_exceptions
 import grpc
 import logging
 import sys
@@ -133,15 +136,18 @@ class API:
         # Select your transport with a defined url endpoint
         transport = AIOHTTPTransport(url=url)
         # Create a GraphQL client using the defined transport
-        client = Client(transport=transport, fetch_schema_from_transport=False)
-        return client
+        for i in range(5):
+            try:
+                client = Client(transport=transport, fetch_schema_from_transport=False)
+                return client
+            except aiohttp.client_exceptions.ClientConnectorError as error:
+                logging.info(f"Unable to create graphql client connection, error details {error}")
+                time.sleep(1)
+        assert False, f"Unable to create graphql client connection, error details {error}"
 
     def execute_graphql_query(query=None, input_params=None, restored_datanode=None, client=None, restored_client=None):
         if client is None:
-            # Select your transport with a defined url endpoint
-            transport = AIOHTTPTransport(url=get_base_url()["data_gql_node"])
-            # Create a GraphQL client using the defined transport
-            client = Client(transport=transport, fetch_schema_from_transport=False)
+            client = API.get_graphql_client(url=get_base_url()["data_gql_node"])
 
         input_query = query
         query = gql(query)

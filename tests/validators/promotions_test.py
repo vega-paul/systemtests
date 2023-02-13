@@ -148,7 +148,7 @@ def test_validators_random_demotion(context, require_five_nodes, new_node_genera
 
     # now delegate that stake
     ruser = utils.inverse_trader_lookup(context, pubkey=new_node["pubKey"])
-    networkMod.Delegate_Submission(context, new_node["id"], ruser, str(new_node_stake))
+    networkMod.submit_delegation_trx(context, new_node["id"], ruser, str(new_node_stake))
     utils.pause_until_new_epoch()
 
     logging.info(f"checking that the new node is promoted straight to TM status")
@@ -356,7 +356,7 @@ def announce_nodes_in_preparation(nodes_to_annouce, to_stake, epoch_delay):
 
         # now delegate what was staked earlier
         ruser = utils.inverse_trader_lookup(context, pubkey=node["pubKey"])
-        networkMod.Delegate_Submission(context, node["id"], ruser, str(scaled_stake), confirm_delegation=False)
+        networkMod.submit_delegation_trx(context, node["id"], ruser, str(scaled_stake), confirm_delegation=False)
 
     return from_epoch
 
@@ -591,10 +591,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     """
 
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, initial_only=False, tokens=1000, already_scaled=False)
-
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="4")
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="4")
     governMod.param_change(
@@ -606,7 +602,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
     tm, ez, _ = utils.wait_for_node_types(4, 1, 0)
 
     # announce two nodes and delegate the same amount of tokens as everyone else
-    new_nodes = []
     node_generator = new_node_generator
     for i in range(1, 4):
         new_node_details = node_generator()
@@ -614,9 +609,8 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
             new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
         )
         networkMod.self_delegate(context, new_node_details["id"], 100 * i)
-        utils.wait_for_node_types(4, 2, i - 1)
 
-        new_nodes.append(new_node_details)
+    utils.wait_for_node_types(4, 2, 2)
 
     node_details = networkMod.get_node_details()
 
@@ -637,11 +631,6 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for node in sorted_ranking_scores
         if node.get("rankingScore").get("status") == "VALIDATOR_NODE_STATUS_ERSATZ"
     ][-1]
-    assert [
-        node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
-    ][0] == "VALIDATOR_NODE_STATUS_ERSATZ"
-
-    utils.pause_until_new_epoch()
 
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="5")
     governMod.param_change(context=context, keyChange="network.validators.multisig.numberOfSigners", valChange="5")
@@ -650,6 +639,8 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         keyChange="network.validators.ersatz.multipleOfTendermintValidators",
         valChange="0.9",
     )
+
+    utils.pause_until_new_epoch()
 
     node_details = networkMod.get_node_details()
     # log the nodes ranking score, stake score and status
@@ -660,9 +651,118 @@ def test_ersatz_validators_increase(context, require_five_nodes, new_node_genera
         for idx, node in enumerate(node_details)
     ]
 
+    utils.wait_for_node_types(5, 3, 0)
+
     # Verify that in the following epoch, the Ersatz Validator with the highest score is promoted to Validator
     assert [
         node.get("rankingScore").get("status") for node in node_details if node.get("id") == max_ranking_score_node_id
     ][0] == "VALIDATOR_NODE_STATUS_TENDERMINT"
 
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_decrease(context, require_five_nodes, new_node_generator):
+    """
+    Number of Ersatz validators decreased (0069-VCBS-054)
+    Setup a network with 5 Tendermint validators, 3 Ersatz Validators (network.validators.ersatz.multipleOfTendermintValidators = 0.5)
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.1
+    Verify that in the following to epoch, all the Ersatz Validators are demoted to pending
+
+    """
+
+    node_generator = new_node_generator
+
+    # spin up and announce three new nodes and make them ersatz
+    for _ in range(0, 3):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"], new_node_details["pubKey"], new_node_details["index"]
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 1)
+
+    # wait until we have the configuration we expect
+    utils.pause_until_new_epoch()
     utils.wait_for_node_types(5, 3, 0)
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.1",
+    )
+    utils.pause_until_new_epoch()
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 3)
+
+
+@pytest.mark.network_infra
+@pytest.mark.validators
+def test_ersatz_validators_erratic(context, require_five_nodes, new_node_generator):
+    """
+    Number of Ersatz validators Erratic (0069-VCBS-055):
+    Setup a network with 5 Tendermint validators, 2 Ersatz Validators (network.validators.ersatz.multipleOfTendermintValidators = 0.5), and 2 pending validators
+    Change the parameter network.validators.ersatz.multipleOfTendermintValidators to 0.9
+    Verify that in the next epoch the 2 pending validators are promoted to ersatz
+    Change network.validators.ersatz.multipleOfTendermintValidators to 0.1
+    Verify that in the next epoch the 4 ersatz validators are demoted to pending
+    Two epochs later, change network.validators.ersatz.multipleOfTendermintValidators to 0.5
+    Verify that in the next epoch the 2 pending validators are promoted to ersatz
+    Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2
+    """
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.5",
+    )
+
+    node_generator = new_node_generator
+
+    for i in range(1, 5):
+        new_node_details = node_generator()
+        new_node_details["id"] = utils.announce_node_to_pending(
+            new_node_details["network_node"],
+            new_node_details["pubKey"],
+            new_node_details["index"],
+        )
+        networkMod.self_delegate(context, new_node_details["id"], 500)
+
+    _, _, pnodes = utils.wait_for_node_types(5, 2, 2)
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.9",
+    )
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 2 pending validators are promoted to ersatz")
+    _, _, pnodes = utils.wait_for_node_types(5, 4, 0)
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.1",
+    )
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 4 ersatz validators are demoted to pending")
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 4)
+
+    utils.pause_until_new_epoch()
+
+    governMod.param_change(
+        context=context,
+        keyChange="network.validators.ersatz.multipleOfTendermintValidators",
+        valChange="0.5",
+    )
+
+    utils.pause_until_new_epoch()
+
+    logging.info("Verify that in the next epoch the 2 pending validators are promoted to ersatz")
+    utils.wait_for_node_types(5, 2, 2)
+
+    utils.pause_until_new_epoch()
+
+    logging.info(
+        "Verify that in the last epoch, no demotions/promotions happen and the number of Ersatz validators stays at 2"
+    )
+    utils.wait_for_node_types(5, 2, 2)

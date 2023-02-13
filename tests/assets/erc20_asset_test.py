@@ -72,7 +72,7 @@ def test_propose_new_erc20_token(context, proposer, traders):
     erc20_asset.list_asset()
     # Now deposit some tokens for this asset
     erc20_asset.deposit_asset(vega_pubkey=trader1_pubkey, amount=trader_deposit)
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
 
 @pytest.mark.full
@@ -194,7 +194,7 @@ def test_trade_with_erc20_asset_in_market(context, traders, proposer):
     # Wait for one of the orders to fill so that the balances have stabilised for the withdraw call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
 
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
 
 
 @pytest.mark.full
@@ -489,7 +489,7 @@ def test_modify_erc20_asset(context, proposer, traders):
     # Wait for one of the orders to fill so that the balances have stabilised for the withdrawal call.
     ordersMod.wait_for_order_status(order_ref=results[0][0], status="STATUS_FILLED")
 
-    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey, amount=1)
+    erc20_asset.withdraw_asset(from_vega_wallet=trader1_pubkey)
     # Attempt to deposit an amount beyond the old lifetimeLimit, but less than new. Should work.
     astsMod.deposit_assets_by_profile(
         [

@@ -19,7 +19,7 @@ EOT
   }
 
   wallet "wallet-1" {
-
+    token_passphrase_path = "${network_home_path}/../api-token-passphrase-file"
     template = <<-EOT
 Name = "DV"
 Level = "debug"
@@ -63,6 +63,8 @@ EOT
   node_set "validators" {
     count = 13
     mode = "validator"
+
+    visor_binary = "visor"
     node_wallet_pass = "n0d3w4ll3t-p4ssphr4e3"
     vega_wallet_pass = "w4ll3t-p4ssphr4e3"
     ethereum_wallet_pass = "ch41nw4ll3t-3th3r3um-p4ssphr4e3"
@@ -70,6 +72,9 @@ EOT
     config_templates {
       vega_file = "./net_configs/mainnet/vega.tmpl"
       tendermint_file = "./net_configs/mainnet/tendermint.tmpl"
+
+      visor_run_conf_file = "./net_configs/mainnet/visor_run_config.tmpl"
+      visor_conf_file = "./net_configs/mainnet/visor_config.tmpl"
     }
   }
 
@@ -78,10 +83,15 @@ EOT
     mode = "full"
     use_data_node = true
 
+    visor_binary = "visor"
+
     config_templates {
       vega_file = "./net_configs/mainnet/vega.tmpl"
       data_node_file = "./net_configs/mainnet/data-node.tmpl"
       tendermint_file = "./net_configs/mainnet/tendermint.tmpl"
+
+      visor_run_conf_file = "./net_configs/mainnet/visor_run_config.tmpl"
+      visor_conf_file = "./net_configs/mainnet/visor_config.tmpl"
     }
   }
 

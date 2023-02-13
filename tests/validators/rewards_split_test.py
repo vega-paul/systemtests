@@ -1,3 +1,5 @@
+import time
+
 import pytest
 import math
 from modules.networkMod import networkMod
@@ -73,7 +75,55 @@ def test_ersatz_reward_split(context, require_five_nodes):
         capsule_node = Network.get_node(node["id"])
         networkMod.remove_node_from_multisig_contract(capsule_node)
 
+    old_epoch = networkMod.getEpochData().epoch.seq
+    epoch = old_epoch
+    utils.pause_until_new_epoch()
+
+    # iterate over epochs until we exceed an expoch with expected scores
+    # to allow rewards to be calculated cleanly by first principles
+    now = time.time()
+    while old_epoch + 10 > epoch:
+        epoch = networkMod.getEpochData().epoch.seq
+        utils.pause_until_new_epoch()
+        logging.info(f"Checking for expected normalisedScore for {epoch=}")
+        scores = rewardMod.get_scores(epoch)
+        assert scores
+        if (
+            len(
+                [
+                    val_score
+                    for val_score in scores.items()
+                    if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_ERSATZ"
+                    and val_score[1]["normalisedScore"] == "0.5"
+                ]
+            )
+            == 2
+        ):
+            ersatz_ready = True
+        else:
+            ersatz_ready = False
+        if (
+            len(
+                [
+                    val_score
+                    for val_score in scores.items()
+                    if val_score[1]["validatorStatus"] == "VALIDATOR_NODE_STATUS_TENDERMINT"
+                    and val_score[1]["normalisedScore"] == "0.3333333333333333"
+                ]
+            )
+            == 3
+        ):
+            tm_ready = True
+        else:
+            tm_ready = False
+
+        if ersatz_ready and tm_ready:
+            break
+    assert tm_ready and ersatz_ready, f"Fail to see exepcted scores from nodes {scores=}"
+
+    logging.info(f"Node scores reach expected values in {time.time()-now}s")
     rewardMod.fund_global_reward_account(context=context, token_amount=1)
+
     epoch_seq = networkMod.get_api_epoch_data()["seq"]
     utils.pause_until_new_epoch()
 
@@ -97,8 +147,14 @@ def test_ersatz_reward_split(context, require_five_nodes):
     utils.pause_until_new_epoch()
 
     # check that ersatz get their proportion of the rewards, we have 3 TM with twice as much stake as 2 EZ so
-    for node in ersatz:
-        assert_reward_received(node["pubKey"], epoch_seq, expected_amount=125000000000000000)
+
+    vega_asset_id = networkMod.return_VEGA_asset_details()[1]
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch=epoch_seq,
+        global_reward_bal=1,
+        already_scaled=False,
+        transfer_asset=vega_asset_id,
+    )
 
     logging.info("0069-VCBS-021 Ersatz validators where reward factor equals 0.5")
     governMod.param_change(context=context, keyChange="network.validators.ersatz.rewardFactor", valChange="0.5")
@@ -114,10 +170,13 @@ def test_ersatz_reward_split(context, require_five_nodes):
     # tm total delegations = 3000
     # ez share = 500/3500
     # per ez node (ez share)/2 = 0.07142
-    for node in ersatz:
-        assert_reward_received(node["pubKey"], epoch_seq, expected_amount=71428571428571450)
-    for node in tendermint:
-        assert_reward_received(node["pubKey"], epoch_seq)
+
+    rewardMod.verify_validator_staking_pos_rewards(
+        epoch=epoch_seq,
+        global_reward_bal=1,
+        already_scaled=False,
+        transfer_asset=vega_asset_id,
+    )
 
     logging.info("069-VCBS-022 uneven delegations between the nodes, then check the maths")
     for i, node in enumerate(tendermint):
@@ -207,7 +266,20 @@ def test_pending_get_no_rewards(context, require_five_nodes):
     governMod.param_change(context=context, keyChange="network.validators.tendermint.number", valChange="3")
     utils.pause_until_new_epoch()
 
+    tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(4, 0, 1)
+    for n in pending_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in tendermint_nodes:
+        networkMod.add_node_to_multisig_contract(Network.get_node(n["id"]))
+
+    utils.pause_until_new_epoch()
+
     tendermint_nodes, _, pending_nodes = utils.wait_for_node_types(3, 0, 2)
+    for n in pending_nodes:
+        networkMod.remove_node_from_multisig_contract(Network.get_node(n["id"]))
+    for n in tendermint_nodes:
+        networkMod.add_node_to_multisig_contract(Network.get_node(n["id"]))
+
     for node in pending_nodes:
         capsule_node = Network.get_node(node["id"])
         networkMod.remove_node_from_multisig_contract(capsule_node)
