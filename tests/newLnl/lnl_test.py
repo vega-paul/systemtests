@@ -1143,7 +1143,6 @@ def test_can_terminate_and_settle_after_checkpoint(context, proposer):
     accountsMod.check_account_balances(traders, starting_balances, [-2480000000, +975000000], wait=5, asset=asset)
 
 
-@pytest.mark.wallet_v1
 def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     """
     Markets with internal time trigger for trading terminated that rings between shutdown and restore
@@ -1280,7 +1279,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     resp = oracle.send_message({oracle.settlement_key_name: "130"})
-    assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
+    assert "no one listens to the public keys" in resp["error"]["data"] or "there are no subscribes to the oracle data" in resp["error"]["data"]
 
 
 @pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
