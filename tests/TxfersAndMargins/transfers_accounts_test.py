@@ -585,7 +585,7 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
 )
 @pytest.mark.full
 @pytest.mark.transfers
-# @pytest.mark.wallet_v1
+@pytest.mark.wallet_v1
 def test_transfer_spam_protection_oneoff(context, order_param):
     """
     0057-TRAN-009
@@ -1485,7 +1485,6 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 )
 @pytest.mark.full
 @pytest.mark.transfers
-@pytest.mark.wallet_v1
 def test_transfer_to_and_from_the_insurance_account(
     context, traders, market, transfer_from_account_type, transfer_to_account_type, error
 ):
