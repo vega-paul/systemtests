@@ -1022,8 +1022,8 @@ def confirm_stake_linkings(
         # heights of both a core node and data node so that we can compare.
         nodes = network.Network.list_nodes("validator")
         start = time.time()
-        data_node_time = datetime.fromtimestamp(get_vega_time() / 1000000000)
-        vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
+        data_node_time = datetime.datetime.utcfromtimestamp(get_vega_time() / 1000000000)
+        vega_node_time = datetime.datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
         lag = vega_node_time - data_node_time
         time_collecting = time.time() - start
 
