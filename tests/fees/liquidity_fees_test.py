@@ -24,8 +24,13 @@ def wait_for_lpo_status_active(context, party_id, market_id, timeout=10):
     now = time.time()
     while time.time() < now + timeout:
         try:
-            order = marketsTrading.GetLiqProvOrders(context, partyId=party_id, marketId=market_id)
-            assert order["liquidityProvisions"]["edges"][0]["node"]["status"] == "STATUS_ACTIVE"
+            order = marketsTrading.GetLiqProvOrders(
+                context, partyId=party_id, marketId=market_id
+            )
+            assert (
+                order["liquidityProvisions"]["edges"][0]["node"]["status"]
+                == "STATUS_ACTIVE"
+            )
             return
         except:
             time.sleep(1)
@@ -59,10 +64,14 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     must respect the new amount and those not meeting the new minimum will be rejected.
     """
     # retrieve the current quantum and multiplier and calculate the minimum LP stake
-    settlement_asset_quantum = int(astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"])
+    settlement_asset_quantum = int(
+        astsMod.get_asset_by_id(asset=context["AssetID"])["details"]["quantum"]
+    )
 
     min_lp_quantum_multiple = int(
-        networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
+        networkMod.return_network_param(
+            "market.liquidityProvision.minLpStakeQuantumMultiple"
+        )
     )
     min_lp_stake = settlement_asset_quantum * min_lp_quantum_multiple
     # create a market in auction mode with no liquidity
@@ -111,9 +120,15 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     )
 
     # move the market into continuous mode and check matching liquidity provision is applied
-    ordersMod.reset_market(context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True)
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    ordersMod.reset_market(
+        context, market.id, state_reqd="TRADING_MODE_CONTINUOUS", submit_liquidity=True
+    )
+    lp_orders_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[0], marketId=market.id
+    )
+    lp_orders_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
@@ -125,9 +140,13 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
         quantum_increase_factor * min_lp_quantum_multiple,
     )
     new_min_lp_quantum_multiple = int(
-        networkMod.return_network_param("market.liquidityProvision.minLpStakeQuantumMultiple")
+        networkMod.return_network_param(
+            "market.liquidityProvision.minLpStakeQuantumMultiple"
+        )
     )
-    assert new_min_lp_quantum_multiple / min_lp_quantum_multiple == quantum_increase_factor
+    assert (
+        new_min_lp_quantum_multiple / min_lp_quantum_multiple == quantum_increase_factor
+    )
     new_min_lp_stake = settlement_asset_quantum * new_min_lp_quantum_multiple
 
     # create two new liquidity providers
@@ -166,14 +185,22 @@ def test_change_min_lp_stake_quantum_multiple(context, proposer):
     wait_for_lpo_status_active(context, new_lps[1], market.id)
 
     # check that previous LPs remain unchanged
-    lp_orders_0 = marketsTrading.GetLiqProvOrders(context, partyId=lps[0], marketId=market.id)
-    lp_orders_1 = marketsTrading.GetLiqProvOrders(context, partyId=lps[1], marketId=market.id)
+    lp_orders_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[0], marketId=market.id
+    )
+    lp_orders_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_0)
     assert lp_order_is_active(lp_orders_1)
 
     # check that new LPs adhere to the raised minimum
-    lp_orders_new_0 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[0], marketId=market.id)
-    lp_orders_new_1 = marketsTrading.GetLiqProvOrders(context, partyId=new_lps[1], marketId=market.id)
+    lp_orders_new_0 = marketsTrading.GetLiqProvOrders(
+        context, partyId=new_lps[0], marketId=market.id
+    )
+    lp_orders_new_1 = marketsTrading.GetLiqProvOrders(
+        context, partyId=new_lps[1], marketId=market.id
+    )
     assert not lp_order_is_active(lp_orders_new_0)
     assert lp_order_is_active(lp_orders_new_1)
 
@@ -322,8 +349,6 @@ def test_LP_fee(context, proposer):
     3. setup tau.scaling to 100, place the same trade, check LP fees which is split between lp1 and lp2 (fee_lp1_2, fee_lp2_2)
     4. compare fee_lp1_1 and fee_lp1_2, they should be different
     """
-    # create a new market
-    # market = governMod.Market(context, proposer)
     market = governMod.Market(
         context,
         proposer,
@@ -348,7 +373,6 @@ def test_LP_fee(context, proposer):
         context,
         count=4,
         deposit=True,
-        update_balance=True,
         new_trader_set=True,
         trader_type="traders_and_LPs",
     )
@@ -442,13 +466,15 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=50)
-    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=10)
 
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
 
-    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "1")
+    governMod.param_change(
+        context, "market.liquidity.probabilityOfTrading.tau.scaling", "1"
+    )
     # place the same orders(to keep the mark price the same) again to generate more LP fees
     order_profile_dict = [
         {
@@ -469,10 +495,12 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=50)
-    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=10)
 
-    governMod.param_change(context, "market.liquidity.probabilityOfTrading.tau.scaling", "500")
+    governMod.param_change(
+        context, "market.liquidity.probabilityOfTrading.tau.scaling", "500"
+    )
     balance_lp1_upd2 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd2 = accountsMod.get_balances(traders=[lp2])[0]
     # place the same orders(to keep the mark price the same) again to generate more LP fees
@@ -496,8 +524,8 @@ def test_LP_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
-    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=50)
-    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=50)
+    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=10)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
 
@@ -512,10 +540,18 @@ def test_LP_fee(context, proposer):
     logging.info(f"LP2 account before 2nd trade is {balance_lp2_upd2}")
     logging.info(f"LP2 account before 3rd trade is {balance_lp2_upd3}")
 
-    logging.info(f"LP1 trading fee after 1st trade is {balance_lp1_upd2-balance_lp1_upd1}")
-    logging.info(f"LP1 trading fee after 2nd trade is {balance_lp1_upd3-balance_lp1_upd2}")
-    logging.info(f"LP2 trading fee after 1st trade is {balance_lp2_upd2-balance_lp2_upd1}")
-    logging.info(f"LP2 trading fee after 2nd trade is {balance_lp2_upd3-balance_lp2_upd2}")
+    logging.info(
+        f"LP1 trading fee after 1st trade is {balance_lp1_upd2-balance_lp1_upd1}"
+    )
+    logging.info(
+        f"LP1 trading fee after 2nd trade is {balance_lp1_upd3-balance_lp1_upd2}"
+    )
+    logging.info(
+        f"LP2 trading fee after 1st trade is {balance_lp2_upd2-balance_lp2_upd1}"
+    )
+    logging.info(
+        f"LP2 trading fee after 2nd trade is {balance_lp2_upd3-balance_lp2_upd2}"
+    )
 
     logging.info(
         f"LP fee split 1st trade is {(balance_lp1_upd2-balance_lp1_upd1) / (balance_lp2_upd2-balance_lp2_upd1)}"
@@ -526,8 +562,10 @@ def test_LP_fee(context, proposer):
 
     assert (
         abs(
-            (balance_lp1_upd2 - balance_lp1_upd1) / (balance_lp2_upd2 - balance_lp2_upd1)
-            - (balance_lp1_upd3 - balance_lp1_upd2) / (balance_lp2_upd3 - balance_lp2_upd2)
+            (balance_lp1_upd2 - balance_lp1_upd1)
+            / (balance_lp2_upd2 - balance_lp2_upd1)
+            - (balance_lp1_upd3 - balance_lp1_upd2)
+            / (balance_lp2_upd3 - balance_lp2_upd2)
         )
         > 1e-16
     )
