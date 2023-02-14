@@ -197,7 +197,6 @@ def test_protocol_upgrade_in_same_epoch(context):
 
 
 @pytest.mark.full
-@pytest.mark.wtf
 def test_protocol_upgrade_rejection_invalid_tags():
     """
     (0075-PLUP-001) Validator proposes a protocol upgrade to an invalid tag (https://semver.org/) - should result in an error
@@ -213,7 +212,6 @@ def test_protocol_upgrade_rejection_invalid_tags():
 
 
 @pytest.mark.full
-@pytest.mark.wtf
 def test_protocol_upgrade_rejection_invalid_heights():
     """
     (0075-PLUP-002) Validator 2 proposes a protocol upgrade on a block height preceding the current block - should result in an error
@@ -255,7 +253,6 @@ def test_reject_string_block_height():
 
 
 @pytest.mark.full
-@pytest.mark.wtf
 def test_reject_no_block_height():
     """
     (0075-PLUP-009) Proposes without supplying a block height
@@ -272,8 +269,6 @@ def test_reject_no_block_height():
 
 
 @pytest.mark.full
-@pytest.mark.wtf
-# @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/6228")
 def test_protocol_downgrade_rejected():
     """
     (0075-PLUP-003) Propose and enact a version downgrade
@@ -682,7 +677,6 @@ def test_proposal_for_current_version_cancels_proposals():
 
 
 @pytest.mark.network_infra
-@pytest.mark.wtf
 def test_rejected_proposal_does_not_override_valid_proposal():
     """
     (0075-PLUP-035) Rejected proposals do not overwrite previous valid upgrade proposals.
@@ -713,7 +707,6 @@ def test_rejected_proposal_does_not_override_valid_proposal():
 
 
 @pytest.mark.network_infra
-@pytest.mark.wtf
 def test_protocol_upgrade_from_ersatz_or_non_validator_rejected(context, new_node_generator, trader):
     """
     0075-PLUP-004 Non-validator attempts to propose upgrade
