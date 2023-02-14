@@ -558,7 +558,7 @@ EOT
 	Level = "Info"
 
 [Spam]
-	Level = "Info"
+	Level = "Debug"
 
 [Snapshot]
 	Level = "Info"

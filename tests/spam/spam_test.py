@@ -20,7 +20,6 @@ import base64
 
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
 
-
 @pytest.fixture()
 @timefunc
 def delegator_more_than_spam():
@@ -854,9 +853,10 @@ def scenario_achieved(pool_wallet_response):
         time.sleep(0.2)
     return False
 
+@pytest.mark.spam_pre
 @pytest.mark.spam
 @pytest.mark.full
-def test_spam_party_banned_for_exceeding_max_votes_can_trade(context, traders):
+def test_spam_party_pre_block_banned_for_exceeding_max_votes_can_trade(context, traders):
     """
     If a party is banned for too many voting-rejections, it still can send trading related transactions which are not banned.
     (0062-SPAM-025)
@@ -865,318 +865,174 @@ def test_spam_party_banned_for_exceeding_max_votes_can_trade(context, traders):
     if not governMod.network_param_equals("spam.protection.max.votes", "3"):
         governMod.param_change(context, "spam.protection.max.votes", "3")
 
-    utils.reset_epoch(context, "40s") # longer epoch allows to submit the proposal and all votes in a single epoch
-    
+    if not utils.reset_epoch(context, "40s"):
+         utils.pause_until_new_epoch() # propose and submit votes all in one epoch
+
     max_votes = networkMod.return_network_param("spam.protection.max.votes")
     proposer = context["spam_np_proposer"][0]
-
-    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
-
-    _market = propose_market_open_state(context, proposer)
+   
+    _market = governMod.propose_market_open_state(context, proposer, closeTimeOffset=35, enactTimeOffset=40)
+    _market_for_trade = governMod.propose_market_open_state(context, proposer)
     
     voter = proposer
-    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
-    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
-    submit_proposal_votes(_market.id, vote, num_of_votes_to_submit)
 
-    governMod.wait_for_proposal_state(_market.id, state="STATE_ENACTED", wait=30)
+    # vote on proposal and ban voter on _market_for_trade
+    governMod.submit_and_confirm_votes(int(max_votes), _market_for_trade.id, voter, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market_for_trade.id, voter)
 
+    # vote on proposal and ban voter on _market
+    governMod.submit_and_confirm_votes(int(max_votes), _market.id, voter, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+    
+    governMod.wait_for_proposal_state(_market_for_trade.id, state="STATE_ENACTED", wait=30)
+    
     # Additional orders needed on top of the default ones from submit_orders_to_add_price_liquidity
     # in order to reach multiple orders with best bid price and best offer price
     order_profile_dict = [
-        {"market": _market.id, "size": 5, "price": 900, "side": "Buy", "trader": voter, "tforce": "GTC"},
-        {"market": _market.id, "size": 5, "price": 1200, "side": "Sell", "trader": traders[0], "tforce": "GTC"},
-        {"market": _market.id, "size": 5, "price": 1001, "side": "Buy", "trader": voter, "tforce": "GTC"},
-        {"market": _market.id, "size": 5, "price": 1001, "side": "Sell", "trader": traders[0], "tforce": "GTC"},
+        {"market": _market_for_trade.id, "size": 5, "price": 900, "side": "Buy", "trader": voter, "tforce": "GTC"},
+        {"market": _market_for_trade.id, "size": 5, "price": 1200, "side": "Sell", "trader": traders[0], "tforce": "GTC"},
+        {"market": _market_for_trade.id, "size": 5, "price": 1001, "side": "Buy", "trader": voter, "tforce": "GTC"},
+        {"market": _market_for_trade.id, "size": 5, "price": 1001, "side": "Sell", "trader": traders[0], "tforce": "GTC"},
     ]
     results = ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
-    # Wait for market orders by side and price
+    # wait for market orders to be filled
     ordersMod.wait_for_order_status(order_ref=results[2][0], status="STATUS_FILLED")
 
+    # check that voter is still banned
+    governMod.submit_vote_and_check_rejected(context, _market.id, voter)
+
+@pytest.mark.spam_pre
 @pytest.mark.spam
 @pytest.mark.full
-def test_spam_party_not_rejected_after_ban_lifted(context):
-    """
-    If the ban of a party ends because the banning time is up, transactions from that party are no longer rejected.
-    (0062-SPAM-015)
-    """
-
-    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
-        governMod.param_change(context, "spam.protection.max.votes", "3")
-
-    utils.reset_epoch(context, "70s") # longer epoch allows to submit the proposal and all votes in a single epoch
-    
-    max_votes = networkMod.return_network_param("spam.protection.max.votes")
-    proposer = context["spam_np_proposer"][0]
-
-    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
-    _market = propose_market_open_state(context, proposer)
-
-    voter = proposer
-    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
-    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
-    submit_proposal_votes(_market.id, vote, num_of_votes_to_submit)
-
-    time.sleep(30) # miminimum ban duration is 30 seconds
-
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
-
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, int(max_votes), expected_banned_votes=0)
-
-@pytest.mark.spam
-@pytest.mark.full
-def test_spam_party_not_rejected_after_ban_lifted_due_to_end_of_epoch(context):
+def test_spam_party_pre_block_banned_not_rejected_after_ban_lifted(context):
     """
     If the ban of a party ends because the epoch ends, transactions from that party are no longer rejected.
-    (0062-SPAM-016)
-    (0062-SPAM-018)
-    """
-
-    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
-        governMod.param_change(context, "spam.protection.max.votes", "3")
-
-    utils.reset_epoch(context, "20s") # longer epoch allows to submit the proposal and all votes in a single epoch
+    (0062-SPAM-015, 0062-SPAM-016)
     
-    max_votes = networkMod.return_network_param("spam.protection.max.votes")
-    proposer = context["spam_np_proposer"][0]
+    Also check that the ban lasts the whole epoch.
 
-    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
-    _market = propose_market_open_state(context, proposer)
-
-    voter = proposer
-    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
-    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
-    submit_proposal_votes(_market.id, vote, num_of_votes_to_submit)
-
-    # the current ban of the party should be lifted with the end of epoch
-    utils.pause_until_new_epoch()
-
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
-
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, int(max_votes), expected_banned_votes=0)
-
-@pytest.mark.spam
-@pytest.mark.full
-def test_spam_party_get_banned_in_two_consecutive_epochs(context):
-    """
     If a party gets banned, the ban ends due to the epoch ending, and it gets banned again at the beginning of the new epoch,
-    the ban still lasts the entire time (or until the next epoch end), i.e., the ban-expiration timer is reset.
+    the ban still lasts the entire time (until the next epoch end), i.e., the ban-expiration timer is reset.
     (0062-SPAM-017)
-
-    If a party gets banned several times during an epoch, all banns last for the defined time or
-    until the epoch ends (try with at least three banns).
-    (0062-SPAM-018)
     """
 
     if not governMod.network_param_equals("spam.protection.max.votes", "3"):
         governMod.param_change(context, "spam.protection.max.votes", "3")
 
-    utils.reset_epoch(context, "120s") # longer epoch allows to submit the proposal and all votes in a single epoch
+    if not utils.reset_epoch(context, "45s"):
+        utils.pause_until_new_epoch() # propose and submit votes all in one epoch
     
     max_votes = networkMod.return_network_param("spam.protection.max.votes")
     proposer = context["spam_np_proposer"][0]
-    
-    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
-    _market = propose_market_open_state(context, proposer)
+
+    # market proposal should be open over 2 epochs
+    _market = governMod.propose_market_open_state(context, proposer,  closeTimeOffset=80, enactTimeOffset=85)
 
     voter = proposer
-    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
-
-    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_market.id, vote, num_of_votes_to_submit)
-
-    # the current ban of the party should be lifted with the end of epoch
-    utils.pause_until_new_epoch()
-
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
-
-    # the party should get banned again at the beginning of the new epoch
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, num_of_votes_to_submit)
+    # first ban a voter
+    governMod.submit_and_confirm_votes(int(max_votes), _market.id, voter, "Yes")
+    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
     
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
-
-    # the party should be still banned during the epoch
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, num_of_votes_to_submit, expected_banned_votes=num_of_votes_to_submit)
-    
-    # getting banned for the third time in the same epoch to fulfill 0062-SPAM-018
-    _new_market = propose_market_open_state(context, proposer)
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, num_of_votes_to_submit, expected_banned_votes=num_of_votes_to_submit)
-
-    # the current ban of the party should be lifted with the end of epoch
     utils.pause_until_new_epoch()
+    
+    # first check that voter is no longer banned in this epoch
+    governMod.submit_and_confirm_votes(int(max_votes), _market.id, voter, "Yes")
+    # then get voter banned again and check that the ban last at least for the specifed duration
+    governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
 
-    _new_market = propose_market_open_state(context, proposer)
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, max_votes, expected_banned_votes=0)
-
+@pytest.mark.spam_pre
 @pytest.mark.spam
 @pytest.mark.full
-def test_spam_party_get_banned_in_two_consecutive_epochs(context):
+def test_spam_party_pre_block_banned_multiple_times_not_rejected_after_ban_lifted_due_end_of_epoch(context):
     """
-    If a party gets banned several times during an epoch, all banns last for the defined time or
-    until the epoch ends (try with at least three banns).
+    If a party gets banned several times during an epoch, all banns last for the defined time or until the epoch ends
+    (try with at least three banns).
     (0062-SPAM-018)
     """
 
     if not governMod.network_param_equals("spam.protection.max.votes", "3"):
         governMod.param_change(context, "spam.protection.max.votes", "3")
 
-    utils.reset_epoch(context, "60s") # longer epoch allows to submit the proposal and all votes in a single epoch
+    if not utils.reset_epoch(context, "40s"):
+        utils.pause_until_new_epoch() # propose and submit votes all in one epoch
     
     max_votes = networkMod.return_network_param("spam.protection.max.votes")
     proposer = context["spam_np_proposer"][0]
+
+    market_proposals = [
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+        governMod.propose_market_open_state(context, proposer, closeTimeOffset=95, enactTimeOffset=100),
+    ]
     
-    utils.pause_until_new_epoch() # propose and submit votes all in one epoch
-    _market = propose_market_open_state(context, proposer)
-
     voter = proposer
-    num_of_votes_to_submit = int(max_votes) + 1 # maximum allowed votes non spam + one one extra
 
-    vote = {"id": _market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_market.id, vote, num_of_votes_to_submit)
+    def create_market_proposal_ban_voter_check_voter_banned(_market):
+        governMod.submit_and_confirm_votes(int(max_votes), _market.id, voter, "Yes")
+        governMod.check_voter_banned(context, _market.id, voter, ban_duration_seconds=30)
 
-    # the current ban of the party should be lifted with the end of epoch
+    threads = []
+    for market in market_proposals:
+        t = threading.Thread(target=create_market_proposal_ban_voter_check_voter_banned, args=(market,))
+        threads.append(t)
+        t.start()
+    
+    for t in threads: t.join()
+
     utils.pause_until_new_epoch()
 
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
-
-    # the party should get banned again at the beginning of the new epoch
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, num_of_votes_to_submit)
+    # check that voter can vote again - ban was lifted in new epoch
+    for market in market_proposals:
+        governMod.submit_and_confirm_votes(1, market.id, voter, "Yes")
     
-    # create another market proposal
-    _new_market = propose_market_open_state(context, proposer)
 
-    # the party should be still banned during the epoch
-    vote = {"id": _new_market.id, "voter": voter, "vote_yn": "Yes"}
-    submit_proposal_votes(_new_market.id, vote, num_of_votes_to_submit, expected_banned_votes=num_of_votes_to_submit)
+@pytest.mark.spam_pre
+@pytest.mark.spam
+@pytest.mark.full
+def test_spam_party_pre_block_banned_only_on_same_transaction_type(context):
+    """
+    A ban only affects transactions of the type that caused the ban, i.e., a voting ban only affects further votes.
+    (0062-SPAM-019)
+    """
+    if not governMod.network_param_equals("spam.protection.max.votes", "3"):
+        governMod.param_change(context, "spam.protection.max.votes", "3")
 
-def propose_market_open_state(context, proposer, closeTimeOffset=15, enactTimeOffset=20):
-    _market = governMod.Market(context, proposer=proposer, closeTimeOffset=closeTimeOffset, enactTimeOffset=enactTimeOffset)
-    ref = utils.stringRand(10)
+    if not governMod.network_param_equals("spam.protection.max.proposals", "3"):
+        governMod.param_change(settings.context, "spam.protection.max.proposals", "3", reset_param=True)
+
+    max_votes = networkMod.return_network_param("spam.protection.max.votes")
+    max_proposals = networkMod.return_network_param("spam.protection.max.proposals")
+    proposer_voter = context["spam_np_proposer"][0]
+
+    if not utils.reset_epoch(context, "20s"):
+        utils.pause_until_new_epoch() # propose and submit votes all in one epoch
+
+    _market = governMod.propose_market_open_state(context, proposer_voter)
+
+    # get banned fot voting too much
+    governMod.submit_and_confirm_votes(int(max_votes), _market.id, proposer_voter, "Yes")
+    governMod.submit_vote_and_check_rejected(context, _market.id, proposer_voter)
     
-    expected_state = "Open"
-    _market.propose(
-        proposer=proposer,
-        state=expected_state,
-        ref=ref,
+    # still able to propose a new market
+    governMod.propose_market_open_state(context, proposer_voter)
+
+    utils.pause_until_new_epoch()
+
+    # propose 3 markets
+    governMod.propose_market_open_state(context, proposer_voter)
+    governMod.propose_market_open_state(context, proposer_voter)
+    _market = governMod.propose_market_open_state(context, proposer_voter)
+    
+    # this proposal should get user banned
+    _proposal = governMod.Market(context, proposer=proposer_voter)
+    _proposal.propose(
+        proposer=proposer_voter,
+        state="Open",
+        ref=utils.stringRand(10),
         no_vote=True,
+        wallet_exception_expected=True
     )
-    assert _market.success == True and _market.state == settings.proposalStateDict.get(expected_state)["Name"]
-    return _market
 
-
-def submit_proposal_votes(propose_id, vote, num_of_votes, expected_banned_votes=1):
-    votes_to_submit = [vote for _ in range(num_of_votes)]
-    
-    start_epoch = networkMod.getEpochData().epoch.seq
-    start_block = networkMod.get_api_statistics().statistics.block_height
-    logging.info(f"Submitting {num_of_votes} votes in epoch {start_epoch} block {start_block}")
-
-    expected_passed_votes = num_of_votes - expected_banned_votes
-
-    num_of_submissions = 0
-    max_submissions_retries = 3
-    while num_of_submissions < max_submissions_retries:
-        pool = utils.return_pool(workers=num_of_votes)
-        votes_submissions = [
-            pool.apply_async(
-                governMod.just_submit_vote,
-                (settings.context, v["id"], v["voter"], v["vote_yn"]),
-            )
-            for v in votes_to_submit
-        ]
-        
-        # wait for the next block so there is a chance of finding the transaction results
-        utils.wait_next_block(start_block=start_block)
-        submitted_votes = [sub.get() for sub in votes_submissions]
-        logging.info(
-            f"Retry {num_of_submissions} async vote submit complete in block {networkMod.get_api_statistics().statistics.block_height}"
-        )
-
-        if len(submitted_votes) != num_of_votes:
-            continue
-
-        # ensure only max votes appear in the event as above this threshold they were rejected - one vote should fail
-        found_votes, found_banned_votes = check_submitted_votes(submitted_votes, propose_id)
-        assert(
-            found_banned_votes > expected_banned_votes,
-            f"Found {found_banned_votes} missing votes from vote events but expected {expected_banned_votes}"
-        )
-
-        # found all expected votes in this block
-        if found_votes == expected_passed_votes:
-            break
-
-        num_of_submissions += 1
-
-    assert found_votes == expected_passed_votes, f"{expected_passed_votes} votes did not succeed in this epoch"
-    assert found_banned_votes == expected_banned_votes, f"{expected_banned_votes} votes has not been banned this epoch"
-
-def check_submitted_votes(submitted_votes, proposal_id):
-    voted_max_n_of_times_msg = "voted the maximum number of times"
-    num_of_passed_votes = 0
-    num_of_banned_votes = 0
-
-    previous_block = None
-    max_number_of_blocks = 3
-    blocks_lookups = 0
-    while submitted_votes and blocks_lookups < max_number_of_blocks:
-        trx = submitted_votes.pop(0)
-        if voted_max_n_of_times_msg in trx:
-            num_of_banned_votes += 1
-            continue
-
-        tx_hash = trx["txHash"]
-
-        found_txs = utils.scan_events(
-            busEventTypeDict.get("Vote")["Name"],
-            search_list=[tx_hash],
-            tmout=time.time() + 5,
-            prop=proposal_id,
-            rows_reqd=1,
-        )
-
-        # expected transaction has been found
-        if len(found_txs) > 0:
-            current_block = json.loads(found_txs[0])["block"]
-            if previous_block is None:
-                previous_block = current_block
-
-            num_of_passed_votes += 1 # trx is in same block as previous
-            continue
-
-        # expected transaction has not been found
-        found_errs = utils.scan_events(
-            busEventTypeDict.get("TxErrEvent")["Name"],
-            search_list=[tx_hash],
-            tmout=time.time() + 5,
-            prop=proposal_id,
-            rows_reqd=1,
-        )
-
-        # if error is not found then wait for another block a retry
-        # or count as a banned vote if was banned by spam engine
-        # or fail in case any other error has occured
-        if len(found_errs) == 0:
-            submitted_votes.append(trx)
-            utils.wait_next_block()
-            blocks_lookups += 1
-        elif voted_max_n_of_times_msg in found_errs[0]:
-            num_of_banned_votes += 1
-        else:
-            raise AssertionError(f"Found unexpected transaction error {found_errs[0]}")
-
-    return num_of_passed_votes, num_of_banned_votes
-    
+    # user can still vote on other proposal
+    governMod.submit_and_confirm_votes(2, _market.id, proposer_voter, "Yes")
