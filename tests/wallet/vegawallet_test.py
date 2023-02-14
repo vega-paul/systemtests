@@ -1,29 +1,22 @@
+import base64
 import binascii
 import json
-import logging
-
 import uuid
+
 import pytest
 
+import vega.api.v1.core_pb2 as core_proto
+import vega.commands.v1.commands_pb2 as commands_protos
+import vega.commands.v1.signature_pb2 as signature_proto
+import vega.commands.v1.transaction_pb2 as transaction_proto
 from modules.apiMod.apiMod import get_api
+from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.networkMod import networkMod
-from modules.orderMod import ordersMod
-from modules.walletMod import walletsMod as Wallet
-from modules.walletMod.clientv2 import WalletClientV2 as wc2
-from modules.govMod import governMod
-from modules.utils import utils, tendermint
-from settings import *
-
-from vega.api.v1 import core_pb2_grpc as trading_grpc
-import vega.api.v1.core_pb2 as core_proto
-import vega.commands.v1.transaction_pb2 as transaction_proto
-import vega.commands.v1.signature_pb2 as signature_proto
-import vega.commands.v1.commands_pb2 as commands_protos
-import hashlib
-import random
-import base64
 from modules.utils import tendermint
+from modules.utils import utils
+from modules.walletMod import walletsMod as Wallet
+from settings import *
 
 api = get_api()
 
@@ -55,27 +48,6 @@ def test_create_new_wallet(context):
     # Get the keys for the user and check if it's the same as the one generated
     r = wcli.getkey(pubKey=pubKey)
     assert pubKey == r.json()["key"]["pub"]
-
-
-@pytest.mark.smoke
-@pytest.mark.full
-def test_create_new_wallet_v2(context):
-    """
-    0022-AUTH-001
-    As a user, I can create a new account on the Wallet service
-    """
-    wcli = wc2(
-        get_base_url()["walletserver"],
-        os.path.normpath(str(API_TOKEN_PASSPHRASE_FILE)),
-        os.path.normpath(str(WALLET_SERVICE_HOME)),
-    )
-
-    wallet_name = utils.stringRand(10)
-    # pubKey = Wallet.wallet_create_auth(user, good_wallet_pass())
-
-    # New wallet has been created , now log on to wallet and retrieve keys
-    wallet = wcli.create(wallet_name, "")
-    assert wallet.status_code == 200
 
 
 @pytest.mark.smoke

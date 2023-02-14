@@ -51,8 +51,6 @@ from settings import (
     proposalErrDict,
     USE_CACHE,
 )
-from modules.walletMod.clientv2 import WalletClientV2 as wc2
-import os
 
 
 api = get_api()
