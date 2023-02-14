@@ -52,7 +52,6 @@ from settings import (
     USE_CACHE,
 )
 
-
 api = get_api()
 
 
