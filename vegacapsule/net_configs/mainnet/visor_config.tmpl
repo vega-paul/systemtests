@@ -1,0 +1,17 @@
+maxNumberOfRestarts = 1
+maxNumberOfFirstConnectionRetries = 100
+stopSignalTimeoutSeconds = 60
+restartsDelaySeconds = 10
+
+[autoInstall]
+  enabled = true
+  repositoryOwner = "vegaprotocol"
+  repository = "vega-dev-releases"
+  [autoInstall.assets]
+    [autoInstall.assets.vega]
+      assset_name = "vega-linux-amd64.zip"
+      binary_name = "vega"
+    # We use vega datanode subcommand to start data-node
+    [autoInstall.assets.data_node]
+      assset_name = "vega-linux-amd64.zip"
+      binary_name = "vega"
