@@ -65,7 +65,7 @@ def test_too_many_transactions_in_same_block_with_pow_difficulty_switched_off(
         valChange=str(pow_difficulty_param_value),
     )
 
-    retries = 2
+    retries = 5
     try_count = 1
 
     success = False
