@@ -564,8 +564,8 @@ def test_reject_data_source_without_active_references(context, o_proposer, liq_p
     wait_for_market_terminated(_market.id)
     marketsTrading.wait_for_oracle_spec_deactivation(_market.id)
     # make sure repeated attempts to use the oracle termination spec are rejected
-    msg = oracle.send_message({oracle.termination_key_name: "True"})
-    assert "there are no subscribes to the oracle data" in msg["error"]["data"]
+    resp = oracle.send_message({oracle.termination_key_name: "True"})
+    assert "there are no subscribes to the oracle data" in resp
     # marketsTrading.wait_for_oracle_spec_deactivation(proposer)
     oracle.send_message({oracle.settlement_key_name: "130"})
     wait_for_market_settled(_market.id)
@@ -612,12 +612,12 @@ def test_only_historic_data_passing_filters_is_stored_on_chain(context, o_propos
     wait_for_market_terminated(_market.id)
 
     # try duplicating termination and see that it gets rejected
-    msg = oracle.send_message({oracle.termination_key_name: "True"})
-    assert "there are no subscribes to the oracle data" in msg["error"]["data"]
+    resp = oracle.send_message({oracle.termination_key_name: "True"})
+    assert "there are no subscribes to the oracle data" in resp
 
     # try settling with the wrong filters and see that it gets rejected
-    msg = oracle.send_message({oracle.settlement_key_name: "11"})
-    assert "there are no subscribes to the oracle data" in msg["error"]["data"]
+    resp = oracle.send_message({oracle.settlement_key_name: "11"})
+    assert "there are no subscribes to the oracle data" in resp
 
     # throw in some repetetitive messages to be ignored/rejected
     oracle.send_message({oracle.settlement_key_name: "100"})

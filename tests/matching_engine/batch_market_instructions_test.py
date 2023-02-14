@@ -369,7 +369,7 @@ def test_max_batch_size_limits_instructions_count(context, proposer, marketId):
     response = ordersMod.batch_transaction_submit(
         context, trader=context["traders"][3], create_orders=[order_sub, order_sub2, order_sub3, order_sub4]
     )
-    assert "market batch instructions too big" in response["error"]["data"]
+    assert "market batch instructions too big" in response
 
 
 @pytest.mark.full
