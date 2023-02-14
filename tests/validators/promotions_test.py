@@ -424,13 +424,8 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
     utils.reset_epoch(context, epoch_len="30s")
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"nodes at the beginning of the test: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
+
+    utils.log_nodes_scores("nodes at the beginning of the test")
 
     # choose a node that we will shut down for a bit
     chosen_node, node_to_shutdown = pick_nodes_to_shutdown(1)
@@ -448,18 +443,13 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     # The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
     node_detail = networkMod.get_node_details(node=new_node["id"])
     logging.info(f"ranking {node_detail['rankingScore']}")
+
     utils.pause_until_new_epoch()
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
 
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"rankingScore before node shutdown: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
+    utils.log_nodes_scores("rankingScore before node shutdown")
 
     # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
@@ -470,27 +460,13 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
 
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"rankingScore after node restart: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
-    # utils.pause_until_new_epoch(no_epochs=2)
+    utils.log_nodes_scores("rankingScore after node restart")
 
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
 
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"rankingScore pre-assertion: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
+    utils.log_nodes_scores("rankingScore pre-assertion")
 
-    logging.info(f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} - {pnodes[0]["id"] == chosen_node["id"]}')
     assert pnodes[0]["id"] == chosen_node["id"]
 
     utils.pause_until_new_epoch()
@@ -500,36 +476,9 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
         logging.info("performance score was 0, wait another epoch for a positive one")
         utils.pause_until_new_epoch()
 
-    node_details = networkMod.get_node_details()
-    [
-        logging.info(
-            f"rankingScore pre-wait_until_performance_score_non_zero: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
-        )
-        for idx, node in enumerate(node_details)
-    ]
+    utils.log_nodes_scores("rankingScore pre-wait_until_performance_score_non_zero")
 
-    wait_until_performance_score_non_zero(chosen_node=chosen_node)
-
-
-
-def wait_until_performance_score_non_zero(chosen_node):
-    now = time.time()
-    while time.time() <= now + 30:
-        node_detail = networkMod.get_node_details(node=chosen_node["id"])
-        logging.info(f"ranking {node_detail['rankingScore']}")
-        ranking_score = node_detail["rankingScore"]["rankingScore"]
-        stake_score = node_detail["rankingScore"]["stakeScore"]
-        performance_score = node_detail["rankingScore"]["performanceScore"]
-
-        if performance_score != "0":
-            logging.info(f'{performance_score=} for node={chosen_node["id"]}')
-            break
-        time.sleep(1)
-
-    assert (
-            performance_score != "0"
-    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
-    assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
+    utils.wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
 
 @pytest.mark.network_infra

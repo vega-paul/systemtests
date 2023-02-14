@@ -4,6 +4,8 @@ import sys
 # Thead pool processes will also need to rewrite their assertions. Main process won't need to do it twice. Thead pool
 # processes will import this file first, since worker_init lives here.
 from typing import List
+
+import math
 import psycopg2
 
 if "modules.utils.assertion_rewriter" not in sys.modules:
@@ -1179,6 +1181,36 @@ def announce_nodes_to_pending(node_list: list):
 
     for t in threads:
         t.join()
+
+
+def log_nodes_scores(label):
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"{label}: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+
+def wait_until_performance_score_non_zero(chosen_node):
+    now = time.time()
+    while time.time() <= now + 30:
+        node_detail = networkMod.get_node_details(node=chosen_node["id"])
+        logging.info(f"ranking {node_detail['rankingScore']}")
+        ranking_score = node_detail["rankingScore"]["rankingScore"]
+        stake_score = node_detail["rankingScore"]["stakeScore"]
+        performance_score = node_detail["rankingScore"]["performanceScore"]
+
+        if performance_score != "0":
+            logging.info(f'{performance_score=} for node={chosen_node["id"]}')
+            break
+        time.sleep(1)
+
+    assert (
+        performance_score != "0"
+    ), f"restarted node {chosen_node['id']} should have a positive performance score by now"
+    assert math.isclose(float(ranking_score), float(performance_score) * float(stake_score))
 
 
 def submit_transfers(transfers: List[Transfers], reward_market_lists: List[List[str]]):
