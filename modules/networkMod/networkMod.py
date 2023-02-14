@@ -800,6 +800,7 @@ def get_info():
     response = api.grpc_stub_trd_data_v2.Info(req)
     return MessageToDict(response.info, including_default_value_fields=True)
 
+
 def get_api_voting_power(tm_pub_key=None, expected_value=None):
     """
     Identify validators by tendermint public key and get voting power.
@@ -1025,7 +1026,6 @@ def confirm_stake_linkings(
         vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
         lag = vega_node_time - data_node_time
         time_collecting = time.time() - start
-
 
     assert (
         confirmed_with_datanode
