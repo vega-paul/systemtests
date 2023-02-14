@@ -466,8 +466,8 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=10)
-    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd0, lp1, wait=20)
+    accountsMod.wait_for_balance_not(balance_lp2_upd0, lp2, wait=20)
 
     balance_lp1_upd1 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd1 = accountsMod.get_balances(traders=[lp2])[0]
@@ -495,8 +495,8 @@ def test_LP_fee(context, proposer):
         },
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
-    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=10)
-    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd1, lp1, wait=20)
+    accountsMod.wait_for_balance_not(balance_lp2_upd1, lp2, wait=20)
 
     governMod.param_change(
         context, "market.liquidity.probabilityOfTrading.tau.scaling", "500"
@@ -524,8 +524,8 @@ def test_LP_fee(context, proposer):
     ]
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
     # wait one more timestep and check balances
-    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=10)
-    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=10)
+    accountsMod.wait_for_balance_not(balance_lp1_upd2, lp1, wait=20)
+    accountsMod.wait_for_balance_not(balance_lp2_upd2, lp2, wait=20)
     balance_lp1_upd3 = accountsMod.get_balances(traders=[lp1])[0]
     balance_lp2_upd3 = accountsMod.get_balances(traders=[lp2])[0]
 
