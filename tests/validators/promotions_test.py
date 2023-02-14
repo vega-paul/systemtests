@@ -409,7 +409,8 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     Setup a network with 5 Tendermint validators and self-delegate 1000 tokens to each of them.
     Announce a new node at the beginning of the epoch, self-delegate to them a total that is 10000 tokens.
-    At the beginning of the next epoch the new validator should have ranking score equal or lower to all of the Tendermint validators so it doesnt get promoted. The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
+    At the beginning of the next epoch the new validator should have ranking score equal or lower to all of the Tendermint validators so it doesnt get promoted.
+    The parameter <incubent_factor> is set sufficiently high to assure this (e.g., 1.1).
     In the middle of the epoch, shut node 1 down.
     Verify that at the beginning of the next epoch the announced node replaced node 1 as a Tendermint validator.
     Restart node 1 again from a snapshot
@@ -417,17 +418,19 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
 
     """
 
-    # Setup a network with 5 Tendermint validators and self-delegate 1000 tokens to each of them.
-    networkMod.all_nodes_undelegate()
-    networkMod.all_nodes_remove_self_stake()
-    networkMod.all_nodes_self_delegate(context, tokens=10)
-
     # Set incumbent bonus to something high e.g. 1.1
     governMod.param_change(context=context, keyChange="network.validators.incumbentBonus", valChange="1.1")
     governMod.param_change(
         context=context, keyChange="network.validators.ersatz.multipleOfTendermintValidators", valChange="0"
     )
-    utils.reset_epoch(context, epoch_len="60s")
+    utils.reset_epoch(context, epoch_len="30s")
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"nodes at the beginning of the test: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
 
     # choose a node that we will shut down for a bit
     chosen_node, node_to_shutdown = pick_nodes_to_shutdown(1)
@@ -448,6 +451,15 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     utils.pause_until_new_epoch()
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
+    _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
+
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"rankingScore before node shutdown: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
 
     # In the middle of the epoch, shut node 1 down.
     logging.info(f"shutting down {node_to_shutdown.get_name()} nodeID: {chosen_node['id']}")
@@ -458,8 +470,27 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     for node_detail in networkMod.get_node_details():
         logging.info(f"node details {node_detail['rankingScore']}")
 
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"rankingScore after node restart: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+    # utils.pause_until_new_epoch(no_epochs=2)
+
     # check that the stopped node got demoted
     _, _, pnodes = utils.wait_for_node_types(5, 0, 1)
+
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"rankingScore pre-assertion: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
+
+    logging.info(f'pnodes[0]["id"] == chosen_node["id"]: {pnodes[0]["id"]} == {chosen_node["id"]} - {pnodes[0]["id"] == chosen_node["id"]}')
     assert pnodes[0]["id"] == chosen_node["id"]
 
     utils.pause_until_new_epoch()
@@ -468,6 +499,14 @@ def test_stop_and_swap(context, require_five_nodes, new_node_generator):
     if node_detail["rankingScore"]["performanceScore"] == "0":
         logging.info("performance score was 0, wait another epoch for a positive one")
         utils.pause_until_new_epoch()
+
+    node_details = networkMod.get_node_details()
+    [
+        logging.info(
+            f"rankingScore pre-wait_until_performance_score_non_zero: node={idx} - id={node.get('id')} stakeScore={node['rankingScore'].get('stakeScore')}, rankingScore={node['rankingScore'].get('rankingScore')}, performanceScore={node['rankingScore'].get('performanceScore')}, status={node['rankingScore'].get('status')}"
+        )
+        for idx, node in enumerate(node_details)
+    ]
 
     wait_until_performance_score_non_zero(chosen_node=chosen_node)
 
