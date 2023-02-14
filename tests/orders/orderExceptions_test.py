@@ -53,7 +53,7 @@ def test_SubmitInvalidGTCOrder(context, order_param):
         side=order_param[0],
         tforce=order_param[1],
         expireInSecs=120,
-        errMsg='is only available when the time in force is of type GTT',
+        errMsg="is only available when the time in force is of type GTT",
     )
 
 
@@ -82,7 +82,7 @@ def test_SubmitZeroPriceGTCOrder(context, order_param):
         side=order_param[0],
         tforce=order_param[1],
         trader=context["traders"][0],
-        errMsg='must be positive when the order is of type LIMIT',
+        errMsg="must be positive when the order is of type LIMIT",
     )
 
 
@@ -112,7 +112,7 @@ def test_SubmitZeroSizeGTCOrder(context, order_param):
         side=order_param[0],
         tforce=order_param[1],
         trader=context["traders"][0],
-        errMsg='order_submission.size (must be positive)',
+        errMsg="order_submission.size (must be positive)",
     )
 
 
@@ -138,7 +138,7 @@ def test_SubmitZeroExpireGTTOrder(context, order_param):
         tforce="GTT",
         trader=context["traders"][0],
         expireInSecs=0,
-        errMsg='order_submission.expires_at (must be positive)',
+        errMsg="order_submission.expires_at (must be positive)",
     )
 
 
@@ -157,7 +157,7 @@ def test_SubmitInvalidMarketIdOrder(context):
 
     marketsTrading.get_market(context["MarketID"])
     mId = utils.stringRand(15)
-    assert 'order_submission.market_id (should be a valid vega ID)' in ordersMod.limit_order_submit(
+    assert "order_submission.market_id (should be a valid vega ID)" in ordersMod.limit_order_submit(
         context,
         market=mId,
         size=500000000,
@@ -362,7 +362,7 @@ def test_SubmitNegativePriceLimitOrder(context, order_param):
         side=order_param,
         tforce="GTC",
         trader=context["traders"][0],
-        errMsg='order_submission.price (must be positive when the order is of type LIMIT)',
+        errMsg="order_submission.price (must be positive when the order is of type LIMIT)",
     )
 
 
@@ -474,7 +474,7 @@ def test_AmendNegPriceGTCOrder(
         context,
         market=context["MarketID"],
         trader=context["traders"][0],
-        errMsg='order_amendment.price (is required)',
+        errMsg="order_amendment.price (is required)",
         orderId=ord_id,
         price=-1,
     )
@@ -659,7 +659,7 @@ def test_PrepSubMrktOrder_NoMarketId(context):
         trader=context["traders"][0],
         ordType="Market",
         tif="FOK",
-        errMsg='order_submission.market_id (is required)',
+        errMsg="order_submission.market_id (is required)",
     )
 
 
@@ -682,7 +682,7 @@ def test_PrepSubMrktOrder_NoSize(context, order_param):
         trader=context["traders"][0],
         ordType="Market",
         tif=order_param,
-        errMsg='order_submission.size (must be positive)',
+        errMsg="order_submission.size (must be positive)",
     )
 
 
@@ -726,7 +726,7 @@ def test_PrepSubOrder_NoTiF(context):
         ordType="Market",
         tif=None,
         trader=context["traders"][0],
-        errMsg='order_submission.time_in_force (is required, is expected to be of type FOK or IOC when order is of type MARKET)',
+        errMsg="order_submission.time_in_force (is required, is expected to be of type FOK or IOC when order is of type MARKET)",
     )
 
     ordersMod.Sub_Args_Order(
@@ -737,7 +737,7 @@ def test_PrepSubOrder_NoTiF(context):
         ordType="Limit",
         tif=None,
         trader=context["traders"][0],
-        errMsg='order_submission.price (is required when the order is of type LIMIT',
+        errMsg="order_submission.price (is required when the order is of type LIMIT",
     )
 
 
@@ -761,11 +761,26 @@ def test_PrepSubMrktOrder_InvalidTiF(context, order_param):
         ordType="Market",
         tif=order_param,
         trader=context["traders"][0],
-        errMsg='order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)',
+        errMsg="order_submission.time_in_force (is expected to be of type FOK or IOC when order is of type MARKET)",
     )
 
 
-@pytest.mark.parametrize("order_param", ["Market", "Limit"], indirect=True)
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            "Market",
+            "order_submission.time_in_force (is required, is expected to be of type FOK or IOC when order is of type "
+            "MARKET)",
+        ),
+        (
+            "Limit",
+            "order_submission.price (is required when the order is of type LIMIT), order_submission.time_in_force "
+            "(is required)",
+        ),
+    ],
+    indirect=True,
+)
 @pytest.mark.full
 @pytest.mark.orders
 def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
@@ -775,6 +790,7 @@ def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
     # Reset the Market
+    order_type, err_msg = order_param
     ordersMod.reset_market(context, market=context["MarketID"])
 
     ordersMod.Sub_Args_Order(
@@ -782,10 +798,10 @@ def test_PrepSubOrder_UnspecifiedTiF(context, order_param):
         marketId=context["MarketID"],
         size=10,
         side="Buy",
-        ordType=order_param,
+        ordType=order_type,
         tif="Unspecified",
         trader=context["traders"][0],
-        errMsg='"order_submission.time_in_force (is required)',
+        errMsg=err_msg,
     )
 
 
@@ -816,7 +832,7 @@ def test_SubmitInvalidOrderType(context, order_param):
         tif=order_param,
         trader=context["traders"][0],
         ordType="Unspecified",
-        errMsg='order_submission.type (is required)',
+        errMsg="order_submission.type (is required)",
     )
 
 
@@ -846,7 +862,7 @@ def test_SubmitInvalidSideType(context, order_param):
         tif=order_param,
         trader=context["traders"][0],
         ordType="Market",
-        errMsg='order_submission.side (is required)',
+        errMsg="order_submission.side (is required)",
     )
 
 
@@ -914,7 +930,7 @@ def test_SubmitOrderNoSide(context, order_param):
         tif="GTC",
         trader=context["traders"][0],
         ordType=order_param,
-        errMsg='order_submission.side (is required)',
+        errMsg="order_submission.side (is required)",
     )
 
 
