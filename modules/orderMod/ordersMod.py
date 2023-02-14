@@ -1867,7 +1867,7 @@ def batch_transaction_submit(
     create_orders: Optional[List[cmd.OrderSubmission]] = None,
     amend_orders: Optional[List[cmd.OrderAmendment]] = None,
     cancel_orders: Optional[List[cmd.OrderCancellation]] = None,
-):
+) -> str:
     submission = cmd.BatchMarketInstructions(
         cancellations=cancel_orders,
         amendments=amend_orders,
@@ -1877,7 +1877,6 @@ def batch_transaction_submit(
     req = {"batchMarketInstructions": MessageToDict(submission, including_default_value_fields=True)}
 
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-
     if "txHash" not in wallet_response:
         return wallet_response
 
