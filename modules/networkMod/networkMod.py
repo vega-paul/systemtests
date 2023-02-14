@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 import pathlib
@@ -791,6 +792,15 @@ def get_api_epoch_data(id=0):
     return MessageToDict(response.epoch, including_default_value_fields=True)
 
 
+def get_info():
+    """
+    Returns information about the data node.
+    """
+    req = api.trd_v2.InfoRequest()
+    response = api.grpc_stub_trd_data_v2.Info(req)
+    return MessageToDict(response.info, including_default_value_fields=True)
+
+
 def get_api_voting_power(tm_pub_key=None, expected_value=None):
     """
     Identify validators by tendermint public key and get voting power.
@@ -978,7 +988,11 @@ def confirm_stake_linkings(
     now = time.time()
     s = 0
     found_status = ""
+    # Make a note of the last exception. In the case where we fail, it's particularly useful to return in the assertion
+    # why things failed here, since this is often the first code to run in a test run, and so will often reveal
+    # broken or misconfigured tests/networks/environments
     while time.time() < now + 60:
+        last_exception = None
         response = api.grpc_stub_trd_data_v2.GetStake(req)
         try:
             stake_linkings = [edge.node for edge in response.stake_linkings.edges]
@@ -996,15 +1010,26 @@ def confirm_stake_linkings(
             if confirmed_with_datanode:
                 break
         except Exception as err:
+            last_exception = err
             logging.info(f"PartyStake error {err}")
         s += 1
         time.sleep(1)
         if s % 2 == 0:
             logging.info(f"Found {found_status=} sleep {s}s - retrying GetStake...")
 
+    if not confirmed_with_datanode:
+        # Collect a little more error info. Grab list of nodes first, this call to VC can be slow. Then grab block
+        # heights of both a core node and data node so that we can compare.
+        nodes = network.Network.list_nodes("validator")
+        start = time.time()
+        data_node_time = datetime.fromtimestamp(get_vega_time() / 1000000000)
+        vega_node_time = datetime.strptime(nodes[0].statistics().vega_time[:-2], "%Y-%m-%dT%H:%M:%S.%f")
+        lag = vega_node_time - data_node_time
+        time_collecting = time.time() - start
+
     assert (
         confirmed_with_datanode
-    ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
+    ), f"datanode fails to confirmed staking for trx {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}. Last exception was: {last_exception}. Data node lag: {str(lag)}. Time calculating data node lag (might account for some lag): {time_collecting}"
     logging.info(
         f"Stake linkings trx confirmed {found_status=} {block_number=} {stake_transaction_hash=} {pub_wallet=} {int_no_tokens=}"
     )
