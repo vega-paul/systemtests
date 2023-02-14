@@ -96,20 +96,25 @@ def limit_order_submit(
     txHash = wallet_response["txHash"]
     if confirm_order:
         logging.info(f"Confirming limit order {ord_ref}")
-        ord_id = find_and_verify_order_event(
-            context,
-            market=market,
-            trader=trader,
-            size=precision_size,
-            side=side,
-            price=precision_price,
-            ordRef=ord_ref,
-            tforce=tforce,
-            ordtype="Limit",
-            already_scaled=True,
-            status=confirm_status,
-            reason=reason,
-        )
+        try:
+            ord_id = find_and_verify_order_event(
+                context,
+                market=market,
+                trader=trader,
+                size=precision_size,
+                side=side,
+                price=precision_price,
+                ordRef=ord_ref,
+                tforce=tforce,
+                ordtype="Limit",
+                already_scaled=True,
+                status=confirm_status,
+                reason=reason,
+            )
+        except Exception as e:
+            if "Could not find expected order event" in str(e):
+                trace_missing_order(ord_ref, pubkey, txHash)
+            raise
         if ord_id in [None, False]:
             trace_missing_order(ord_ref, pubkey, txHash)
     if confirm_order:
@@ -265,19 +270,24 @@ def pegged_order_submit(
 
         if confirm_order:
             logging.info(f"Confirming pegged order {ord_ref}")
-            ord_id = find_and_verify_order_event(
-                context,
-                market=market,
-                trader=trader,
-                size=precision_size,
-                pegOrdRef=pegRef,
-                pegOrdOff=precision_offset_price,
-                ordRef=ord_ref,
-                tforce=tforce,
-                ordtype=ordtype,
-                status=confirm_status,
-                already_scaled=True,
-            )
+            try:
+                ord_id = find_and_verify_order_event(
+                    context,
+                    market=market,
+                    trader=trader,
+                    size=precision_size,
+                    pegOrdRef=pegRef,
+                    pegOrdOff=precision_offset_price,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype=ordtype,
+                    status=confirm_status,
+                    already_scaled=True,
+                )
+            except Exception as e:
+                if "Could not find expected order event" in str(e):
+                    trace_missing_order(ord_ref, pubkey, txHash)
+                raise
             if ord_id is not None:
                 break
             retry_order_count += 1
