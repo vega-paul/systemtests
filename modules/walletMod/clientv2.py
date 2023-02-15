@@ -206,10 +206,6 @@ class WalletClientV2(object):
         Label a keypair as tainted.
 
         pubKey must be a hex-encoded string.
-
-        req = {"passphrase": passphrase}
-        url = "{}/api/v1/keys/{}/taint".format(self.url, pubKey)
-        return self._httpsession.put(url, headers=self._header(), json=req)
         """
         wallet_name = self.wallet_name
         logging.info(f"Tainting key for wallet: {wallet_name}")
