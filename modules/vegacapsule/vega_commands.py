@@ -701,6 +701,45 @@ def rotate_eth_key(node, old_address, target_block, submitter):
     return json.loads(lines[-2])
 
 
+def vega_unsafe_reset_all(node):
+    """
+    Call the vega binary to reset the home directory of the supplied node.
+    """
+
+    command = [
+        VEGA_BIN,
+        "unsafe_reset_all",
+        "--home",
+        node.get_vega_home(),
+    ]
+
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    assert output.returncode == 0
+
+
+def tm_unsafe_reset_all(node):
+    """
+    Call the vega binary to reset the tm home directory of the supplied node.
+    """
+
+    command = [
+        VEGA_BIN,
+        "tm",
+        "unsafe-reset-all",
+        "--home",
+        node.get_tm_home(),
+    ]
+
+    logging.info(" ".join(command))
+    output = subprocess.run(command, capture_output=True, universal_newlines=True, encoding="UTF-8")
+    logging.info(output.stdout)
+    logging.info(output.stderr)
+    assert output.returncode == 0
+
+
 def vega_bridge_erc20_remove_signer(node_home, old_signer, submitter, nonce, node_wallet_pass):
     """
     Return the signatures required to remove old_signer from the multisig contract when submitted by submitter

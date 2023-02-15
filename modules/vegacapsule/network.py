@@ -236,7 +236,9 @@ class Network:
             if Network.node_up(node, target_block_height=target_block_height):
                 break
             time.sleep(0.2)
-        assert Network.node_up(node, target_block_height=target_block_height), f"Node did not appear to be alive after {timeout} seconds."
+        assert Network.node_up(
+            node, target_block_height=target_block_height
+        ), f"Node did not appear to be alive after {timeout} seconds."
 
     @staticmethod
     def node_up(network_node, target_block_height=0):
@@ -248,7 +250,7 @@ class Network:
             if status_in_stats:
                 block_height = int(stats["blockHeight"])
                 logging.info(f"{network_node.get_name()} Block height > {target_block_height}: {block_height}")
-                if block_height > target_block_height:
+                if block_height >= target_block_height:
                     return True
             logging.info(f"{network_node.get_name()} not ready: 'status' not in reported statistics.")
             return False
@@ -617,6 +619,13 @@ class Node:
         """
         vegacapsule.stop_node(self.get_name(), keep_pre_generated=keep_pre_generated)
         self._conn = None
+
+    def clean(self):
+        """
+        Clean the vega & tendermint directories. (Calls unsafe_reset_all)
+        """
+        vega_commands.vega_unsafe_reset_all(self)
+        vega_commands.tm_unsafe_reset_all(self)
 
     def statistics(self, as_json=False):
         stub = self.core_connection()
@@ -1874,6 +1883,7 @@ class NodeDropper:
                 # delegate again so we've back to before
                 networkMod.self_delegate(context, dropped_node[1].get_node_id(), 2)
 
+
 class VCConfig:
     """Wraps the vegacapsule config files.
     Horrifically, we have to load this hcl as a list of lines, and operate some search/replace. This is because there is no sane python hcl2 *write-capable* library at present. Python hcl and hcl2 modules are read-only. Attempting to write with those modules corrupts the hcl contents.
@@ -1892,7 +1902,7 @@ class VCConfig:
         @param filepath:
         @return:
         """
-        with open(settings.DEFAULT_HCL_FILE, 'r') as fp:
+        with open(settings.DEFAULT_HCL_FILE, "r") as fp:
             self.config = fp.readlines()
 
     def set_node_type_count(self, node_type, count):
@@ -1903,18 +1913,20 @@ class VCConfig:
         @return:
         """
         count_search_string = "count = "
-        node_set_search_string = "node_set \""
+        node_set_search_string = 'node_set "'
         node_indexes = {}
         count_indexes = []
         for i in range(len(self.config)):
             line = self.config[i]
             if node_set_search_string in line:
-                n_type = line.split("\"")[1]
+                n_type = line.split('"')[1]
                 node_indexes[i] = n_type
             if count_search_string in line:
                 count_indexes.append(i)
                 count_split = line.split(count_search_string)
-                assert node_indexes[max(node_indexes.keys())] == node_type, f"Last node type seen was not correct. {count_indexes}, {node_type}"
+                assert (
+                    node_indexes[max(node_indexes.keys())] == node_type
+                ), f"Last node type seen was not correct. {count_indexes}, {node_type}"
                 self.config[i] = count_split[0] + count_search_string + str(count) + "\n"
                 logging.info(f"Updated hcl count with: {self.config[i]}")
                 return
@@ -1929,6 +1941,6 @@ class VCConfig:
         if not filepath:
             filepath = pathlib.Path(pathlib.Path(settings.DEFAULT_HCL_FILE).parent, "capsule_config_tmp.hcl")
 
-        with open(filepath, 'w') as fp:
+        with open(filepath, "w") as fp:
             fp.writelines(self.config)
         return str(filepath)
