@@ -234,10 +234,10 @@ class WalletClientV2(object):
         r.status_code = 200
 
         output = self.__call_cli(cmd)
-        logging.info(f'\nSTDOUT after taintkey {output.stdout}\nSTDERR after taintkey{output.stderr}')
+        logging.info(f"\nSTDOUT after taintkey {output.stdout}\nSTDERR after taintkey{output.stderr}")
         if output.returncode != 0:
             r.status_code = 500
-            logging.info(f'\nSTDOUT {output.stdout}\nSTDERR {output.stderr}')
+            logging.info(f"\nSTDOUT {output.stdout}\nSTDERR {output.stderr}")
             return r
 
     def listkeys(self) -> requests.Response:
