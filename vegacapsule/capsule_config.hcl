@@ -397,6 +397,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  create_empty_blocks_interval = "500ms"
 
 [statesync]
   enable = false
@@ -605,6 +606,7 @@ moniker = "{{.TendermintNodePrefix}}-{{.NodeNumber}}"
 
 [consensus]
   skip_timeout_commit = true
+  create_empty_blocks_interval = "500ms"
 
 [statesync]
   enable = false
