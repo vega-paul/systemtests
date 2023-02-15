@@ -214,3 +214,15 @@
 - [1789](https://github.com/vegaprotocol/system-tests/pull/1789) - Test for `0069-VCBS-054`
 - [1791](https://github.com/vegaprotocol/system-tests/pull/1791) - Test for `0069-VCBS-055`
 - [1800](https://github.com/vegaprotocol/system-tests/pull/1800) - Fix for `0069-VCBS-042`
+- [1373](https://github.com/vegaprotocol/system-tests/pull/1373) - Test coverage for `0076-DANO-data-node.md`
+- [1433](https://github.com/vegaprotocol/system-tests/pull/1433) - Test coverage for `0076-DANO-data-node.md`
+- [1483](https://github.com/vegaprotocol/system-tests/pull/1483) - Test coverage for `0076-DANO-data-node.md`
+- [1531](https://github.com/vegaprotocol/system-tests/pull/1531) - Test coverage for `0076-DANO-data-node.md`
+- [1568](https://github.com/vegaprotocol/system-tests/pull/1568) - Test coverage for `0076-DANO-data-node.md`
+- [1638](https://github.com/vegaprotocol/system-tests/pull/1638) - Test coverage for `0076-DANO-data-node.md`
+- [1698](https://github.com/vegaprotocol/system-tests/pull/1698) - Test coverage for `0076-DANO-data-node.md`
+- [1704](https://github.com/vegaprotocol/system-tests/pull/1704) - Test coverage for `0076-DANO-data-node.md`
+- [1747](https://github.com/vegaprotocol/system-tests/pull/1747) - Test coverage for `0076-DANO-data-node.md`
+- [1752](https://github.com/vegaprotocol/system-tests/pull/1752) - Test coverage for `0076-DANO-data-node.md`
+- [1755](https://github.com/vegaprotocol/system-tests/pull/1755) - Test coverage for `0076-DANO-data-node.md`
+- [1776](https://github.com/vegaprotocol/system-tests/pull/1776) - Test coverage for `0076-DANO-data-node.md`

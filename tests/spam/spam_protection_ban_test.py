@@ -29,8 +29,6 @@ import vega.commands.v1.signature_pb2 as signature_proto
 
 from tests.spam.spam_test import setup_spam_proposer
 
-pytestmark = pytest.mark.wallet_v1
-
 api = get_api()
 
 
@@ -372,6 +370,8 @@ def test_submit_transactions_more_than_network_param_spam_pow_number_of_tx_per_b
             block_height_list.append(block_height)
 
         transaction_hash = []
+        input_data_list = []
+        hex_signature_list = []
         order_reference = f"{scenario}-{uuid.uuid4()}-"
         for i in range(order_range):
             input_data, input_data_serialised = Wallet.prepare_transaction_to_submit(
@@ -381,15 +381,18 @@ def test_submit_transactions_more_than_network_param_spam_pow_number_of_tx_per_b
                 txn_type_to_prepare="ORDER",
                 order_ref=order_reference + str(i),
             )
+            input_data_list.append(input_data)
 
             # Generate the signature for the input data
             base64_input_data = base64.b64encode(input_data_serialised).decode("ASCII")
             r = wcli.signtx(base64_input_data, pub_key)
             hex_signature = json.loads(r.text)["hexSignature"]
+            hex_signature_list.append(hex_signature)
 
+        for i in range(order_range):
             resp = Wallet.submit_transaction(
-                input_data=input_data,
-                signature=hex_signature,
+                input_data=input_data_list[i],
+                signature=hex_signature_list[i],
                 pub_key=pub_key,
                 tx_id=tx_id_list[i],
                 nonce=nonce_list[i],
@@ -489,7 +492,7 @@ def poll_until_ban_expires(context, ban_duration, epoch_length, ban_timestamp, p
             ord_ref="spam_final",
         )
         logging.info(f"wallet exception is {wallet_exception=}")
-        if wallet_exception != '{"error":"party is banned from sending transactions"}':
+        if "the transaction will break the network's spam rules" not in wallet_exception:
             exit_timestamp = time.time()
             logging.info(f"Exited while at elapsed {elapsed_since_ban} - with expired ban at {formatted_expire_time}.")
             break

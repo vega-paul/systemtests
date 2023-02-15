@@ -351,7 +351,7 @@ def check_market_order_for_network(orders=None, side=None, size=None, marketID=N
                 if orders["orders"][i]["size"] == size:
                     if orders["orders"][i]["type"] == "TYPE_NETWORK":
                         if orders["orders"][i]["price"] == "0":
-                            assert orders["orders"][i]["reference"].startswith("LS-")
+                            assert orders["orders"][i]["reference"].startswith("LS")
                             count_network_order += 1
     # Assert Only one market order is created for closing out distressed trades
     assert count_network_order == 1
