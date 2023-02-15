@@ -16,8 +16,6 @@ from decorators import timefunc
 import random
 import base64
 
-pytestmark = pytest.mark.wallet_v1
-
 # spam https://github.com/vegaprotocol/specs-internal/blob/master/protocol/0062-SPAM-spam_protection.md
 
 
@@ -168,7 +166,9 @@ def test_reject_max_delegation(delegator_more_than_spam):
         confirm_delegation=False,
     )
     assert "txHash" not in response, f"Delegation trx in new block within same epoch has hash - this is unexpected"
-    assert response == '{"error":"party has already submitted the maximum number of delegation requests per epoch"}'
+    assert (
+        "the transaction will break the network's spam rules" in response
+    ), f"Did not find expected wallet error in {response}"
 
 
 @pytest.mark.spam
@@ -191,7 +191,7 @@ def test_reject_min_delegation_tokens(delegator_less_than_one_token):
         trader=delegator_less_than_one_token[0],
         amount=str(tokens_staked),
         confirm_delegation=False,
-        wallet_err='{"error":"party has insufficient associated governance tokens in their staking account to submit delegation request"}',
+        wallet_err="the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit delegation request",
     )
 
 
@@ -206,8 +206,9 @@ def test_spam_proposal_under_min_votes(proposer_less_than_spam):
     _asset = governMod.Asset()
     _asset.propose(proposer=low_stakeholder, wallet_exception_expected=True)
     assert (
-        _asset.current_proposal.wallet_exception
-        == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+        "the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit proposal request"
+        in _asset.current_proposal.wallet_exception,
+        f"Did not find expected wallet error in {_asset.current_proposal.wallet_exception}",
     )
 
 
@@ -240,8 +241,9 @@ def test_spam_reduce_min_tokens_this_epoch(proposer_less_than_spam):
         proposer=proposer_less_than_spam, state="Open", wallet_exception_expected=True
     )  # expected to fail spam
     assert (
-        _asset.current_proposal.wallet_exception
-        == '{"error":"party has insufficient associated governance tokens in their staking account to submit proposal request"}'
+        "the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit proposal request"
+        in _asset.current_proposal.wallet_exception,
+        f"Did not find expected wallet error in {_asset.current_proposal.wallet_exception}",
     )
 
     # adjust spam proposal and voting params to allow next proposal through spam in next epoch
@@ -309,7 +311,8 @@ def test_exceed_spam_protection_max_proposals_within_epoch():
         settings.context, proposer, "Open", wallet_exception_expected=True
     )
     assert (
-        '{"error":"party has already submitted the maximum number of proposal requests per epoch"}' in proposal_response
+        "the transaction will break the network's spam rules" in proposal_response,
+        f"Did not find expected wallet error in {proposal_response}",
     )
 
 
@@ -333,8 +336,9 @@ def test_spam_inadequate_vote_tokens(voter_less_than_spam):
         vote_wallet_exception={"0": True},
     )
     assert (
-        _asset.current_proposal.vote_wallet_exception
-        == '{"error":"party has insufficient associated governance tokens in their staking account to submit votes"}'
+        "the network blocked the transaction through the spam protection: party has insufficient associated governance tokens in their staking account to submit votes"
+        in _asset.current_proposal.vote_wallet_exception,
+        f"Did not find expected wallet error in {_asset.current_proposal.wallet_exception}",
     )
 
 
@@ -394,16 +398,20 @@ def test_spam_voting_exceeds_max_votes():
         trx_hash_found = None
 
         for trx in vote_results:
-            tx_hash = trx["txHash"]
-            trx_found = utils.scan_events(
-                busEventTypeDict.get("Vote")["Name"],
-                search_list=[tx_hash],
-                tmout=time.time() + 5,
-                prop=_asset.current_proposal.id,
-                rows_reqd=1,
-            )
+            if "Application error" not in trx:
+                tx_hash = trx["txHash"]
+                trx_found = utils.scan_events(
+                    busEventTypeDict.get("Vote")["Name"],
+                    search_list=[tx_hash],
+                    tmout=time.time() + 5,
+                    prop=_asset.current_proposal.id,
+                    rows_reqd=1,
+                )
+            else:
+                trx_found = []
             if len(trx_found) == 0:
                 if not found_failure:
+                    assert "the transaction will break the network's spam rules" in trx
                     found_failure = True
                     spam_vote = trx
                 else:
@@ -672,6 +680,7 @@ def test_submitting_multiple_transactions_reusing_tx_id_but_different_nonce_are_
         # ('1776s', 37, 2)
     ],
 )
+@pytest.mark.wallet_v1
 @pytest.mark.spam
 @pytest.mark.full
 def test_spam_blocked_for_duration(context, epoch_length, ban_duration, sleep_time, setup_spam_proposer):
