@@ -435,15 +435,10 @@ def test_transfer_margin_to_general_oneoff(context, order_param):
         deliver_on = None
 
     response = transfers.transfer_oneoff(deliver_on)
-    txn_hash = response["txHash"]
+    assert "transfer.from_account_type (is not a valid value)" in response
 
     if order_param[0] == "Delayed":
         time.sleep(transfer_delay_time)
-
-    # Check for the Tx Error Events for the failed Transfer
-    assert "unsupported from account type" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash], tmout=time.time() + 10)
-    ), f"Transfer error not found in TX_ERROR event"
 
     # Check Account balances to ensure money movement hasn't happened
     # and the account balances are unchanged
@@ -534,15 +529,10 @@ def test_transfer_min_transfer_amount_oneoff(context, order_param):
         deliver_on = None
 
     response = transfers.transfer_oneoff(deliver_on)
-    txn_hash = response["txHash"]
+    assert "could not transfer funds, less than minimal amount requested to transfer" in response
 
     if order_param[0] == "Delayed":
         time.sleep(transfer_delay_time)
-
-    # Check for the Tx Error Events for the failed Transfer
-    assert "could not transfer funds, less than minimal amount requested to transfer" in str(
-        utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[txn_hash], tmout=time.time() + 10)
-    ), f"Transfer error not found in TX_ERROR event"
 
     # Check Account balances to ensure money movement hasn't happened
     # and the account balances are unchanged
@@ -1479,8 +1469,8 @@ def calculate_total_expected_transfer_amount(start_amount, transfer_factor, star
 @pytest.mark.parametrize(
     "transfer_from_account_type, transfer_to_account_type, error",
     [
-        ("General", "Insurance", "unsupported to account type"),
-        ("Insurance", "General", "unsupported from account type"),
+        ("General", "Insurance", "account type is not valid for one off transfer"),
+        ("Insurance", "General", "transfer.from_account_type (is not a valid value)"),
     ],
 )
 @pytest.mark.full
@@ -1516,20 +1506,7 @@ def test_transfer_to_and_from_the_insurance_account(
     )
 
     transfer_response = transfers.transfer_oneoff()
-
-    if transfer_from_account_type == "Insurance":
-        assert "txHash" in transfer_response
-        txn_hash = transfer_response["txHash"]
-        error = "Transfer Funds - unsupported from account type"
-        assert error in str(
-            utils.scan_events(
-                busEventTypeDict.get("TxErrEvent")["Name"],
-                search_list=[txn_hash],
-                tmout=time.time() + 10,
-            )
-        ), f"Transfer error not found in TX_ERROR event"
-    else:
-        assert "account type is not valid for one off transfer" in transfer_response
+    assert error in transfer_response
 
 
 @pytest.mark.full

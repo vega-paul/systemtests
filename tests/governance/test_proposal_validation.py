@@ -219,7 +219,7 @@ def test_vote_twice_y_same_user(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1  # tainted key is not implemented yet
+@pytest.mark.wallet_v1
 def test_vote_y_tainted_key(context):
     """
     Votes Yes on an Open New proposal,
@@ -244,7 +244,7 @@ def test_vote_y_tainted_key(context):
 
 @pytest.mark.full
 @pytest.mark.proposals
-@pytest.mark.wallet_v1  # tainted key is not implemented yet
+@pytest.mark.wallet_v1
 def test_proposal_vote_y_taintKey(context):
     """
     Votes Yes on an Open New proposal,

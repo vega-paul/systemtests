@@ -1279,10 +1279,7 @@ def test_oracle_terminate_during_checkpoint(context, proposer, traders, asset):
     ordersMod.submit_limit_orders_to_pool(order_profile_dict)
 
     resp = oracle.send_message({oracle.settlement_key_name: "130"})
-    assert (
-        "no one listens to the public keys" in resp["error"]["data"]
-        or "there are no subscribes to the oracle data" in resp["error"]["data"]
-    )
+    assert "no one listens to the public keys" in resp or "there are no subscribes to the oracle data" in resp
 
 
 @pytest.mark.parametrize("offset", [pytest.param(-10, id="next_epoch"), pytest.param(59, id="same_epoch")])
